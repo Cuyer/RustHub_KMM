@@ -12,6 +12,7 @@ import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import dev.icerock.moko.permissions.DeniedAlwaysException
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -23,6 +24,7 @@ import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.console_following_detected_wipe
 import pl.cuyer.rusthub.domain.exception.FavoriteLimitException
+import pl.cuyer.rusthub.domain.exception.NotFoundException
 import pl.cuyer.rusthub.domain.model.UserPreferences
 import pl.cuyer.rusthub.domain.usecase.GetUserPreferencesUseCase
 import pl.cuyer.rusthub.domain.usecase.SetWipeAlertPromptShownUseCase
@@ -172,5 +174,69 @@ class ConsoleFollowCoordinatorTest {
         expectEvent("detected") { coordinator.toggleFollow(request()) }
 
         verify(exactly = 1) { toggle("hash", true) }
+    }
+
+    @Test
+    fun unfollowOfAServerNoLongerFollowedCountsAsDone() = runTest {
+        // The backend answers 404 when the follow is already gone (another screen, another
+        // device, a lost response). Retrying can never succeed, so it must not read as failure.
+        every { toggle("hash", false) } returns flowOf(Result.Error(NotFoundException("not followed")))
+        every { strings.get(any(), *anyVararg()) } returns "unfollowed"
+        val coordinator = coordinator()
+
+        expectEvent("unfollowed") {
+            assertTrue(coordinator.toggleFollow(request(following = true)).changed)
+        }
+        assertEquals(mapOf("hash" to false), coordinator.follows.value)
+    }
+
+    @Test
+    fun committedFollowsAreSharedWithEveryScreen() = runTest {
+        val coordinator = coordinator()
+        coordinator.toggleFollow(request())
+        assertEquals(mapOf("hash" to true), coordinator.follows.value)
+
+        every { toggle("hash", false) } returns flowOf(Result.Error(IllegalStateException("offline")))
+        coordinator.toggleFollow(request(following = true))
+        assertEquals(mapOf("hash" to true), coordinator.follows.value)
+
+        every { toggle("hash", false) } returns flowOf(Result.Success(Unit))
+        coordinator.toggleFollow(request(following = true))
+        assertEquals(mapOf("hash" to false), coordinator.follows.value)
+    }
+
+    @Test
+    fun followStillCompletesWhenThePermissionCheckHasNoActivity() = runTest {
+        // moko throws after a timeout when no Activity is bound (rotation, process death).
+        coEvery { permissions.isPermissionGranted(Permission.REMOTE_NOTIFICATION) } throws IllegalStateException("no activity")
+        val outcome = coordinator().toggleFollow(request())
+        assertTrue(outcome.changed)
+        assertNotNull(outcome.wipeAlertPrompt)
+    }
+
+    @Test
+    fun acceptingThePromptWithNotificationsBlockedOffersSystemSettings() = runTest {
+        coEvery { permissions.getPermissionState(Permission.REMOTE_NOTIFICATION) } returns PermissionState.DeniedAlways
+        every { strings.get(any(), *anyVararg()) } returns "blocked"
+        val coordinator = coordinator()
+        val event = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            val sent = SnackbarController.events.first()
+            assertEquals("blocked", sent.message)
+            assertNotNull(sent.action)
+        }
+
+        assertEquals(WipeAlertPromptResult.Blocked, coordinator.acceptWipeAlertPrompt(ConsoleWipeAlertPrompt("hash", "Bloodforge")))
+        event.join()
+    }
+
+    @Test
+    fun acceptingThePromptWithoutAnActivityFallsBackToAlertsOff() = runTest {
+        coEvery { permissions.getPermissionState(Permission.REMOTE_NOTIFICATION) } throws IllegalStateException("no activity")
+        every { strings.get(any(), *anyVararg()) } returns "alerts off"
+        val coordinator = coordinator()
+
+        expectEvent("alerts off") {
+            assertEquals(WipeAlertPromptResult.Declined, coordinator.acceptWipeAlertPrompt(ConsoleWipeAlertPrompt("hash", "Bloodforge")))
+        }
     }
 }

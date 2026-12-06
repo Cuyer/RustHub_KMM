@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.Channel.Factory.CONFLATED
 import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -48,6 +49,14 @@ class ConsoleServerViewModel(
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
     val uiEvent = _uiEvent.receiveAsFlow()
 
+    /**
+     * One-shot reloads of the paged list: only after a follow change while Favourites is
+     * shown, where the row must appear or go. In All the hearts already reflect the change,
+     * and a reload would throw the user back to the top of a long list.
+     */
+    private val _listRefresh = Channel<Unit>(CONFLATED)
+    val listRefresh: Flow<Unit> = _listRefresh.receiveAsFlow()
+
     val paging: Flow<PagingData<ConsoleServer>> = _state
         .map { it.query }
         .distinctUntilChanged()
@@ -57,6 +66,20 @@ class ConsoleServerViewModel(
     /** Filters as the sheet opened, so closing it logs only a real change. */
     private var sheetBaseline: Int? = null
     private val toggleJobs = mutableMapOf<String, Job>()
+
+    init {
+        // Follows committed on the details screen; a row mid-request keeps its own state.
+        coroutineScope.launch {
+            consoleFollowCoordinator.follows.collect { committed ->
+                _state.update { state ->
+                    state.copy(
+                        followOverrides = state.followOverrides +
+                            committed.filterKeys { it !in state.followsInProgress },
+                    )
+                }
+            }
+        }
+    }
 
     fun onAction(action: ConsoleServerAction) {
         when (action) {
@@ -122,10 +145,10 @@ class ConsoleServerViewModel(
                         it.followOverrides + (server.hashId to previousOverride)
                     },
                     followsInProgress = it.followsInProgress - server.hashId,
-                    followRevision = if (outcome.changed) it.followRevision + 1 else it.followRevision,
                     wipeAlertPrompt = outcome.wipeAlertPrompt,
                 )
             }
+            if (outcome.changed && _state.value.query.favouritesOnly) _listRefresh.trySend(Unit)
             if (outcome.limitReached) {
                 snackbarController.sendEvent(
                     SnackbarEvent(

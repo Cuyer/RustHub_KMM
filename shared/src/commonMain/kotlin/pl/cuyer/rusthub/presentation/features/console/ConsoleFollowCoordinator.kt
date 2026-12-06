@@ -4,21 +4,29 @@ import androidx.compose.runtime.Immutable
 import dev.icerock.moko.permissions.Permission
 import dev.icerock.moko.permissions.PermissionsController
 import dev.icerock.moko.permissions.notifications.REMOTE_NOTIFICATION
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.console_following_detected_wipe
 import pl.cuyer.rusthub.domain.exception.FavoriteLimitException
+import pl.cuyer.rusthub.domain.exception.NotFoundException
 import pl.cuyer.rusthub.domain.usecase.GetUserPreferencesUseCase
 import pl.cuyer.rusthub.domain.usecase.SetWipeAlertPromptShownUseCase
 import pl.cuyer.rusthub.domain.usecase.ToggleConsoleFavouriteUseCase
 import pl.cuyer.rusthub.error_add_favourite
 import pl.cuyer.rusthub.error_remove_favourite
 import pl.cuyer.rusthub.following_alerts_off
+import pl.cuyer.rusthub.notifications_blocked_open_settings
 import pl.cuyer.rusthub.presentation.features.server.WipeAlertPromptResult
 import pl.cuyer.rusthub.presentation.snackbar.Duration
+import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
+import pl.cuyer.rusthub.settings
 import pl.cuyer.rusthub.unfollowed_server
 import pl.cuyer.rusthub.util.NotificationPermissionResult
 import pl.cuyer.rusthub.util.StringProvider
@@ -54,6 +62,15 @@ class ConsoleFollowCoordinator(
     private val getUserPreferencesUseCase: GetUserPreferencesUseCase,
     private val setWipeAlertPromptShownUseCase: SetWipeAlertPromptShownUseCase,
 ) {
+    private val _follows = MutableStateFlow<Map<String, Boolean>>(emptyMap())
+
+    /**
+     * Follow changes committed this session, by hashId. Console follows have no local cache,
+     * so the list and the details screen each hold their own copy of a server; this is how a
+     * follow made on one reaches the other. A singleton, so it outlives both view models.
+     */
+    val follows: StateFlow<Map<String, Boolean>> = _follows.asStateFlow()
+
     suspend fun toggleFollow(request: ConsoleFollowRequest): ConsoleFollowOutcome {
         val result = try {
             toggleConsoleFavouriteUseCase(request.hashId, !request.isFollowing).first()
@@ -61,7 +78,11 @@ class ConsoleFollowCoordinator(
             e.rethrowIfCancellation()
             Result.Error(e)
         }
-        if (result is Result.Error) {
+        // The backend answers 404 to an unfollow it has nothing to delete for: the follow is
+        // already gone (changed on another screen or device, or a lost response). The state the
+        // user asked for holds, and retrying could never succeed.
+        val alreadyUnfollowed = request.isFollowing && result is Result.Error && result.exception is NotFoundException
+        if (result is Result.Error && !alreadyUnfollowed) {
             if (result.exception is FavoriteLimitException) {
                 return ConsoleFollowOutcome(changed = false, limitReached = true)
             }
@@ -77,11 +98,12 @@ class ConsoleFollowCoordinator(
             return ConsoleFollowOutcome(changed = false)
         }
 
+        _follows.update { it + (request.hashId to !request.isFollowing) }
         if (request.isFollowing) {
             sendMessage(stringProvider.get(SharedRes.strings.unfollowed_server, request.serverName))
             return ConsoleFollowOutcome(changed = true)
         }
-        if (!permissionsController.isPermissionGranted(Permission.REMOTE_NOTIFICATION)) {
+        if (!notificationsGranted()) {
             if (!getUserPreferencesUseCase().first().wipeAlertPromptShown) {
                 return ConsoleFollowOutcome(
                     changed = true,
@@ -97,12 +119,30 @@ class ConsoleFollowCoordinator(
 
     suspend fun acceptWipeAlertPrompt(prompt: ConsoleWipeAlertPrompt): WipeAlertPromptResult {
         setWipeAlertPromptShownUseCase()
-        return when (permissionsController.resolveNotificationPermission()) {
+        val permission = try {
+            permissionsController.resolveNotificationPermission()
+        } catch (e: Throwable) {
+            // No Activity bound to ask from: the follow stands, alerts stay off.
+            e.rethrowIfCancellation()
+            NotificationPermissionResult.DENIED
+        }
+        return when (permission) {
             NotificationPermissionResult.GRANTED -> {
                 sendMessage(stringProvider.get(SharedRes.strings.console_following_detected_wipe))
                 WipeAlertPromptResult.Allowed()
             }
-            NotificationPermissionResult.DENIED_ALWAYS -> WipeAlertPromptResult.Blocked
+            // The system will not ask again; only Settings can turn alerts on. Same copy and
+            // action as the PC list.
+            NotificationPermissionResult.DENIED_ALWAYS -> {
+                snackbarController.sendEvent(
+                    SnackbarEvent(
+                        message = stringProvider.get(SharedRes.strings.notifications_blocked_open_settings),
+                        action = SnackbarAction(stringProvider.get(SharedRes.strings.settings)) { openSystemSettings() },
+                        duration = Duration.LONG,
+                    ),
+                )
+                WipeAlertPromptResult.Blocked
+            }
             NotificationPermissionResult.DENIED -> {
                 sendMessage(stringProvider.get(SharedRes.strings.following_alerts_off))
                 WipeAlertPromptResult.Declined
@@ -113,6 +153,18 @@ class ConsoleFollowCoordinator(
     suspend fun dismissWipeAlertPrompt() = setWipeAlertPromptShownUseCase()
 
     fun openSystemSettings() = permissionsController.openAppSettings()
+
+    /**
+     * moko waits for a bound Activity and throws when there is none (after a configuration
+     * change or process death). Unknown is treated as not granted: the follow already
+     * succeeded, and the prompt or the alerts-off note is the honest answer.
+     */
+    private suspend fun notificationsGranted(): Boolean = try {
+        permissionsController.isPermissionGranted(Permission.REMOTE_NOTIFICATION)
+    } catch (e: Throwable) {
+        e.rethrowIfCancellation()
+        false
+    }
 
     private suspend fun sendMessage(message: String) {
         snackbarController.sendEvent(SnackbarEvent(message = message, duration = Duration.SHORT))

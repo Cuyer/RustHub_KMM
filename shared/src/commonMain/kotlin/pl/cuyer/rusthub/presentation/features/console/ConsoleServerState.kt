@@ -10,7 +10,6 @@ data class ConsoleServerState(
     val followOverrides: Map<String, Boolean> = emptyMap(),
     val followsInProgress: Set<String> = emptySet(),
     val wipeAlertPrompt: ConsoleWipeAlertPrompt? = null,
-    val followRevision: Int = 0,
 ) {
     /** Filter dimensions set in the sheet; the search box is not one. */
     val activeFiltersCount: Int

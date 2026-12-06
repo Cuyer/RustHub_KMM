@@ -9,6 +9,7 @@ import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -43,6 +44,7 @@ class ConsoleServerViewModelTest {
     private val strings = mockk<StringProvider>()
     private val followCoordinator = mockk<ConsoleFollowCoordinator>()
     private val server = ConsoleServer(hashId = "a1", name = "Bloodforge 67", platform = ConsolePlatform.PSN)
+    private val sharedFollows = MutableStateFlow<Map<String, Boolean>>(emptyMap())
 
     @BeforeTest
     fun setUp() {
@@ -58,6 +60,7 @@ class ConsoleServerViewModelTest {
         coEvery { followCoordinator.toggleFollow(any()) } returns ConsoleFollowOutcome(changed = true)
         coEvery { followCoordinator.acceptWipeAlertPrompt(any()) } returns WipeAlertPromptResult.Allowed()
         coEvery { followCoordinator.dismissWipeAlertPrompt() } returns Unit
+        every { followCoordinator.follows } returns sharedFollows
     }
 
     @AfterTest
@@ -163,16 +166,40 @@ class ConsoleServerViewModelTest {
     }
 
     @Test
-    fun successfulFollowAndUnfollowIncrementRevisionAndRetainOverrides() {
+    fun followInAllKeepsTheListWhereItIs() = runTest {
         val vm = viewModel()
+        val refreshes = mutableListOf<Unit>()
+        val collector = launch(UnconfinedTestDispatcher(testScheduler)) { vm.listRefresh.collect { refreshes += it } }
 
         vm.onAction(ConsoleServerAction.OnToggleFollow(server))
         assertEquals(true, vm.state.value.followOverrides["a1"])
-        assertEquals(1, vm.state.value.followRevision)
-
         vm.onAction(ConsoleServerAction.OnToggleFollow(server.copy(isFavorite = true)))
         assertEquals(false, vm.state.value.followOverrides["a1"])
-        assertEquals(2, vm.state.value.followRevision)
+
+        assertTrue(refreshes.isEmpty())
+        collector.cancel()
+    }
+
+    @Test
+    fun unfollowInFavouritesReloadsTheListOnce() = runTest {
+        val vm = viewModel()
+        val refreshes = mutableListOf<Unit>()
+        val collector = launch(UnconfinedTestDispatcher(testScheduler)) { vm.listRefresh.collect { refreshes += it } }
+        vm.onAction(ConsoleServerAction.OnFavouritesOnlyChange(true))
+
+        vm.onAction(ConsoleServerAction.OnToggleFollow(server.copy(isFavorite = true)))
+
+        assertEquals(1, refreshes.size)
+        collector.cancel()
+    }
+
+    @Test
+    fun followMadeOnTheDetailsScreenShowsInTheList() {
+        val vm = viewModel()
+        sharedFollows.value = mapOf("a1" to true)
+        assertEquals(true, vm.state.value.followOverrides["a1"])
+        sharedFollows.value = mapOf("a1" to false)
+        assertEquals(false, vm.state.value.followOverrides["a1"])
     }
 
     @Test

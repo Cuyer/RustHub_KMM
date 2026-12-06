@@ -20,6 +20,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -30,9 +31,11 @@ import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemContentType
 import androidx.paging.compose.itemKey
+import dev.icerock.moko.permissions.PermissionsController
 import dev.icerock.moko.resources.compose.stringResource
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.flow.Flow
 import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.all
@@ -64,6 +67,7 @@ import pl.cuyer.rusthub.ui.designsystem.ServerListItemShimmer
 import pl.cuyer.rusthub.ui.designsystem.WipeAlertPromptSheet
 import pl.cuyer.rusthub.ui.designsystem.resolveListAppendState
 import pl.cuyer.rusthub.ui.theme.spacing
+import pl.cuyer.rusthub.ui.util.PermissionsBindEffect
 import pl.cuyer.rusthub.util.StringProvider
 
 private val ConsoleListMaxWidth = 720.dp
@@ -73,6 +77,7 @@ fun ConsoleServerScreen(
     state: State<ConsoleServerState>,
     onAction: (ConsoleServerAction) -> Unit,
     pagedList: LazyPagingItems<ConsoleServer>,
+    listRefresh: Flow<Unit>,
     platformSwitch: @Composable () -> Unit,
 ) {
     val query by remember(state) { derivedStateOf { state.value.query } }
@@ -80,15 +85,21 @@ fun ConsoleServerScreen(
     val isFilterSheetOpen by remember(state) { derivedStateOf { state.value.isFilterSheetOpen } }
     val followOverrides by remember(state) { derivedStateOf { state.value.followOverrides } }
     val followsInProgress by remember(state) { derivedStateOf { state.value.followsInProgress } }
-    val followRevision by remember(state) { derivedStateOf { state.value.followRevision } }
     val wipeAlertPrompt by remember(state) { derivedStateOf { state.value.wipeAlertPrompt } }
     val textFieldState = rememberTextFieldState(query.name.orEmpty())
     val appendState = remember(pagedList) { derivedStateOf { resolveListAppendState(pagedList.loadState.append) } }
     val stringProvider = koinInject<StringProvider>()
 
-    LaunchedEffect(followRevision) {
-        if (followRevision > 0) pagedList.refresh()
+    val currentPagedList by rememberUpdatedState(pagedList)
+    LaunchedEffect(listRefresh) {
+        listRefresh.collect { currentPagedList.refresh() }
     }
+
+    // The console list is where most console follows start, and it can be the only
+    // screen composed after a configuration change: moko needs the controller bound to the
+    // Activity before the follow asks about notifications, as on the PC list.
+    val permissionsController = koinInject<PermissionsController>()
+    PermissionsBindEffect(permissionsController)
 
     Scaffold(
         containerColor = Color.Transparent,

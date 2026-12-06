@@ -234,6 +234,7 @@ internal fun EntryProviderScope<NavKey>.registerServerEntries(
                 state = consoleViewModel.state.collectAsStateWithLifecycle(),
                 onAction = consoleViewModel::onAction,
                 pagedList = consoleViewModel.paging.collectAsLazyPagingItems(),
+                listRefresh = consoleViewModel.listRefresh,
                 platformSwitch = platformSwitch,
             )
         } else {
