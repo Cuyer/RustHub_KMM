@@ -61,6 +61,14 @@ data class ServerDetails(
 ) : AppDestination
 
 @Serializable
+@SerialName("ConsoleServerDetails")
+@Immutable
+data class ConsoleServerDetails(
+    val hashId: String,
+    val name: String
+) : AppDestination
+
+@Serializable
 @SerialName("ItemList")
 @Immutable
 data object ItemList : AppDestination
@@ -150,6 +158,7 @@ fun AppDestination.toAnalyticsScreenName(): String = when (this) {
     is UpgradeAccount -> "UpgradeAccount"
     is ConfirmEmail -> "ConfirmEmail"
     is ServerDetails -> "ServerDetails"
+    is ConsoleServerDetails -> "ConsoleServerDetails"
     ItemList -> "ItemList"
     is ItemDetails -> "ItemDetails"
     MonumentList -> "MonumentList"

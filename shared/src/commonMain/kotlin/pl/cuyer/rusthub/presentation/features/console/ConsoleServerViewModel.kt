@@ -7,7 +7,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
@@ -18,14 +21,13 @@ import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.domain.model.ConsoleServer
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.domain.usecase.GetPagedConsoleServersUseCase
+import pl.cuyer.rusthub.presentation.navigation.ConsoleServerDetails
+import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.presentation.snackbar.Duration
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
-import pl.cuyer.rusthub.saved_to_clipboard
-import pl.cuyer.rusthub.copy_name
 import pl.cuyer.rusthub.favourite_limit_reached
 import pl.cuyer.rusthub.util.AppAnalytics
-import pl.cuyer.rusthub.util.ClipboardHandler
 import pl.cuyer.rusthub.util.StringProvider
 
 /**
@@ -35,7 +37,6 @@ import pl.cuyer.rusthub.util.StringProvider
 @OptIn(ExperimentalCoroutinesApi::class)
 class ConsoleServerViewModel(
     getPagedConsoleServers: GetPagedConsoleServersUseCase,
-    private val clipboardHandler: ClipboardHandler,
     private val snackbarController: SnackbarController,
     private val stringProvider: StringProvider,
     private val analytics: AppAnalytics,
@@ -43,6 +44,9 @@ class ConsoleServerViewModel(
 ) : BaseViewModel() {
     private val _state = MutableStateFlow(ConsoleServerState())
     val state: StateFlow<ConsoleServerState> = _state.asStateFlow()
+
+    private val _uiEvent = Channel<UiEvent>(UNLIMITED)
+    val uiEvent = _uiEvent.receiveAsFlow()
 
     val paging: Flow<PagingData<ConsoleServer>> = _state
         .map { it.query }
@@ -77,9 +81,9 @@ class ConsoleServerViewModel(
                 sheetBaseline = null
                 _state.update { it.copy(isFilterSheetOpen = false) }
             }
-            is ConsoleServerAction.OnServerClick -> _state.update { it.copy(selected = action.server) }
-            ConsoleServerAction.OnDismissDetails -> _state.update { it.copy(selected = null) }
-            ConsoleServerAction.OnCopyName -> copyName()
+            is ConsoleServerAction.OnServerClick -> coroutineScope.launch {
+                _uiEvent.send(UiEvent.Navigate(ConsoleServerDetails(action.server.hashId, action.server.name)))
+            }
             is ConsoleServerAction.OnFavouritesOnlyChange -> _state.update {
                 it.copy(query = it.query.copy(favouritesOnly = action.favouritesOnly))
             }
@@ -143,19 +147,6 @@ class ConsoleServerViewModel(
     private fun dismissWipeAlertPrompt() {
         _state.update { it.copy(wipeAlertPrompt = null) }
         coroutineScope.launch { consoleFollowCoordinator.dismissWipeAlertPrompt() }
-    }
-
-    private fun copyName() {
-        val name = _state.value.selected?.name ?: return
-        clipboardHandler.copyToClipboard(stringProvider.get(SharedRes.strings.copy_name), name)
-        coroutineScope.launch {
-            snackbarController.sendEvent(
-                SnackbarEvent(
-                    message = stringProvider.get(SharedRes.strings.saved_to_clipboard, name),
-                    duration = Duration.SHORT,
-                )
-            )
-        }
     }
 
     private companion object {

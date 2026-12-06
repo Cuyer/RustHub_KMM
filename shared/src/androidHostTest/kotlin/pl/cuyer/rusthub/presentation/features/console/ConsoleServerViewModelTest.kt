@@ -24,9 +24,10 @@ import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.domain.usecase.GetPagedConsoleServersUseCase
 import pl.cuyer.rusthub.favourite_limit_reached
 import pl.cuyer.rusthub.presentation.features.server.WipeAlertPromptResult
+import pl.cuyer.rusthub.presentation.navigation.ConsoleServerDetails
+import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.util.AppAnalytics
-import pl.cuyer.rusthub.util.ClipboardHandler
 import pl.cuyer.rusthub.util.StringProvider
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -38,7 +39,6 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 class ConsoleServerViewModelTest {
     private val useCase = mockk<GetPagedConsoleServersUseCase>()
-    private val clipboard = mockk<ClipboardHandler>(relaxed = true)
     private val analytics = mockk<AppAnalytics>(relaxed = true)
     private val strings = mockk<StringProvider>()
     private val followCoordinator = mockk<ConsoleFollowCoordinator>()
@@ -65,7 +65,6 @@ class ConsoleServerViewModelTest {
 
     private fun viewModel() = ConsoleServerViewModel(
         getPagedConsoleServers = useCase,
-        clipboardHandler = clipboard,
         snackbarController = SnackbarController,
         stringProvider = strings,
         analytics = analytics,
@@ -196,17 +195,12 @@ class ConsoleServerViewModelTest {
     }
 
     @Test
-    fun copyNameUsesTheClipboardAndShowsASnackbar() = runTest {
+    fun serverClickNavigatesToItsDetailsWithHashIdAndName() = runTest {
         val vm = viewModel()
-        val event = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            assertEquals("Saved Bloodforge 67", SnackbarController.events.first().message)
-        }
         vm.onAction(ConsoleServerAction.OnServerClick(server))
-        assertEquals(server, vm.state.value.selected)
-        vm.onAction(ConsoleServerAction.OnCopyName)
-        verify { clipboard.copyToClipboard("Server name", "Bloodforge 67") }
-        event.join()
-        vm.onAction(ConsoleServerAction.OnDismissDetails)
-        assertNull(vm.state.value.selected)
+        assertEquals(
+            UiEvent.Navigate(ConsoleServerDetails(hashId = "a1", name = "Bloodforge 67")),
+            vm.uiEvent.first(),
+        )
     }
 }

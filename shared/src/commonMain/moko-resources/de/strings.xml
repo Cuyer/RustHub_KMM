@@ -922,5 +922,6 @@
     <string name="console_following_detected_wipe">Du folgst dem Server. Wir benachrichtigen dich, nachdem wir einen Wipe erkannt haben.</string>
     <string name="console_no_favourites">Du folgst noch keinen Konsolen-Servern. Folge einem, um nach einem erkannten Wipe benachrichtigt zu werden.</string>
     <string name="console_last_wipe_not_seen">Noch kein Wipe erkannt</string>
+    <string name="console_no_longer_listed">Double Eleven listet diesen Server nicht mehr. Er wurde möglicherweise abgeschaltet oder umbenannt.</string>
     <string name="console_wipe_alert_prompt_body">Du folgst %1$s. Erlaube Benachrichtigungen, damit RustHub dich nach einem erkannten Wipe und vor dem monatlichen Force-Wipe informiert.</string>
 </resources>

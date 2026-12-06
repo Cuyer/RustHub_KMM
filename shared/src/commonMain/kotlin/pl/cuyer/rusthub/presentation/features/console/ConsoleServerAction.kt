@@ -12,8 +12,6 @@ sealed interface ConsoleServerAction {
     data object OnDismissFilters : ConsoleServerAction
     /** Carries the row itself: the list is paged, so the view model holds no rows to look an id up in. */
     data class OnServerClick(val server: ConsoleServer) : ConsoleServerAction
-    data object OnDismissDetails : ConsoleServerAction
-    data object OnCopyName : ConsoleServerAction
     data class OnFavouritesOnlyChange(val favouritesOnly: Boolean) : ConsoleServerAction
     data class OnToggleFollow(val server: ConsoleServer) : ConsoleServerAction
     data object OnAcceptWipeAlertPrompt : ConsoleServerAction

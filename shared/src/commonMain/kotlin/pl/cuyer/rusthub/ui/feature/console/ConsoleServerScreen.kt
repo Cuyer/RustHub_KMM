@@ -78,7 +78,6 @@ fun ConsoleServerScreen(
     val query by remember(state) { derivedStateOf { state.value.query } }
     val activeFiltersCount by remember(state) { derivedStateOf { state.value.activeFiltersCount } }
     val isFilterSheetOpen by remember(state) { derivedStateOf { state.value.isFilterSheetOpen } }
-    val selected by remember(state) { derivedStateOf { state.value.selected } }
     val followOverrides by remember(state) { derivedStateOf { state.value.followOverrides } }
     val followsInProgress by remember(state) { derivedStateOf { state.value.followsInProgress } }
     val followRevision by remember(state) { derivedStateOf { state.value.followRevision } }
@@ -186,13 +185,6 @@ fun ConsoleServerScreen(
             query = query,
             onChange = { onAction(ConsoleServerAction.OnFilterChange(it)) },
             onDismiss = { onAction(ConsoleServerAction.OnDismissFilters) },
-        )
-    }
-    selected?.let { server ->
-        ConsoleServerDetailsSheet(
-            server = server,
-            onCopyName = { onAction(ConsoleServerAction.OnCopyName) },
-            onDismiss = { onAction(ConsoleServerAction.OnDismissDetails) },
         )
     }
     wipeAlertPrompt?.let { prompt ->

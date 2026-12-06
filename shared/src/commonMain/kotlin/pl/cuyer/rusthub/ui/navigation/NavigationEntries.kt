@@ -6,6 +6,10 @@ import androidx.compose.runtime.remember
 import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.RemoteConfigKeys
 import pl.cuyer.rusthub.presentation.features.console.ConsoleServerViewModel
+import pl.cuyer.rusthub.presentation.features.console.ConsoleServerDetailsViewModel
+import pl.cuyer.rusthub.presentation.navigation.ConsoleServerDetails
+import pl.cuyer.rusthub.ui.feature.console.ConsoleServerDetailsScreen
+import androidx.compose.runtime.MutableState
 import pl.cuyer.rusthub.ui.feature.console.ConsoleServerScreen
 import pl.cuyer.rusthub.ui.feature.console.ServerPlatformSwitch
 import androidx.compose.material.icons.Icons
@@ -189,6 +193,7 @@ internal fun EntryProviderScope<NavKey>.registerAuthEntries(
 
 internal fun EntryProviderScope<NavKey>.registerServerEntries(
     navigator: Navigator,
+    consoleSelected: MutableState<Boolean>,
 ) {
     entry<ServerList>(
         metadata = ListDetailSceneStrategy.listPane(
@@ -214,7 +219,7 @@ internal fun EntryProviderScope<NavKey>.registerServerEntries(
         val consoleEnabled = remember(remoteConfig) {
             remoteConfig.getBoolean(RemoteConfigKeys.CONSOLE_SERVERS_ENABLED)
         }
-        var showConsole by rememberSaveable { mutableStateOf(false) }
+        var showConsole by consoleSelected
         val platformSwitch: (@Composable () -> Unit)? = if (consoleEnabled) {
             { ServerPlatformSwitch(showConsole = showConsole, onShowConsoleChange = { showConsole = it }) }
         } else {
@@ -222,6 +227,9 @@ internal fun EntryProviderScope<NavKey>.registerServerEntries(
         }
         if (platformSwitch != null && showConsole) {
             val consoleViewModel = koinViewModel<ConsoleServerViewModel>()
+            ObserveAsEvents(consoleViewModel.uiEvent) { event ->
+                if (event is UiEvent.Navigate) navigator.navigate(event.destination)
+            }
             ConsoleServerScreen(
                 state = consoleViewModel.state.collectAsStateWithLifecycle(),
                 onAction = consoleViewModel::onAction,
@@ -236,6 +244,21 @@ internal fun EntryProviderScope<NavKey>.registerServerEntries(
                 platformSwitch = platformSwitch,
             )
         }
+    }
+    entry<ConsoleServerDetails>(
+        metadata = ListDetailSceneStrategy.detailPane(sceneKey = ServerList)
+    ) { key ->
+        val viewModel: ConsoleServerDetailsViewModel = koinViewModel(
+            key = key.hashId
+        ) { parametersOf(key.hashId, key.name) }
+        ObserveAsEvents(viewModel.uiEvent) { event ->
+            if (event is UiEvent.Navigate) navigator.navigate(event.destination)
+        }
+        ConsoleServerDetailsScreen(
+            state = viewModel.state.collectAsStateWithLifecycle(),
+            onAction = viewModel::onAction,
+            onNavigateUp = { navigator.goBack() },
+        )
     }
     entry<ServerDetails>(
         metadata = ListDetailSceneStrategy.detailPane(sceneKey = ServerList)
@@ -532,10 +555,11 @@ internal fun EntryProviderScope<NavKey>.registerSubscriptionEntry(
 @Composable
 internal fun rememberNavigationEntryProvider(
     navigator: Navigator,
+    consoleSelected: MutableState<Boolean>,
 ): (NavKey) -> androidx.navigation3.runtime.NavEntry<NavKey> {
     return entryProvider {
         registerAuthEntries(navigator)
-        registerServerEntries(navigator)
+        registerServerEntries(navigator, consoleSelected)
         registerItemEntries(navigator)
         registerMonumentEntries(navigator)
         registerRaidEntries(navigator)

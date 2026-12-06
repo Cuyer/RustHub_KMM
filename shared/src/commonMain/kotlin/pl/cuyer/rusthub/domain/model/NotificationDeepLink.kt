@@ -19,6 +19,11 @@ sealed interface NotificationDeepLink {
         override val path = "$SEGMENT_SERVER/$id"
     }
 
+    /** A console server, by D11 hashId; sent by the console wipe alert. */
+    data class ConsoleServer(val hashId: String, val name: String?) : NotificationDeepLink {
+        override val path = "$SEGMENT_CONSOLE_SERVER/$hashId"
+    }
+
     data class Raid(val id: String) : NotificationDeepLink {
         override val path = "$SEGMENT_RAID/$id"
     }
@@ -40,11 +45,13 @@ sealed interface NotificationDeepLink {
         const val SEGMENT_SERVER = "server"
         const val SEGMENT_SERVERS = "servers"
         const val SEGMENT_RAID = "raid"
+        const val SEGMENT_CONSOLE_SERVER = "console-server"
         const val QUERY_NAME = "name"
 
         /**
          * Parses a `rusthub://open/server/{id}?name=...`,
-         * `rusthub://open/raid/{id}` or `rusthub://open/servers` URI.
+         * `rusthub://open/console-server/{hashId}?name=...`, `rusthub://open/raid/{id}`
+         * or `rusthub://open/servers` URI.
          *
          * @param segments path segments after the host, already decoded.
          * @param name value of the optional `name` query parameter.
@@ -58,6 +65,7 @@ sealed interface NotificationDeepLink {
             return when (type) {
                 SEGMENT_SERVER -> id.toLongOrNull()?.let { Server(it, name) }
                 SEGMENT_RAID -> Raid(id)
+                SEGMENT_CONSOLE_SERVER -> ConsoleServer(id, name)
                 else -> null
             }
         }

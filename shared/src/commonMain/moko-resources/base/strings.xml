@@ -1257,5 +1257,6 @@
     <string name="console_following_detected_wipe">Following. We\'ll alert you after we detect a wipe.</string>
     <string name="console_no_favourites">You\'re not following any console servers yet. Follow one to get an alert after a detected wipe.</string>
     <string name="console_last_wipe_not_seen">No wipe detected yet</string>
+    <string name="console_no_longer_listed">Double Eleven no longer lists this server. It may have shut down or been renamed.</string>
     <string name="console_wipe_alert_prompt_body">You\'re following %1$s. Allow notifications and RustHub tells you after it detects a wipe, and before the monthly force wipe.</string>
 </resources>

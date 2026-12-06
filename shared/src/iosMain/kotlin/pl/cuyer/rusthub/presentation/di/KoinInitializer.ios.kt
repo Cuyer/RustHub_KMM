@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.presentation.di
 
 import pl.cuyer.rusthub.presentation.features.console.ConsoleServerViewModel
+import pl.cuyer.rusthub.presentation.features.console.ConsoleServerDetailsViewModel
 import dev.icerock.moko.permissions.PermissionsController
 import org.koin.core.module.Module
 import org.koin.dsl.bind
@@ -438,10 +439,22 @@ actual fun platformModule(passphrase: String): Module = module {
             analytics = get(),
         )
     }
+    factory { (hashId: String, name: String) ->
+        ConsoleServerDetailsViewModel(
+            hashId = hashId,
+            serverName = name,
+            getConsoleServerDetailsUseCase = get(),
+            getMonumentDetailsUseCase = get(),
+            consoleFollowCoordinator = get(),
+            clipboardHandler = get(),
+            shareHandler = get(),
+            snackbarController = get(),
+            stringProvider = get(),
+        )
+    }
     factory {
         ConsoleServerViewModel(
             getPagedConsoleServers = get(),
-            clipboardHandler = get(),
             snackbarController = get(),
             stringProvider = get(),
             analytics = get(),

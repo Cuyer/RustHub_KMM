@@ -66,6 +66,10 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.saveable.rememberSaveable
+import pl.cuyer.rusthub.util.RemoteConfig
+import pl.cuyer.rusthub.util.RemoteConfigKeys
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
@@ -100,6 +104,7 @@ import pl.cuyer.rusthub.presentation.navigation.PrivacyPolicy
 import pl.cuyer.rusthub.presentation.navigation.RaidDetail
 import pl.cuyer.rusthub.presentation.navigation.RaidForm
 import pl.cuyer.rusthub.presentation.navigation.RaidScheduler
+import pl.cuyer.rusthub.presentation.navigation.ConsoleServerDetails
 import pl.cuyer.rusthub.presentation.navigation.ServerDetails
 import pl.cuyer.rusthub.presentation.navigation.ServerList
 import pl.cuyer.rusthub.presentation.navigation.Settings
@@ -133,6 +138,10 @@ fun NavigationRoot(
     // Remembered: Navigator has no equals, so a fresh instance per recomposition would fail
     // the skip comparison of everything it is passed to (AppScaffold, the bottom bar lambdas).
     val navigator = remember(navigationState) { Navigator(navigationState) }
+    // The server list's PC | Console choice. Held here rather than in the list entry so
+    // a console notification can select it before pushing the console details.
+    val consoleSelected = rememberSaveable { mutableStateOf(false) }
+    val remoteConfig: RemoteConfig = koinInject()
     val analytics: AppAnalytics = koinInject()
     // A ViewModel of the host rather than state of this root: see ScreenViewTracker.
     val screenViewTracker = viewModel { ScreenViewTracker() }
@@ -186,6 +195,19 @@ fun NavigationRoot(
                     val raid = getRaidById(link.id)
                     navigator.navigate(RaidScheduler)
                     raid?.let { navigator.navigate(RaidDetail(it)) }
+                }
+
+                // A console wipe alert opens the console list, then the server. With the
+                // console kill switch off it stops at the PC list rather than reviving
+                // a hidden screen.
+                is NotificationDeepLink.ConsoleServer -> {
+                    navigator.navigate(ServerList)
+                    if (remoteConfig.getBoolean(RemoteConfigKeys.CONSOLE_SERVERS_ENABLED)) {
+                        consoleSelected.value = true
+                        navigator.navigate(
+                            ConsoleServerDetails(hashId = link.hashId, name = link.name.orEmpty())
+                        )
+                    }
                 }
 
                 // The list is the destination, not a step towards one - the
@@ -394,6 +416,7 @@ fun NavigationRoot(
                         navigationState = navigationState,
                         entryDecorators = entryDecorators,
                         navigator = navigator,
+                        consoleSelected = consoleSelected,
                         hasBottomNav = !hidesNavigationBar,
                         navigationBarBelow = navigationSuiteType.isNavigationBar(),
                     )
@@ -406,6 +429,7 @@ fun NavigationRoot(
                 navigationState = navigationState,
                 entryDecorators = entryDecorators,
                 navigator = navigator,
+                consoleSelected = consoleSelected,
                 hasBottomNav = false,
             )
         }
@@ -420,11 +444,12 @@ private fun AppScaffold(
     navigationState: NavigationState,
     entryDecorators: NavEntryDecorators,
     navigator: Navigator,
+    consoleSelected: MutableState<Boolean>,
     modifier: Modifier = Modifier,
     hasBottomNav: Boolean,
     navigationBarBelow: Boolean = false,
 ) {
-    val entryProvider = rememberNavigationEntryProvider(navigator)
+    val entryProvider = rememberNavigationEntryProvider(navigator, consoleSelected)
     val entries = navigationState.toEntries(entryProvider, entryDecorators)
     // One pane in a short window, by directive rather than by swapping scene
     // strategies: the directive keeps a phone's scene stable across rotation (see

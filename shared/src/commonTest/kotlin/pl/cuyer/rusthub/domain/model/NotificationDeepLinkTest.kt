@@ -23,6 +23,10 @@ class NotificationDeepLinkTest {
             NotificationDeepLink.fromPathSegments(listOf("raid", "raid-7"))
         )
         assertEquals(
+            NotificationDeepLink.ConsoleServer("console-hash", "Bloodforge"),
+            NotificationDeepLink.fromPathSegments(listOf("console-server", "console-hash"), name = "Bloodforge")
+        )
+        assertEquals(
             NotificationDeepLink.Servers,
             NotificationDeepLink.fromPathSegments(listOf("servers"))
         )
@@ -46,6 +50,7 @@ class NotificationDeepLinkTest {
         assertNull(NotificationDeepLink.fromPathSegments(listOf("server")))
         assertNull(NotificationDeepLink.fromPathSegments(listOf("server", "not-a-number")))
         assertNull(NotificationDeepLink.fromPathSegments(listOf("raid", "")))
+        assertNull(NotificationDeepLink.fromPathSegments(listOf("console-server", "")))
         assertNull(NotificationDeepLink.fromPathSegments(listOf("nonsense", "1")))
     }
 }

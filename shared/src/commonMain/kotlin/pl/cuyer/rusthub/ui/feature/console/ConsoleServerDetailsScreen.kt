@@ -1,0 +1,485 @@
+package pl.cuyer.rusthub.ui.feature.console
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarScrollBehavior
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import dev.icerock.moko.permissions.PermissionsController
+import dev.icerock.moko.resources.compose.stringResource
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import org.koin.compose.koinInject
+import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.back
+import pl.cuyer.rusthub.blueprint_wipe
+import pl.cuyer.rusthub.community
+import pl.cuyer.rusthub.console_join_hint
+import pl.cuyer.rusthub.console_no_longer_listed
+import pl.cuyer.rusthub.console_source_note
+import pl.cuyer.rusthub.copy_name
+import pl.cuyer.rusthub.difficulty
+import pl.cuyer.rusthub.domain.model.ConsoleServer
+import pl.cuyer.rusthub.error_oops
+import pl.cuyer.rusthub.gather_rate
+import pl.cuyer.rusthub.general_info
+import pl.cuyer.rusthub.last_wipe
+import pl.cuyer.rusthub.loot_rate
+import pl.cuyer.rusthub.map
+import pl.cuyer.rusthub.map_size
+import pl.cuyer.rusthub.monuments
+import pl.cuyer.rusthub.official
+import pl.cuyer.rusthub.platform
+import pl.cuyer.rusthub.presentation.features.console.ConsoleServerDetailsAction
+import pl.cuyer.rusthub.presentation.features.console.ConsoleServerDetailsState
+import pl.cuyer.rusthub.presentation.features.server.ServerDetailCellUi
+import pl.cuyer.rusthub.presentation.features.server.ServerWipeHeroUi
+import pl.cuyer.rusthub.presentation.model.formatConsoleLastWipe
+import pl.cuyer.rusthub.presentation.model.isConsoleServerNoLongerListed
+import pl.cuyer.rusthub.pve
+import pl.cuyer.rusthub.refresh
+import pl.cuyer.rusthub.region
+import pl.cuyer.rusthub.seed
+import pl.cuyer.rusthub.server_type
+import pl.cuyer.rusthub.settings
+import pl.cuyer.rusthub.share
+import pl.cuyer.rusthub.slots
+import pl.cuyer.rusthub.stack_rate
+import pl.cuyer.rusthub.team_limit
+import pl.cuyer.rusthub.ui.designsystem.AppAdaptiveTopAppBar
+import pl.cuyer.rusthub.ui.designsystem.AppFilledButton
+import pl.cuyer.rusthub.ui.designsystem.LabelRow
+import pl.cuyer.rusthub.ui.designsystem.ServerDetailsShimmer
+import pl.cuyer.rusthub.ui.designsystem.ServerFollowToggle
+import pl.cuyer.rusthub.ui.designsystem.ServerMetricGrid
+import pl.cuyer.rusthub.ui.designsystem.ServerSectionCard
+import pl.cuyer.rusthub.ui.designsystem.ServerWipeHero
+import pl.cuyer.rusthub.ui.designsystem.WipeAlertPromptSheet
+import pl.cuyer.rusthub.ui.designsystem.appExitUntilCollapsedScrollBehavior
+import pl.cuyer.rusthub.ui.designsystem.defaultFadeTransition
+import pl.cuyer.rusthub.ui.designsystem.riseIn
+import pl.cuyer.rusthub.ui.designsystem.serverMetricColumnCount
+import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
+import pl.cuyer.rusthub.ui.theme.spacing
+import pl.cuyer.rusthub.ui.util.PermissionsBindEffect
+import pl.cuyer.rusthub.ui.util.isAutomatedRun
+import pl.cuyer.rusthub.util.StringProvider
+import pl.cuyer.rusthub.util.formatLocalDateTime
+import pl.cuyer.rusthub.wipe_schedule
+import kotlin.time.Clock
+
+/**
+ * The console counterpart of PC server details: the same top bar, wipe hero and section cards,
+ * filled with what Double Eleven publishes. No map image (nobody renders console seeds), no
+ * address (D11 publishes none), so share and copy carry the name players search for.
+ */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun ConsoleServerDetailsScreen(
+    state: State<ConsoleServerDetailsState>,
+    onAction: (ConsoleServerDetailsAction) -> Unit,
+    onNavigateUp: () -> Unit,
+) {
+    val scrollBehavior = appExitUntilCollapsedScrollBehavior()
+    val serverName by remember(state) { derivedStateOf { state.value.server?.name ?: state.value.serverName } }
+    val isFollowing by remember(state) { derivedStateOf { state.value.isFollowing } }
+    val hasServer by remember(state) { derivedStateOf { state.value.server != null } }
+    val wipeAlertPrompt by remember(state) { derivedStateOf { state.value.wipeAlertPrompt } }
+
+    val permissionsController = koinInject<PermissionsController>()
+    PermissionsBindEffect(permissionsController)
+
+    val automatedRun = isAutomatedRun()
+    LaunchedEffect(wipeAlertPrompt, automatedRun) {
+        if (automatedRun && wipeAlertPrompt != null) {
+            onAction(ConsoleServerDetailsAction.OnDismissWipeAlertPrompt)
+        }
+    }
+    if (!automatedRun) {
+        wipeAlertPrompt?.let { prompt ->
+            WipeAlertPromptSheet(
+                serverName = prompt.serverName,
+                onAllow = { onAction(ConsoleServerDetailsAction.OnAcceptWipeAlertPrompt) },
+                onNotNow = { onAction(ConsoleServerDetailsAction.OnDismissWipeAlertPrompt) },
+            )
+        }
+    }
+
+    Scaffold(
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        topBar = {
+            ConsoleServerDetailsTopBar(
+                serverName = serverName,
+                showActions = hasServer,
+                isFollowing = isFollowing,
+                onNavigateUp = onNavigateUp,
+                onToggleFollow = { onAction(ConsoleServerDetailsAction.OnToggleFollow) },
+                onShare = { onAction(ConsoleServerDetailsAction.OnShare) },
+                scrollBehavior = scrollBehavior,
+            )
+        },
+    ) { innerPadding ->
+        ConsoleServerDetailsBody(state = state, onAction = onAction, innerPadding = innerPadding)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ConsoleServerDetailsTopBar(
+    serverName: String,
+    showActions: Boolean,
+    isFollowing: Boolean,
+    onNavigateUp: () -> Unit,
+    onToggleFollow: () -> Unit,
+    onShare: () -> Unit,
+    scrollBehavior: TopAppBarScrollBehavior,
+) {
+    AppAdaptiveTopAppBar(
+        colors = appTopAppBarColors(),
+        title = { Text(text = serverName, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        navigationIcon = {
+            IconButton(onClick = onNavigateUp, shapes = IconButtonDefaults.shapes()) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(SharedRes.strings.back),
+                )
+            }
+        },
+        actions = {
+            // Hidden until the server loads: following or sharing a 404 has nothing to act on.
+            if (showActions) {
+                ServerFollowToggle(isFollowing = isFollowing, onToggleFollow = onToggleFollow)
+                IconButton(onClick = onShare, shapes = IconButtonDefaults.shapes()) {
+                    Icon(
+                        imageVector = Icons.Default.Share,
+                        contentDescription = stringResource(SharedRes.strings.share),
+                    )
+                }
+            }
+        },
+        scrollBehavior = scrollBehavior,
+    )
+}
+
+private enum class ConsoleDetailsContentState { Content, Loading, Unavailable, Error }
+
+@Composable
+private fun ConsoleServerDetailsBody(
+    state: State<ConsoleServerDetailsState>,
+    onAction: (ConsoleServerDetailsAction) -> Unit,
+    innerPadding: PaddingValues,
+) {
+    val contentState by remember(state) {
+        derivedStateOf {
+            val value = state.value
+            when {
+                value.server != null -> ConsoleDetailsContentState.Content
+                value.isLoading -> ConsoleDetailsContentState.Loading
+                value.isUnavailable -> ConsoleDetailsContentState.Unavailable
+                else -> ConsoleDetailsContentState.Error
+            }
+        }
+    }
+    val fadeTransition = defaultFadeTransition()
+    AnimatedContent(
+        targetState = contentState,
+        modifier = Modifier
+            .padding(innerPadding)
+            .consumeWindowInsets(innerPadding)
+            .fillMaxSize(),
+        transitionSpec = { fadeTransition },
+        label = "ConsoleServerDetailsContentTransition",
+    ) { target ->
+        when (target) {
+            ConsoleDetailsContentState.Content -> state.value.server?.let { server ->
+                ConsoleServerDetailsContent(
+                    server = server,
+                    monumentNames = state.value.monumentNames,
+                    onAction = onAction,
+                )
+            }
+            ConsoleDetailsContentState.Loading -> ServerDetailsShimmer(modifier = Modifier.fillMaxSize())
+            ConsoleDetailsContentState.Unavailable -> ConsoleDetailsMessage(
+                message = stringResource(SharedRes.strings.console_no_longer_listed),
+                onRetry = null,
+            )
+            ConsoleDetailsContentState.Error -> ConsoleDetailsMessage(
+                message = stringResource(SharedRes.strings.error_oops),
+                onRetry = { onAction(ConsoleServerDetailsAction.OnRetry) },
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ConsoleDetailsMessage(message: String, onRetry: (() -> Unit)?) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(spacing.xmedium),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(spacing.medium),
+        ) {
+            Text(
+                modifier = Modifier.clearAndSetSemantics {},
+                text = "(×_×)",
+                style = MaterialTheme.typography.displayLargeEmphasized,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            onRetry?.let { retry ->
+                AppFilledButton(onClick = retry) { Text(stringResource(SharedRes.strings.refresh)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ConsoleServerDetailsContent(
+    server: ConsoleServer,
+    monumentNames: Map<String, String>,
+    onAction: (ConsoleServerDetailsAction) -> Unit,
+) {
+    val strings = koinInject<StringProvider>()
+    val now = remember(server) { Clock.System.now() }
+    val hero = consoleWipeHero(server, strings, now)
+    val generalCells = consoleGeneralCells(server)
+    val settingsCells = consoleSettingsCells(server)
+    val mapCells = consoleMapCells(server)
+    // The listing's own tags are codes already turned into the cells above; whatever is
+    // left was set by the server's owner.
+    val ownerTags = remember(server.tags) {
+        server.tags
+            .filterNot { it.startsWith("d11_") || it.startsWith("server.tag.") || it == "Official" }
+            .toImmutableList()
+    }
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val columnCount = serverMetricColumnCount(availableWidth = maxWidth)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .riseIn()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = spacing.xmedium, vertical = spacing.xxmedium),
+            verticalArrangement = Arrangement.spacedBy(spacing.xxmedium),
+        ) {
+            // A followed server stays stored after D11 drops it, so its page outlives the
+            // listing; the banner says why its facts stopped changing.
+            if (isConsoleServerNoLongerListed(server.lastSeenAt, now)) {
+                Text(
+                    text = stringResource(SharedRes.strings.console_no_longer_listed),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.shapes.medium)
+                        .padding(spacing.medium),
+                )
+            }
+            ServerWipeHero(hero = hero)
+            ServerSectionCard(title = stringResource(SharedRes.strings.general_info), modifier = Modifier.fillMaxWidth()) {
+                ServerMetricGrid(
+                    cells = generalCells,
+                    columnCount = columnCount,
+                    modifier = Modifier.padding(horizontal = spacing.xmedium),
+                )
+                if (ownerTags.isNotEmpty()) {
+                    LabelRow(labels = ownerTags, modifier = Modifier.padding(horizontal = spacing.xmedium))
+                }
+            }
+            if (settingsCells.isNotEmpty()) {
+                ServerSectionCard(title = stringResource(SharedRes.strings.settings), modifier = Modifier.fillMaxWidth()) {
+                    ServerMetricGrid(
+                        cells = settingsCells,
+                        columnCount = columnCount,
+                        modifier = Modifier.padding(horizontal = spacing.xmedium),
+                    )
+                }
+            }
+            if (mapCells.isNotEmpty()) {
+                ServerSectionCard(title = stringResource(SharedRes.strings.map), modifier = Modifier.fillMaxWidth()) {
+                    ServerMetricGrid(
+                        cells = mapCells,
+                        columnCount = columnCount,
+                        modifier = Modifier.padding(horizontal = spacing.xmedium),
+                    )
+                }
+            }
+            if (server.monuments.isNotEmpty()) {
+                ServerSectionCard(title = stringResource(SharedRes.strings.monuments), modifier = Modifier.fillMaxWidth()) {
+                    server.monuments.forEach { monument ->
+                        ConsoleMonumentRow(
+                            name = monumentNames[monument.slug] ?: monument.slug,
+                            count = monument.count,
+                            onClick = { onAction(ConsoleServerDetailsAction.OnMonumentClick(monument.slug)) },
+                        )
+                    }
+                }
+            }
+            AppFilledButton(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { onAction(ConsoleServerDetailsAction.OnCopyName) },
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.ContentCopy,
+                    contentDescription = null,
+                    modifier = Modifier.size(ButtonDefaults.IconSize),
+                )
+                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                Text(stringResource(SharedRes.strings.copy_name))
+            }
+            ConsoleFootnote(stringResource(SharedRes.strings.console_join_hint))
+            ConsoleFootnote(stringResource(SharedRes.strings.console_source_note))
+        }
+    }
+}
+
+@Composable
+private fun ConsoleMonumentRow(name: String, count: Int, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = spacing.xmedium, vertical = spacing.small),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(spacing.small),
+    ) {
+        Text(
+            text = name,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f),
+        )
+        if (count > 1) {
+            Text(
+                text = "×$count",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun ConsoleFootnote(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+@Composable
+private fun consoleWipeHero(server: ConsoleServer, strings: StringProvider, now: kotlin.time.Instant): ServerWipeHeroUi {
+    val lastWipeLabel = stringResource(SharedRes.strings.last_wipe)
+    val scheduleLabel = stringResource(SharedRes.strings.wipe_schedule)
+    val blueprintLabel = stringResource(SharedRes.strings.blueprint_wipe)
+    val schedule = server.wipeSchedule?.label()
+    val blueprint = server.blueprintWipeSchedule?.label()
+    return ServerWipeHeroUi(
+        wipeLabel = lastWipeLabel,
+        wipeValue = formatConsoleLastWipe(server.lastWipeAt, now, strings),
+        wipeDate = server.lastWipeAt?.let { formatLocalDateTime(it.toLocalDateTime(TimeZone.currentSystemDefault())) },
+        // The right half carries the cadence. Only officials publish one; a server with
+        // just a blueprint cadence still shows it rather than an empty half.
+        playersLabel = if (schedule != null || blueprint == null) scheduleLabel else blueprintLabel,
+        playersValue = schedule ?: blueprint,
+        statusLabel = if (schedule != null && blueprint != null) "$blueprintLabel: $blueprint" else null,
+        cycleLabel = scheduleLabel,
+    )
+}
+
+@Composable
+private fun consoleGeneralCells(server: ConsoleServer): ImmutableList<ServerDetailCellUi> {
+    val type = buildList {
+        add(stringResource(if (server.official) SharedRes.strings.official else SharedRes.strings.community))
+        if (server.pve) add(stringResource(SharedRes.strings.pve))
+    }.joinToString(" · ")
+    return buildList {
+        server.region?.let { add(ServerDetailCellUi(stringResource(SharedRes.strings.region), it.label())) }
+        add(ServerDetailCellUi(stringResource(SharedRes.strings.platform), server.platform.label()))
+        add(ServerDetailCellUi(stringResource(SharedRes.strings.server_type), type))
+        server.maxPlayers?.let { add(ServerDetailCellUi(stringResource(SharedRes.strings.slots), it.toString())) }
+        server.teamLimit?.let { add(ServerDetailCellUi(stringResource(SharedRes.strings.team_limit), teamLimitLabel(it))) }
+        server.difficulty?.let { add(ServerDetailCellUi(stringResource(SharedRes.strings.difficulty), it.name)) }
+    }.toImmutableList()
+}
+
+@Composable
+private fun consoleSettingsCells(server: ConsoleServer): ImmutableList<ServerDetailCellUi> = buildList {
+    server.gatherRate?.let { add(ServerDetailCellUi(stringResource(SharedRes.strings.gather_rate), it.rateLabel())) }
+    server.lootRate?.let { add(ServerDetailCellUi(stringResource(SharedRes.strings.loot_rate), it.rateLabel())) }
+    server.stackRate?.let { add(ServerDetailCellUi(stringResource(SharedRes.strings.stack_rate), it.rateLabel())) }
+}.toImmutableList()
+
+@Composable
+private fun consoleMapCells(server: ConsoleServer): ImmutableList<ServerDetailCellUi> = buildList {
+    server.worldSize?.let { add(ServerDetailCellUi(stringResource(SharedRes.strings.map_size), it.toString())) }
+    server.seed?.let { add(ServerDetailCellUi(stringResource(SharedRes.strings.seed), it.toString())) }
+    if (server.monumentCount > 0) {
+        add(ServerDetailCellUi(stringResource(SharedRes.strings.monuments), server.monumentCount.toString()))
+    }
+}.toImmutableList()
