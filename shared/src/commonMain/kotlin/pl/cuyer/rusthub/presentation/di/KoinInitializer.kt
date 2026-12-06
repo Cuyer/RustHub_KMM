@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.presentation.di
 
 import pl.cuyer.rusthub.data.network.console.ConsoleServerClientImpl
 import pl.cuyer.rusthub.domain.repository.console.ConsoleServerRepository
+import pl.cuyer.rusthub.domain.usecase.GetConsoleServerDetailsUseCase
 import pl.cuyer.rusthub.domain.usecase.GetPagedConsoleServersUseCase
 import io.github.aakira.napier.DebugAntilog
 import io.github.aakira.napier.Napier
@@ -155,6 +156,7 @@ import pl.cuyer.rusthub.domain.usecase.SetUseSystemColorsPreferenceUseCase
 import pl.cuyer.rusthub.domain.usecase.ShowSubscriptionMessagesUseCase
 import pl.cuyer.rusthub.domain.usecase.SignInToExistingAccountUseCase
 import pl.cuyer.rusthub.domain.usecase.SyncForceWipeTopicsUseCase
+import pl.cuyer.rusthub.domain.usecase.ToggleConsoleFavouriteUseCase
 import pl.cuyer.rusthub.domain.usecase.ToggleFavouriteUseCase
 import pl.cuyer.rusthub.domain.usecase.ToggleSubscriptionUseCase
 import pl.cuyer.rusthub.domain.usecase.UpdateRaidUseCase
@@ -262,6 +264,8 @@ val appModule = module {
     single { UsernameValidator(get()) }
     single { GetPagedServersUseCase(get(), get(), get()) }
     single { GetPagedConsoleServersUseCase(get()) }
+    single { GetConsoleServerDetailsUseCase(get()) }
+    single { ToggleConsoleFavouriteUseCase(get()) }
     single { SearchRaidServersUseCase(get()) }
     single { GetPagedItemsUseCase(get(), get()) }
     single { GetPagedMonumentsUseCase(get(), get()) }

@@ -1,8 +1,10 @@
 package pl.cuyer.rusthub.data.network.console
 
 import pl.cuyer.rusthub.data.network.console.mapper.toDomain
+import pl.cuyer.rusthub.data.network.console.model.ConsoleMonumentDto
 import pl.cuyer.rusthub.data.network.console.model.ConsoleServerDto
 import pl.cuyer.rusthub.domain.model.ConsoleDifficulty
+import pl.cuyer.rusthub.domain.model.ConsoleMonument
 import pl.cuyer.rusthub.domain.model.ConsolePlatform
 import pl.cuyer.rusthub.domain.model.ConsoleRegion
 import pl.cuyer.rusthub.domain.model.ConsoleServer
@@ -10,6 +12,7 @@ import pl.cuyer.rusthub.domain.model.WipeSchedule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.time.Instant
 
 class ConsoleServerMapperTest {
     private val dto = ConsoleServerDto(
@@ -29,8 +32,12 @@ class ConsoleServerMapperTest {
         stackRate = 3.0,
         wipeSchedule = "WEEKLY",
         blueprintWipeSchedule = "MONTHLY",
-        monumentCount = 56,
+        monumentCount = 2,
         tags = listOf("Official", "d11_save_wipe_weekly"),
+        isFavorite = true,
+        lastWipeAt = Instant.parse("2026-12-06T10:00:00Z"),
+        lastSeenAt = Instant.parse("2026-12-06T12:17:00Z"),
+        monuments = listOf(ConsoleMonumentDto("lighthouse", 2)),
     )
 
     @Test
@@ -53,8 +60,12 @@ class ConsoleServerMapperTest {
                 stackRate = 3.0,
                 wipeSchedule = WipeSchedule.WEEKLY,
                 blueprintWipeSchedule = WipeSchedule.MONTHLY,
-                monumentCount = 56,
+                monumentCount = 2,
                 tags = listOf("Official", "d11_save_wipe_weekly"),
+                isFavorite = true,
+                lastWipeAt = Instant.parse("2026-12-06T10:00:00Z"),
+                lastSeenAt = Instant.parse("2026-12-06T12:17:00Z"),
+                monuments = listOf(ConsoleMonument("lighthouse", 2)),
             ),
             dto.toDomain(),
         )

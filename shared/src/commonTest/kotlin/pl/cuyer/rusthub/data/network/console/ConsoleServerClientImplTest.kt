@@ -3,22 +3,33 @@ package pl.cuyer.rusthub.data.network.console
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.respondError
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.request.HttpRequestData
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.Url
 import io.ktor.http.headersOf
+import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import pl.cuyer.rusthub.common.Result
+import pl.cuyer.rusthub.domain.exception.FavoriteLimitException
+import pl.cuyer.rusthub.domain.exception.NotFoundException
+import pl.cuyer.rusthub.domain.model.ConsoleMonument
 import pl.cuyer.rusthub.domain.model.ConsolePlatform
 import pl.cuyer.rusthub.domain.model.ConsoleQuery
 import pl.cuyer.rusthub.domain.model.ConsoleRegion
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 class ConsoleServerClientImplTest {
     private val json = Json { ignoreUnknownKeys = true }
@@ -31,15 +42,33 @@ class ConsoleServerClientImplTest {
          "monumentCount":0,"tags":["d11_duo"],"futureField":1}]}
     """.trimIndent()
 
+    private val detailBody = """
+        {"hashId":"a1","name":"Alpha","region":"EUROPE","platform":"PSN","official":false,
+         "maxPlayers":100,"seed":42,"worldSize":4500,"teamLimit":2,"pve":false,"difficulty":null,
+         "gatherRate":null,"lootRate":null,"stackRate":null,"wipeSchedule":null,"blueprintWipeSchedule":null,
+         "monumentCount":2,"tags":["d11_duo"],"is_favorite":true,
+         "last_wipe_at":"2026-12-06T10:00:00Z","last_seen_at":"2026-12-06T12:17:00Z",
+         "monuments":[{"slug":"lighthouse","count":2}]}
+    """.trimIndent()
+
+    private fun client(
+        requests: MutableList<HttpRequestData>,
+        responseBody: String = body,
+        status: HttpStatusCode = HttpStatusCode.OK,
+    ) = HttpClient(MockEngine { request ->
+        requests += request
+        if (status.isSuccess()) {
+            respond(responseBody, status, headersOf(HttpHeaders.ContentType, "application/json"))
+        } else {
+            respondError(status)
+        }
+    }) { install(ContentNegotiation) { json(json) } }
+
     @Test
     fun sendsTheQueryAndParsesThePage() = runBlocking {
-        val urls = mutableListOf<Url>()
-        val client = HttpClient(MockEngine { request ->
-            urls += request.url
-            respond(body, headers = headersOf(HttpHeaders.ContentType, "application/json"))
-        }) { install(ContentNegotiation) { json(json) } }
+        val requests = mutableListOf<HttpRequestData>()
 
-        val result = ConsoleServerClientImpl(client, json).getConsoleServers(
+        val result = ConsoleServerClientImpl(client(requests), json).getConsoleServers(
             page = 1,
             size = 25,
             query = ConsoleQuery(
@@ -49,16 +78,18 @@ class ConsoleServerClientImplTest {
                 official = true,
                 teamLimit = 2,
                 pve = true,
+                favouritesOnly = true,
             ),
         ).first()
 
-        val url = urls.single()
+        val url = requests.single().url
         assertEquals("/console/servers", url.encodedPath)
         val p = url.parameters
         assertEquals("1", p["page"]); assertEquals("25", p["size"])
         assertEquals("blood forge", p["name"]); assertEquals("EUROPE", p["region"])
         assertEquals("PSN", p["platform"]); assertEquals("true", p["official"])
         assertEquals("2", p["teamLimit"]); assertEquals("true", p["pve"])
+        assertEquals("true", p["favourites"])
         val page = assertIs<Result.Success<pl.cuyer.rusthub.domain.model.PagedConsoleServers>>(result).data
         assertEquals(3, page.totalPages)
         assertEquals(listOf("a1"), page.servers.map { it.hashId })
@@ -66,13 +97,85 @@ class ConsoleServerClientImplTest {
 
     @Test
     fun leavesUnsetFiltersOff() = runBlocking {
-        val urls = mutableListOf<Url>()
+        val requests = mutableListOf<HttpRequestData>()
+
+        ConsoleServerClientImpl(client(requests), json)
+            .getConsoleServers(0, 25, ConsoleQuery(name = "  ")).first()
+
+        val p = requests.single().url.parameters
+        listOf("name", "region", "platform", "official", "teamLimit", "pve", "favourites")
+            .forEach { assertNull(p[it], it) }
+    }
+
+    @Test
+    fun oldPayloadWithoutParityFieldsDecodesWithSafeDefaults() = runBlocking {
+        val requests = mutableListOf<HttpRequestData>()
+
+        val result = ConsoleServerClientImpl(client(requests), json)
+            .getConsoleServers(0, 25, ConsoleQuery()).first()
+
+        val server = assertIs<Result.Success<pl.cuyer.rusthub.domain.model.PagedConsoleServers>>(result)
+            .data.servers.single()
+        assertFalse(server.isFavorite)
+        assertNull(server.lastWipeAt)
+        assertNull(server.lastSeenAt)
+        assertTrue(server.monuments.isEmpty())
+    }
+
+    @Test
+    fun detailRequestsHashIdAndMapsOneItem() = runBlocking {
+        val requests = mutableListOf<HttpRequestData>()
+        val client = client(requests, detailBody)
+
+        val result = ConsoleServerClientImpl(client, json).getConsoleServer("a1").first()
+
+        assertEquals(HttpMethod.Get, requests.single().method)
+        assertEquals("/console/servers/a1", requests.single().url.encodedPath)
+        val server = assertIs<Result.Success<pl.cuyer.rusthub.domain.model.ConsoleServer>>(result).data
+        assertTrue(server.isFavorite)
+        assertEquals(Instant.parse("2026-12-06T10:00:00Z"), server.lastWipeAt)
+        assertEquals(Instant.parse("2026-12-06T12:17:00Z"), server.lastSeenAt)
+        assertEquals(listOf(ConsoleMonument("lighthouse", 2)), server.monuments)
+    }
+
+    @Test
+    fun detail404BecomesNotFound() = runBlocking {
+        val requests = mutableListOf<HttpRequestData>()
+        val client = client(requests, status = HttpStatusCode.NotFound)
+
+        val result = ConsoleServerClientImpl(client, json).getConsoleServer("gone").first()
+
+        assertTrue(assertIs<Result.Error>(result).exception is NotFoundException)
+    }
+
+    @Test
+    fun followPostsAndUnfollowDeletes() = runBlocking {
+        val requests = mutableListOf<HttpRequestData>()
         val client = HttpClient(MockEngine { request ->
-            urls += request.url
-            respond(body, headers = headersOf(HttpHeaders.ContentType, "application/json"))
+            requests += request
+            respond("", if (request.method == HttpMethod.Post) HttpStatusCode.Created else HttpStatusCode.NoContent)
         }) { install(ContentNegotiation) { json(json) } }
-        ConsoleServerClientImpl(client, json).getConsoleServers(0, 25, ConsoleQuery(name = "  ")).first()
-        val p = urls.single().parameters
-        listOf("name", "region", "platform", "official", "teamLimit", "pve").forEach { assertNull(p[it], it) }
+        val repository = ConsoleServerClientImpl(client, json)
+
+        assertIs<Result.Success<Unit>>(repository.addConsoleFavourite("a1").first())
+        assertIs<Result.Success<Unit>>(repository.removeConsoleFavourite("a1").first())
+
+        assertEquals(listOf(HttpMethod.Post, HttpMethod.Delete), requests.map { it.method })
+        assertEquals(
+            listOf("/console/favourites/a1", "/console/favourites/a1"),
+            requests.map { it.url.encodedPath },
+        )
+    }
+
+    @Test
+    fun favouriteLimit409MapsToDomainException() = runBlocking {
+        val errorBody = """{"message":"Favourite limit reached","cause":"FavouriteLimitException"}"""
+        val client = HttpClient(MockEngine {
+            respond(errorBody, HttpStatusCode.Conflict, headersOf(HttpHeaders.ContentType, "application/json"))
+        }) { install(ContentNegotiation) { json(json) } }
+
+        val result = ConsoleServerClientImpl(client, json).addConsoleFavourite("a1").first()
+
+        assertTrue(assertIs<Result.Error>(result).exception is FavoriteLimitException)
     }
 }

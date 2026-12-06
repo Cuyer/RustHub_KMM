@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.domain.model
 
 import androidx.compose.runtime.Immutable
+import kotlin.time.Instant
 
 /** Null platform upstream means crossplay; the backend sends it as [CROSSPLAY]. */
 enum class ConsolePlatform { PSN, XBL, CROSSPLAY }
@@ -35,6 +36,16 @@ data class ConsoleServer(
     val blueprintWipeSchedule: WipeSchedule? = null,
     val monumentCount: Int = 0,
     val tags: List<String> = emptyList(),
+    val isFavorite: Boolean = false,
+    val lastWipeAt: Instant? = null,
+    val lastSeenAt: Instant? = null,
+    val monuments: List<ConsoleMonument> = emptyList(),
+)
+
+@Immutable
+data class ConsoleMonument(
+    val slug: String,
+    val count: Int,
 )
 
 @Immutable
@@ -52,4 +63,5 @@ data class ConsoleQuery(
     val official: Boolean? = null,
     val teamLimit: Int? = null,
     val pve: Boolean? = null,
+    val favouritesOnly: Boolean = false,
 )

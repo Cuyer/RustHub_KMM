@@ -15,6 +15,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlin.time.Instant
 
 class ConsoleServerPagingSourceTest {
     private class FakeRepository(private val totalPages: Int, private val failure: Throwable? = null) :
@@ -27,14 +28,30 @@ class ConsoleServerPagingSourceTest {
             val servers = listOf(ConsoleServer(hashId = "p$page", name = "Server $page", platform = ConsolePlatform.CROSSPLAY))
             return flowOf(Result.Success(PagedConsoleServers(servers = servers, totalPages = totalPages)))
         }
+
+        override fun getConsoleServer(hashId: String): Flow<Result<ConsoleServer>> = error("unused")
+        override fun addConsoleFavourite(hashId: String): Flow<Result<Unit>> = error("unused")
+        override fun removeConsoleFavourite(hashId: String): Flow<Result<Unit>> = error("unused")
     }
 
     /** Serves fixed hashIds per page, as offset paging does when the hourly fetch shifts rows between loads. */
     private class ShiftingRepository(private val pages: Map<Int, List<String>>) : ConsoleServerRepository {
         override fun getConsoleServers(page: Int, size: Int, query: ConsoleQuery): Flow<Result<PagedConsoleServers>> {
-            val servers = pages.getValue(page).map { ConsoleServer(hashId = it, name = it, platform = ConsolePlatform.PSN) }
+            val servers = pages.getValue(page).map {
+                ConsoleServer(
+                    hashId = it,
+                    name = it,
+                    platform = ConsolePlatform.PSN,
+                    isFavorite = true,
+                    lastWipeAt = Instant.parse("2026-12-06T10:00:00Z"),
+                )
+            }
             return flowOf(Result.Success(PagedConsoleServers(servers = servers, totalPages = pages.size)))
         }
+
+        override fun getConsoleServer(hashId: String): Flow<Result<ConsoleServer>> = error("unused")
+        override fun addConsoleFavourite(hashId: String): Flow<Result<Unit>> = error("unused")
+        override fun removeConsoleFavourite(hashId: String): Flow<Result<Unit>> = error("unused")
     }
 
     private val query = ConsoleQuery(name = "official", platform = ConsolePlatform.PSN)

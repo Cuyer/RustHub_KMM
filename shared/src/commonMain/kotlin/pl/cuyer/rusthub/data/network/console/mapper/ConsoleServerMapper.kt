@@ -3,6 +3,7 @@ package pl.cuyer.rusthub.data.network.console.mapper
 import pl.cuyer.rusthub.data.network.console.model.ConsoleServerDto
 import pl.cuyer.rusthub.data.network.console.model.PagedConsoleServersDto
 import pl.cuyer.rusthub.domain.model.ConsoleDifficulty
+import pl.cuyer.rusthub.domain.model.ConsoleMonument
 import pl.cuyer.rusthub.domain.model.ConsolePlatform
 import pl.cuyer.rusthub.domain.model.ConsoleRegion
 import pl.cuyer.rusthub.domain.model.ConsoleServer
@@ -33,6 +34,10 @@ fun ConsoleServerDto.toDomain(): ConsoleServer = ConsoleServer(
     blueprintWipeSchedule = blueprintWipeSchedule.toEnumOrNull<WipeSchedule>(),
     monumentCount = monumentCount,
     tags = tags,
+    isFavorite = isFavorite,
+    lastWipeAt = lastWipeAt,
+    lastSeenAt = lastSeenAt,
+    monuments = monuments.map { ConsoleMonument(it.slug, it.count) },
 )
 
 fun PagedConsoleServersDto.toDomain(): PagedConsoleServers = PagedConsoleServers(

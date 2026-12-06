@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.data.network.console.model
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlin.time.Instant
 
 /**
  * Enum-like fields arrive as strings and are mapped leniently: a value a later
@@ -28,6 +29,16 @@ data class ConsoleServerDto(
     val blueprintWipeSchedule: String? = null,
     val monumentCount: Int = 0,
     val tags: List<String> = emptyList(),
+    @SerialName("is_favorite") val isFavorite: Boolean = false,
+    @SerialName("last_wipe_at") val lastWipeAt: Instant? = null,
+    @SerialName("last_seen_at") val lastSeenAt: Instant? = null,
+    val monuments: List<ConsoleMonumentDto> = emptyList(),
+)
+
+@Serializable
+data class ConsoleMonumentDto(
+    val slug: String,
+    val count: Int,
 )
 
 @Serializable
