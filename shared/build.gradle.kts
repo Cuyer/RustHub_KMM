@@ -241,6 +241,7 @@ kotlin {
         getByName("androidHostTest").dependencies {
             implementation(libs.robolectric)
             implementation(libs.mockk)
+            implementation(libs.kotlin.coroutines.test)
             // `sqlite-bundled` resolves to the AAR, whose native library is
             // built for Android ABIs only. Host tests run on a plain JVM, so
             // the migration tests need the JVM-native variant to open a

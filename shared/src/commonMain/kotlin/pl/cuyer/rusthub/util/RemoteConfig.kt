@@ -36,6 +36,9 @@ object RemoteConfigKeys {
     const val ADS_BANNER_ENABLED = "ADS_BANNER_ENABLED"
     const val ADS_FARMING_RESULT_ENABLED = "ADS_FARMING_RESULT_ENABLED"
 
+    /** Shows the PC | Console switch on the server list. On unless the console turns it off. */
+    const val CONSOLE_SERVERS_ENABLED = "CONSOLE_SERVERS_ENABLED"
+
     /** Minutes between two farming result interstitials; 0 turns the interval off. */
     const val ADS_FARMING_MIN_INTERVAL_MINUTES = "ADS_FARMING_MIN_INTERVAL_MINUTES"
 

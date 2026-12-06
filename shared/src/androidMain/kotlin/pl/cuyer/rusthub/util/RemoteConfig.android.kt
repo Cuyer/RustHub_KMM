@@ -31,6 +31,7 @@ actual class RemoteConfig actual constructor() {
                 RemoteConfigKeys.ADS_FARMING_FREE_SOLVES to
                     FarmingInterstitialPolicy.DEFAULT_FREE_SOLVES,
                 RemoteConfigKeys.ADS_REVENUE_EVENTS_ENABLED to true,
+                RemoteConfigKeys.CONSOLE_SERVERS_ENABLED to true,
             )
         )
         fetchAndActivate().addOnCompleteListener { task ->

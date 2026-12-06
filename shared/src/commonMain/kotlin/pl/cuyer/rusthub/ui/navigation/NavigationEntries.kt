@@ -2,6 +2,12 @@
 
 package pl.cuyer.rusthub.ui.navigation
 
+import androidx.compose.runtime.remember
+import pl.cuyer.rusthub.util.RemoteConfig
+import pl.cuyer.rusthub.util.RemoteConfigKeys
+import pl.cuyer.rusthub.presentation.features.console.ConsoleServerViewModel
+import pl.cuyer.rusthub.ui.feature.console.ConsoleServerScreen
+import pl.cuyer.rusthub.ui.feature.console.ServerPlatformSwitch
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.AccountBalance
@@ -204,11 +210,32 @@ internal fun EntryProviderScope<NavKey>.registerServerEntries(
         ObserveAsEvents(viewModel.uiEvent) { event ->
             if (event is UiEvent.Navigate) navigator.navigate(event.destination)
         }
-        ServerScreen(
-            state = state,
-            onAction = viewModel::onAction,
-            pagedList = paging,
-        )
+        val remoteConfig = koinInject<RemoteConfig>()
+        val consoleEnabled = remember(remoteConfig) {
+            remoteConfig.getBoolean(RemoteConfigKeys.CONSOLE_SERVERS_ENABLED)
+        }
+        var showConsole by rememberSaveable { mutableStateOf(false) }
+        val platformSwitch: (@Composable () -> Unit)? = if (consoleEnabled) {
+            { ServerPlatformSwitch(showConsole = showConsole, onShowConsoleChange = { showConsole = it }) }
+        } else {
+            null
+        }
+        if (platformSwitch != null && showConsole) {
+            val consoleViewModel = koinViewModel<ConsoleServerViewModel>()
+            ConsoleServerScreen(
+                state = consoleViewModel.state.collectAsStateWithLifecycle(),
+                onAction = consoleViewModel::onAction,
+                pagedList = consoleViewModel.paging.collectAsLazyPagingItems(),
+                platformSwitch = platformSwitch,
+            )
+        } else {
+            ServerScreen(
+                state = state,
+                onAction = viewModel::onAction,
+                pagedList = paging,
+                platformSwitch = platformSwitch,
+            )
+        }
     }
     entry<ServerDetails>(
         metadata = ListDetailSceneStrategy.detailPane(sceneKey = ServerList)

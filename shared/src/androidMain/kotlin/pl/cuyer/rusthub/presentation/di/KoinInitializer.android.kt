@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.presentation.di
 
+import pl.cuyer.rusthub.presentation.features.console.ConsoleServerViewModel
 import android.os.StrictMode.allowThreadDiskReads
 import android.os.StrictMode.setThreadPolicy
 import androidx.credentials.CredentialManager
@@ -265,6 +266,15 @@ actual fun platformModule(passphrase: String): Module {
                 getUserUseCase = get(),
                 followServerCoordinator = get(),
                 forceWipeReminderCoordinator = get(),
+                analytics = get(),
+            )
+        }
+        viewModel {
+            ConsoleServerViewModel(
+                getPagedConsoleServers = get(),
+                clipboardHandler = get(),
+                snackbarController = get(),
+                stringProvider = get(),
                 analytics = get(),
             )
         }

@@ -168,7 +168,9 @@ private val SinglePaneListMaxWidth = 720.dp
 fun ServerScreen(
     state: State<ServerState>,
     onAction: (ServerAction) -> Unit,
-    pagedList: LazyPagingItems<ServerListItemUi>
+    pagedList: LazyPagingItems<ServerListItemUi>,
+    /** The PC | Console switch, under the search bar; null while console is switched off. */
+    platformSwitch: (@Composable () -> Unit)? = null,
 ) {
     val searchQueries by remember(state) { derivedStateOf { state.value.searchQueries } }
     val selectedFilter by remember(state) { derivedStateOf { state.value.selectedFilter } }
@@ -369,7 +371,8 @@ fun ServerScreen(
                 },
                 onClearSearchQuery = { onAction(ServerAction.OnClearSearchQuery) },
                 onSelectedFilterChange = { onAction(ServerAction.OnFilterChange(it)) },
-                onWipingSoonSelected = { onAction(ServerAction.OnWipingSoonSelected) }
+                onWipingSoonSelected = { onAction(ServerAction.OnWipingSoonSelected) },
+                platformSwitch = platformSwitch,
             )
         },
     ) { innerPadding ->
@@ -445,6 +448,7 @@ private fun ServerScreenTopBar(
     onClearSearchQuery: () -> Unit,
     onSelectedFilterChange: (ServerFilter) -> Unit,
     onWipingSoonSelected: () -> Unit,
+    platformSwitch: (@Composable () -> Unit)?,
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier) {
@@ -458,6 +462,7 @@ private fun ServerScreenTopBar(
             showFiltersIcon = true,
             activeFiltersCount = activeFiltersCount,
         )
+        platformSwitch?.invoke()
         forceWipe?.let {
             ForceWipeCard(
                 forceWipe = it,

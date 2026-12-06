@@ -289,7 +289,7 @@ private fun FilterBottomSheetLoaded(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun FilterSection(
+internal fun FilterSection(
     title: String,
     content: @Composable () -> Unit
 ) {
@@ -473,7 +473,7 @@ private fun ServerTypeSegmented(
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FilterChipRow(
+internal fun FilterChipRow(
     count: Int,
     labelAt: (Int) -> String,
     selectedAt: (Int) -> Boolean,
