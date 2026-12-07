@@ -1,31 +1,39 @@
 package pl.cuyer.rusthub.ui.designsystem
 
-import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.ContentDrawScope
-import androidx.compose.ui.node.DrawModifierNode
-import androidx.compose.ui.node.ModifierNodeElement
-import androidx.compose.ui.node.invalidateDraw
-import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import kotlinx.coroutines.launch
+import com.valentinilk.shimmer.Shimmer
+import com.valentinilk.shimmer.ShimmerBounds
+import com.valentinilk.shimmer.defaultShimmerTheme
+import com.valentinilk.shimmer.rememberShimmer
 import pl.cuyer.rusthub.ui.util.prefersReducedMotion
+import com.valentinilk.shimmer.shimmer as libraryShimmer
 
 /**
- * Loading shimmer used by every placeholder row and [AppAsyncImage] loading slot in the app.
+ * Loading shimmer used by every placeholder row and [AppAsyncImage] loading slot in the app,
+ * drawn by compose-shimmer.
  *
- * Implemented as a [Modifier.Node] rather than `composed { }`: the node keeps the animation
- * loop and per-frame invalidation entirely in the Draw phase, so applying `.shimmer()` adds
- * nothing to composition — no extra recomposition scope per use site, which matters when a
- * loading list shows dozens of shimmer boxes at once. Theme values are resolved here, at the
- * call site, because a modifier node cannot read Material's composition locals.
+ * Every placeholder shares one window-bound [Shimmer] from [LocalAppShimmerHost], so they all
+ * sweep in unison however late each one appears.
  */
 @Composable
 fun Modifier.shimmer(): Modifier {
@@ -41,84 +49,80 @@ fun Modifier.shimmer(): Modifier {
             .drawBehind { drawRect(color.copy(alpha = StaticAlpha)) }
             .clearAndSetSemantics {}
     }
-    return this
-        .clip(MaterialTheme.shapes.extraSmall)
-        .then(ShimmerElement(color))
+    val host = LocalAppShimmerHost.current
+    DisposableEffect(host) {
+        host.acquire()
+        onDispose { host.release() }
+    }
+    val shimmer = host.shimmer
+    val clipped = this.clip(MaterialTheme.shapes.extraSmall)
+    // The library masks only what is drawn inside it (to its right in the chain), so the
+    // fill comes after it; many placeholder boxes have no background of their own. Until
+    // the shared instance exists - the first frame after the first placeholder appears -
+    // the fill stands still at the top of the sweep.
+    val swept = if (shimmer != null) clipped.libraryShimmer(shimmer) else clipped
+    return swept
+        .background(color.copy(alpha = SweepFillAlpha))
         .clearAndSetSemantics {}
 }
 
 private const val StaticAlpha = 0.6f
 
-private data class ShimmerElement(
-    val color: Color,
-) : ModifierNodeElement<ShimmerNode>() {
-    override fun create(): ShimmerNode = ShimmerNode(color)
+/** With [AppShimmerTheme]'s 0.71 shader edges this sweeps 0.5-0.7, the band the app always had. */
+private const val SweepFillAlpha = 0.7f
 
-    override fun update(node: ShimmerNode) {
-        node.color = color
+/**
+ * compose-shimmer's default look on the app's old timing: a continuous 1 s sweep with no
+ * pause. Under the default DstIn blend only alpha counts, so the edges dim the fill to 0.71.
+ */
+private val AppShimmerTheme = defaultShimmerTheme.copy(
+    animationSpec = infiniteRepeatable(
+        animation = tween(durationMillis = 1_000, easing = LinearEasing),
+        repeatMode = RepeatMode.Restart,
+    ),
+    shaderColors = listOf(
+        Color.White.copy(alpha = 0.71f),
+        Color.White,
+        Color.White.copy(alpha = 0.71f),
+    ),
+)
+
+/**
+ * Owns the one [Shimmer] every placeholder shares.
+ *
+ * compose-shimmer animates an instance for as long as the composable that remembered it
+ * stays composed, drawn or not. Remembered unconditionally at the theme root it would ask
+ * for a frame on every vsync for the app's whole life - on iOS a full redraw each time - so
+ * [AppShimmerDriver] composes it only while at least one placeholder is attached.
+ */
+@Stable
+internal class AppShimmerHost {
+    private var users by mutableIntStateOf(0)
+
+    val isActive by derivedStateOf { users > 0 }
+
+    var shimmer: Shimmer? by mutableStateOf(null)
+
+    fun acquire() {
+        users++
     }
 
-    override fun InspectorInfo.inspectableProperties() {
-        name = "shimmer"
-        properties["color"] = color
+    fun release() {
+        users--
     }
 }
 
-private class ShimmerNode(
-    var color: Color,
-) : Modifier.Node(), DrawModifierNode {
+internal val LocalAppShimmerHost: ProvidableCompositionLocal<AppShimmerHost> =
+    staticCompositionLocalOf { error("RustHubTheme provides LocalAppShimmerHost") }
 
-    /** Diagonal offset of the gradient sweep; written by the frame loop, read only in [draw]. */
-    private var translate = 0f
-
-    /**
-     * The sweep brush, rebuilt only when the colour or the offset it was built
-     * for changes. It used to be allocated inside [draw] — roughly 60 objects a
-     * second per shimmering box, times the dozens a loading list shows at once.
-     */
-    private var cachedBrush: Brush? = null
-    private var cachedForTranslate = Float.NaN
-    private var cachedForColor: Color? = null
-
-    override fun onAttach() {
-        // Same pattern as foundation's basicMarquee node: the frame loop lives in the node's
-        // coroutineScope (cancelled automatically on detach) and each frame only invalidates
-        // draw, never composition. Phase is derived from absolute frame time, so every shimmer
-        // on screen sweeps in unison instead of restarting per attach.
-        coroutineScope.launch {
-            while (true) {
-                withInfiniteAnimationFrameNanos { frameTimeNanos ->
-                    val elapsedMs = (frameTimeNanos / NANOS_PER_MILLI) % DURATION_MS
-                    translate = elapsedMs.toFloat() / DURATION_MS * TARGET_TRANSLATE
-                }
-                invalidateDraw()
-            }
+/** Placed once, at the theme root; emits no UI. */
+@Composable
+internal fun AppShimmerDriver(host: AppShimmerHost) {
+    if (host.isActive) {
+        val shimmer = rememberShimmer(ShimmerBounds.Window, AppShimmerTheme)
+        DisposableEffect(shimmer) {
+            host.shimmer = shimmer
+            onDispose { host.shimmer = null }
         }
-    }
-
-    override fun ContentDrawScope.draw() {
-        val brush = cachedBrush.takeIf {
-            it != null && cachedForTranslate == translate && cachedForColor == color
-        } ?: Brush.linearGradient(
-            colors = listOf(
-                color.copy(alpha = 0.5f),
-                color.copy(alpha = 0.7f),
-                color.copy(alpha = 0.5f),
-            ),
-            start = Offset.Zero,
-            end = Offset(x = translate, y = translate),
-        ).also {
-            cachedBrush = it
-            cachedForTranslate = translate
-            cachedForColor = color
-        }
-        drawRect(brush)
-        drawContent()
-    }
-
-    private companion object {
-        const val DURATION_MS = 1000L
-        const val TARGET_TRANSLATE = 1000f
-        const val NANOS_PER_MILLI = 1_000_000L
     }
 }

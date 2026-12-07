@@ -15,6 +15,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
+import pl.cuyer.rusthub.ui.designsystem.AppShimmerDriver
+import pl.cuyer.rusthub.ui.designsystem.AppShimmerHost
+import pl.cuyer.rusthub.ui.designsystem.LocalAppShimmerHost
 
 /**
  * RustHub deliberately keeps its containers close to square. Expressiveness
@@ -161,11 +164,15 @@ fun RustHubTheme(
     val freshTypography = rustHubTypography()
     val typography = remember(freshTypography) { freshTypography }
 
+    val shimmerHost = remember { AppShimmerHost() }
+
     CompositionLocalProvider(
         // Hoisted: `Spacing()` is all-default, so allocating one per recomposition
         // only bought a structural-equality check against an identical instance.
-        LocalSpacing provides DefaultSpacing
+        LocalSpacing provides DefaultSpacing,
+        LocalAppShimmerHost provides shimmerHost,
     ) {
+        AppShimmerDriver(shimmerHost)
         MaterialExpressiveTheme(
             colorScheme = colorScheme,
             motionScheme = MotionScheme.expressive(),

@@ -207,6 +207,7 @@ kotlin {
             api(libs.androidx.navigation.viewmodel)
             api(libs.paging.compose)
             api(libs.coil.compose)
+            implementation(libs.compose.shimmer)
             api(libs.coil.network.ktor3)
             implementation(libs.purchases.core)
             implementation(libs.koin.core)
