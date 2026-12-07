@@ -324,6 +324,33 @@ class ConsoleServerViewModelTest {
         gate.complete(ServerQuerySyncResult(endReached = false))
     }
 
+    // Once the pager has reached the end of a list it stops appending until it runs a refresh
+    // of its own. A pull that only rewrote page 0 in the cache would leave it at that page.
+    @Test
+    fun successfulRefreshReloadsThePagedList() = runTest {
+        val vm = viewModel()
+        val refreshes = mutableListOf<Unit>()
+        val collector = launch(UnconfinedTestDispatcher(testScheduler)) { vm.listRefresh.collect { refreshes += it } }
+
+        vm.onAction(ConsoleServerAction.OnRefresh)
+
+        assertEquals(1, refreshes.size)
+        collector.cancel()
+    }
+
+    @Test
+    fun failedRefreshLeavesThePagedListAlone() = runTest {
+        coEvery { syncCoordinator.refresh(any(), any()) } throws IllegalStateException("Fetch failed")
+        val vm = viewModel()
+        val refreshes = mutableListOf<Unit>()
+        val collector = launch(UnconfinedTestDispatcher(testScheduler)) { vm.listRefresh.collect { refreshes += it } }
+
+        vm.onAction(ConsoleServerAction.OnRefresh)
+
+        assertTrue(refreshes.isEmpty())
+        collector.cancel()
+    }
+
     @Test
     fun onErrorSendsASnackbar() = runTest {
         val vm = viewModel()

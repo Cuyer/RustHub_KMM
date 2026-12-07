@@ -149,6 +149,24 @@ class ConsoleServerCacheDataSourceImplTest {
     }
 
     @Test
+    fun committedFollowsRecordEveryFollowChange() = runBlocking {
+        source.onFollowChanged("a", following = true)
+        source.onFollowChanged("b", following = false)
+
+        assertEquals(mapOf("a" to true, "b" to false), source.committedFollows.value)
+    }
+
+    // Sign-out and account switches run clearAll: the next account must not inherit the hearts.
+    @Test
+    fun clearAllForgetsCommittedFollows() = runBlocking {
+        source.onFollowChanged("a", following = true)
+
+        source.clearAll()
+
+        assertEquals(emptyMap(), source.committedFollows.value)
+    }
+
+    @Test
     fun clearAllEmptiesEveryConsoleTable() = runBlocking {
         source.replaceResults(allKey, listOf(server("a")), 1, 1, T0)
         source.upsertServer(server("b"))

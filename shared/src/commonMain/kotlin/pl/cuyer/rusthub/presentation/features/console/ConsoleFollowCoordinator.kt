@@ -4,11 +4,8 @@ import androidx.compose.runtime.Immutable
 import dev.icerock.moko.permissions.Permission
 import dev.icerock.moko.permissions.PermissionsController
 import dev.icerock.moko.permissions.notifications.REMOTE_NOTIFICATION
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.update
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.console_following_detected_wipe
@@ -64,15 +61,12 @@ class ConsoleFollowCoordinator(
     private val setWipeAlertPromptShownUseCase: SetWipeAlertPromptShownUseCase,
     private val consoleServerCache: ConsoleServerCacheDataSource,
 ) {
-    private val _follows = MutableStateFlow<Map<String, Boolean>>(emptyMap())
-
     /**
-     * Follow changes committed this session, by hashId. The list and the details screen each
+     * Follow changes committed since sign-in, by hashId. The list and the details screen each
      * hold their own copy of a server; this is how a follow made on one reaches the other at
-     * once. The offline cache gets the same change through [ConsoleServerCacheDataSource]. A
-     * singleton, so it outlives both view models.
+     * once. It is the cache's record, so signing out clears it with the rest of the user's data.
      */
-    val follows: StateFlow<Map<String, Boolean>> = _follows.asStateFlow()
+    val follows: StateFlow<Map<String, Boolean>> = consoleServerCache.committedFollows
 
     suspend fun toggleFollow(request: ConsoleFollowRequest): ConsoleFollowOutcome {
         val result = try {
@@ -101,7 +95,6 @@ class ConsoleFollowCoordinator(
             return ConsoleFollowOutcome(changed = false)
         }
 
-        _follows.update { it + (request.hashId to !request.isFollowing) }
         consoleServerCache.onFollowChanged(request.hashId, following = !request.isFollowing)
         if (request.isFollowing) {
             sendMessage(stringProvider.get(SharedRes.strings.unfollowed_server, request.serverName))

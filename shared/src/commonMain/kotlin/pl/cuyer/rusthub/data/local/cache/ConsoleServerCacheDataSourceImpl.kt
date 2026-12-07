@@ -7,7 +7,11 @@ import database.ConsoleServerEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import pl.cuyer.rusthub.data.local.Queries
 import pl.cuyer.rusthub.data.local.payload.toDomain
@@ -28,6 +32,9 @@ class ConsoleServerCacheDataSourceImpl(
 ) : Queries(db), ConsoleServerCacheDataSource {
     private val serverDao = db.consoleServerDao()
     private val cacheDao = db.consoleQueryCacheDao()
+
+    private val _committedFollows = MutableStateFlow<Map<String, Boolean>>(emptyMap())
+    override val committedFollows: StateFlow<Map<String, Boolean>> = _committedFollows.asStateFlow()
 
     override suspend fun getMetadata(cacheKey: String): ServerQueryCacheMetadata? =
         withContext(Dispatchers.IO) {
@@ -154,6 +161,9 @@ class ConsoleServerCacheDataSourceImpl(
     }
 
     override suspend fun onFollowChanged(hashId: String, following: Boolean) {
+        // Before the write: the backend already committed the change, so the screens show it
+        // even if the local write fails.
+        _committedFollows.update { it + (hashId to following) }
         withContext(Dispatchers.IO) {
             safeExecuteAsync {
                 val favourites = ConsoleListTab.FAVOURITES.cacheKeyPattern()
@@ -167,6 +177,7 @@ class ConsoleServerCacheDataSourceImpl(
     }
 
     override suspend fun clearAll() {
+        _committedFollows.value = emptyMap()
         withContext(Dispatchers.IO) {
             safeExecuteAsync {
                 writeTransaction {

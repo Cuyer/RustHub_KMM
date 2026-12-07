@@ -85,9 +85,11 @@ class ConsoleServerViewModel(
     val uiEvent = _uiEvent.receiveAsFlow()
 
     /**
-     * One-shot reloads of the paged list: only after a follow change while Favourites is
-     * shown, where the row must appear or go. In All the hearts already reflect the change,
-     * and a reload would throw the user back to the top of a long list.
+     * One-shot reloads of the paged list. After a follow change while Favourites is shown,
+     * where the row must appear or go; in All the hearts already reflect the change, and a
+     * reload would throw the user back to the top of a long list. And after a successful
+     * pull-to-refresh: it rewrites page 0 in the cache, but a pager that had already reached
+     * the end appends again only after a refresh of its own.
      */
     private val _listRefresh = Channel<Unit>(CONFLATED)
     val listRefresh: Flow<Unit> = _listRefresh.receiveAsFlow()
@@ -191,6 +193,7 @@ class ConsoleServerViewModel(
         coroutineScope.launch {
             try {
                 consoleQuerySyncCoordinator.refresh(_state.value.query, force = true)
+                _listRefresh.trySend(Unit)
             } catch (e: Exception) {
                 e.rethrowIfCancellation()
                 sendMessage(

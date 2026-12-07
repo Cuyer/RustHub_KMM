@@ -77,5 +77,6 @@ internal class FakeConsoleServerCache : ConsoleServerCacheDataSource {
         servers.remove(hashId)
     }
     override suspend fun onFollowChanged(hashId: String, following: Boolean) = Unit
+    override val committedFollows = MutableStateFlow<Map<String, Boolean>>(emptyMap())
     override suspend fun clearAll() = Unit
 }

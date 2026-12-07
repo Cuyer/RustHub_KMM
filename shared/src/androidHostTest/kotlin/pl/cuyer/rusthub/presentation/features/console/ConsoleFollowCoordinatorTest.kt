@@ -11,6 +11,7 @@ import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import dev.icerock.moko.permissions.DeniedAlwaysException
 import kotlinx.coroutines.flow.flowOf
@@ -54,10 +55,12 @@ class ConsoleFollowCoordinatorTest {
     private val markPromptShown = mockk<SetWipeAlertPromptShownUseCase>()
     private val strings = mockk<StringProvider>()
     private val consoleCache = mockk<ConsoleServerCacheDataSource>(relaxed = true)
+    private val committed = MutableStateFlow<Map<String, Boolean>>(emptyMap())
 
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
+        every { consoleCache.committedFollows } returns committed
         every { toggle(any(), any()) } returns flowOf(Result.Success(Unit))
         coEvery { permissions.isPermissionGranted(Permission.REMOTE_NOTIFICATION) } returns true
         coEvery { permissions.getPermissionState(Permission.REMOTE_NOTIFICATION) } returns PermissionState.Granted
@@ -190,22 +193,30 @@ class ConsoleFollowCoordinatorTest {
         expectEvent("unfollowed") {
             assertTrue(coordinator.toggleFollow(request(following = true)).changed)
         }
-        assertEquals(mapOf("hash" to false), coordinator.follows.value)
+        coVerify(exactly = 1) { consoleCache.onFollowChanged("hash", following = false) }
     }
 
     @Test
-    fun committedFollowsAreSharedWithEveryScreen() = runTest {
+    fun onlyCommittedChangesReachTheCache() = runTest {
         val coordinator = coordinator()
         coordinator.toggleFollow(request())
-        assertEquals(mapOf("hash" to true), coordinator.follows.value)
+        coVerify(exactly = 1) { consoleCache.onFollowChanged("hash", following = true) }
 
         every { toggle("hash", false) } returns flowOf(Result.Error(IllegalStateException("offline")))
         coordinator.toggleFollow(request(following = true))
-        assertEquals(mapOf("hash" to true), coordinator.follows.value)
+        coVerify(exactly = 0) { consoleCache.onFollowChanged("hash", following = false) }
 
         every { toggle("hash", false) } returns flowOf(Result.Success(Unit))
         coordinator.toggleFollow(request(following = true))
-        assertEquals(mapOf("hash" to false), coordinator.follows.value)
+        coVerify(exactly = 1) { consoleCache.onFollowChanged("hash", following = false) }
+    }
+
+    // The screens read the cache's record, which sign-out clears; a copy held here would not be.
+    @Test
+    fun followsAreTheCachesCommittedFollows() {
+        committed.value = mapOf("hash" to true)
+
+        assertEquals(mapOf("hash" to true), coordinator().follows.value)
     }
 
     @Test
