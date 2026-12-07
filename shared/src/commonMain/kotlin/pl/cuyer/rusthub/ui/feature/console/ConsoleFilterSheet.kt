@@ -1,20 +1,23 @@
 package pl.cuyer.rusthub.ui.feature.console
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import dev.icerock.moko.resources.compose.stringResource
@@ -29,22 +32,24 @@ import pl.cuyer.rusthub.official
 import pl.cuyer.rusthub.platform
 import pl.cuyer.rusthub.pve
 import pl.cuyer.rusthub.region
-import pl.cuyer.rusthub.reset_filters
 import pl.cuyer.rusthub.server_type
 import pl.cuyer.rusthub.team_limit
-import pl.cuyer.rusthub.ui.designsystem.AppTextButton
+import pl.cuyer.rusthub.ui.designsystem.FilterApplyBar
 import pl.cuyer.rusthub.ui.designsystem.FilterChipRow
 import pl.cuyer.rusthub.ui.designsystem.FilterSection
 import pl.cuyer.rusthub.ui.theme.spacing
 
 /**
- * The console filters. Each tap applies at once and reloads the list behind the
- * sheet, as the PC sheet does; "All" is the unset choice in every row.
+ * The console filters in PC's sheet frame: the header, a divider, the sections, and
+ * [FilterApplyBar]. Each tap applies at once and reloads the list behind the sheet, as on
+ * PC, so the bar's count is the applied query's total and its button only closes the sheet.
+ * "All" is the unset choice in every row.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ConsoleFilterSheet(
     query: ConsoleQuery,
+    resultCount: Int?,
     onChange: (ConsoleQuery) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -54,18 +59,27 @@ fun ConsoleFilterSheet(
     )
     val all = stringResource(SharedRes.strings.all)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        val header = stringResource(SharedRes.strings.filter_options)
+        Text(
+            text = header,
+            style = MaterialTheme.typography.titleLargeEmphasized,
+            modifier = Modifier
+                .padding(horizontal = spacing.medium)
+                .semantics {
+                    heading()
+                    contentDescription = header
+                },
+        )
+        HorizontalDivider(modifier = Modifier.padding(vertical = spacing.medium))
+        // Five short sections fit on most phones; when they do not (landscape, large
+        // text) they scroll and the bar stays pinned under them.
         Column(
             modifier = Modifier
+                .weight(1f, fill = false)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = spacing.medium)
-                .padding(bottom = spacing.large),
+                .padding(horizontal = spacing.medium),
         ) {
-            Text(
-                text = stringResource(SharedRes.strings.filter_options),
-                style = MaterialTheme.typography.titleLargeEmphasized,
-                modifier = Modifier.semantics { heading() },
-            )
             FilterSection(title = stringResource(SharedRes.strings.platform)) {
                 ChoiceRow(listOf(null) + ConsolePlatform.entries, query.platform, { it?.label() ?: all }) {
                     onChange(query.copy(platform = it))
@@ -98,13 +112,15 @@ fun ConsoleFilterSheet(
                     onChange(query.copy(pve = it))
                 }
             }
-            AppTextButton(
-                modifier = Modifier.align(Alignment.End).padding(top = spacing.medium),
-                onClick = { onChange(ConsoleQuery(name = query.name)) },
-            ) {
-                Text(stringResource(SharedRes.strings.reset_filters))
-            }
+            Spacer(Modifier.height(spacing.medium))
         }
+        FilterApplyBar(
+            resultCount = resultCount,
+            // Clears the filter dimensions only. The search and the tab are not filters,
+            // and PC's Reset leaves both alone too.
+            onReset = { onChange(ConsoleQuery(name = query.name, tab = query.tab)) },
+            onApply = onDismiss,
+        )
     }
 }
 

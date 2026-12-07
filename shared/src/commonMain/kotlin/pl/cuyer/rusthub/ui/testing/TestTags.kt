@@ -45,6 +45,7 @@ object TestTags {
     // Server -------------------------------------------------------------------
     const val SERVER_LIST = "server_list"
     const val SERVER_LIST_ITEM = "server_list_item"
+    const val CONSOLE_SERVER_LIST = "console_server_list"
     const val SERVER_DETAILS_ROOT = "server_details_root"
     const val SERVER_FILTER_FAB = "server_filter_fab"
     const val SERVER_FILTER_APPLY = "server_filter_apply"
