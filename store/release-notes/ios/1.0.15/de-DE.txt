@@ -1,0 +1,3 @@
+• Konsolen-Serverlisten funktionieren jetzt offline mit zwischengespeicherten Ergebnissen und werden zuverlässiger aktualisiert.
+• Verbesserte Konsolen-Details, Folgen und Monument-Ansicht.
+• Das Nachladen weiterer Server nach dem Aktualisieren durch Ziehen wurde korrigiert.

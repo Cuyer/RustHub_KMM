@@ -1,0 +1,3 @@
+• Listy serwerów konsolowych działają offline dzięki pamięci podręcznej i niezawodniej się odświeżają.
+• Ulepszone szczegóły serwerów, obserwowanie i przeglądanie monumentów.
+• Naprawione ładowanie kolejnych stron po pociągnięciu, aby odświeżyć.

@@ -1,0 +1,3 @@
+• As listas de servidores de consola funcionam offline com resultados em cache e atualizam com mais fiabilidade.
+• Detalhes, seguimento e exploração de monumentos melhorados.
+• Corrigido o carregamento de mais servidores depois de puxar para atualizar.

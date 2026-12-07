@@ -1,0 +1,3 @@
+• Les listes de serveurs console fonctionnent hors ligne grâce au cache et se mettent à jour plus fiablement.
+• Détails des serveurs, suivi et navigation des monuments améliorés.
+• Chargement des pages suivantes corrigé après un balayage pour actualiser.

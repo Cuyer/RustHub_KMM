@@ -1,0 +1,3 @@
+• Las listas de servidores de consola funcionan sin conexión con resultados guardados y se actualizan con más fiabilidad.
+• Mejoras en los detalles, el seguimiento y la exploración de monumentos.
+• Corregida la carga de más servidores después de deslizar para actualizar.
