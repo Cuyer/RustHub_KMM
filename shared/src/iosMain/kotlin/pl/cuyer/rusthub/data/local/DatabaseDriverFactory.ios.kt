@@ -17,6 +17,7 @@ import pl.cuyer.rusthub.database.Room31To32Migration
 import pl.cuyer.rusthub.database.Room32To33Migration
 import pl.cuyer.rusthub.database.Room33To34Migration
 import pl.cuyer.rusthub.database.Room34To35Migration
+import pl.cuyer.rusthub.database.Room35To36Migration
 import pl.cuyer.rusthub.database.RustHubDatabase
 import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileManager
@@ -39,6 +40,7 @@ actual class DatabaseDriverFactory {
                 Room32To33Migration,
                 Room33To34Migration,
                 Room34To35Migration,
+                Room35To36Migration,
             )
             .fallbackToDestructiveMigrationFrom(
                 true,

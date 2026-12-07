@@ -5,6 +5,10 @@ import androidx.room3.Dao
 import androidx.room3.Query
 import androidx.room3.Upsert
 import database.CloneEntity
+import database.ConsoleQueryCacheEntity
+import database.ConsoleResultEntity
+import database.ConsoleSearchQueryEntity
+import database.ConsoleServerEntity
 import database.FavouriteSyncEntity
 import database.FiltersEntity
 import database.FiltersOptionsEntity
@@ -547,4 +551,138 @@ interface CloneDao {
 
     @Query("DELETE FROM cloneEntity")
     suspend fun clear()
+}
+
+@Dao
+interface ConsoleServerDao {
+    @Query(
+        """
+        SELECT cs.*
+        FROM consoleResultEntity result
+        JOIN consoleQueryCacheEntity cache
+          ON cache.cache_key = result.cache_key
+         AND cache.active_generation = result.generation
+        JOIN consoleServerEntity cs ON cs.hash_id = result.hash_id
+        WHERE cache.cache_key = :cacheKey
+        ORDER BY result.position
+        """,
+    )
+    fun pagingSource(cacheKey: String): PagingSource<Int, ConsoleServerEntity>
+
+    @Query("SELECT * FROM consoleServerEntity WHERE hash_id = :hashId")
+    suspend fun get(hashId: String): ConsoleServerEntity?
+
+    @Query("SELECT * FROM consoleServerEntity WHERE hash_id = :hashId")
+    fun observe(hashId: String): Flow<ConsoleServerEntity?>
+
+    @Upsert
+    suspend fun upsert(entity: ConsoleServerEntity)
+
+    @Query("UPDATE consoleServerEntity SET favourite = :favourite WHERE hash_id = :hashId")
+    suspend fun setFavourite(hashId: String, favourite: Long)
+
+    @Query("DELETE FROM consoleServerEntity WHERE hash_id = :hashId")
+    suspend fun delete(hashId: String)
+
+    @Query("DELETE FROM consoleServerEntity")
+    suspend fun clear()
+}
+
+@Dao
+interface ConsoleQueryCacheDao {
+    @Query("SELECT * FROM consoleQueryCacheEntity WHERE cache_key = :cacheKey")
+    suspend fun get(cacheKey: String): ConsoleQueryCacheEntity?
+
+    @Query("SELECT total_items FROM consoleQueryCacheEntity WHERE cache_key = :cacheKey")
+    fun observeResultCount(cacheKey: String): Flow<Long?>
+
+    @Upsert
+    suspend fun upsert(entity: ConsoleQueryCacheEntity)
+
+    @Query(
+        """
+        SELECT COUNT(*)
+        FROM consoleResultEntity result
+        JOIN consoleQueryCacheEntity cache
+          ON cache.cache_key = result.cache_key
+         AND cache.active_generation = result.generation
+        WHERE cache.cache_key = :cacheKey
+        """,
+    )
+    suspend fun countActiveResults(cacheKey: String): Long
+
+    @Upsert
+    suspend fun upsertResult(entity: ConsoleResultEntity)
+
+    @Query(
+        """
+        SELECT hash_id
+        FROM consoleResultEntity
+        WHERE cache_key = :cacheKey
+          AND generation = :generation
+        """,
+    )
+    suspend fun getHashIdsForGeneration(cacheKey: String, generation: Long): List<String>
+
+    @Query(
+        """
+        DELETE FROM consoleResultEntity
+        WHERE cache_key = :cacheKey
+          AND generation = :generation
+        """,
+    )
+    suspend fun deleteResultsForGeneration(cacheKey: String, generation: Long)
+
+    @Query(
+        """
+        DELETE FROM consoleResultEntity
+        WHERE cache_key = :cacheKey
+          AND generation != :activeGeneration
+        """,
+    )
+    suspend fun deleteStaleResults(cacheKey: String, activeGeneration: Long)
+
+    @Query(
+        """
+        DELETE FROM consoleResultEntity
+        WHERE hash_id = :hashId
+          AND cache_key LIKE :cacheKeyPattern
+        """,
+    )
+    suspend fun removeFromCaches(hashId: String, cacheKeyPattern: String)
+
+    @Query(
+        "UPDATE consoleQueryCacheEntity SET last_success_at = NULL WHERE cache_key LIKE :cacheKeyPattern"
+    )
+    suspend fun markCachesStale(cacheKeyPattern: String)
+
+    @Query("SELECT * FROM consoleQueryCacheEntity WHERE cache_key LIKE :cacheKeyPattern")
+    suspend fun getCachesByPattern(cacheKeyPattern: String): List<ConsoleQueryCacheEntity>
+
+    @Query("DELETE FROM consoleResultEntity")
+    suspend fun clearResults()
+
+    @Query("DELETE FROM consoleQueryCacheEntity")
+    suspend fun clearCaches()
+}
+
+@Dao
+interface ConsoleSearchQueryDao {
+    @Query("SELECT * FROM consoleSearchQueryEntity ORDER BY timestamp DESC")
+    fun observe(): Flow<List<ConsoleSearchQueryEntity>>
+
+    @Query(
+        """
+        INSERT INTO consoleSearchQueryEntity (query, timestamp)
+        VALUES (:query, :timestamp)
+        ON CONFLICT(query) DO UPDATE SET timestamp = excluded.timestamp
+        """,
+    )
+    suspend fun upsert(query: String, timestamp: String)
+
+    @Query("DELETE FROM consoleSearchQueryEntity")
+    suspend fun clear()
+
+    @Query("DELETE FROM consoleSearchQueryEntity WHERE query = :query")
+    suspend fun deleteByQuery(query: String)
 }

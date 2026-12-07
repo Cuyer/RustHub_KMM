@@ -9,6 +9,10 @@ import androidx.room3.RoomDatabase
 import androidx.room3.RoomDatabaseConstructor
 import androidx.room3.paging.PagingSourceDaoReturnTypeConverter
 import database.CloneEntity
+import database.ConsoleQueryCacheEntity
+import database.ConsoleResultEntity
+import database.ConsoleSearchQueryEntity
+import database.ConsoleServerEntity
 import database.FavouriteSyncEntity
 import database.FiltersEntity
 import database.FiltersOptionsEntity
@@ -60,8 +64,12 @@ import pl.cuyer.rusthub.data.local.model.ServerStatusEntity
         SteamUserEntity::class,
         SteamPresenceEntity::class,
         CloneEntity::class,
+        ConsoleServerEntity::class,
+        ConsoleQueryCacheEntity::class,
+        ConsoleResultEntity::class,
+        ConsoleSearchQueryEntity::class,
     ],
-    version = 35,
+    version = 36,
     exportSchema = true,
 )
 @ColumnTypeConverters(RustHubTypeConverters::class)
@@ -87,6 +95,9 @@ abstract class RustHubDatabase : RoomDatabase() {
     abstract fun steamUserDao(): SteamUserDao
     abstract fun steamPresenceDao(): SteamPresenceDao
     abstract fun cloneDao(): CloneDao
+    abstract fun consoleServerDao(): ConsoleServerDao
+    abstract fun consoleQueryCacheDao(): ConsoleQueryCacheDao
+    abstract fun consoleSearchQueryDao(): ConsoleSearchQueryDao
 }
 
 @Suppress("KotlinNoActualForExpect")

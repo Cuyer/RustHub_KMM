@@ -319,3 +319,47 @@ object Room34To35Migration : Migration(34, 35) {
         )
     }
 }
+
+/**
+ * Adds the console server cache: servers, per-query result pages and their metadata (the same
+ * shape as PC's server cache), plus console search history. Pure CREATEs; the SQL is copied
+ * verbatim from the exported 36.json, which Room35To36SchemaParityTest holds it to.
+ */
+object Room35To36Migration : Migration(35, 36) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `consoleServerEntity` (`hash_id` TEXT NOT NULL, " +
+                "`favourite` INTEGER NOT NULL DEFAULT 0, `cached_at` INTEGER NOT NULL, " +
+                "`name` TEXT NOT NULL, `payload` TEXT NOT NULL, PRIMARY KEY(`hash_id`))"
+        )
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `consoleQueryCacheEntity` (`cache_key` TEXT NOT NULL, " +
+                "`last_success_at` TEXT, `sync_state` TEXT NOT NULL, " +
+                "`active_generation` INTEGER NOT NULL DEFAULT 0, " +
+                "`next_page` INTEGER NOT NULL DEFAULT 0, `end_reached` INTEGER NOT NULL DEFAULT 0, " +
+                "`total_items` INTEGER, PRIMARY KEY(`cache_key`))"
+        )
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `consoleResultEntity` (`cache_key` TEXT NOT NULL, " +
+                "`generation` INTEGER NOT NULL, `position` INTEGER NOT NULL, " +
+                "`hash_id` TEXT NOT NULL, PRIMARY KEY(`cache_key`, `generation`, `position`))"
+        )
+        connection.execSQL(
+            "CREATE INDEX IF NOT EXISTS `consoleResultEntity_cache_generation_index` " +
+                "ON `consoleResultEntity` (`cache_key`, `generation`)"
+        )
+        connection.execSQL(
+            "CREATE INDEX IF NOT EXISTS `consoleResultEntity_hash_id_index` " +
+                "ON `consoleResultEntity` (`hash_id`)"
+        )
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `consoleSearchQueryEntity` " +
+                "(`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `query` TEXT NOT NULL, " +
+                "`timestamp` TEXT NOT NULL)"
+        )
+        connection.execSQL(
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_consoleSearchQueryEntity_query` " +
+                "ON `consoleSearchQueryEntity` (`query`)"
+        )
+    }
+}

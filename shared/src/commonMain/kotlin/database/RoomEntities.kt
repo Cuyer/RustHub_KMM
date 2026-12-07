@@ -309,3 +309,58 @@ data class CloneEntity(
     val source: String,
     val created_at: Long,
 )
+
+/**
+ * Console servers cached for offline use, keyed by D11's hashId. One payload (the
+ * serialized server) serves both the list row and the details screen.
+ */
+@Entity(tableName = "consoleServerEntity")
+data class ConsoleServerEntity(
+    @PrimaryKey val hash_id: String,
+    @ColumnInfo(defaultValue = "0") val favourite: Long = 0L,
+    val cached_at: Long,
+    val name: String,
+    val payload: String,
+)
+
+@Entity(tableName = "consoleQueryCacheEntity")
+data class ConsoleQueryCacheEntity(
+    @PrimaryKey val cache_key: String,
+    val last_success_at: String?,
+    val sync_state: String,
+    @ColumnInfo(defaultValue = "0") val active_generation: Long = 0L,
+    @ColumnInfo(defaultValue = "0") val next_page: Long = 0L,
+    @ColumnInfo(defaultValue = "0") val end_reached: Long = 0L,
+    val total_items: Long? = null,
+)
+
+@Entity(
+    tableName = "consoleResultEntity",
+    primaryKeys = ["cache_key", "generation", "position"],
+    indices = [
+        Index(
+            value = ["cache_key", "generation"],
+            name = "consoleResultEntity_cache_generation_index",
+        ),
+        Index(
+            value = ["hash_id"],
+            name = "consoleResultEntity_hash_id_index",
+        ),
+    ],
+)
+data class ConsoleResultEntity(
+    val cache_key: String,
+    val generation: Long,
+    val position: Long,
+    val hash_id: String,
+)
+
+@Entity(
+    tableName = "consoleSearchQueryEntity",
+    indices = [Index(value = ["query"], unique = true)],
+)
+data class ConsoleSearchQueryEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val query: String,
+    val timestamp: String,
+)
