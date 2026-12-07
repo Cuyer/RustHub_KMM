@@ -34,6 +34,7 @@ import pl.cuyer.rusthub.data.local.monument.MonumentSyncDataSourceImpl
 import pl.cuyer.rusthub.data.local.presence.SteamPresenceDataSourceImpl
 import pl.cuyer.rusthub.data.local.purchase.PurchaseSyncDataSourceImpl
 import pl.cuyer.rusthub.data.local.raid.RaidDataSourceImpl
+import pl.cuyer.rusthub.data.local.search.ConsoleSearchQueryDataSourceImpl
 import pl.cuyer.rusthub.data.local.search.ItemSearchQueryDataSourceImpl
 import pl.cuyer.rusthub.data.local.search.MonumentSearchQueryDataSourceImpl
 import pl.cuyer.rusthub.data.local.search.SearchQueryDataSourceImpl
@@ -82,6 +83,7 @@ import pl.cuyer.rusthub.domain.repository.purchase.PurchaseRepository
 import pl.cuyer.rusthub.domain.repository.purchase.PurchaseSyncDataSource
 import pl.cuyer.rusthub.domain.repository.raid.RaidRepository
 import pl.cuyer.rusthub.domain.repository.raid.local.RaidDataSource
+import pl.cuyer.rusthub.domain.repository.search.ConsoleSearchQueryDataSource
 import pl.cuyer.rusthub.domain.repository.search.ItemSearchQueryDataSource
 import pl.cuyer.rusthub.domain.repository.search.MonumentSearchQueryDataSource
 import pl.cuyer.rusthub.domain.repository.search.SearchQueryDataSource
@@ -103,6 +105,7 @@ import pl.cuyer.rusthub.domain.usecase.ConfirmPurchaseUseCase
 import pl.cuyer.rusthub.domain.usecase.CreateRaidUseCase
 import pl.cuyer.rusthub.domain.usecase.DeleteAccountUseCase
 import pl.cuyer.rusthub.domain.usecase.DeleteItemSearchQueriesUseCase
+import pl.cuyer.rusthub.domain.usecase.DeleteConsoleSearchQueriesUseCase
 import pl.cuyer.rusthub.domain.usecase.DeleteMonumentSearchQueriesUseCase
 import pl.cuyer.rusthub.domain.usecase.DeleteRaidUseCase
 import pl.cuyer.rusthub.domain.usecase.DeleteSearchQueriesUseCase
@@ -115,6 +118,7 @@ import pl.cuyer.rusthub.domain.usecase.GetFiltersUseCase
 import pl.cuyer.rusthub.domain.usecase.GetItemDetailsUseCase
 import pl.cuyer.rusthub.domain.usecase.GetItemSearchQueriesUseCase
 import pl.cuyer.rusthub.domain.usecase.GetMonumentDetailsUseCase
+import pl.cuyer.rusthub.domain.usecase.GetConsoleSearchQueriesUseCase
 import pl.cuyer.rusthub.domain.usecase.GetMonumentSearchQueriesUseCase
 import pl.cuyer.rusthub.domain.usecase.GetPagedItemsUseCase
 import pl.cuyer.rusthub.domain.usecase.GetPagedMonumentsUseCase
@@ -145,6 +149,7 @@ import pl.cuyer.rusthub.domain.usecase.RegisterUserUseCase
 import pl.cuyer.rusthub.domain.usecase.RequestPasswordResetUseCase
 import pl.cuyer.rusthub.domain.usecase.ResendConfirmationUseCase
 import pl.cuyer.rusthub.domain.usecase.SaveFiltersUseCase
+import pl.cuyer.rusthub.domain.usecase.SaveConsoleSearchQueryUseCase
 import pl.cuyer.rusthub.domain.usecase.SaveItemSearchQueryUseCase
 import pl.cuyer.rusthub.domain.usecase.SaveMonumentSearchQueryUseCase
 import pl.cuyer.rusthub.domain.usecase.SaveSearchQueryUseCase
@@ -247,6 +252,7 @@ val appModule = module {
     singleOf(::SearchQueryDataSourceImpl) bind SearchQueryDataSource::class
     singleOf(::ItemSearchQueryDataSourceImpl) bind ItemSearchQueryDataSource::class
     singleOf(::MonumentSearchQueryDataSourceImpl) bind MonumentSearchQueryDataSource::class
+    singleOf(::ConsoleSearchQueryDataSourceImpl) bind ConsoleSearchQueryDataSource::class
     singleOf(::MessagingRegistrationClientImpl) bind MessagingRegistrationRepository::class
     single { MessagingRegistrationManager(get(), get(), get()) }
     singleOf(::FiltersOptionsClientImpl) bind FiltersOptionsRepository::class
@@ -301,15 +307,18 @@ val appModule = module {
     single { SaveSearchQueryUseCase(get()) }
     single { SaveItemSearchQueryUseCase(get()) }
     single { SaveMonumentSearchQueryUseCase(get()) }
+    single { SaveConsoleSearchQueryUseCase(get()) }
     single { ClearFiltersUseCase(get()) }
     single { EnsureDefaultFiltersUseCase(get()) }
     single { GetFiltersOptionsUseCase(get(), get()) }
     single { GetSearchQueriesUseCase(get()) }
     single { GetItemSearchQueriesUseCase(get()) }
     single { GetMonumentSearchQueriesUseCase(get()) }
+    single { GetConsoleSearchQueriesUseCase(get()) }
     single { DeleteSearchQueriesUseCase(get()) }
     single { DeleteItemSearchQueriesUseCase(get()) }
     single { DeleteMonumentSearchQueriesUseCase(get()) }
+    single { DeleteConsoleSearchQueriesUseCase(get()) }
     single { GetRaidByIdUseCase(get()) }
     single { GetServerDetailsUseCase(get(), get()) }
     single { GetItemDetailsUseCase(get()) }

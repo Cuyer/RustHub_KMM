@@ -2,6 +2,7 @@
 
 package pl.cuyer.rusthub.data.local.mapper
 
+import database.ConsoleSearchQueryEntity
 import database.FiltersEntity
 import database.FiltersOptionsEntity
 import database.ItemEntity
@@ -126,6 +127,14 @@ fun ItemSearchQueryEntity.toDomain(): SearchQuery {
 }
 
 fun MonumentSearchQueryEntity.toDomain(): SearchQuery {
+    return SearchQuery(
+        id = id,
+        query = query,
+        timestamp = Instant.parse(timestamp)
+    )
+}
+
+fun ConsoleSearchQueryEntity.toDomain(): SearchQuery {
     return SearchQuery(
         id = id,
         query = query,
