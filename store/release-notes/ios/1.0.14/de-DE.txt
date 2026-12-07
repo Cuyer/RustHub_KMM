@@ -1,0 +1,3 @@
+• Server für Rust Console Edition: offizielle und Community-Server, die zuletzt gewipten zuerst.
+• Folge einem Konsolen-Server und RustHub meldet sich, nachdem es einen Wipe erkannt hat.
+• Fehlerbehebungen und Leistungsverbesserungen.

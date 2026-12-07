@@ -41,9 +41,9 @@ Rust Server & Wipe-Alarme: Karten, Items, Monumente, Raid-Rechner, Gene.
 ## Play full description (limit 4000)
 
 ```text
-RustHub ist eine Begleiter-App für das Survival-Spiel Rust am PC: ein Server-Browser mit Wipe-Tracking, Datenbanken für Items und Monumente, ein Raid-Rechner, ein Gen-Planer und ein Raid-Planer — alles zusammen auf deinem Handy.
+RustHub ist eine Begleiter-App für das Survival-Spiel Rust am PC und auf der Konsole: ein Server-Browser mit Wipe-Tracking, Datenbanken für Items und Monumente, ein Raid-Rechner, ein Gen-Planer und ein Raid-Planer — alles zusammen auf deinem Handy.
 
-Was RustHub nicht ist: eine Begleiter- und Server-Tracking-App für Leute, die Rust am Computer spielen. Es ist keine spielbare Mobilversion des Spiels.
+Was RustHub nicht ist: eine Begleiter- und Server-Tracking-App für Leute, die Rust am PC oder auf der Konsole spielen. Es ist keine spielbare Mobilversion des Spiels.
 
 Keine offizielle App
 
@@ -56,6 +56,10 @@ Durchsuche Rust-Server mit Filtern für Region, Land, Kartentyp, Schwierigkeit (
 Wipe-Alarme für die Server, die du wirklich spielst
 
 Folge einem Server und RustHub benachrichtigt dich vor seinem nächsten Wipe, dazu eine Erinnerung vor dem monatlichen Force Wipe. Folgen ist ein Tipp aus der Liste und zugleich der Alarm — einen zweiten Schalter gibt es nicht. Der Wipe-Zeitplan auf der Server-Seite zeigt, was kommt — Map- und Blueprint-Wipes (BP) inklusive.
+
+Server für Rust Console Edition
+
+Schalte auf Konsole um: offizielle und Community-Server nach Region, Plattform (PlayStation, Xbox oder Crossplay), Gruppenlimit und PvE, die zuletzt gewipten zuerst. Folge einem Server und RustHub meldet jeden erkannten Wipe.
 
 Die Item-Datenbank
 
@@ -75,17 +79,13 @@ Tipp die Gen-Strings aus deinen Pflanzkübeln ein (G, Y, H, W, X) und RustHub re
 
 Plane den Raid, nicht nur den Kampf
 
-Plane einen Raid und ein Alarm klingelt auf deinem Handy zur gesetzten Zeit. Füge Ziele per SteamID hinzu und sieh, wann sie zuletzt online waren. Drei geplante Raids sind kostenlos; RustHub Pro hebt das Limit auf und ergänzt Raid-Start-Erinnerungen plus Benachrichtigungen, wenn ein verfolgtes Ziel online kommt oder offline geht.
+Plane einen Raid und ein Alarm klingelt auf deinem Handy zur gesetzten Zeit. Füge Ziele per SteamID hinzu und sieh, wann sie zuletzt online waren. Drei geplante Raids sind kostenlos; RustHub Pro hebt das Limit auf.
 
 RustHub Pro
 
-Kostenlos gibt es den Server-Browser, Wipe-Alarme, die Item- und Monument-Datenbanken, den Raid-Rechner, den Gen-Planer und drei geplante Raids — werbefinanziert, wobei du die Werbung für jeweils einen Tag abschalten kannst, indem du ein kurzes Werbevideo ansiehst.
+Kostenlos gibt es alles oben Genannte, mit bis zu drei geplanten Raids — werbefinanziert, wobei du die Werbung für jeweils einen Tag abschalten kannst, indem du ein kurzes Werbevideo ansiehst.
 
-Pro entfernt jede Werbung und schaltet die Raid-Funktionen frei: unbegrenzte geplante Raids, eine Erinnerung zum Raid-Start und Präsenz-Alerts für verfolgte Spieler. Servern folgen, Wipe-Benachrichtigungen und der Force-Wipe-Countdown sind kostenlos und bleiben es. Monatlich, jährlich oder einmalig auf Lebenszeit.
-
-Acht Sprachen
-
-Englisch, Deutsch, Spanisch, Französisch, Polnisch, Portugiesisch, Russisch und Ukrainisch.
+Pro entfernt jede Werbung und schaltet die Raid-Funktionen frei: unbegrenzte geplante Raids, eine Erinnerung zum Raid-Start und Präsenz-Alerts für verfolgte Spieler. Monatlich, jährlich oder einmalig auf Lebenszeit.
 
 Zum Stöbern brauchst du keine Registrierung. Ein kostenloses Konto synchronisiert Favoriten, Benachrichtigungen und Raids zwischen Geräten, und du kannst es jederzeit direkt in der App löschen.
 ```
@@ -93,7 +93,9 @@ Zum Stöbern brauchst du keine Registrierung. Ein kostenloses Konto synchronisie
 ## What's New (limit 500)
 
 ```text
-Fehlerbehebungen und Leistungsverbesserungen.
+• Server für Rust Console Edition: offizielle und Community-Server, die zuletzt gewipten zuerst.
+• Folge einem Konsolen-Server und RustHub meldet sich, nachdem es einen Wipe erkannt hat.
+• Fehlerbehebungen und Leistungsverbesserungen.
 ```
 
 ## Apple name (limit 30)
@@ -111,7 +113,7 @@ Wipe-Alarme & Raid-Rechner
 ## Apple keywords (limit 100 bytes)
 
 ```
-karte,items,monumente,craft,recycler,gene,farm,server,zeitplan,loot,puzzle,schrott,tracker
+karte,items,monumente,craft,recycler,gene,farm,server,zeitplan,loot,puzzle,schrott,tracker,konsole
 ```
 
 Composes `rust server`, `wipe zeitplan`, `raid rechner` (subtitle), `rust

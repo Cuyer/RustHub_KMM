@@ -1,6 +1,6 @@
-RustHub es una aplicación compañera para el juego de supervivencia Rust en PC: un navegador de servidores con seguimiento de wipes, bases de objetos y monumentos, una calculadora de raid, un planificador de genes y un planificador de raids — todo junto, en tu teléfono.
+RustHub es una aplicación compañera para el juego de supervivencia Rust en PC y consola: un navegador de servidores con seguimiento de wipes, bases de objetos y monumentos, una calculadora de raid, un planificador de genes y un planificador de raids — todo junto, en tu teléfono.
 
-Lo que RustHub no es: es una aplicación compañera y de seguimiento de servidores para quienes juegan Rust en PC. No es una versión móvil jugable del juego.
+Lo que RustHub no es: es una aplicación compañera y de seguimiento de servidores para quienes juegan Rust en PC o consola. No es una versión móvil jugable del juego.
 
 Aplicación no oficial
 
@@ -13,6 +13,10 @@ Busca servidores de Rust con filtros por región, país, tipo de mapa, dificulta
 Alertas de wipe para los servidores que de verdad juegas
 
 Sigue un servidor y RustHub te avisa antes de su próximo wipe, más un recordatorio antes del force wipe mensual. Seguir es un toque desde la lista y ya es la alerta: no hay un segundo interruptor. El calendario del servidor muestra lo que viene, wipes de mapa y de blueprints incluidos.
+
+Servidores de Rust Console Edition
+
+Cambia a consola: servidores oficiales y de comunidad por región, plataforma (PlayStation, Xbox o crossplay), límite de grupo y PvE, con los wipes más recientes primero. Sigue uno y RustHub te avisa cuando detecta un wipe.
 
 La base de objetos
 
@@ -32,16 +36,12 @@ Escribe las cadenas de genes de tus jardineras (G, Y, H, W, X) y RustHub calcula
 
 Planifica el raid, no solo la pelea
 
-Programa un raid y una alarma sonará en tu teléfono a la hora que fijes. Añade objetivos por su SteamID y consulta cuándo estuvieron en línea. Tres raids programados son gratis; RustHub Pro quita el límite y añade recordatorios de inicio de raid más alertas cuando un objetivo seguido se conecta o se desconecta.
+Programa un raid y una alarma sonará en tu teléfono a la hora que fijes. Añade objetivos por su SteamID y consulta cuándo estuvieron en línea. Tres raids programados son gratis; RustHub Pro quita el límite.
 
 RustHub Pro
 
-Gratis tienes el navegador de servidores, las alertas de wipe, las bases de objetos y monumentos, la calculadora de raid, el planificador de genes y tres raids programados — con anuncios, que puedes apagar un día entero viendo un breve vídeo con recompensa.
+Gratis tienes todo lo anterior, con hasta tres raids programados — con anuncios, que puedes apagar un día entero viendo un breve vídeo con recompensa.
 
-Pro quita todos los anuncios y desbloquea las herramientas de raid: raids ilimitados, un aviso al arrancar el raid y alertas de presencia de los jugadores seguidos. Seguir servidores y la cuenta atrás del force wipe seguirán siendo gratis. Mensual, anual o una compra única de por vida.
-
-Ocho idiomas
-
-Inglés, alemán, español, francés, polaco, portugués, ruso y ucraniano.
+Pro quita todos los anuncios y desbloquea las herramientas de raid: raids ilimitados, un aviso al arrancar el raid y alertas de presencia de los jugadores seguidos. Mensual, anual o una compra única de por vida.
 
 No hace falta registrarse para consultar. Una cuenta gratuita sincroniza favoritos, notificaciones y raids entre dispositivos, y puedes borrarla en cualquier momento desde la aplicación.

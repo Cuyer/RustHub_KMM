@@ -30,12 +30,15 @@ Source constraints, all binding:
   manager decides; an absolute in a store field is a refund magnet and a
   Misleading Claims finding waiting to happen. The live 2026 description said
   "never miss" twice; this rewrite retires it.
-- **No console claim.** The live description said "designed specifically for PC
-  and Console players" and "Find & Track Rust Mobile & PC Servers". There is no
-  console server in the product: no `console` token exists anywhere in
-  `shared/src/commonMain` (checked 2026-08-30), and the browser lists PC
-  servers. A Console player who installs on that promise cannot find their
-  server. Cut, both phrasings.
+- **Console claims stop where the console browser stops.** Until 2026-12-06
+  there was no console server in the product and every console phrasing was
+  cut. The app now lists Rust Console Edition servers (`ui/feature/console/`,
+  `domain/model/ConsoleServer.kt`), so the listing names console — but only
+  what that browser does: search and filters, server pages, and an alert
+  *after* a detected wipe. Never a console player count (the source has none),
+  a console map image, a "before the wipe" console alert, or the data source's
+  name (mechanism constraint below). "Wiping soon" for console is built but
+  hidden until forecasts exist; do not sell it until the tab shows itself.
 - **No mechanism, only consequence.** Never name the upstream data providers or
   the scrape cadence — that is a build guide for a competitor. "Assembled from
   public sources and the game itself" carries the honesty without the map.
@@ -110,7 +113,7 @@ description is the cheapest field to test and the first one to.
 
 ---
 
-## Full description — 3,393 / 4,000 characters
+## Full description — 3,908 / 4,000 characters
 
 Google **does** index this field. Headers are Title Case on purpose: Play's
 metadata policy treats excessive capitalisation as a violation, and the listing
@@ -118,9 +121,9 @@ renders in Google's typography anyway. No emoji — the live listing's
 emoji headers went with this rewrite.
 
 ```text
-RustHub is a companion app for the survival game Rust on PC: a server browser with wipe tracking, item and monument databases, a raid calculator, a farming gene planner and a raid scheduler, together on your phone.
+RustHub is a companion app for the survival game Rust on PC and console: a server browser with wipe tracking, item and monument databases, a raid calculator, a farming gene planner and a raid scheduler, together on your phone.
 
-One thing it is not: RustHub is a companion and server-tracking utility for people who play Rust on a computer. It is not a playable mobile version of the game.
+One thing it is not: RustHub is a companion and server-tracking utility for people who play Rust on PC or console. It is not a playable mobile version of the game.
 
 Not An Official App
 
@@ -133,6 +136,10 @@ Search Rust servers and filter by region, country, map type, difficulty (vanilla
 Wipe Alerts For Servers You Actually Play
 
 Follow a server and RustHub alerts you before its next wipe, plus a reminder ahead of the monthly force wipe that resets every server. Following is one tap from the list and it is the alert — there is no second switch to find. Follow one whose schedule is not known yet and RustHub keeps watching, then alerts you once a schedule appears. The wipe schedule on the server page shows what is coming, map and blueprint wipes included.
+
+Rust Console Edition Servers
+
+Switch the server browser to console to search official and community Rust Console Edition servers by region, platform (PlayStation, Xbox or crossplay), group limit and PvE, the most recently wiped first. Server pages show the seed, world size, rates and monuments. Follow one and RustHub alerts you after it detects a wipe.
 
 The Item Database
 
@@ -152,17 +159,13 @@ Type in the gene strings from your planters (G, Y, H, W, X) and RustHub works ou
 
 Plan The Raid, Not Just The Fight
 
-Schedule a raid and an alarm fires on your phone at the time you set. Add targets by their SteamID and check when they were last online. Three scheduled raids are free; RustHub Pro removes the cap and adds raid start reminders plus alerts when a tracked target comes online or goes offline.
+Schedule a raid and an alarm fires on your phone at the time you set. Add targets by their SteamID and check when they were last online. Three scheduled raids are free; RustHub Pro removes the cap.
 
 RustHub Pro
 
-Free gets the server browser, wipe alerts, the item and monument databases, the raid calculator, the gene planner and three scheduled raids, supported by ads — and you can switch ads off for a day at a time by watching a rewarded ad.
+Free gets everything above, with up to three scheduled raids, supported by ads — and you can switch ads off for a day at a time by watching a rewarded ad.
 
 Pro removes the ads — no banners, no interstitials, no prompts to watch one — and unlocks the raid tools: unlimited scheduled raids, a reminder the moment a raid starts, and alerts when a tracked player comes online or goes offline. Following servers, wipe alerts and the force wipe countdown are free and stay free. Monthly, yearly, or a one-time lifetime purchase.
-
-Eight Languages
-
-English, German, Spanish, French, Polish, Portuguese, Russian and Ukrainian.
 
 No sign-up is needed to browse. A free account syncs favourites, notifications and raids across devices, and you can delete it from inside the app at any time.
 ```
@@ -174,8 +177,9 @@ No sign-up is needed to browse. A free account syncs favourites, notifications a
   promise — see the constraint at the top. "Choose the notifications you want"
   and "an alarm fires on your phone at the time you set" describe what the
   product does control.
-- **"PC and Console players" / "Rust Mobile & PC Servers".** No console
-  servers exist in the product (see constraints). The "Rust Mobile" phrasing
+- **"PC and Console players" / "Rust Mobile & PC Servers".** Cut on
+  2026-08-30 when no console servers existed; console returned on 2026-12-06
+  as its own section with its own ledger rows (see constraints). The "Rust Mobile" phrasing
   was keyword bait for a game this is not; the not-a-game note earns that
   traffic honestly or not at all.
 - **"The ultimate mobile companion" / "100% Ad-free" / "Raid Like a PRO!" /
@@ -214,9 +218,11 @@ No sign-up is needed to browse. A free account syncs favourites, notifications a
 | Pro: no ads, unlimited raids, raid-start reminders, presence alerts | `no_ads_desc`, `benefit_raid_planner_*`, `benefit_raid_alarms_*`, `benefit_presence_alerts_*`. **Pro no longer lifts the favourite or notification caps** — both are 100 for everyone (`FreeTierLimits`, Heroku `FAVOURITES_LIMIT`/`SUBSCRIPTIONS_LIMIT`), so advertising them as Pro benefits was false. `subscription_free_note` is the in-app wording this mirrors. |
 | Rewarded ad removes ads for 24 hours | `RewardedAdManager.AD_FREE_DURATION_MS = 24 * 60 * 60 * 1000L` (was 3 days); strings `remove_ads_for_duration`, `remove_ads_dialog_body` |
 | Plans: monthly, yearly, lifetime one-time | `SubscriptionPlan.kt` — `MONTHLY/YEARLY ("rusthub_pro")`, `LIFETIME ("pro_lifetime", INAPP)` |
-| Eight languages, as listed | `shared/src/commonMain/moko-resources/` locales: base(en), de, es, fr, pl, pt, ru, uk |
 | Works without sign-up; account syncs; deletable in-app | anonymous-account strings (`anonymous_favourite_limit_reached`), `DeleteAccount` destination |
 | Offline cache | Room + DataStore offline-first architecture (CLAUDE.md §1) |
+| Console browser: official + community Rust Console Edition servers; region, platform (PlayStation/Xbox/crossplay), group limit, PvE filters; latest wipe first | `ui/feature/console/ServerPlatformSwitch.kt` (PC/Console switch), `ConsoleQuery` + `ConsolePlatform { PSN, XBL, CROSSPLAY }` in `domain/model/ConsoleServer.kt`; thedome `ConsoleOrder.DEFAULT` sorts `lastWipeAt` descending |
+| Console server page: seed, world size, rates, monuments | `ConsoleServer.{seed, worldSize, gatherRate, lootRate, stackRate, monuments}`, `ConsoleServerDetailsScreen.kt` |
+| Follow a console server → alert after a detected wipe | thedome console fetch records `lastWipeAt` on a seed/world-size change and alerts followers; string `console_following_detected_wipe` |
 
 ---
 
@@ -233,9 +239,10 @@ No sign-up is needed to browse. A free account syncs favourites, notifications a
 | gene / farming / genes calculator | header, body | Dedicated-tool intent, few mobile competitors |
 | raid scheduler / SteamID | body | Unique feature — no competitor schedules raids |
 | rust map | body ×3 | High-volume; satisfied by the server map + monument maps |
+| rust console servers / Rust Console Edition | lede, header, body | Since 2026-12-06 the console browser is real; console players search the edition's own name |
 
 Not covered on purpose: `rust+`, `facepunch` (marks — disclaimer only),
-`console` (unsupported), `battlemetrics` (mechanism + mark), `skins` /
+`battlemetrics` (mechanism + mark), `skins` /
 `trading` / `gambling` (features this app does not have and will not fake —
 that traffic converts to uninstalls and policy risk).
 
@@ -256,14 +263,16 @@ that traffic converts to uninstalls and policy risk).
 
 ---
 
-## What's New — template, 293 / 500 characters
+## What's New — 202 / 500 characters
 
 Play allows editing this per release. Never carry a claim the release does not
 ship; never carry a number the board will outgrow. First-release-of-this-copy
 version:
 
 ```text
-Bug fixes and performance improvements.
+• Rust Console Edition servers: official and community, the most recently wiped first.
+• Follow a console server and RustHub alerts you after it detects a wipe.
+• Bug fixes and performance improvements.
 ```
 
 ---

@@ -32,7 +32,7 @@ DISCLAIMER = (
 # retired by this pipeline — see LISTING.md "What was kept out".
 BANNED = [
     "never miss", "guaranteed", "guarantee", "#1", "the best", "ultimate",
-    "100%", "instant", "console", "battlemetrics", "rust+", "rustplus",
+    "100%", "instant", "battlemetrics", "rust+", "rustplus",
 ]
 # Apple 2.3.10: no references to other mobile platforms anywhere in Apple
 # metadata. "google" also catches "Google Play" and sign-in mentions.
@@ -188,7 +188,7 @@ LOCALES = {
                       "связанное с Facepunch Studios, не поддерживаемое и не "
                       "одобренное ею. Rust — товарный знак Facepunch Studios.",
         "banned": ["никогда не пропус", "не пропускай", "лучший", "незаменим",
-                   "мгновенн", "консол", "гарантир"],
+                   "мгновенн", "гарантир"],
     },
     "uk": {
         "disclaimer": "RustHub — незалежний застосунок-компаньйон, який жодним "
@@ -196,7 +196,7 @@ LOCALES = {
                       "та не схвалений нею. Rust — торговельна марка Facepunch "
                       "Studios.",
         "banned": ["ніколи не пропускай", "не пропускай", "найкращ", "незамінн",
-                   "миттєв", "консол", "гарант"],
+                   "миттєв", "гарант"],
     },
     "pl": {
         "disclaimer": "RustHub jest niezależną aplikacją pomocniczą i nie jest "
@@ -204,7 +204,7 @@ LOCALES = {
                       "nie wspierany czy sponsorowany. Rust jest znakiem "
                       "towarowym Facepunch Studios.",
         "banned": ["nigdy nie przegap", "nie przegap", "najlepsz",
-                   "błyskawiczn", "natychmiast", "konsol", "gwarant"],
+                   "błyskawiczn", "natychmiast", "gwarant"],
     },
     "de": {
         "disclaimer": "RustHub ist eine unabhängige Begleiter-App und steht in "
@@ -212,7 +212,7 @@ LOCALES = {
                       "weder unterstützt noch gebilligt. Rust ist eine Marke "
                       "von Facepunch Studios.",
         "banned": ["verpasse nie", "nie wieder", "ultimativ", "sofortige",
-                   "konsole", "garantiert"],
+                   "garantiert"],
     },
     "fr": {
         "disclaimer": "RustHub est une application compagnon indépendante et "
@@ -220,7 +220,7 @@ LOCALES = {
                       "soutenue ou approuvée par eux. Rust est une marque de "
                       "Facepunch Studios.",
         "banned": ["ne manquez plus jamais", "ne ratez plus", "ultime",
-                   "instantané", "console", "garanti"],
+                   "instantané", "garanti"],
     },
     "es": {
         "disclaimer": "RustHub es una aplicación compañera independiente y no "
@@ -228,15 +228,14 @@ LOCALES = {
                       "Studios. Rust es una marca registrada de Facepunch "
                       "Studios.",
         "banned": ["nunca te pierdas", "no vuelvas a perder", "definitivo",
-                   "instantáne", "consola", "garantiza"],
+                   "instantáne", "garantiza"],
     },
     "pt": {
         "disclaimer": "O RustHub é um aplicativo companheiro independente e "
                       "não é afiliado, apoiado ou patrocinado pela Facepunch "
                       "Studios. Rust é uma marca registrada da Facepunch "
                       "Studios.",
-        "banned": ["nunca mais perca", "definitivo", "instantâne", "console",
-                   "consolas", "garantid"],
+        "banned": ["nunca mais perca", "definitivo", "instantâne", "garantid"],
     },
 }
 UNIVERSAL_BANNED = ["never miss", "100%", "#1", "rust+", "rustplus",

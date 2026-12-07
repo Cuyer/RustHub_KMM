@@ -37,7 +37,7 @@ Upload the Android App Bundle to Google Play
 [bundle exec] fastlane android promote
 ```
 
-Promote the uploaded version from a test track to production without uploading another binary (version_code defaults to the current project version)
+Promote the uploaded version from a test track to production without uploading another binary (version_code defaults to the current project version); changelogs:true replaces the release notes with fastlane/metadata/android/<locale>/changelogs (run store/publish_play.py first)
 
 ### android publish_listing
 
@@ -154,7 +154,7 @@ Submit an uploaded build for App Review (version:1.2.3 build:59 notes:<dir of <l
 [bundle exec] fastlane ios publish_listing
 ```
 
-Upload the App Store listing — copy and screenshots, no binary
+Upload the App Store listing — copy and screenshots, no binary; version:1.2.3 targets (and creates) that App Store version, screenshots:false keeps the current frames
 
 ### ios validate_listing
 

@@ -1,0 +1,3 @@
+• Serwery Rust Console Edition: oficjalne i community, od ostatnio wipe'owanych.
+• Obserwuj serwer konsolowy, a RustHub powiadomi Cię, gdy wykryje wipe.
+• Poprawki błędów i ulepszenia wydajności.

@@ -1,0 +1,3 @@
+• Rust Console Edition servers: official and community, the most recently wiped first.
+• Follow a console server and RustHub alerts you after it detects a wipe.
+• Bug fixes and performance improvements.

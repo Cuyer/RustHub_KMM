@@ -91,31 +91,34 @@ composes `rust wipe alerts`, `rust raid calculator`, `wipe tracker` (with
 | `Wipes, raids, items and maps` | 28 | Wider sweep, but `items`/`maps` are cheaper to carry in the keyword field than here |
 | `Track wipes, plan the raid` | 26 | Verb-led, warmer; drops `calculator`, the term with dedicated competitors |
 
-## Keyword field — 99 / 100 bytes
+## Keyword field — 98 / 100 bytes
 
 ```
-map,item,monument,craft,recycle,gene,farm,tracker,schedule,loot,puzzle,scrap,browser,cctv,server,bp
+map,item,monument,craft,recycle,gene,farm,tracker,schedule,loot,puzzle,browser,cctv,server,console
 ```
 
-Commas, no spaces, no plurals, 16 terms, 99 bytes. Zero repeats against name
+Commas, no spaces, no plurals, 15 terms, 98 bytes. Zero repeats against name
 (`rusthub rust mobile companion`) or subtitle (`wipe alerts raid calculator`).
 The union composes the phrases the category actually runs on: `rust server`,
 `server browser`, `server tracker`, `rust map`, `rust item`, `rust monument`,
 `rust crafting`, `recycler`, `gene calculator` (via the subtitle's
-`calculator`), `farming`, `wipe schedule`, `monument loot`, `puzzle`, `scrap`,
-`cctv codes`, `bp wipe`.
+`calculator`), `farming`, `wipe schedule`, `monument loot`, `puzzle`,
+`cctv codes`, `rust console`, `console server`.
 
 - **`server` moved here from the name** when the name took `mobile` (owner's
   demand data) — the phrase family survives in the union, which is the whole
   trick of the field.
-- **`cctv` and `bp` are the audience's own shorthand** and cost 9 bytes for
-  two zero-competition, exactly-on-product queries.
+- **`cctv` is the audience's own shorthand** and costs 5 bytes for a
+  zero-competition, exactly-on-product query.
 - **Excluded on purpose:** `stack` (cut for `server` — `stack size` is the
   weakest phrase in the old set), `base` (composes `base design`, a feature
   this app does not have — off-product traffic is uninstalls), `vanilla`
-  (does not fit; the description carries it), `console` (unsupported), and
+  (does not fit; the description carries it), and
   every mark: `rust+`, `facepunch`, `steam`, `battlemetrics`.
-- 1 byte spare; do not pad with an off-product token to reach 100.
+- **`console` replaced `scrap` and `bp` on 2026-12-06**, when the console
+  browser shipped: `rust console` / `console server` is a whole product
+  surface, `scrap` and `bp wipe` were the two weakest phrases in the set.
+- 2 bytes spare; do not pad with an off-product token to reach 100.
 
 ## Promotional text — 135 / 170 characters
 
@@ -126,15 +129,15 @@ around a force-wipe week.
 A fresh wipe is a fresh start. Your favourite servers, wipe alerts, raid plans and the item database, one tap away when the queue pops.
 ```
 
-## Description — 3,542 / 4,000 characters
+## Description — 3,966 / 4,000 characters
 
 Not indexed. Pure conversion: the Play description with the platform deltas
 below, not a keyword pass.
 
 ```text
-RustHub is a companion app for the survival game Rust on PC: a server browser with wipe tracking, item and monument databases, a raid calculator, a farming gene planner and a raid scheduler, together on your iPhone and iPad.
+RustHub is a companion app for the survival game Rust on PC and console: a server browser with wipe tracking, item and monument databases, a raid calculator, a farming gene planner and a raid scheduler, together on your iPhone and iPad.
 
-One thing it is not: RustHub is a companion and server-tracking utility for people who play Rust on a computer. It is not a playable mobile version of the game.
+One thing it is not: RustHub is a companion and server-tracking utility for people who play Rust on PC or console. It is not a playable mobile version of the game.
 
 Not An Official App
 
@@ -146,7 +149,11 @@ Search Rust servers and filter by region, country, map type, difficulty (vanilla
 
 Wipe Alerts For Servers You Actually Play
 
-Favourite a server and choose the notifications you want: map wipes, full wipes, and a reminder ahead of the monthly force wipe. The wipe schedule on the server page shows what is coming, including blueprint wipes.
+Follow a server and RustHub alerts you before its next wipe, plus a reminder ahead of the monthly force wipe that resets every server. Following is one tap from the list and it is the alert — there is no second switch to find. Follow one whose schedule is not known yet and RustHub keeps watching, then alerts you once a schedule appears. The wipe schedule on the server page shows what is coming, map and blueprint wipes included.
+
+Rust Console Edition Servers
+
+Switch the server browser to console to search official and community Rust Console Edition servers by region, platform (PlayStation, Xbox or crossplay), group limit and PvE, the most recently wiped first. Server pages show the seed, world size, rates and monuments. Follow one and RustHub alerts you after it detects a wipe.
 
 The Item Database
 
@@ -166,17 +173,13 @@ Type in the gene strings from your planters (G, Y, H, W, X) and RustHub works ou
 
 Plan The Raid, Not Just The Fight
 
-Schedule a raid and a reminder is created on this device for the time you set. Add targets by their SteamID and check when they were last online. Three scheduled raids are free; RustHub Pro removes the cap and adds raid start reminders plus alerts when a tracked target comes online or goes offline.
+Schedule a raid and a reminder is created on this device for the time you set. Add targets by their SteamID and check when they were last online. Three scheduled raids are free; RustHub Pro removes the cap.
 
 RustHub Pro
 
-Free gets the server browser, wipe alerts, the item and monument databases, the raid calculator, the gene planner and three scheduled raids, supported by ads — and you can switch ads off for 24 hours at a time by watching a rewarded ad.
+Free gets everything above, with up to three scheduled raids, supported by ads — and you can switch ads off for 24 hours at a time by watching a rewarded ad.
 
 Pro removes the ads and unlocks the raid tools: unlimited scheduled raids, a reminder the moment a raid starts, and alerts when a tracked player comes online or goes offline. Following servers, wipe alerts and the force wipe countdown are free and stay free. Monthly, yearly, or a one-time lifetime purchase, billed by the App Store and restored from it.
-
-Eight Languages
-
-English, German, Spanish, French, Polish, Portuguese, Russian and Ukrainian.
 
 No sign-up is needed to browse. A free account syncs favourites, notifications and raids across devices, and you can delete it from inside the app at any time.
 
@@ -202,10 +205,12 @@ Privacy Policy: https://rusthub.me/privacy
 - **Everything else is word-for-word Play** — one voice; a reviewer diffing
   the stores should see platform truth as the only difference.
 
-## What's New — first release, 286 / 4,000 characters
+## What's New — 202 / 4,000 characters
 
 ```text
-Bug fixes and performance improvements.
+• Rust Console Edition servers: official and community, the most recently wiped first.
+• Follow a console server and RustHub alerts you after it detects a wipe.
+• Bug fixes and performance improvements.
 ```
 
 ---

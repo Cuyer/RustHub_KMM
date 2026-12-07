@@ -58,7 +58,7 @@ fields.
    ```
 
    Length limits per field, the banned-token sweep ("never miss",
-   "guaranteed", superlatives, "console", marks, emoji), the shared
+   "guaranteed", superlatives, marks, emoji), the shared
    non-affiliation disclaimer byte-identical on both stores, Apple's
    no-repeat rule across name/subtitle/keywords, the URL allowlist (the two
    legal links on Apple, none on Play), and Apple 2.3.10 (no

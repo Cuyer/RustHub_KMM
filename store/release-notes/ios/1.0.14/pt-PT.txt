@@ -1,0 +1,3 @@
+• Servidores do Rust Console Edition: oficiais e da comunidade, com os wipes mais recentes primeiro.
+• Siga um servidor de consola e o RustHub avisa quando detetar um wipe.
+• Correções de erros e melhorias de desempenho.

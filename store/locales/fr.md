@@ -36,9 +36,9 @@ Serveurs Rust et wipes : cartes, objets, monuments, calculateur de raid.
 ## Play full description (limit 4000)
 
 ```text
-RustHub est une application compagnon pour le jeu de survie Rust sur PC : un navigateur de serveurs avec suivi des wipes, des bases d'objets et de monuments, un calculateur de raid, un planificateur de gènes et un planificateur de raids — le tout sur votre téléphone.
+RustHub est une application compagnon pour le jeu de survie Rust sur PC et console : un navigateur de serveurs avec suivi des wipes, des bases d'objets et de monuments, un calculateur de raid, un planificateur de gènes et un planificateur de raids — le tout sur votre téléphone.
 
-Ce que RustHub n'est pas : une application compagnon et de suivi de serveurs pour qui joue à Rust sur ordinateur. Ce n'est pas une version mobile jouable du jeu.
+Ce que RustHub n'est pas : une application compagnon et de suivi de serveurs pour qui joue à Rust sur PC ou console. Ce n'est pas une version mobile jouable du jeu.
 
 Application non officielle
 
@@ -51,6 +51,10 @@ Cherchez des serveurs Rust avec des filtres par région, pays, type de carte, di
 Des alertes wipe pour les serveurs que vous jouez vraiment
 
 Suivez un serveur et RustHub vous prévient avant son prochain wipe, ainsi qu'avant le force wipe mensuel. Suivre tient en un geste depuis la liste, et c'est l'alerte : pas de second interrupteur. Le calendrier du serveur montre la suite, wipes de carte et de blueprints compris.
+
+Serveurs Rust Console Edition
+
+Passez en mode console : serveurs officiels et communautaires par région, plateforme (PlayStation, Xbox ou crossplay), limite de groupe et PvE, les derniers wipés en premier. Suivez-en un et RustHub vous prévient dès qu'il détecte un wipe.
 
 La base d'objets
 
@@ -70,17 +74,13 @@ Saisissez les chaînes de gènes de vos jardinières (G, Y, H, W, X) et RustHub 
 
 Planifiez le raid, pas seulement le combat
 
-Programmez un raid et une alarme sonne sur votre téléphone à l'heure choisie. Ajoutez des cibles par leur SteamID et voyez quand elles étaient en ligne. Trois raids programmés sont gratuits ; RustHub Pro retire la limite et ajoute des rappels de début de raid plus des alertes quand une cible suivie se connecte ou se déconnecte.
+Programmez un raid et une alarme sonne sur votre téléphone à l'heure choisie. Ajoutez des cibles par leur SteamID et voyez quand elles étaient en ligne. Trois raids programmés sont gratuits ; RustHub Pro retire la limite.
 
 RustHub Pro
 
-La version gratuite comprend le navigateur de serveurs, les alertes wipe, les bases d'objets et de monuments, le calculateur de raid, le planificateur de gènes et trois raids programmés — avec de la publicité, que vous coupez pour 24 h via une courte vidéo récompensée.
+La version gratuite comprend tout ce qui précède, avec jusqu'à trois raids programmés — avec de la publicité, que vous coupez pour 24 h via une courte vidéo récompensée.
 
-Pro supprime toute la publicité et débloque les outils de raid : raids illimités, un rappel au démarrage et des alertes de présence des cibles suivies. Suivre des serveurs et le compte à rebours du force wipe restent gratuits. Mensuel, annuel, ou un achat unique à vie.
-
-Huit langues
-
-Anglais, allemand, espagnol, français, polonais, portugais, russe et ukrainien.
+Pro supprime toute la publicité et débloque les outils de raid : raids illimités, un rappel au démarrage et des alertes de présence des cibles suivies. Mensuel, annuel, ou un achat unique à vie.
 
 Aucune inscription n'est nécessaire pour consulter. Un compte gratuit synchronise favoris, notifications et raids entre appareils, et il se supprime à tout moment depuis l'application.
 ```
@@ -88,7 +88,9 @@ Aucune inscription n'est nécessaire pour consulter. Un compte gratuit synchroni
 ## What's New (limit 500)
 
 ```text
-Corrections de bugs et améliorations des performances.
+• Serveurs Rust Console Edition : officiels et communautaires, les derniers wipés en premier.
+• Suivez un serveur console et RustHub vous prévient dès qu'il détecte un wipe.
+• Corrections de bugs et amélioration des performances.
 ```
 
 ## Apple name (limit 30)
@@ -106,7 +108,7 @@ Alertes wipe, calcul de raid
 ## Apple keywords (limit 100 bytes)
 
 ```
-serveur,carte,objets,monument,craft,recyclage,genes,ferme,loot,puzzle,traqueur,ferraille
+serveur,carte,objets,monument,craft,recyclage,genes,ferme,loot,puzzle,traqueur,ferraille,console
 ```
 
 Composes `serveur rust`, `carte rust`, `calcul de raid` (subtitle), `loot`,

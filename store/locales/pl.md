@@ -40,9 +40,9 @@ Serwery Rust i wipe: mapy, przedmioty, monumenty, kalkulator raidów, geny.
 ## Play full description (limit 4000)
 
 ```text
-RustHub to aplikacja-kompan do survivalowego Rusta na PC: przeglądarka serwerów ze śledzeniem wipe'ów, bazy przedmiotów i monumentów, kalkulator raidów, planer genów i planer raidów — wszystko razem, na Twoim telefonie.
+RustHub to aplikacja-kompan do survivalowego Rusta na PC i konsolach: przeglądarka serwerów ze śledzeniem wipe'ów, bazy przedmiotów i monumentów, kalkulator raidów, planer genów i planer raidów — wszystko razem, na Twoim telefonie.
 
-Czym RustHub nie jest: to kompan i tracker serwerów dla osób grających w Rusta na komputerze. To nie jest mobilna wersja gry i nie da się w niego grać.
+Czym RustHub nie jest: to kompan i tracker serwerów dla osób grających w Rusta na PC lub konsoli. To nie jest mobilna wersja gry i nie da się w niego grać.
 
 Nieoficjalna aplikacja
 
@@ -55,6 +55,10 @@ Szukaj serwerów Rust z filtrami regionu, kraju, typu mapy, poziomu trudności (
 Powiadomienia o wipe'ach Twoich serwerów
 
 Zacznij obserwować serwer, a RustHub powiadomi Cię przed jego najbliższym wipe'em, plus przypomnienie przed comiesięcznym force wipe'em, który resetuje wszystkie serwery. Obserwowanie to jedno tapnięcie z listy i samo w sobie jest alertem — nie trzeba szukać drugiego przełącznika. Jeśli harmonogram serwera nie jest jeszcze znany, RustHub i tak go pilnuje i odezwie się, gdy tylko się pojawi. Harmonogram na stronie serwera pokazuje, co nadchodzi, łącznie z wipe'ami mapy i blueprintów (BP).
+
+Serwery Rust Console Edition
+
+Przełącz przeglądarkę na konsole: oficjalne i community serwery z filtrami regionu, platformy (PlayStation, Xbox lub crossplay), limitu grupy i PvE, od ostatnio wipe'owanych. Obserwuj serwer, a RustHub powiadomi Cię, gdy wykryje wipe.
 
 Baza przedmiotów
 
@@ -74,17 +78,13 @@ Wpisz ciągi genów ze swoich donic (G, Y, H, W, X), a RustHub wyliczy, które k
 
 Zaplanuj raid, nie tylko walkę
 
-Zaplanuj raid, a alarm zadzwoni na Twoim telefonie o ustawionej godzinie. Dodawaj cele po SteamID i sprawdzaj, kiedy były online. Trzy zaplanowane raidy są darmowe; RustHub Pro zdejmuje limit i dodaje przypomnienia o starcie raidu oraz powiadomienia, gdy śledzony cel wchodzi do gry lub z niej wychodzi.
+Zaplanuj raid, a alarm zadzwoni na Twoim telefonie o ustawionej godzinie. Dodawaj cele po SteamID i sprawdzaj, kiedy były online. Trzy zaplanowane raidy są darmowe; RustHub Pro zdejmuje limit.
 
 RustHub Pro
 
-Za darmo: przeglądarka serwerów, powiadomienia o wipe'ach, bazy przedmiotów i monumentów, kalkulator raidów, planer genów i trzy zaplanowane raidy — z reklamami, które możesz wyłączać na dobę, oglądając krótką reklamę z nagrodą.
+Za darmo: wszystko powyżej, z maksymalnie trzema zaplanowanymi raidami — z reklamami, które możesz wyłączać na dobę, oglądając krótką reklamę z nagrodą.
 
-Pro usuwa reklamy — bez banerów i pełnoekranowych reklam — i odblokowuje narzędzia do raidów: nielimitowane zaplanowane raidy, przypomnienie w chwili startu raidu oraz alerty, gdy śledzony gracz wchodzi do gry lub z niej wychodzi. Obserwowanie serwerów, alerty o wipe'ach i odliczanie do force wipe'a są darmowe i takie zostaną. Miesięcznie, rocznie albo jednorazowy zakup na zawsze.
-
-Osiem języków
-
-Angielski, niemiecki, hiszpański, francuski, polski, portugalski, rosyjski i ukraiński.
+Pro usuwa reklamy — bez banerów i pełnoekranowych reklam — i odblokowuje narzędzia do raidów: nielimitowane zaplanowane raidy, przypomnienie w chwili startu raidu oraz alerty, gdy śledzony gracz wchodzi do gry lub z niej wychodzi. Miesięcznie, rocznie albo jednorazowy zakup na zawsze.
 
 Do przeglądania nie trzeba się rejestrować. Darmowe konto synchronizuje ulubione, powiadomienia i raidy między urządzeniami, a usuniesz je w każdej chwili z poziomu aplikacji.
 ```
@@ -92,7 +92,9 @@ Do przeglądania nie trzeba się rejestrować. Darmowe konto synchronizuje ulubi
 ## What's New (limit 500)
 
 ```text
-Poprawki błędów i ulepszenia wydajności.
+• Serwery Rust Console Edition: oficjalne i community, od ostatnio wipe'owanych.
+• Obserwuj serwer konsolowy, a RustHub powiadomi Cię, gdy wykryje wipe.
+• Poprawki błędów i ulepszenia wydajności.
 ```
 
 ## Apple name (limit 30)
@@ -112,7 +114,7 @@ Polish tokens with zero overlap against the (English) name.
 ## Apple keywords (limit 100 bytes)
 
 ```
-wipe,kalkulator,przedmioty,monumenty,farma,loot,craft,recykling,alarm,mapa,serwer,tracker
+wipe,kalkulator,przedmioty,monumenty,farma,loot,craft,recykling,alarm,mapa,serwer,tracker,konsola
 ```
 
 `wipe` deliberately lives here, not the subtitle, so the subtitle stays a
