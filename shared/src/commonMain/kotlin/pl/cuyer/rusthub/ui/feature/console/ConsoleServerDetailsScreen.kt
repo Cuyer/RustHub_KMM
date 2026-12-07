@@ -2,13 +2,11 @@ package pl.cuyer.rusthub.ui.feature.console
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,7 +18,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.ButtonDefaults
@@ -31,6 +28,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
@@ -38,13 +36,20 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import dev.icerock.moko.permissions.PermissionsController
@@ -57,6 +62,8 @@ import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.back
 import pl.cuyer.rusthub.blueprint_wipe
+import pl.cuyer.rusthub.collapse
+import pl.cuyer.rusthub.collapsed
 import pl.cuyer.rusthub.community
 import pl.cuyer.rusthub.console_join_hint
 import pl.cuyer.rusthub.console_no_longer_listed
@@ -65,6 +72,8 @@ import pl.cuyer.rusthub.copy_name
 import pl.cuyer.rusthub.difficulty
 import pl.cuyer.rusthub.domain.model.ConsoleServer
 import pl.cuyer.rusthub.error_oops
+import pl.cuyer.rusthub.expand
+import pl.cuyer.rusthub.expanded
 import pl.cuyer.rusthub.gather_rate
 import pl.cuyer.rusthub.general_info
 import pl.cuyer.rusthub.last_wipe
@@ -77,6 +86,8 @@ import pl.cuyer.rusthub.official
 import pl.cuyer.rusthub.platform
 import pl.cuyer.rusthub.presentation.features.console.ConsoleServerDetailsAction
 import pl.cuyer.rusthub.presentation.features.console.ConsoleServerDetailsState
+import pl.cuyer.rusthub.presentation.features.console.ConsoleMonumentRowUi
+import pl.cuyer.rusthub.presentation.features.console.consoleMonumentRows
 import pl.cuyer.rusthub.presentation.features.server.ServerDetailCellUi
 import pl.cuyer.rusthub.presentation.features.server.ServerWipeHeroUi
 import pl.cuyer.rusthub.presentation.model.formatConsoleLastWipe
@@ -93,8 +104,16 @@ import pl.cuyer.rusthub.slots
 import pl.cuyer.rusthub.stack_rate
 import pl.cuyer.rusthub.team_limit
 import pl.cuyer.rusthub.ui.designsystem.AppAdaptiveTopAppBar
+import pl.cuyer.rusthub.ui.designsystem.AppExpandCollapseChevron
+import pl.cuyer.rusthub.ui.designsystem.AppExpandableContent
 import pl.cuyer.rusthub.ui.designsystem.AppFilledButton
+import pl.cuyer.rusthub.ui.designsystem.AppGroupedRow
+import pl.cuyer.rusthub.ui.designsystem.AppPullToRefreshBox
+import pl.cuyer.rusthub.ui.designsystem.DetailsOfflineBanner
 import pl.cuyer.rusthub.ui.designsystem.LabelRow
+import pl.cuyer.rusthub.ui.designsystem.ListStateMessage
+import pl.cuyer.rusthub.ui.designsystem.SettingsGroupDefaults
+import pl.cuyer.rusthub.ui.designsystem.SettingsRowPosition
 import pl.cuyer.rusthub.ui.designsystem.ServerDetailsShimmer
 import pl.cuyer.rusthub.ui.designsystem.ServerFollowToggle
 import pl.cuyer.rusthub.ui.designsystem.ServerMetricGrid
@@ -105,6 +124,7 @@ import pl.cuyer.rusthub.ui.designsystem.appExitUntilCollapsedScrollBehavior
 import pl.cuyer.rusthub.ui.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.ui.designsystem.riseIn
 import pl.cuyer.rusthub.ui.designsystem.serverMetricColumnCount
+import pl.cuyer.rusthub.ui.designsystem.settingsRowPosition
 import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
 import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.ui.util.PermissionsBindEffect
@@ -127,6 +147,11 @@ fun ConsoleServerDetailsScreen(
     onNavigateUp: () -> Unit,
 ) {
     val scrollBehavior = appExitUntilCollapsedScrollBehavior()
+    // The bar's connection rides on the content inside the pull box, never on the
+    // Scaffold: see AppPullToRefreshBox for why the order decides which gesture wins.
+    val appBarNestedScroll = remember(scrollBehavior) {
+        Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
+    }
     val serverName by remember(state) { derivedStateOf { state.value.server?.name ?: state.value.serverName } }
     val isFollowing by remember(state) { derivedStateOf { state.value.isFollowing } }
     val hasServer by remember(state) { derivedStateOf { state.value.server != null } }
@@ -154,7 +179,6 @@ fun ConsoleServerDetailsScreen(
     Scaffold(
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             ConsoleServerDetailsTopBar(
                 serverName = serverName,
@@ -167,7 +191,12 @@ fun ConsoleServerDetailsScreen(
             )
         },
     ) { innerPadding ->
-        ConsoleServerDetailsBody(state = state, onAction = onAction, innerPadding = innerPadding)
+        ConsoleServerDetailsBody(
+            state = state,
+            onAction = onAction,
+            innerPadding = innerPadding,
+            appBarNestedScroll = appBarNestedScroll,
+        )
     }
 }
 
@@ -216,7 +245,12 @@ private fun ConsoleServerDetailsBody(
     state: State<ConsoleServerDetailsState>,
     onAction: (ConsoleServerDetailsAction) -> Unit,
     innerPadding: PaddingValues,
+    appBarNestedScroll: Modifier,
 ) {
+    val server by remember(state) { derivedStateOf { state.value.server } }
+    val monumentNames by remember(state) { derivedStateOf { state.value.monumentNames } }
+    val isConnected by remember(state) { derivedStateOf { state.value.isConnected } }
+    val isRefreshing by remember(state) { derivedStateOf { state.value.isRefreshing } }
     val contentState by remember(state) {
         derivedStateOf {
             val value = state.value
@@ -228,68 +262,66 @@ private fun ConsoleServerDetailsBody(
             }
         }
     }
-    val fadeTransition = defaultFadeTransition()
-    AnimatedContent(
-        targetState = contentState,
+    Column(
         modifier = Modifier
             .padding(innerPadding)
             .consumeWindowInsets(innerPadding)
             .fillMaxSize(),
-        transitionSpec = { fadeTransition },
-        label = "ConsoleServerDetailsContentTransition",
-    ) { target ->
-        when (target) {
-            ConsoleDetailsContentState.Content -> state.value.server?.let { server ->
-                ConsoleServerDetailsContent(
-                    server = server,
-                    monumentNames = state.value.monumentNames,
-                    onAction = onAction,
+    ) {
+        // Offline, the page is the cached row: the strip says why it may be stale.
+        DetailsOfflineBanner(isVisible = !isConnected)
+        val fadeTransition = defaultFadeTransition()
+        AnimatedContent(
+            targetState = contentState,
+            modifier = Modifier.fillMaxSize(),
+            transitionSpec = { fadeTransition },
+            label = "ConsoleServerDetailsContentTransition",
+        ) { target ->
+            when (target) {
+                ConsoleDetailsContentState.Content -> AppPullToRefreshBox(
+                    isRefreshing = isRefreshing,
+                    onRefresh = { onAction(ConsoleServerDetailsAction.OnRefresh) },
+                    modifier = Modifier.fillMaxSize(),
+                    appBarNestedScroll = appBarNestedScroll,
+                ) {
+                    server?.let { shown ->
+                        ConsoleServerDetailsContent(
+                            server = shown,
+                            monumentNames = monumentNames,
+                            onAction = onAction,
+                        )
+                    }
+                }
+                ConsoleDetailsContentState.Loading -> ServerDetailsShimmer(modifier = Modifier.fillMaxSize())
+                // D11 can list a dropped server again, so the way back is the same retry.
+                ConsoleDetailsContentState.Unavailable -> ConsoleDetailsMessage(
+                    message = stringResource(SharedRes.strings.console_no_longer_listed),
+                    onRetry = { onAction(ConsoleServerDetailsAction.OnRetry) },
+                )
+                ConsoleDetailsContentState.Error -> ConsoleDetailsMessage(
+                    message = stringResource(SharedRes.strings.error_oops),
+                    onRetry = { onAction(ConsoleServerDetailsAction.OnRetry) },
                 )
             }
-            ConsoleDetailsContentState.Loading -> ServerDetailsShimmer(modifier = Modifier.fillMaxSize())
-            ConsoleDetailsContentState.Unavailable -> ConsoleDetailsMessage(
-                message = stringResource(SharedRes.strings.console_no_longer_listed),
-                onRetry = null,
-            )
-            ConsoleDetailsContentState.Error -> ConsoleDetailsMessage(
-                message = stringResource(SharedRes.strings.error_oops),
-                onRetry = { onAction(ConsoleServerDetailsAction.OnRetry) },
-            )
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ConsoleDetailsMessage(message: String, onRetry: (() -> Unit)?) {
+private fun ConsoleDetailsMessage(message: String, onRetry: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(spacing.xmedium),
+            .padding(vertical = spacing.xmedium),
         contentAlignment = Alignment.Center,
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(spacing.medium),
-        ) {
-            Text(
-                modifier = Modifier.clearAndSetSemantics {},
-                text = "(×_×)",
-                style = MaterialTheme.typography.displayLargeEmphasized,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            onRetry?.let { retry ->
-                AppFilledButton(onClick = retry) { Text(stringResource(SharedRes.strings.refresh)) }
-            }
-        }
+        ListStateMessage(
+            icon = "(×_×)",
+            message = message,
+            actionLabel = stringResource(SharedRes.strings.refresh),
+            onAction = onRetry,
+        )
     }
 }
 
@@ -305,6 +337,9 @@ private fun ConsoleServerDetailsContent(
     val generalCells = consoleGeneralCells(server, strings, now)
     val settingsCells = consoleSettingsCells(server)
     val mapCells = consoleMapCells(server)
+    val monumentRows = remember(server.monuments, monumentNames) {
+        consoleMonumentRows(server.monuments, monumentNames).toImmutableList()
+    }
     // The listing's own tags are codes already turned into the cells above; whatever is
     // left was set by the server's owner.
     val ownerTags = remember(server.tags) {
@@ -364,16 +399,12 @@ private fun ConsoleServerDetailsContent(
                     )
                 }
             }
-            if (server.monuments.isNotEmpty()) {
-                ServerSectionCard(title = stringResource(SharedRes.strings.monuments), modifier = Modifier.fillMaxWidth()) {
-                    server.monuments.forEach { monument ->
-                        ConsoleMonumentRow(
-                            name = monumentNames[monument.slug] ?: monument.slug,
-                            count = monument.count,
-                            onClick = { onAction(ConsoleServerDetailsAction.OnMonumentClick(monument.slug)) },
-                        )
-                    }
-                }
+            if (monumentRows.isNotEmpty()) {
+                ConsoleMonumentsGroup(
+                    hashId = server.hashId,
+                    rows = monumentRows,
+                    onMonumentClick = { slug -> onAction(ConsoleServerDetailsAction.OnMonumentClick(slug)) },
+                )
             }
             AppFilledButton(
                 modifier = Modifier.fillMaxWidth(),
@@ -393,33 +424,63 @@ private fun ConsoleServerDetailsContent(
     }
 }
 
+/**
+ * The monuments as one grouped container built from Settings' rows: a header that folds the
+ * list away, then one row per monument, A to Z. Not a [pl.cuyer.rusthub.ui.designsystem.SettingsGroup]:
+ * its heading would repeat the header row.
+ */
 @Composable
-private fun ConsoleMonumentRow(name: String, count: Int, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = spacing.xmedium, vertical = spacing.small),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(spacing.small),
+private fun ConsoleMonumentsGroup(
+    hashId: String,
+    rows: ImmutableList<ConsoleMonumentRowUi>,
+    onMonumentClick: (String) -> Unit,
+) {
+    // Collapsed by default: dozens of names pushed Copy name and the join hint below the
+    // fold. Saveable per server, so it survives rotation and a return from a monument.
+    var expanded by rememberSaveable(hashId) { mutableStateOf(false) }
+    // The listing counts a monument once per copy on the map, as the ×N labels do.
+    val total = remember(rows) { rows.sumOf { it.count } }
+    val stateText = stringResource(if (expanded) SharedRes.strings.expanded else SharedRes.strings.collapsed)
+    val toggleLabel = stringResource(if (expanded) SharedRes.strings.collapse else SharedRes.strings.expand)
+    val toggle = { expanded = !expanded }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = SettingsGroupDefaults.containerShape(),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
-        Text(
-            text = name,
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.weight(1f),
-        )
-        if (count > 1) {
-            Text(
-                text = "×$count",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Column(verticalArrangement = Arrangement.spacedBy(SettingsGroupDefaults.RowGap)) {
+            AppGroupedRow(
+                position = if (expanded) SettingsRowPosition.FIRST else SettingsRowPosition.ONLY,
+                text = stringResource(SharedRes.strings.monuments),
+                label = total.toString(),
+                onClick = toggle,
+                trailingIcon = { AppExpandCollapseChevron(expanded = expanded, contentDescription = null) },
+                modifier = Modifier.semantics {
+                    role = Role.Button
+                    stateDescription = stateText
+                    onClick(label = toggleLabel) {
+                        toggle()
+                        true
+                    }
+                },
             )
+            AppExpandableContent(expanded = expanded) {
+                Column(verticalArrangement = Arrangement.spacedBy(SettingsGroupDefaults.RowGap)) {
+                    rows.forEachIndexed { index, row ->
+                        key(row.slug) {
+                            AppGroupedRow(
+                                // The header is the group's first row, so the last monument
+                                // closes the container.
+                                position = settingsRowPosition(index + 1, rows.size + 1),
+                                text = row.name,
+                                label = if (row.count > 1) "×${row.count}" else null,
+                                onClick = { onMonumentClick(row.slug) },
+                            )
+                        }
+                    }
+                }
+            }
         }
-        Icon(
-            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 
@@ -502,7 +563,5 @@ private fun consoleSettingsCells(server: ConsoleServer): ImmutableList<ServerDet
 private fun consoleMapCells(server: ConsoleServer): ImmutableList<ServerDetailCellUi> = buildList {
     server.worldSize?.let { add(ServerDetailCellUi(stringResource(SharedRes.strings.map_size), it.toString())) }
     server.seed?.let { add(ServerDetailCellUi(stringResource(SharedRes.strings.seed), it.toString())) }
-    if (server.monumentCount > 0) {
-        add(ServerDetailCellUi(stringResource(SharedRes.strings.monuments), server.monumentCount.toString()))
-    }
+    // No monument count here: the monuments group's header carries it.
 }.toImmutableList()

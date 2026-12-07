@@ -450,6 +450,7 @@ actual fun platformModule(passphrase: String): Module = module {
             shareHandler = get(),
             snackbarController = get(),
             stringProvider = get(),
+            connectivityObserver = get(),
         )
     }
     factory {

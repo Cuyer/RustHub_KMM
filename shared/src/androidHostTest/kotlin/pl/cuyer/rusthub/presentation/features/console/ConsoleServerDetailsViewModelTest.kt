@@ -7,8 +7,14 @@ import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -29,6 +35,7 @@ import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.presentation.navigation.toAnalyticsScreenName
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.util.ClipboardHandler
+import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.ShareHandler
 import pl.cuyer.rusthub.util.StringProvider
 import kotlin.test.AfterTest
@@ -48,6 +55,8 @@ class ConsoleServerDetailsViewModelTest {
     private val clipboard = mockk<ClipboardHandler>(relaxed = true)
     private val share = mockk<ShareHandler>(relaxed = true)
     private val strings = mockk<StringProvider>()
+    private val connectivity = mockk<ConnectivityObserver>()
+    private val connected = MutableStateFlow(true)
     private val server = ConsoleServer(
         hashId = "a1",
         name = "Bloodforge",
@@ -63,6 +72,7 @@ class ConsoleServerDetailsViewModelTest {
         coEvery { followCoordinator.dismissWipeAlertPrompt() } returns Unit
         every { strings.get(any(), *anyVararg()) } returns "Server name"
         every { getMonument(any(), any()) } returns flowOf(null)
+        every { connectivity.isConnected } returns connected
     }
 
     @AfterTest
@@ -78,7 +88,107 @@ class ConsoleServerDetailsViewModelTest {
         shareHandler = share,
         snackbarController = SnackbarController,
         stringProvider = strings,
+        connectivityObserver = connectivity,
     )
+
+    @Test
+    fun cachedRowShowsBeforeTheNetworkAnswers() {
+        val cached = server.copy(name = "Bloodforge (cached)")
+        val network = Channel<Result<ConsoleServer>>(Channel.UNLIMITED)
+        every { getDetails("a1") } returns flow {
+            emit(Result.Success(cached))
+            emitAll(network)
+        }
+
+        val vm = viewModel()
+
+        assertEquals(cached, vm.state.value.server)
+        assertFalse(vm.state.value.isLoading)
+
+        network.trySend(Result.Success(server))
+        network.close()
+
+        assertEquals(server, vm.state.value.server)
+    }
+
+    @Test
+    fun networkFailureAfterCachedRowKeepsContentWithoutError() {
+        every { getDetails("a1") } returns flowOf(
+            Result.Success(server),
+            Result.Error(IllegalStateException("offline")),
+        )
+
+        val vm = viewModel()
+
+        assertEquals(server, vm.state.value.server)
+        assertFalse(vm.state.value.hasError)
+        assertFalse(vm.state.value.isUnavailable)
+        assertFalse(vm.state.value.isLoading)
+    }
+
+    @Test
+    fun notFoundAfterCachedRowShowsUnavailable() {
+        every { getDetails("a1") } returns flowOf(
+            Result.Success(server),
+            Result.Error(NotFoundException("gone")),
+        )
+
+        val vm = viewModel()
+
+        assertNull(vm.state.value.server)
+        assertTrue(vm.state.value.isUnavailable)
+        assertFalse(vm.state.value.hasError)
+    }
+
+    @Test
+    fun refreshFailureWithContentSendsASnackbar() = runTest {
+        every { getDetails("a1") } returnsMany listOf(
+            flowOf(Result.Success(server)),
+            flowOf(Result.Success(server), Result.Error(IllegalStateException("Network down"))),
+        )
+        val vm = viewModel()
+        val event = backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) {
+            SnackbarController.events.first()
+        }
+
+        vm.onAction(ConsoleServerDetailsAction.OnRefresh)
+
+        assertEquals("Network down", event.await().message)
+        assertEquals(server, vm.state.value.server)
+        assertFalse(vm.state.value.hasError)
+    }
+
+    @Test
+    fun refreshSetsAndClearsIsRefreshing() {
+        val network = Channel<Result<ConsoleServer>>(Channel.UNLIMITED)
+        every { getDetails("a1") } returnsMany listOf(
+            flowOf(Result.Success(server)),
+            network.receiveAsFlow(),
+        )
+        val vm = viewModel()
+        assertFalse(vm.state.value.isRefreshing)
+
+        vm.onAction(ConsoleServerDetailsAction.OnRefresh)
+        assertTrue(vm.state.value.isRefreshing)
+
+        network.trySend(Result.Success(server))
+        network.close()
+
+        assertFalse(vm.state.value.isRefreshing)
+        verify(exactly = 2) { getDetails("a1") }
+    }
+
+    @Test
+    fun isConnectedFollowsConnectivity() {
+        val vm = viewModel()
+        assertTrue(vm.state.value.isConnected)
+
+        connected.value = false
+        assertFalse(vm.state.value.isConnected)
+
+        connected.value = true
+        assertTrue(vm.state.value.isConnected)
+    }
 
     @Test
     fun initialLoadRequestsHashIdAndExposesServer() {

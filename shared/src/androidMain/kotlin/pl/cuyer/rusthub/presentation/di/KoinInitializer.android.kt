@@ -281,6 +281,7 @@ actual fun platformModule(passphrase: String): Module {
                 shareHandler = get(),
                 snackbarController = get(),
                 stringProvider = get(),
+                connectivityObserver = get(),
             )
         }
         viewModel {

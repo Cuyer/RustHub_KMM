@@ -5,6 +5,7 @@ import androidx.compose.runtime.Immutable
 @Immutable
 sealed interface ConsoleServerDetailsAction {
     data object OnRetry : ConsoleServerDetailsAction
+    data object OnRefresh : ConsoleServerDetailsAction
     data object OnToggleFollow : ConsoleServerDetailsAction
     data object OnAcceptWipeAlertPrompt : ConsoleServerDetailsAction
     data object OnDismissWipeAlertPrompt : ConsoleServerDetailsAction

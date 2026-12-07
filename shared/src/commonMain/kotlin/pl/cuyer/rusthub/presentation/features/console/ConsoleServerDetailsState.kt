@@ -16,6 +16,9 @@ data class ConsoleServerDetailsState(
     val wipeAlertPrompt: ConsoleWipeAlertPrompt? = null,
     /** Display name per monument slug: the app's translated name, else one built from the slug. */
     val monumentNames: Map<String, String> = emptyMap(),
+    val isConnected: Boolean = true,
+    /** A pull-to-refresh over a page already on screen; [isLoading] is the first load. */
+    val isRefreshing: Boolean = false,
 ) {
     val isFollowing: Boolean
         get() = followOverride ?: server?.isFavorite == true

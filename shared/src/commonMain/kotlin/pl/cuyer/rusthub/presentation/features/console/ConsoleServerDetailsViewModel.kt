@@ -18,6 +18,7 @@ import pl.cuyer.rusthub.domain.exception.NotFoundException
 import pl.cuyer.rusthub.domain.model.ConsoleServer
 import pl.cuyer.rusthub.domain.usecase.GetConsoleServerDetailsUseCase
 import pl.cuyer.rusthub.domain.usecase.GetMonumentDetailsUseCase
+import pl.cuyer.rusthub.error_oops
 import pl.cuyer.rusthub.favourite_limit_reached
 import pl.cuyer.rusthub.presentation.navigation.MonumentDetails
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
@@ -26,14 +27,17 @@ import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.saved_to_clipboard
 import pl.cuyer.rusthub.util.ClipboardHandler
+import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.ShareHandler
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.getCurrentAppLanguage
+import pl.cuyer.rusthub.util.toUserMessage
 
 /**
- * One console server, loaded by D11 hashId. Follow follows the console list's policy
- * (optimistic heart, one request in flight, the one-time alert prompt) through the same
- * [ConsoleFollowCoordinator]. Share and copy carry the name: D11 publishes no address.
+ * One console server, loaded by D11 hashId: the cached row first, then the network's answer,
+ * as PC details are. Follow follows the console list's policy (optimistic heart, one request
+ * in flight, the one-time alert prompt) through the same [ConsoleFollowCoordinator]. Share
+ * and copy carry the name: D11 publishes no address.
  */
 class ConsoleServerDetailsViewModel(
     private val hashId: String,
@@ -45,6 +49,7 @@ class ConsoleServerDetailsViewModel(
     private val shareHandler: ShareHandler,
     private val snackbarController: SnackbarController,
     private val stringProvider: StringProvider,
+    private val connectivityObserver: ConnectivityObserver,
 ) : BaseViewModel() {
     private val _state = MutableStateFlow(ConsoleServerDetailsState(hashId = hashId, serverName = serverName))
     val state: StateFlow<ConsoleServerDetailsState> = _state.asStateFlow()
@@ -55,12 +60,14 @@ class ConsoleServerDetailsViewModel(
     private var loadJob: Job? = null
 
     init {
-        load()
+        observeConnectivity()
+        load(refresh = false)
     }
 
     fun onAction(action: ConsoleServerDetailsAction) {
         when (action) {
-            ConsoleServerDetailsAction.OnRetry -> load()
+            ConsoleServerDetailsAction.OnRetry -> load(refresh = false)
+            ConsoleServerDetailsAction.OnRefresh -> refresh()
             ConsoleServerDetailsAction.OnToggleFollow -> toggleFollow()
             ConsoleServerDetailsAction.OnAcceptWipeAlertPrompt -> acceptWipeAlertPrompt()
             ConsoleServerDetailsAction.OnDismissWipeAlertPrompt -> dismissWipeAlertPrompt()
@@ -71,26 +78,76 @@ class ConsoleServerDetailsViewModel(
         }
     }
 
-    private fun load() {
+    private fun observeConnectivity() {
+        coroutineScope.launch {
+            connectivityObserver.isConnected.collect { connected ->
+                _state.update { it.copy(isConnected = connected) }
+            }
+        }
+    }
+
+    /** A pull over a page on screen; with nothing on screen it is the same as a retry. */
+    private fun refresh() {
+        if (_state.value.isRefreshing) return
+        load(refresh = _state.value.server != null)
+    }
+
+    private fun load(refresh: Boolean) {
         loadJob?.cancel()
-        _state.update { it.copy(isLoading = true, hasError = false, isUnavailable = false) }
+        _state.update {
+            if (refresh) {
+                it.copy(isRefreshing = true)
+            } else {
+                it.copy(isLoading = true, hasError = false, isUnavailable = false, isRefreshing = false)
+            }
+        }
         loadJob = coroutineScope.launch {
-            getConsoleServerDetailsUseCase(hashId).collect { result ->
-                when (result) {
-                    is Result.Success -> {
-                        _state.update {
-                            it.copy(server = result.data, serverName = result.data.name, isLoading = false)
+            try {
+                getConsoleServerDetailsUseCase(hashId).collect { result ->
+                    when (result) {
+                        is Result.Success -> {
+                            _state.update {
+                                it.copy(
+                                    server = result.data,
+                                    serverName = result.data.name,
+                                    isLoading = false,
+                                    hasError = false,
+                                    isUnavailable = false,
+                                )
+                            }
+                            resolveMonumentNames(result.data)
                         }
-                        resolveMonumentNames(result.data)
-                    }
-                    is Result.Error -> _state.update {
-                        // A 404 means D11 dropped the server and nobody kept it: it is gone,
-                        // not failing. Anything else may pass, so it offers a retry.
-                        val gone = result.exception is NotFoundException
-                        it.copy(isLoading = false, isUnavailable = gone, hasError = !gone)
+                        is Result.Error -> onLoadError(result.exception, refresh)
                     }
                 }
+            } finally {
+                if (refresh) _state.update { it.copy(isRefreshing = false) }
             }
+        }
+    }
+
+    private suspend fun onLoadError(exception: Throwable, refresh: Boolean) {
+        when {
+            // A 404 means D11 dropped the server and nobody kept it: it is gone, not
+            // failing, so even a page already on screen gives way to the unavailable state.
+            exception is NotFoundException -> _state.update {
+                it.copy(server = null, isLoading = false, isUnavailable = true, hasError = false)
+            }
+            // Anything else may pass. A page on screen (the cached row) stays up; only a
+            // pull the reader asked for says it failed.
+            _state.value.server != null -> {
+                _state.update { it.copy(isLoading = false) }
+                if (refresh) {
+                    snackbarController.sendEvent(
+                        SnackbarEvent(
+                            message = exception.toUserMessage(stringProvider)
+                                ?: stringProvider.get(SharedRes.strings.error_oops),
+                            duration = Duration.SHORT,
+                        ),
+                    )
+                }
+            }
+            else -> _state.update { it.copy(isLoading = false, hasError = true) }
         }
     }
 
