@@ -27,6 +27,7 @@ import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.domain.model.ConsoleListTab
+import pl.cuyer.rusthub.domain.model.ConsoleOrder
 import pl.cuyer.rusthub.domain.model.ConsoleServer
 import pl.cuyer.rusthub.domain.model.SearchQuery
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
@@ -117,7 +118,19 @@ class ConsoleServerViewModel(
     init {
         // The stored answer, then the backend's; a failed request leaves the stored one.
         coroutineScope.launch {
-            getConsoleTabs().collect { tabs -> _state.update { it.copy(wipingSoonAvailable = tabs.wipingSoon) } }
+            getConsoleTabs().collect { tabs ->
+                _state.update { state ->
+                    state.copy(
+                        wipingSoonAvailable = tabs.wipingSoon,
+                        recommendedAvailable = tabs.recommended,
+                        query = if (!tabs.recommended && state.query.order == ConsoleOrder.RECOMMENDED) {
+                            state.query.copy(order = ConsoleOrder.DEFAULT)
+                        } else {
+                            state.query
+                        },
+                    )
+                }
+            }
         }
         connectivityObserver.isConnected
             .onEach { connected -> _state.update { it.copy(isConnected = connected) } }
@@ -160,8 +173,16 @@ class ConsoleServerViewModel(
             }
             ConsoleServerAction.OnClearSearch ->
                 _state.update { it.copy(query = it.query.copy(name = null)) }
-            is ConsoleServerAction.OnFilterChange ->
-                _state.update { it.copy(query = action.query.copy(name = it.query.name)) }
+            is ConsoleServerAction.OnFilterChange -> _state.update { state ->
+                val requested = action.query.copy(name = state.query.name)
+                state.copy(
+                    query = if (state.recommendedAvailable) {
+                        requested
+                    } else {
+                        requested.copy(order = ConsoleOrder.DEFAULT)
+                    },
+                )
+            }
             ConsoleServerAction.OnOpenFilters -> {
                 sheetBaseline = _state.value.query.hashCode()
                 _state.update { it.copy(isFilterSheetOpen = true) }

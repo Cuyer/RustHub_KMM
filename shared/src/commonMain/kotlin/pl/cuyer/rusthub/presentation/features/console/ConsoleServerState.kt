@@ -15,6 +15,8 @@ data class ConsoleServerState(
     val wipeAlertPrompt: ConsoleWipeAlertPrompt? = null,
     /** "Wiping soon" appears only once the backend has enough wipe history behind it. */
     val wipingSoonAvailable: Boolean = false,
+    /** Recommended appears only while the backend has enough real join evidence. */
+    val recommendedAvailable: Boolean = false,
     val isConnected: Boolean = true,
     /** A pull to refresh is running; the list keeps showing the cached rows meanwhile. */
     val isRefreshing: Boolean = false,

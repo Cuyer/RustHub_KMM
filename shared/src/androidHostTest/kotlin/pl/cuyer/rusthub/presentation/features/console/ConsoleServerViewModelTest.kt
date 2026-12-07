@@ -20,6 +20,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.domain.model.ConsoleListTab
+import pl.cuyer.rusthub.domain.model.ConsoleOrder
 import pl.cuyer.rusthub.domain.model.ConsolePlatform
 import pl.cuyer.rusthub.domain.model.ConsoleQuery
 import pl.cuyer.rusthub.domain.model.ConsoleRegion
@@ -169,6 +170,62 @@ class ConsoleServerViewModelTest {
         // The stored answer comes first; the backend's later answer replaces it.
         every { tabsUseCase() } returns flowOf(ConsoleTabs(wipingSoon = true), ConsoleTabs(wipingSoon = false))
         assertFalse(viewModel().state.value.wipingSoonAvailable)
+    }
+
+    @Test
+    fun recommendedSelectionRebuildsThePagerWithItsOwnQuery() = runTest {
+        every { tabsUseCase() } returns flowOf(ConsoleTabs(recommended = true))
+        val vm = viewModel()
+        val pager = launch(UnconfinedTestDispatcher(testScheduler)) { vm.paging.collect {} }
+
+        vm.onAction(ConsoleServerAction.OnFilterChange(ConsoleQuery(order = ConsoleOrder.RECOMMENDED)))
+
+        assertTrue(vm.state.value.recommendedAvailable)
+        verify { useCase(ConsoleQuery(order = ConsoleOrder.RECOMMENDED)) }
+        pager.cancel()
+    }
+
+    @Test
+    fun closingRecommendedGateResetsTheOrderImmediately() {
+        val tabs = MutableStateFlow(ConsoleTabs(recommended = true))
+        every { tabsUseCase() } returns tabs
+        val vm = viewModel()
+        vm.onAction(ConsoleServerAction.OnFilterChange(ConsoleQuery(order = ConsoleOrder.RECOMMENDED)))
+        assertEquals(ConsoleOrder.RECOMMENDED, vm.state.value.query.order)
+
+        tabs.value = ConsoleTabs(recommended = false)
+
+        assertFalse(vm.state.value.recommendedAvailable)
+        assertEquals(ConsoleOrder.DEFAULT, vm.state.value.query.order)
+    }
+
+    @Test
+    fun resetQueryPreservesNameAndTabButClearsOrderAndFilters() {
+        val vm = viewModel()
+        vm.onAction(ConsoleServerAction.OnSearch("rust"))
+        vm.onAction(
+            ConsoleServerAction.OnFilterChange(
+                ConsoleQuery(
+                    name = "rust",
+                    region = ConsoleRegion.EUROPE,
+                    platform = ConsolePlatform.PSN,
+                    official = true,
+                    teamLimit = 4,
+                    pve = true,
+                    tab = ConsoleListTab.FAVOURITES,
+                    order = ConsoleOrder.RECOMMENDED,
+                ),
+            ),
+        )
+
+        vm.onAction(
+            ConsoleServerAction.OnFilterChange(
+                ConsoleQuery(name = "rust", tab = ConsoleListTab.FAVOURITES),
+            ),
+        )
+
+        assertEquals(ConsoleQuery(name = "rust", tab = ConsoleListTab.FAVOURITES), vm.state.value.query)
+        assertEquals(0, vm.state.value.activeFiltersCount)
     }
 
     @Test

@@ -118,6 +118,7 @@ fun ConsoleServerScreen(
     val followOverrides by remember(state) { derivedStateOf { state.value.followOverrides } }
     val wipeAlertPrompt by remember(state) { derivedStateOf { state.value.wipeAlertPrompt } }
     val wipingSoonAvailable by remember(state) { derivedStateOf { state.value.wipingSoonAvailable } }
+    val recommendedAvailable by remember(state) { derivedStateOf { state.value.recommendedAvailable } }
     val isConnected by remember(state) { derivedStateOf { state.value.isConnected } }
     val isRefreshing by remember(state) { derivedStateOf { state.value.isRefreshing } }
     val searchQueries by remember(state) { derivedStateOf { state.value.searchQueries } }
@@ -320,6 +321,7 @@ fun ConsoleServerScreen(
     if (isFilterSheetOpen) {
         ConsoleFilterSheet(
             query = query,
+            recommendedAvailable = recommendedAvailable,
             resultCount = resultCount,
             onChange = { onAction(ConsoleServerAction.OnFilterChange(it)) },
             onDismiss = { onAction(ConsoleServerAction.OnDismissFilters) },

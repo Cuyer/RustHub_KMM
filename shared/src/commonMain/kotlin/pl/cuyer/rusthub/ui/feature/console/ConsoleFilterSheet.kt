@@ -24,6 +24,10 @@ import dev.icerock.moko.resources.compose.stringResource
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.all
 import pl.cuyer.rusthub.community
+import pl.cuyer.rusthub.console_latest_wipe
+import pl.cuyer.rusthub.console_recommended
+import pl.cuyer.rusthub.console_sort_by
+import pl.cuyer.rusthub.domain.model.ConsoleOrder
 import pl.cuyer.rusthub.domain.model.ConsolePlatform
 import pl.cuyer.rusthub.domain.model.ConsoleQuery
 import pl.cuyer.rusthub.domain.model.ConsoleRegion
@@ -49,6 +53,7 @@ import pl.cuyer.rusthub.ui.theme.spacing
 @Composable
 fun ConsoleFilterSheet(
     query: ConsoleQuery,
+    recommendedAvailable: Boolean,
     resultCount: Int?,
     onChange: (ConsoleQuery) -> Unit,
     onDismiss: () -> Unit,
@@ -80,6 +85,18 @@ fun ConsoleFilterSheet(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = spacing.medium),
         ) {
+            if (recommendedAvailable) {
+                val latestWipe = stringResource(SharedRes.strings.console_latest_wipe)
+                val recommended = stringResource(SharedRes.strings.console_recommended)
+                FilterSection(title = stringResource(SharedRes.strings.console_sort_by)) {
+                    ChoiceRow(ConsoleOrder.entries, query.order, {
+                        when (it) {
+                            ConsoleOrder.DEFAULT -> latestWipe
+                            ConsoleOrder.RECOMMENDED -> recommended
+                        }
+                    }) { onChange(query.copy(order = it)) }
+                }
+            }
             FilterSection(title = stringResource(SharedRes.strings.platform)) {
                 ChoiceRow(listOf(null) + ConsolePlatform.entries, query.platform, { it?.label() ?: all }) {
                     onChange(query.copy(platform = it))
