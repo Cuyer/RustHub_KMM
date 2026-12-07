@@ -3,6 +3,8 @@ package pl.cuyer.rusthub.data.network.console
 import pl.cuyer.rusthub.data.network.console.mapper.toDomain
 import pl.cuyer.rusthub.data.network.console.model.ConsoleMonumentDto
 import pl.cuyer.rusthub.data.network.console.model.ConsoleServerDto
+import pl.cuyer.rusthub.data.network.console.model.PagedConsoleServersDto
+import kotlinx.serialization.json.Json
 import pl.cuyer.rusthub.domain.model.ConsoleDifficulty
 import pl.cuyer.rusthub.domain.model.ConsoleMonument
 import pl.cuyer.rusthub.domain.model.ConsolePlatform
@@ -87,5 +89,21 @@ class ConsoleServerMapperTest {
         assertNull(server.blueprintWipeSchedule)
         assertEquals(ConsolePlatform.XBL, dto.copy(platform = "XBL").toDomain().platform)
         assertEquals(ConsolePlatform.CROSSPLAY, dto.copy(platform = "CROSSPLAY").toDomain().platform)
+    }
+
+    // Without the count the filter sheet cannot say how many servers a filter keeps.
+    @Test
+    fun totalItemsIsReadFromThePage() {
+        val json = Json { ignoreUnknownKeys = true }
+
+        val counted = json.decodeFromString<PagedConsoleServersDto>(
+            """{"servers":[],"total_pages":3,"total_items":61}"""
+        ).toDomain()
+        val uncounted = json.decodeFromString<PagedConsoleServersDto>(
+            """{"servers":[],"total_pages":3}"""
+        ).toDomain()
+
+        assertEquals(61, counted.totalItems)
+        assertNull(uncounted.totalItems)
     }
 }

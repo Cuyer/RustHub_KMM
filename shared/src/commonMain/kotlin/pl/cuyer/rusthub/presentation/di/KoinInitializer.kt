@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.presentation.di
 
 import pl.cuyer.rusthub.data.network.console.ConsoleServerClientImpl
+import pl.cuyer.rusthub.domain.repository.console.ConsoleQuerySyncCoordinator
 import pl.cuyer.rusthub.domain.repository.console.ConsoleServerCacheDataSource
 import pl.cuyer.rusthub.domain.repository.console.ConsoleServerRepository
 import pl.cuyer.rusthub.domain.usecase.GetConsoleServerDetailsUseCase
@@ -56,6 +57,7 @@ import pl.cuyer.rusthub.data.network.steam.SteamPresenceRepositoryImpl
 import pl.cuyer.rusthub.data.network.steam.SteamRepositoryImpl
 import pl.cuyer.rusthub.data.network.subscription.SubscriptionClientImpl
 import pl.cuyer.rusthub.data.network.user.UserRepositoryImpl
+import pl.cuyer.rusthub.data.sync.console.ConsoleQuerySyncCoordinatorImpl
 import pl.cuyer.rusthub.data.sync.server.ServerQuerySyncCoordinatorImpl
 import pl.cuyer.rusthub.domain.model.farming.GeneticsRules
 import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
@@ -230,6 +232,7 @@ val appModule = module {
     singleOf(::FavouriteClientImpl) bind FavouriteRepository::class
     singleOf(::SubscriptionClientImpl) bind SubscriptionRepository::class
     singleOf(::ServerQuerySyncCoordinatorImpl) bind ServerQuerySyncCoordinator::class
+    singleOf(::ConsoleQuerySyncCoordinatorImpl) bind ConsoleQuerySyncCoordinator::class
     singleOf(::ServerDataSourceImpl) bind ServerDataSource::class
     singleOf(::ServerQueryCacheDataSourceImpl) bind ServerQueryCacheDataSource::class
     singleOf(::ConsoleServerCacheDataSourceImpl) bind ConsoleServerCacheDataSource::class
@@ -268,7 +271,7 @@ val appModule = module {
     single { PasswordValidator(get()) }
     single { UsernameValidator(get()) }
     single { GetPagedServersUseCase(get(), get(), get()) }
-    single { GetPagedConsoleServersUseCase(get()) }
+    single { GetPagedConsoleServersUseCase(get(), get()) }
     single { GetConsoleTabsUseCase(get()) }
     single { GetConsoleServerDetailsUseCase(get()) }
     single { ToggleConsoleFavouriteUseCase(get()) }

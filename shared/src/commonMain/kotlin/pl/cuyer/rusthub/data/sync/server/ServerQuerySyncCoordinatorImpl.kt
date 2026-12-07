@@ -135,7 +135,7 @@ class ServerQuerySyncCoordinatorImpl(
     }
 }
 
-private fun Throwable.isRecoverableSyncFailure(): Boolean {
+internal fun Throwable.isRecoverableSyncFailure(): Boolean {
     return this is ConnectivityException ||
         this is TooManyRequestsException ||
         this is ServiceUnavailableException

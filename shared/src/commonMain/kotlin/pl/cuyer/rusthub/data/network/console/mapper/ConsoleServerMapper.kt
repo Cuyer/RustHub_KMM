@@ -46,6 +46,7 @@ fun ConsoleServerDto.toDomain(): ConsoleServer = ConsoleServer(
 fun PagedConsoleServersDto.toDomain(): PagedConsoleServers = PagedConsoleServers(
     servers = servers.map { it.toDomain() },
     totalPages = totalPages,
+    totalItems = totalItems,
 )
 
 fun ConsoleTabsDto.toDomain(): ConsoleTabs = ConsoleTabs(wipingSoon = wipingSoon)

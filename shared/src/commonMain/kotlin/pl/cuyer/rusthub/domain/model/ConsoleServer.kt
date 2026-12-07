@@ -54,6 +54,8 @@ data class ConsoleMonument(
 data class PagedConsoleServers(
     val servers: List<ConsoleServer>,
     val totalPages: Int,
+    /** Every server matching the query; null when the backend did not say. */
+    val totalItems: Int? = null,
 )
 
 /** The `/console/servers` filters; null leaves a dimension unfiltered. */

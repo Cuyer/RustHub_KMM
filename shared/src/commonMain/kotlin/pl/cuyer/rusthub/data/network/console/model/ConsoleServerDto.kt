@@ -52,4 +52,6 @@ data class PagedConsoleServersDto(
     val servers: List<ConsoleServerDto>,
     @SerialName("total_pages")
     val totalPages: Int,
+    @SerialName("total_items")
+    val totalItems: Int? = null,
 )
