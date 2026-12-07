@@ -3,6 +3,7 @@ package pl.cuyer.rusthub.presentation.di
 import pl.cuyer.rusthub.data.network.console.ConsoleServerClientImpl
 import pl.cuyer.rusthub.domain.repository.console.ConsoleServerRepository
 import pl.cuyer.rusthub.domain.usecase.GetConsoleServerDetailsUseCase
+import pl.cuyer.rusthub.domain.usecase.GetConsoleTabsUseCase
 import pl.cuyer.rusthub.domain.usecase.GetPagedConsoleServersUseCase
 import io.github.aakira.napier.DebugAntilog
 import io.github.aakira.napier.Napier
@@ -265,6 +266,7 @@ val appModule = module {
     single { UsernameValidator(get()) }
     single { GetPagedServersUseCase(get(), get(), get()) }
     single { GetPagedConsoleServersUseCase(get()) }
+    single { GetConsoleTabsUseCase(get()) }
     single { GetConsoleServerDetailsUseCase(get()) }
     single { ToggleConsoleFavouriteUseCase(get()) }
     single { SearchRaidServersUseCase(get()) }

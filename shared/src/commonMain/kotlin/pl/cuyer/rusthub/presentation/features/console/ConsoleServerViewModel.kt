@@ -13,14 +13,18 @@ import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
+import pl.cuyer.rusthub.common.Result
+import pl.cuyer.rusthub.domain.model.ConsoleListTab
 import pl.cuyer.rusthub.domain.model.ConsoleServer
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
+import pl.cuyer.rusthub.domain.usecase.GetConsoleTabsUseCase
 import pl.cuyer.rusthub.domain.usecase.GetPagedConsoleServersUseCase
 import pl.cuyer.rusthub.presentation.navigation.ConsoleServerDetails
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
@@ -38,6 +42,7 @@ import pl.cuyer.rusthub.util.StringProvider
 @OptIn(ExperimentalCoroutinesApi::class)
 class ConsoleServerViewModel(
     getPagedConsoleServers: GetPagedConsoleServersUseCase,
+    getConsoleTabs: GetConsoleTabsUseCase,
     private val snackbarController: SnackbarController,
     private val stringProvider: StringProvider,
     private val analytics: AppAnalytics,
@@ -68,6 +73,11 @@ class ConsoleServerViewModel(
     private val toggleJobs = mutableMapOf<String, Job>()
 
     init {
+        // Asked once: a failure just leaves the extra segment hidden, as before it existed.
+        coroutineScope.launch {
+            val tabs = getConsoleTabs().first()
+            if (tabs is Result.Success) _state.update { it.copy(wipingSoonAvailable = tabs.data.wipingSoon) }
+        }
         // Follows committed on the details screen; a row mid-request keeps its own state.
         coroutineScope.launch {
             consoleFollowCoordinator.follows.collect { committed ->
@@ -107,8 +117,8 @@ class ConsoleServerViewModel(
             is ConsoleServerAction.OnServerClick -> coroutineScope.launch {
                 _uiEvent.send(UiEvent.Navigate(ConsoleServerDetails(action.server.hashId, action.server.name)))
             }
-            is ConsoleServerAction.OnFavouritesOnlyChange -> _state.update {
-                it.copy(query = it.query.copy(favouritesOnly = action.favouritesOnly))
+            is ConsoleServerAction.OnTabChange -> _state.update {
+                it.copy(query = it.query.copy(tab = action.tab))
             }
             is ConsoleServerAction.OnToggleFollow -> toggleFollow(action.server)
             ConsoleServerAction.OnAcceptWipeAlertPrompt -> acceptWipeAlertPrompt()
@@ -148,7 +158,7 @@ class ConsoleServerViewModel(
                     wipeAlertPrompt = outcome.wipeAlertPrompt,
                 )
             }
-            if (outcome.changed && _state.value.query.favouritesOnly) _listRefresh.trySend(Unit)
+            if (outcome.changed && _state.value.query.tab == ConsoleListTab.FAVOURITES) _listRefresh.trySend(Unit)
             if (outcome.limitReached) {
                 snackbarController.sendEvent(
                     SnackbarEvent(

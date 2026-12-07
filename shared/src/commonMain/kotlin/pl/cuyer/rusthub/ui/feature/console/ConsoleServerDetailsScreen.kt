@@ -68,6 +68,7 @@ import pl.cuyer.rusthub.error_oops
 import pl.cuyer.rusthub.gather_rate
 import pl.cuyer.rusthub.general_info
 import pl.cuyer.rusthub.last_wipe
+import pl.cuyer.rusthub.next_wipe
 import pl.cuyer.rusthub.loot_rate
 import pl.cuyer.rusthub.map
 import pl.cuyer.rusthub.map_size
@@ -79,6 +80,7 @@ import pl.cuyer.rusthub.presentation.features.console.ConsoleServerDetailsState
 import pl.cuyer.rusthub.presentation.features.server.ServerDetailCellUi
 import pl.cuyer.rusthub.presentation.features.server.ServerWipeHeroUi
 import pl.cuyer.rusthub.presentation.model.formatConsoleLastWipe
+import pl.cuyer.rusthub.presentation.model.formatWipeCountdown
 import pl.cuyer.rusthub.presentation.model.isConsoleServerNoLongerListed
 import pl.cuyer.rusthub.pve
 import pl.cuyer.rusthub.refresh
@@ -300,7 +302,7 @@ private fun ConsoleServerDetailsContent(
     val strings = koinInject<StringProvider>()
     val now = remember(server) { Clock.System.now() }
     val hero = consoleWipeHero(server, strings, now)
-    val generalCells = consoleGeneralCells(server)
+    val generalCells = consoleGeneralCells(server, strings, now)
     val settingsCells = consoleSettingsCells(server)
     val mapCells = consoleMapCells(server)
     // The listing's own tags are codes already turned into the cells above; whatever is
@@ -435,14 +437,22 @@ private fun ConsoleFootnote(text: String) {
 @Composable
 private fun consoleWipeHero(server: ConsoleServer, strings: StringProvider, now: kotlin.time.Instant): ServerWipeHeroUi {
     val lastWipeLabel = stringResource(SharedRes.strings.last_wipe)
+    val nextWipeLabel = stringResource(SharedRes.strings.next_wipe)
     val scheduleLabel = stringResource(SharedRes.strings.wipe_schedule)
     val blueprintLabel = stringResource(SharedRes.strings.blueprint_wipe)
     val schedule = server.wipeSchedule?.label()
     val blueprint = server.blueprintWipeSchedule?.label()
+    // A live forecast leads, as PC's hero does; the last wipe then moves to the general cells.
+    val nextWipeAt = server.nextWipeAt
     return ServerWipeHeroUi(
-        wipeLabel = lastWipeLabel,
-        wipeValue = formatConsoleLastWipe(server.lastWipeAt, now, strings),
-        wipeDate = server.lastWipeAt?.let { formatLocalDateTime(it.toLocalDateTime(TimeZone.currentSystemDefault())) },
+        wipeLabel = if (nextWipeAt != null) nextWipeLabel else lastWipeLabel,
+        wipeValue = if (nextWipeAt != null) {
+            formatWipeCountdown(nextWipeAt, strings)
+        } else {
+            formatConsoleLastWipe(server.lastWipeAt, now, strings)
+        },
+        wipeDate = (nextWipeAt ?: server.lastWipeAt)
+            ?.let { formatLocalDateTime(it.toLocalDateTime(TimeZone.currentSystemDefault())) },
         // The right half carries the cadence. Only officials publish one; a server with
         // just a blueprint cadence still shows it rather than an empty half.
         playersLabel = if (schedule != null || blueprint == null) scheduleLabel else blueprintLabel,
@@ -453,7 +463,11 @@ private fun consoleWipeHero(server: ConsoleServer, strings: StringProvider, now:
 }
 
 @Composable
-private fun consoleGeneralCells(server: ConsoleServer): ImmutableList<ServerDetailCellUi> {
+private fun consoleGeneralCells(
+    server: ConsoleServer,
+    strings: StringProvider,
+    now: kotlin.time.Instant,
+): ImmutableList<ServerDetailCellUi> {
     val type = buildList {
         add(stringResource(if (server.official) SharedRes.strings.official else SharedRes.strings.community))
         if (server.pve) add(stringResource(SharedRes.strings.pve))
@@ -465,6 +479,15 @@ private fun consoleGeneralCells(server: ConsoleServer): ImmutableList<ServerDeta
         server.maxPlayers?.let { add(ServerDetailCellUi(stringResource(SharedRes.strings.slots), it.toString())) }
         server.teamLimit?.let { add(ServerDetailCellUi(stringResource(SharedRes.strings.team_limit), teamLimitLabel(it))) }
         server.difficulty?.let { add(ServerDetailCellUi(stringResource(SharedRes.strings.difficulty), it.name)) }
+        // The hero shows the forecast then, so the last wipe is kept here.
+        if (server.nextWipeAt != null && server.lastWipeAt != null) {
+            add(
+                ServerDetailCellUi(
+                    stringResource(SharedRes.strings.last_wipe),
+                    formatConsoleLastWipe(server.lastWipeAt, now, strings),
+                ),
+            )
+        }
     }.toImmutableList()
 }
 

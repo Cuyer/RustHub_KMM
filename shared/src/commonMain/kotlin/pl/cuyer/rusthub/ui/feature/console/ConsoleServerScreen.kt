@@ -14,6 +14,7 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -42,11 +43,14 @@ import pl.cuyer.rusthub.all
 import pl.cuyer.rusthub.console_no_favourites
 import pl.cuyer.rusthub.console_source_note
 import pl.cuyer.rusthub.console_wipe_alert_prompt_body
+import pl.cuyer.rusthub.domain.model.ConsoleListTab
 import pl.cuyer.rusthub.domain.model.ConsoleServer
 import pl.cuyer.rusthub.domain.model.formatLastWipe
+import pl.cuyer.rusthub.domain.model.formatNextWipe
 import pl.cuyer.rusthub.error_oops
 import pl.cuyer.rusthub.favourites
 import pl.cuyer.rusthub.last_wipe
+import pl.cuyer.rusthub.next_wipe
 import pl.cuyer.rusthub.no_servers_available
 import pl.cuyer.rusthub.presentation.features.console.ConsoleServerAction
 import pl.cuyer.rusthub.presentation.features.console.ConsoleServerState
@@ -54,6 +58,7 @@ import pl.cuyer.rusthub.presentation.model.DetailUi
 import pl.cuyer.rusthub.refresh
 import pl.cuyer.rusthub.slots
 import pl.cuyer.rusthub.team_limit
+import pl.cuyer.rusthub.wiping_soon
 import pl.cuyer.rusthub.ui.designsystem.AppListItem
 import pl.cuyer.rusthub.ui.designsystem.AppSegment
 import pl.cuyer.rusthub.ui.designsystem.AppTextButton
@@ -86,6 +91,7 @@ fun ConsoleServerScreen(
     val followOverrides by remember(state) { derivedStateOf { state.value.followOverrides } }
     val followsInProgress by remember(state) { derivedStateOf { state.value.followsInProgress } }
     val wipeAlertPrompt by remember(state) { derivedStateOf { state.value.wipeAlertPrompt } }
+    val wipingSoonAvailable by remember(state) { derivedStateOf { state.value.wipingSoonAvailable } }
     val textFieldState = rememberTextFieldState(query.name.orEmpty())
     val appendState = remember(pagedList) { derivedStateOf { resolveListAppendState(pagedList.loadState.append) } }
     val stringProvider = koinInject<StringProvider>()
@@ -117,9 +123,10 @@ fun ConsoleServerScreen(
                     activeFiltersCount = activeFiltersCount,
                 )
                 platformSwitch()
-                ConsoleFavouritesFilter(
-                    favouritesOnly = query.favouritesOnly,
-                    onChange = { onAction(ConsoleServerAction.OnFavouritesOnlyChange(it)) },
+                ConsoleTabsRow(
+                    selected = query.tab,
+                    wipingSoonAvailable = wipingSoonAvailable,
+                    onSelect = { onAction(ConsoleServerAction.OnTabChange(it)) },
                     modifier = Modifier.padding(horizontal = spacing.xmedium),
                 )
             }
@@ -143,7 +150,7 @@ fun ConsoleServerScreen(
                     onAction = { pagedList.retry() },
                 )
                 pagedList.itemCount == 0 -> ConsoleMessage(
-                    message = if (query.favouritesOnly) {
+                    message = if (query.tab == ConsoleListTab.FAVOURITES) {
                         stringResource(SharedRes.strings.console_no_favourites)
                     } else {
                         stringResource(SharedRes.strings.no_servers_available)
@@ -208,26 +215,46 @@ fun ConsoleServerScreen(
     }
 }
 
+/**
+ * All | Favourites | Wiping soon, as on the PC list. "Wiping soon" joins only once the
+ * backend has enough wipe history to forecast from, so the row grows by itself; it lights
+ * in tertiary, the live accent, like PC's.
+ */
 @Composable
-private fun ConsoleFavouritesFilter(
-    favouritesOnly: Boolean,
-    onChange: (Boolean) -> Unit,
+private fun ConsoleTabsRow(
+    selected: ConsoleListTab,
+    wipingSoonAvailable: Boolean,
+    onSelect: (ConsoleListTab) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val showWipingSoon = wipingSoonAvailable || selected == ConsoleListTab.WIPING_SOON
     Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(spacing.xsmall)) {
         AppSegment(
-            checked = !favouritesOnly,
-            onClick = { onChange(false) },
+            checked = selected == ConsoleListTab.ALL,
+            onClick = { onSelect(ConsoleListTab.ALL) },
             position = SegmentPosition.LEADING,
         ) {
             Text(stringResource(SharedRes.strings.all))
         }
         AppSegment(
-            checked = favouritesOnly,
-            onClick = { onChange(true) },
-            position = SegmentPosition.TRAILING,
+            checked = selected == ConsoleListTab.FAVOURITES,
+            onClick = { onSelect(ConsoleListTab.FAVOURITES) },
+            position = if (showWipingSoon) SegmentPosition.MIDDLE else SegmentPosition.TRAILING,
         ) {
             Text(stringResource(SharedRes.strings.favourites))
+        }
+        if (showWipingSoon) {
+            AppSegment(
+                checked = selected == ConsoleListTab.WIPING_SOON,
+                onClick = { onSelect(ConsoleListTab.WIPING_SOON) },
+                position = SegmentPosition.TRAILING,
+                colors = ToggleButtonDefaults.colors(
+                    checkedContainerColor = MaterialTheme.colorScheme.tertiary,
+                    checkedContentColor = MaterialTheme.colorScheme.onTertiary,
+                ),
+            ) {
+                Text(stringResource(SharedRes.strings.wiping_soon))
+            }
         }
     }
 }
@@ -253,6 +280,14 @@ private fun ConsoleServerRow(
                 DetailUi(
                     title = stringResource(SharedRes.strings.last_wipe),
                     value = formatLastWipe(it, stringProvider),
+                ),
+            )
+        }
+        server.nextWipeAt?.let {
+            add(
+                DetailUi(
+                    title = stringResource(SharedRes.strings.next_wipe),
+                    value = formatNextWipe(it, stringProvider),
                 ),
             )
         }

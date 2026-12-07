@@ -38,6 +38,8 @@ data class ConsoleServer(
     val tags: List<String> = emptyList(),
     val isFavorite: Boolean = false,
     val lastWipeAt: Instant? = null,
+    /** The backend's forecast; sent only while it is live, so a missed one is simply absent. */
+    val nextWipeAt: Instant? = null,
     val lastSeenAt: Instant? = null,
     val monuments: List<ConsoleMonument> = emptyList(),
 )
@@ -63,5 +65,12 @@ data class ConsoleQuery(
     val official: Boolean? = null,
     val teamLimit: Int? = null,
     val pve: Boolean? = null,
-    val favouritesOnly: Boolean = false,
+    val tab: ConsoleListTab = ConsoleListTab.ALL,
 )
+
+/** The list's segments. Wiping soon is a sort over live forecasts, as on PC. */
+enum class ConsoleListTab { ALL, FAVOURITES, WIPING_SOON }
+
+/** What `/console/tabs` says there is data for; nothing known means nothing extra shown. */
+@Immutable
+data class ConsoleTabs(val wipingSoon: Boolean = false)

@@ -19,10 +19,12 @@ import kotlinx.serialization.json.Json
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.exception.FavoriteLimitException
 import pl.cuyer.rusthub.domain.exception.NotFoundException
+import pl.cuyer.rusthub.domain.model.ConsoleListTab
 import pl.cuyer.rusthub.domain.model.ConsoleMonument
 import pl.cuyer.rusthub.domain.model.ConsolePlatform
 import pl.cuyer.rusthub.domain.model.ConsoleQuery
 import pl.cuyer.rusthub.domain.model.ConsoleRegion
+import pl.cuyer.rusthub.domain.model.ConsoleTabs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -47,7 +49,8 @@ class ConsoleServerClientImplTest {
          "maxPlayers":100,"seed":42,"worldSize":4500,"teamLimit":2,"pve":false,"difficulty":null,
          "gatherRate":null,"lootRate":null,"stackRate":null,"wipeSchedule":null,"blueprintWipeSchedule":null,
          "monumentCount":2,"tags":["d11_duo"],"is_favorite":true,
-         "last_wipe_at":"2026-12-06T10:00:00Z","last_seen_at":"2026-12-06T12:17:00Z",
+         "last_wipe_at":"2026-12-06T10:00:00Z","next_wipe_at":"2026-12-13T10:00:00Z",
+         "last_seen_at":"2026-12-06T12:17:00Z",
          "monuments":[{"slug":"lighthouse","count":2}]}
     """.trimIndent()
 
@@ -78,7 +81,7 @@ class ConsoleServerClientImplTest {
                 official = true,
                 teamLimit = 2,
                 pve = true,
-                favouritesOnly = true,
+                tab = ConsoleListTab.FAVOURITES,
             ),
         ).first()
 
@@ -90,6 +93,7 @@ class ConsoleServerClientImplTest {
         assertEquals("PSN", p["platform"]); assertEquals("true", p["official"])
         assertEquals("2", p["teamLimit"]); assertEquals("true", p["pve"])
         assertEquals("true", p["favourites"])
+        assertNull(p["order"])
         val page = assertIs<Result.Success<pl.cuyer.rusthub.domain.model.PagedConsoleServers>>(result).data
         assertEquals(3, page.totalPages)
         assertEquals(listOf("a1"), page.servers.map { it.hashId })
@@ -103,8 +107,32 @@ class ConsoleServerClientImplTest {
             .getConsoleServers(0, 25, ConsoleQuery(name = "  ")).first()
 
         val p = requests.single().url.parameters
-        listOf("name", "region", "platform", "official", "teamLimit", "pve", "favourites")
+        listOf("name", "region", "platform", "official", "teamLimit", "pve", "favourites", "order")
             .forEach { assertNull(p[it], it) }
+    }
+
+    @Test
+    fun wipingSoonTabAsksForTheNextWipeOrderAndNoFavourites() = runBlocking {
+        val requests = mutableListOf<HttpRequestData>()
+
+        ConsoleServerClientImpl(client(requests), json)
+            .getConsoleServers(0, 25, ConsoleQuery(tab = ConsoleListTab.WIPING_SOON)).first()
+
+        val p = requests.single().url.parameters
+        assertEquals("NEXT_WIPE", p["order"])
+        assertNull(p["favourites"])
+    }
+
+    @Test
+    fun tabsAskTheBackendWhetherWipingSoonHasData() = runBlocking {
+        val requests = mutableListOf<HttpRequestData>()
+
+        val on = ConsoleServerClientImpl(client(requests, """{"wiping_soon":true}"""), json).getConsoleTabs().first()
+        val off = ConsoleServerClientImpl(client(requests, "{}"), json).getConsoleTabs().first()
+
+        assertEquals("/console/tabs", requests.first().url.encodedPath)
+        assertEquals(ConsoleTabs(wipingSoon = true), assertIs<Result.Success<ConsoleTabs>>(on).data)
+        assertEquals(ConsoleTabs(wipingSoon = false), assertIs<Result.Success<ConsoleTabs>>(off).data)
     }
 
     @Test
@@ -118,6 +146,7 @@ class ConsoleServerClientImplTest {
             .data.servers.single()
         assertFalse(server.isFavorite)
         assertNull(server.lastWipeAt)
+        assertNull(server.nextWipeAt)
         assertNull(server.lastSeenAt)
         assertTrue(server.monuments.isEmpty())
     }
@@ -134,6 +163,7 @@ class ConsoleServerClientImplTest {
         val server = assertIs<Result.Success<pl.cuyer.rusthub.domain.model.ConsoleServer>>(result).data
         assertTrue(server.isFavorite)
         assertEquals(Instant.parse("2026-12-06T10:00:00Z"), server.lastWipeAt)
+        assertEquals(Instant.parse("2026-12-13T10:00:00Z"), server.nextWipeAt)
         assertEquals(Instant.parse("2026-12-06T12:17:00Z"), server.lastSeenAt)
         assertEquals(listOf(ConsoleMonument("lighthouse", 2)), server.monuments)
     }

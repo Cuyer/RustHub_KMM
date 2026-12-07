@@ -1,12 +1,14 @@
 package pl.cuyer.rusthub.data.network.console.mapper
 
 import pl.cuyer.rusthub.data.network.console.model.ConsoleServerDto
+import pl.cuyer.rusthub.data.network.console.model.ConsoleTabsDto
 import pl.cuyer.rusthub.data.network.console.model.PagedConsoleServersDto
 import pl.cuyer.rusthub.domain.model.ConsoleDifficulty
 import pl.cuyer.rusthub.domain.model.ConsoleMonument
 import pl.cuyer.rusthub.domain.model.ConsolePlatform
 import pl.cuyer.rusthub.domain.model.ConsoleRegion
 import pl.cuyer.rusthub.domain.model.ConsoleServer
+import pl.cuyer.rusthub.domain.model.ConsoleTabs
 import pl.cuyer.rusthub.domain.model.PagedConsoleServers
 import pl.cuyer.rusthub.domain.model.WipeSchedule
 
@@ -36,6 +38,7 @@ fun ConsoleServerDto.toDomain(): ConsoleServer = ConsoleServer(
     tags = tags,
     isFavorite = isFavorite,
     lastWipeAt = lastWipeAt,
+    nextWipeAt = nextWipeAt,
     lastSeenAt = lastSeenAt,
     monuments = monuments.map { ConsoleMonument(it.slug, it.count) },
 )
@@ -44,3 +47,5 @@ fun PagedConsoleServersDto.toDomain(): PagedConsoleServers = PagedConsoleServers
     servers = servers.map { it.toDomain() },
     totalPages = totalPages,
 )
+
+fun ConsoleTabsDto.toDomain(): ConsoleTabs = ConsoleTabs(wipingSoon = wipingSoon)

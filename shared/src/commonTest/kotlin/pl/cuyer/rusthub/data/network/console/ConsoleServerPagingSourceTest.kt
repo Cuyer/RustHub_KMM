@@ -8,6 +8,7 @@ import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.model.ConsolePlatform
 import pl.cuyer.rusthub.domain.model.ConsoleQuery
 import pl.cuyer.rusthub.domain.model.ConsoleServer
+import pl.cuyer.rusthub.domain.model.ConsoleTabs
 import pl.cuyer.rusthub.domain.model.PagedConsoleServers
 import pl.cuyer.rusthub.domain.repository.console.ConsoleServerRepository
 import kotlin.test.Test
@@ -30,6 +31,7 @@ class ConsoleServerPagingSourceTest {
         }
 
         override fun getConsoleServer(hashId: String): Flow<Result<ConsoleServer>> = error("unused")
+        override fun getConsoleTabs(): Flow<Result<ConsoleTabs>> = error("unused")
         override fun addConsoleFavourite(hashId: String): Flow<Result<Unit>> = error("unused")
         override fun removeConsoleFavourite(hashId: String): Flow<Result<Unit>> = error("unused")
     }
@@ -50,6 +52,7 @@ class ConsoleServerPagingSourceTest {
         }
 
         override fun getConsoleServer(hashId: String): Flow<Result<ConsoleServer>> = error("unused")
+        override fun getConsoleTabs(): Flow<Result<ConsoleTabs>> = error("unused")
         override fun addConsoleFavourite(hashId: String): Flow<Result<Unit>> = error("unused")
         override fun removeConsoleFavourite(hashId: String): Flow<Result<Unit>> = error("unused")
     }

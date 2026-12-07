@@ -31,6 +31,7 @@ data class ConsoleServerDto(
     val tags: List<String> = emptyList(),
     @SerialName("is_favorite") val isFavorite: Boolean = false,
     @SerialName("last_wipe_at") val lastWipeAt: Instant? = null,
+    @SerialName("next_wipe_at") val nextWipeAt: Instant? = null,
     @SerialName("last_seen_at") val lastSeenAt: Instant? = null,
     val monuments: List<ConsoleMonumentDto> = emptyList(),
 )
@@ -39,6 +40,11 @@ data class ConsoleServerDto(
 data class ConsoleMonumentDto(
     val slug: String,
     val count: Int,
+)
+
+@Serializable
+data class ConsoleTabsDto(
+    @SerialName("wiping_soon") val wipingSoon: Boolean = false,
 )
 
 @Serializable

@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.presentation.features.console
 
+import pl.cuyer.rusthub.domain.model.ConsoleListTab
 import pl.cuyer.rusthub.domain.model.ConsoleQuery
 import pl.cuyer.rusthub.domain.model.ConsoleServer
 
@@ -12,7 +13,7 @@ sealed interface ConsoleServerAction {
     data object OnDismissFilters : ConsoleServerAction
     /** Carries the row itself: the list is paged, so the view model holds no rows to look an id up in. */
     data class OnServerClick(val server: ConsoleServer) : ConsoleServerAction
-    data class OnFavouritesOnlyChange(val favouritesOnly: Boolean) : ConsoleServerAction
+    data class OnTabChange(val tab: ConsoleListTab) : ConsoleServerAction
     data class OnToggleFollow(val server: ConsoleServer) : ConsoleServerAction
     data object OnAcceptWipeAlertPrompt : ConsoleServerAction
     data object OnDismissWipeAlertPrompt : ConsoleServerAction

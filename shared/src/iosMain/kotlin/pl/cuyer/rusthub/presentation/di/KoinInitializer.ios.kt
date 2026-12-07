@@ -455,6 +455,7 @@ actual fun platformModule(passphrase: String): Module = module {
     factory {
         ConsoleServerViewModel(
             getPagedConsoleServers = get(),
+            getConsoleTabs = get(),
             snackbarController = get(),
             stringProvider = get(),
             analytics = get(),

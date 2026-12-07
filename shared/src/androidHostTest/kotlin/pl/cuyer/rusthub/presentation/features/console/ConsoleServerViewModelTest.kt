@@ -17,11 +17,15 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.common.Result
+import pl.cuyer.rusthub.domain.model.ConsoleListTab
 import pl.cuyer.rusthub.domain.model.ConsolePlatform
 import pl.cuyer.rusthub.domain.model.ConsoleQuery
 import pl.cuyer.rusthub.domain.model.ConsoleRegion
 import pl.cuyer.rusthub.domain.model.ConsoleServer
+import pl.cuyer.rusthub.domain.model.ConsoleTabs
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
+import pl.cuyer.rusthub.domain.usecase.GetConsoleTabsUseCase
 import pl.cuyer.rusthub.domain.usecase.GetPagedConsoleServersUseCase
 import pl.cuyer.rusthub.favourite_limit_reached
 import pl.cuyer.rusthub.presentation.features.server.WipeAlertPromptResult
@@ -34,12 +38,14 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ConsoleServerViewModelTest {
     private val useCase = mockk<GetPagedConsoleServersUseCase>()
+    private val tabsUseCase = mockk<GetConsoleTabsUseCase>()
     private val analytics = mockk<AppAnalytics>(relaxed = true)
     private val strings = mockk<StringProvider>()
     private val followCoordinator = mockk<ConsoleFollowCoordinator>()
@@ -50,6 +56,7 @@ class ConsoleServerViewModelTest {
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         every { useCase(any()) } returns flowOf(PagingData.empty())
+        every { tabsUseCase() } returns flowOf(Result.Success(ConsoleTabs(wipingSoon = false)))
         every { strings.get(any(), *anyVararg()) } answers {
             val args = it.invocation.args[1] as Array<*>
             when {
@@ -68,6 +75,7 @@ class ConsoleServerViewModelTest {
 
     private fun viewModel() = ConsoleServerViewModel(
         getPagedConsoleServers = useCase,
+        getConsoleTabs = tabsUseCase,
         snackbarController = SnackbarController,
         stringProvider = strings,
         analytics = analytics,
@@ -103,19 +111,33 @@ class ConsoleServerViewModelTest {
     }
 
     @Test
-    fun favouritesSegmentSetsFavouritesOnlyAndRebuildsPager() = runTest {
+    fun tabSegmentsRebuildThePagerWithTheTab() = runTest {
         val vm = viewModel()
         val collector = launch(UnconfinedTestDispatcher(testScheduler)) { vm.paging.collect {} }
         vm.onAction(ConsoleServerAction.OnSearch("rust"))
         vm.onAction(ConsoleServerAction.OnFilterChange(ConsoleQuery(region = ConsoleRegion.EUROPE)))
 
-        vm.onAction(ConsoleServerAction.OnFavouritesOnlyChange(true))
-        assertTrue(vm.state.value.query.favouritesOnly)
-        verify { useCase(ConsoleQuery(name = "rust", region = ConsoleRegion.EUROPE, favouritesOnly = true)) }
+        vm.onAction(ConsoleServerAction.OnTabChange(ConsoleListTab.FAVOURITES))
+        assertEquals(ConsoleListTab.FAVOURITES, vm.state.value.query.tab)
+        verify { useCase(ConsoleQuery(name = "rust", region = ConsoleRegion.EUROPE, tab = ConsoleListTab.FAVOURITES)) }
 
-        vm.onAction(ConsoleServerAction.OnFavouritesOnlyChange(false))
+        vm.onAction(ConsoleServerAction.OnTabChange(ConsoleListTab.WIPING_SOON))
+        verify { useCase(ConsoleQuery(name = "rust", region = ConsoleRegion.EUROPE, tab = ConsoleListTab.WIPING_SOON)) }
+
+        vm.onAction(ConsoleServerAction.OnTabChange(ConsoleListTab.ALL))
         verify { useCase(ConsoleQuery(name = "rust", region = ConsoleRegion.EUROPE)) }
         collector.cancel()
+    }
+
+    @Test
+    fun wipingSoonIsOfferedOnlyWhenTheBackendHasTheData() {
+        assertFalse(viewModel().state.value.wipingSoonAvailable)
+
+        every { tabsUseCase() } returns flowOf(Result.Success(ConsoleTabs(wipingSoon = true)))
+        assertTrue(viewModel().state.value.wipingSoonAvailable)
+
+        every { tabsUseCase() } returns flowOf(Result.Error(RuntimeException("offline")))
+        assertFalse(viewModel().state.value.wipingSoonAvailable)
     }
 
     @Test
@@ -185,7 +207,7 @@ class ConsoleServerViewModelTest {
         val vm = viewModel()
         val refreshes = mutableListOf<Unit>()
         val collector = launch(UnconfinedTestDispatcher(testScheduler)) { vm.listRefresh.collect { refreshes += it } }
-        vm.onAction(ConsoleServerAction.OnFavouritesOnlyChange(true))
+        vm.onAction(ConsoleServerAction.OnTabChange(ConsoleListTab.FAVOURITES))
 
         vm.onAction(ConsoleServerAction.OnToggleFollow(server.copy(isFavorite = true)))
 

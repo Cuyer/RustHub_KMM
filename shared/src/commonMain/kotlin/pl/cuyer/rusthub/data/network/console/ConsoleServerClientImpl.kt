@@ -10,11 +10,14 @@ import kotlinx.serialization.json.Json
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.data.network.console.mapper.toDomain
 import pl.cuyer.rusthub.data.network.console.model.ConsoleServerDto
+import pl.cuyer.rusthub.data.network.console.model.ConsoleTabsDto
 import pl.cuyer.rusthub.data.network.console.model.PagedConsoleServersDto
 import pl.cuyer.rusthub.data.network.util.BaseApiResponse
 import pl.cuyer.rusthub.data.network.util.appendNonNull
+import pl.cuyer.rusthub.domain.model.ConsoleListTab
 import pl.cuyer.rusthub.domain.model.ConsoleQuery
 import pl.cuyer.rusthub.domain.model.ConsoleServer
+import pl.cuyer.rusthub.domain.model.ConsoleTabs
 import pl.cuyer.rusthub.domain.model.PagedConsoleServers
 import pl.cuyer.rusthub.domain.repository.console.ConsoleServerRepository
 
@@ -38,7 +41,11 @@ class ConsoleServerClientImpl(
                     appendNonNull("official" to query.official)
                     appendNonNull("teamLimit" to query.teamLimit)
                     appendNonNull("pve" to query.pve)
-                    if (query.favouritesOnly) appendNonNull("favourites" to true)
+                    when (query.tab) {
+                        ConsoleListTab.ALL -> Unit
+                        ConsoleListTab.FAVOURITES -> appendNonNull("favourites" to true)
+                        ConsoleListTab.WIPING_SOON -> appendNonNull("order" to "NEXT_WIPE")
+                    }
                 }
             }
         }.map { result ->
@@ -51,6 +58,16 @@ class ConsoleServerClientImpl(
     override fun getConsoleServer(hashId: String): Flow<Result<ConsoleServer>> =
         safeApiCall<ConsoleServerDto> {
             httpClient.get("console/servers/$hashId")
+        }.map { result ->
+            when (result) {
+                is Result.Success -> Result.Success(result.data.toDomain())
+                is Result.Error -> result
+            }
+        }
+
+    override fun getConsoleTabs(): Flow<Result<ConsoleTabs>> =
+        safeApiCall<ConsoleTabsDto> {
+            httpClient.get("console/tabs")
         }.map { result ->
             when (result) {
                 is Result.Success -> Result.Success(result.data.toDomain())

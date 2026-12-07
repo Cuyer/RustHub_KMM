@@ -10,6 +10,8 @@ data class ConsoleServerState(
     val followOverrides: Map<String, Boolean> = emptyMap(),
     val followsInProgress: Set<String> = emptySet(),
     val wipeAlertPrompt: ConsoleWipeAlertPrompt? = null,
+    /** "Wiping soon" appears only once the backend has enough wipe history behind it. */
+    val wipingSoonAvailable: Boolean = false,
 ) {
     /** Filter dimensions set in the sheet; the search box is not one. */
     val activeFiltersCount: Int
