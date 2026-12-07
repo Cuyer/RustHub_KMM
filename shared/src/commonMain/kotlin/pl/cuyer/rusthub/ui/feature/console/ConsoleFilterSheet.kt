@@ -24,9 +24,9 @@ import dev.icerock.moko.resources.compose.stringResource
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.all
 import pl.cuyer.rusthub.community
-import pl.cuyer.rusthub.console_latest_wipe
 import pl.cuyer.rusthub.console_recommended
 import pl.cuyer.rusthub.console_sort_by
+import pl.cuyer.rusthub.domain.model.ConsoleListTab
 import pl.cuyer.rusthub.domain.model.ConsoleOrder
 import pl.cuyer.rusthub.domain.model.ConsolePlatform
 import pl.cuyer.rusthub.domain.model.ConsoleQuery
@@ -85,16 +85,25 @@ fun ConsoleFilterSheet(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = spacing.medium),
         ) {
-            if (recommendedAvailable) {
-                val latestWipe = stringResource(SharedRes.strings.console_latest_wipe)
+            if (recommendedAvailable && query.tab != ConsoleListTab.WIPING_SOON) {
                 val recommended = stringResource(SharedRes.strings.console_recommended)
                 FilterSection(title = stringResource(SharedRes.strings.console_sort_by)) {
-                    ChoiceRow(ConsoleOrder.entries, query.order, {
-                        when (it) {
-                            ConsoleOrder.DEFAULT -> latestWipe
-                            ConsoleOrder.RECOMMENDED -> recommended
-                        }
-                    }) { onChange(query.copy(order = it)) }
+                    FilterChipRow(
+                        count = 1,
+                        labelAt = { recommended },
+                        selectedAt = { query.order == ConsoleOrder.RECOMMENDED },
+                        onToggle = {
+                            onChange(
+                                query.copy(
+                                    order = if (query.order == ConsoleOrder.RECOMMENDED) {
+                                        ConsoleOrder.DEFAULT
+                                    } else {
+                                        ConsoleOrder.RECOMMENDED
+                                    },
+                                ),
+                            )
+                        },
+                    )
                 }
             }
             FilterSection(title = stringResource(SharedRes.strings.platform)) {

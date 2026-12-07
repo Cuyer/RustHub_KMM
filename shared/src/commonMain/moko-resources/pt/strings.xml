@@ -925,7 +925,6 @@
     <string name="console_last_wipe_not_seen">Nenhum wipe detectado ainda</string>
     <string name="console_no_longer_listed">A Double Eleven não lista mais este servidor. Ele pode ter sido desligado ou renomeado.</string>
     <string name="console_wipe_alert_prompt_body">Você segue %1$s. Permita notificações e o RustHub avisará após detectar um wipe e antes do force wipe mensal.</string>
-    <string name="console_latest_wipe">Último wipe</string>
     <string name="console_recommended">Recomendados</string>
     <string name="console_sort_by">Ordenar por</string>
 </resources>

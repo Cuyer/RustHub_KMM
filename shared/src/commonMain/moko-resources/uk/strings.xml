@@ -926,7 +926,6 @@
     <string name="console_last_wipe_not_seen">Вайп ще не виявлено</string>
     <string name="console_no_longer_listed">Double Eleven більше не показує цей сервер. Можливо, його закрито або перейменовано.</string>
     <string name="console_wipe_alert_prompt_body">Ви відстежуєте %1$s. Дозвольте сповіщення, і RustHub повідомить після виявлення вайпу та перед щомісячним примусовим вайпом.</string>
-    <string name="console_latest_wipe">Останній вайп</string>
     <string name="console_recommended">Рекомендовані</string>
     <string name="console_sort_by">Сортувати за</string>
 </resources>
