@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.presentation.di
 
 import pl.cuyer.rusthub.data.network.console.ConsoleServerClientImpl
+import pl.cuyer.rusthub.domain.repository.console.ConsoleServerCacheDataSource
 import pl.cuyer.rusthub.domain.repository.console.ConsoleServerRepository
 import pl.cuyer.rusthub.domain.usecase.GetConsoleServerDetailsUseCase
 import pl.cuyer.rusthub.domain.usecase.GetConsoleTabsUseCase
@@ -18,6 +19,7 @@ import org.koin.dsl.module
 import pl.cuyer.rusthub.common.user.UserEventController
 import pl.cuyer.rusthub.data.farming.CrossbreedSolver
 import pl.cuyer.rusthub.data.local.auth.AuthDataSourceImpl
+import pl.cuyer.rusthub.data.local.cache.ConsoleServerCacheDataSourceImpl
 import pl.cuyer.rusthub.data.local.cache.ServerQueryCacheDataSourceImpl
 import pl.cuyer.rusthub.data.local.farming.CloneDataSourceImpl
 import pl.cuyer.rusthub.data.local.favourite.FavouriteSyncDataSourceImpl
@@ -230,6 +232,7 @@ val appModule = module {
     singleOf(::ServerQuerySyncCoordinatorImpl) bind ServerQuerySyncCoordinator::class
     singleOf(::ServerDataSourceImpl) bind ServerDataSource::class
     singleOf(::ServerQueryCacheDataSourceImpl) bind ServerQueryCacheDataSource::class
+    singleOf(::ConsoleServerCacheDataSourceImpl) bind ConsoleServerCacheDataSource::class
     singleOf(::ItemDataSourceImpl) bind ItemDataSource::class
     singleOf(::ItemDetailsCacheDataSourceImpl) bind ItemDetailsCacheDataSource::class
     singleOf(::MonumentDataSourceImpl) bind MonumentDataSource::class

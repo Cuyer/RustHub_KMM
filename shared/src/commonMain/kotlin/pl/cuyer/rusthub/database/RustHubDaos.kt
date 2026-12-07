@@ -626,6 +626,16 @@ interface ConsoleQueryCacheDao {
 
     @Query(
         """
+        SELECT COALESCE(MAX(position) + 1, 0)
+        FROM consoleResultEntity
+        WHERE cache_key = :cacheKey
+          AND generation = :generation
+        """,
+    )
+    suspend fun nextPosition(cacheKey: String, generation: Long): Long
+
+    @Query(
+        """
         DELETE FROM consoleResultEntity
         WHERE cache_key = :cacheKey
           AND generation = :generation
