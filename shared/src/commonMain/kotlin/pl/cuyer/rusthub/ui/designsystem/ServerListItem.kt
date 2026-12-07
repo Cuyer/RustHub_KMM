@@ -50,6 +50,11 @@ fun ServerListItem(
     flag: Flag?,
     labels: ImmutableList<String>,
     details: ImmutableList<DetailUi>,
+    /**
+     * Shown above the name in place of the online status, in a neutral colour, and the flag
+     * tile is left out. For servers whose live status the app does not know.
+     */
+    overline: String? = null,
     isVerified: Boolean = false,
     isFavourite: Boolean = false,
     enabled: Boolean = true,
@@ -69,11 +74,12 @@ fun ServerListItem(
     } else {
         stringResource(SharedRes.strings.offline)
     }
+    val overlineText = serverListItemOverline(statusText, overline)
     val favouriteText = stringResource(SharedRes.strings.favourites)
     val semanticsDescription = buildString {
         append(serverName)
         append(", ")
-        append(statusText)
+        append(overlineText)
         if (isFavourite) {
             append(", ")
             append(favouriteText)
@@ -90,28 +96,32 @@ fun ServerListItem(
             .semantics {
                 contentDescription = semanticsDescription
             },
-        leadingContent = {
-            Surface(
-                modifier = Modifier.size(48.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                shape = MaterialTheme.shapes.extraSmall,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Image(
-                        modifier = Modifier.size(28.dp),
-                        painter = painterResource(flag.toImageResource()),
-                        contentDescription = null,
-                    )
+        leadingContent = if (overline == null) {
+            {
+                Surface(
+                    modifier = Modifier.size(48.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    shape = MaterialTheme.shapes.extraSmall,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Image(
+                            modifier = Modifier.size(28.dp),
+                            painter = painterResource(flag.toImageResource()),
+                            contentDescription = null,
+                        )
+                    }
                 }
             }
+        } else {
+            null
         },
         overlineContent = {
             Text(
-                text = statusText,
-                color = if (isOnline) {
-                    pl.cuyer.rusthub.ui.theme.statusOnlineColor()
-                } else {
-                    pl.cuyer.rusthub.ui.theme.statusOfflineColor()
+                text = overlineText,
+                color = when {
+                    overline != null -> MaterialTheme.colorScheme.onSurfaceVariant
+                    isOnline -> pl.cuyer.rusthub.ui.theme.statusOnlineColor()
+                    else -> pl.cuyer.rusthub.ui.theme.statusOfflineColor()
                 },
             )
         },
@@ -149,6 +159,9 @@ fun ServerListItem(
         )
     }
 }
+
+/** The row's overline: the caller's [overline] when given, else the online status. */
+fun serverListItemOverline(statusText: String, overline: String?): String = overline ?: statusText
 
 @Composable
 fun ServerListItemShimmer(modifier: Modifier = Modifier) {

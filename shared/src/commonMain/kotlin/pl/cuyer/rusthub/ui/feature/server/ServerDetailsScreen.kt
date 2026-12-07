@@ -7,11 +7,8 @@ import pl.cuyer.rusthub.ui.designsystem.ServerSectionHeader
 import pl.cuyer.rusthub.ui.designsystem.ServerMetricGrid
 import pl.cuyer.rusthub.ui.designsystem.ServerLink
 import pl.cuyer.rusthub.domain.model.ServerStatus
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -95,7 +92,6 @@ import pl.cuyer.rusthub.error_fetching_server_data
 import pl.cuyer.rusthub.error_image_emote
 import pl.cuyer.rusthub.icon_to_copy_ip_address
 import pl.cuyer.rusthub.ip
-import pl.cuyer.rusthub.no_connection
 import pl.cuyer.rusthub.offline
 import pl.cuyer.rusthub.online
 import pl.cuyer.rusthub.other_options
@@ -113,6 +109,7 @@ import pl.cuyer.rusthub.ui.designsystem.AppMetricCell
 import pl.cuyer.rusthub.ui.designsystem.AppMetricGrid
 import pl.cuyer.rusthub.ui.designsystem.AppMetricGridDefaults
 import pl.cuyer.rusthub.ui.designsystem.AppPullToRefreshBox
+import pl.cuyer.rusthub.ui.designsystem.DetailsOfflineBanner
 import pl.cuyer.rusthub.ui.designsystem.MapDialog
 import pl.cuyer.rusthub.ui.designsystem.MonumentSectionCard
 import pl.cuyer.rusthub.ui.designsystem.WipeAlertPromptSheet
@@ -377,7 +374,7 @@ private fun ServerDetailsContent(
             .consumeWindowInsets(innerPadding)
             .fillMaxSize()
     ) {
-        ServerDetailsOfflineBanner(isVisible = !isConnected)
+        DetailsOfflineBanner(isVisible = !isConnected)
         // Crossfaded between the skeleton and the page, the way the item and
         // monument details already arrive; the swap used to happen between one
         // frame and the next, with the wipe hero appearing fully formed.
@@ -477,30 +474,6 @@ private fun ServerDetailsUnavailable(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun ServerDetailsOfflineBanner(isVisible: Boolean) {
-    AnimatedVisibility(
-        visible = isVisible,
-        enter = slideInVertically(
-            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-        ),
-        exit = slideOutVertically(
-            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-        )
-    ) {
-        Text(
-            textAlign = TextAlign.Center,
-            text = stringResource(SharedRes.strings.no_connection),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSecondary,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = spacing.xsmall)
-                .background(MaterialTheme.colorScheme.secondary)
-        )
     }
 }
 

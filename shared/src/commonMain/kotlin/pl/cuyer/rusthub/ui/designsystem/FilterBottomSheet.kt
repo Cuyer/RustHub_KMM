@@ -546,9 +546,10 @@ private fun SortChipGroup(
     )
 }
 
+/** The filter sheet's footer: reset, and apply with the live result count when known. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun FilterApplyBar(
+fun FilterApplyBar(
     resultCount: Int?,
     onReset: () -> Unit,
     onApply: () -> Unit

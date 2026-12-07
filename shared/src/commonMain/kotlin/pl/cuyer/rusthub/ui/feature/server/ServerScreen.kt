@@ -107,7 +107,6 @@ import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.all
 import pl.cuyer.rusthub.browse_all_servers
 import pl.cuyer.rusthub.copy_ips
-import pl.cuyer.rusthub.error_oops
 import pl.cuyer.rusthub.favourites
 import pl.cuyer.rusthub.force_wipe
 import pl.cuyer.rusthub.force_wipe_remind_me
@@ -119,21 +118,21 @@ import pl.cuyer.rusthub.offline_cached_servers_info
 import pl.cuyer.rusthub.refresh
 import pl.cuyer.rusthub.scroll_to_top
 import pl.cuyer.rusthub.wiping_soon
-import pl.cuyer.rusthub.ui.designsystem.AppFilledButton
 import pl.cuyer.rusthub.ui.designsystem.AppListItemDefaults
-import pl.cuyer.rusthub.ui.designsystem.AppPullToRefreshBox
 import pl.cuyer.rusthub.ui.designsystem.FilterBottomSheet
 import pl.cuyer.rusthub.ui.designsystem.ListAppendFooter
 import pl.cuyer.rusthub.ui.designsystem.ListAppendState
 import pl.cuyer.rusthub.ui.designsystem.ListContentState
+import pl.cuyer.rusthub.ui.designsystem.ListStateMessage
 import pl.cuyer.rusthub.ui.designsystem.ListScreenScrollToTopFab
 import pl.cuyer.rusthub.ui.designsystem.OfflineCachedBanner
 import pl.cuyer.rusthub.ui.designsystem.RustSearchBarTopAppBar
 import pl.cuyer.rusthub.ui.designsystem.ServerListItem
 import pl.cuyer.rusthub.ui.designsystem.ServerListItemShimmer
+import pl.cuyer.rusthub.ui.designsystem.ServerListStates
+import pl.cuyer.rusthub.ui.designsystem.SinglePaneListMaxWidth
 import pl.cuyer.rusthub.ui.designsystem.WipeAlertPromptSheet
 import pl.cuyer.rusthub.ui.designsystem.ListEntrance
-import pl.cuyer.rusthub.ui.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.ui.designsystem.listChrome
 import pl.cuyer.rusthub.ui.designsystem.listChromeSpacer
 import pl.cuyer.rusthub.ui.designsystem.listEntranceNow
@@ -157,8 +156,6 @@ import pl.cuyer.rusthub.presentation.features.server.ServerState
 import pl.cuyer.rusthub.presentation.model.FilterUi
 import pl.cuyer.rusthub.presentation.model.SearchQueryUi
 import pl.cuyer.rusthub.presentation.model.ServerListItemUi
-
-private val SinglePaneListMaxWidth = 720.dp
 
 @OptIn(
     ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class,
@@ -507,227 +504,85 @@ private fun ServerScreenContent(
     pagedContent: @Composable (chromeHeight: Dp) -> Unit,
 ) {
     // The chrome sits in the Scaffold's top-bar slot at its full height and
-    // slides over this box (see Modifier.listChrome), so the box is not padded
+    // slides over the list (see Modifier.listChrome), so the list is not padded
     // below it: each list opens with a spacer this tall instead, and the pull
     // indicator is pushed under the chrome rather than appearing beneath the
     // search bar. Read here, in composition, because the height only changes
     // when the chrome's content does (the force-wipe card arriving, the offline
     // banner), never per frame.
     val chromeHeight = innerPadding.calculateTopPadding()
-    AppPullToRefreshBox(
+    ServerListStates(
+        contentState = contentState,
         isRefreshing = isRefreshing,
         onRefresh = onRefresh,
-        state = pullToRefreshState,
-        indicatorPadding = PaddingValues(top = chromeHeight),
-        // No SERVER_LIST tag here: the four LazyColumns below each carry it, and
-        // tagging this outer Box too gave UIAutomator two matches for
-        // By.res(SERVER_LIST). Resolving to this one - which does not scroll -
-        // turns the benchmark's scroll into a silent no-op and bakes a useless
-        // baseline profile.
+        pullToRefreshState = pullToRefreshState,
+        chromeHeight = chromeHeight,
+        listTestTag = TestTags.SERVER_LIST,
+        empty = {
+            // AnimatedContent keeps the outgoing branch composed for the
+            // length of the crossfade, and this slot has its own
+            // composition per target — so reading the live filter here
+            // let a *departing* empty state relabel itself with the
+            // incoming tab's copy. Leaving an empty Favourites tab
+            // therefore flashed "no servers available" over a list that
+            // was about to fill. Captured once, it fades out still
+            // saying what it meant when it appeared.
+            val emptyWasFollowingFilter = remember { isFollowingFilter }
+            val emptyWasConnected = remember { isConnected }
+            ServerEmptyMessage(
+                isConnected = emptyWasConnected,
+                isFollowingFilter = emptyWasFollowingFilter,
+                onRetry = onRefresh,
+                onBrowseAll = { onAction(ServerAction.OnFilterChange(ServerFilter.ALL)) },
+            )
+        },
         modifier = Modifier
             .padding(bottom = innerPadding.calculateBottomPadding())
             .consumeWindowInsets(innerPadding)
-            .fillMaxSize()
+            .fillMaxSize(),
     ) {
-        val fadeTransition = defaultFadeTransition()
-        AnimatedContent(
-            targetState = contentState,
-            modifier = Modifier.fillMaxSize(),
-            transitionSpec = { fadeTransition },
-            label = "ServerContentTransition"
-        ) { state ->
-            when (state) {
-                ListContentState.Loading -> ServerLoadingContent(chromeHeight = chromeHeight)
-                ListContentState.Error -> ServerErrorContent(
-                    chromeHeight = chromeHeight,
-                    onRetry = onRefresh,
-                )
-                ListContentState.Empty -> {
-                    // AnimatedContent keeps the outgoing branch composed for the
-                    // length of the crossfade, and this lambda has its own
-                    // composition per target — so reading the live filter here
-                    // let a *departing* empty state relabel itself with the
-                    // incoming tab's copy. Leaving an empty Favourites tab
-                    // therefore flashed "no servers available" over a list that
-                    // was about to fill. Captured once, it fades out still
-                    // saying what it meant when it appeared.
-                    val emptyWasFollowingFilter = remember { isFollowingFilter }
-                    val emptyWasConnected = remember { isConnected }
-                    ServerEmptyContent(
-                        chromeHeight = chromeHeight,
-                        isConnected = emptyWasConnected,
-                        isFollowingFilter = emptyWasFollowingFilter,
-                        onRetry = onRefresh,
-                        onBrowseAll = { onAction(ServerAction.OnFilterChange(ServerFilter.ALL)) },
-                    )
-                }
-                ListContentState.Content -> pagedContent(chromeHeight)
-            }
-        }
+        pagedContent(chromeHeight)
+    }
 
-        if (showSheet) {
-            FilterBottomSheet(
-                filters = filters,
-                isLoadingFilters = isLoadingFilters,
-                resultCount = resultCount,
-                onDismiss = onDismissSheet,
-                onAction = onAction
-            )
-        }
+    if (showSheet) {
+        FilterBottomSheet(
+            filters = filters,
+            isLoadingFilters = isLoadingFilters,
+            resultCount = resultCount,
+            onDismiss = onDismissSheet,
+            onAction = onAction
+        )
     }
 }
 
 @Composable
-private fun ServerLoadingContent(chromeHeight: Dp) {
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .testTag(TestTags.SERVER_LIST),
-        // No window inset here, in this list or its three siblings. The pull-to-
-        // refresh box above already applies and consumes the Scaffold's
-        // innerPadding, and `asPaddingValues()` reads the *raw* inset - it is
-        // blind to `consumeWindowInsets`, both the local one and NavigationRoot's
-        // - so adding it again put a dead nav-bar-tall strip under the last row.
-        // `safeDrawing` also includes the soft keyboard, and both these screens
-        // host a search field: focusing search inflated the list's bottom padding
-        // by a keyboard height and collapsed it again on dismiss.
-        contentPadding = PaddingValues(bottom = spacing.medium),
-        verticalArrangement = Arrangement.spacedBy(AppListItemDefaults.Gap),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        listChromeSpacer(chromeHeight)
-        items(
-            count = 6,
-            key = { it },
-            contentType = { "shimmer" }
-        ) {
-            ServerListItemShimmer(
-                modifier = Modifier
-                    .widthIn(max = SinglePaneListMaxWidth)
-                    .fillMaxWidth()
-                    .animateItem()
-                    .padding(horizontal = spacing.xmedium)
-            )
-        }
-    }
-}
-
-@Composable
-private fun ServerEmptyContent(
-    chromeHeight: Dp,
+private fun ServerEmptyMessage(
     isConnected: Boolean,
     isFollowingFilter: Boolean,
     onRetry: () -> Unit,
     onBrowseAll: () -> Unit,
 ) {
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .testTag(TestTags.SERVER_LIST),
-        contentPadding = PaddingValues(bottom = spacing.medium),
-    ) {
-        listChromeSpacer(chromeHeight)
-        item(key = "empty", contentType = "empty") {
-            // Viewport-tall so the message sits at rest, inset at the bottom by
-            // the chrome's height so it is centred in the part of the viewport
-            // the chrome does not cover.
-            Box(
-                modifier = Modifier
-                    .fillParentMaxSize()
-                    .padding(bottom = chromeHeight),
-                contentAlignment = Alignment.Center,
-            ) {
-                // An empty followed list is not a failure to load, so "Refresh"
-                // is the wrong offer: say what following buys and point at the
-                // catalogue to go get one.
-                if (isFollowingFilter && isConnected) {
-                    ServerStateMessage(
-                        icon = "(♥‿♥)",
-                        message = stringResource(SharedRes.strings.no_followed_servers),
-                        actionLabel = stringResource(SharedRes.strings.browse_all_servers),
-                        onAction = onBrowseAll,
-                    )
-                } else {
-                    ServerStateMessage(
-                        icon = "( •_•)?",
-                        message = if (!isConnected) {
-                            stringResource(SharedRes.strings.no_servers_available_offline)
-                        } else {
-                            stringResource(SharedRes.strings.no_servers_available)
-                        },
-                        actionLabel = stringResource(SharedRes.strings.refresh),
-                        onAction = onRetry,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ServerErrorContent(chromeHeight: Dp, onRetry: () -> Unit) {
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .testTag(TestTags.SERVER_LIST),
-        contentPadding = PaddingValues(bottom = spacing.medium),
-    ) {
-        listChromeSpacer(chromeHeight)
-        item(key = "error", contentType = "error") {
-            Box(
-                modifier = Modifier
-                    .fillParentMaxSize()
-                    .padding(bottom = chromeHeight),
-                contentAlignment = Alignment.Center,
-            ) {
-                ServerStateMessage(
-                    icon = "(×_×)",
-                    message = stringResource(SharedRes.strings.error_oops),
-                    actionLabel = stringResource(SharedRes.strings.refresh),
-                    onAction = onRetry,
-                )
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun ServerStateMessage(
-    icon: String,
-    message: String,
-    actionLabel: String,
-    onAction: () -> Unit,
-) {
-    Column(
-        modifier = Modifier
-            .widthIn(max = SinglePaneListMaxWidth)
-            .fillMaxWidth()
-            .padding(horizontal = spacing.xmedium),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(spacing.small, Alignment.CenterVertically)
-    ) {
-        Text(
-            // Decorative kaomoji. Without this a screen reader opens every empty
-            // and error state with "left parenthesis, multiplication sign,
-            // underscore..." before reaching the message that actually explains
-            // what happened.
-            modifier = Modifier.clearAndSetSemantics {},
-            text = icon,
-            style = MaterialTheme.typography.displayLargeEmphasized,
-            textAlign = TextAlign.Center
+    // An empty followed list is not a failure to load, so "Refresh"
+    // is the wrong offer: say what following buys and point at the
+    // catalogue to go get one.
+    if (isFollowingFilter && isConnected) {
+        ListStateMessage(
+            icon = "(♥‿♥)",
+            message = stringResource(SharedRes.strings.no_followed_servers),
+            actionLabel = stringResource(SharedRes.strings.browse_all_servers),
+            onAction = onBrowseAll,
         )
-        // Message before button, in both reading orders: the offer only makes
-        // sense once you have been told why the screen is empty.
-        Text(
-            text = message,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
+    } else {
+        ListStateMessage(
+            icon = "( •_•)?",
+            message = if (!isConnected) {
+                stringResource(SharedRes.strings.no_servers_available_offline)
+            } else {
+                stringResource(SharedRes.strings.no_servers_available)
+            },
+            actionLabel = stringResource(SharedRes.strings.refresh),
+            onAction = onRetry,
         )
-        AppFilledButton(onClick = onAction) {
-            Text(actionLabel)
-        }
     }
 }
 

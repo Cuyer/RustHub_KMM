@@ -19,7 +19,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowRight
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.BugReport
@@ -48,7 +47,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import pl.cuyer.rusthub.ui.designsystem.AppAdaptiveTopAppBar
 import androidx.compose.material3.Scaffold
@@ -74,8 +72,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import dev.icerock.moko.resources.compose.stringResource
@@ -86,7 +82,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -148,6 +143,7 @@ import pl.cuyer.rusthub.getPlatform
 import pl.cuyer.rusthub.ui.designsystem.AppBlockingLoadingOverlay
 import pl.cuyer.rusthub.ui.designsystem.AppFilledButton
 import pl.cuyer.rusthub.ui.designsystem.AppListItemDefaults
+import pl.cuyer.rusthub.ui.designsystem.AppGroupedRow
 import pl.cuyer.rusthub.ui.designsystem.AppPill
 import pl.cuyer.rusthub.ui.designsystem.AppSwitch
 import pl.cuyer.rusthub.ui.designsystem.AppTextButton
@@ -585,7 +581,7 @@ private fun PreferencesSection(
 ) {
     SettingsGroup(title = stringResource(SharedRes.strings.preferences)) {
         row { position ->
-            SettingsButton(
+            AppGroupedRow(
                 position = position,
                 text = stringResource(SharedRes.strings.theme),
                 supportingText = themeLabel,
@@ -596,7 +592,7 @@ private fun PreferencesSection(
         }
 
         row { position ->
-            SettingsButton(
+            AppGroupedRow(
                 position = position,
                 text = stringResource(SharedRes.strings.language),
                 supportingText = languageLabel,
@@ -606,7 +602,7 @@ private fun PreferencesSection(
         }
 
         row { position ->
-            SettingsButton(
+            AppGroupedRow(
                 position = position,
                 text = stringResource(SharedRes.strings.notifications),
                 icon = Icons.Default.Notifications,
@@ -633,7 +629,7 @@ private fun PreferencesSection(
         // one-time offer. Android launchers only; iOS has no widget target.
         if (isWidgetSupported) {
             row { position ->
-                SettingsButton(
+                AppGroupedRow(
                     position = position,
                     text = stringResource(SharedRes.strings.widget_row_title),
                     supportingText = stringResource(SharedRes.strings.widget_row_support),
@@ -772,7 +768,7 @@ private fun AccountSection(
         } else {
             if (subscribed && plan != SubscriptionPlan.LIFETIME) {
                 row { position ->
-                    SettingsButton(
+                    AppGroupedRow(
                         position = position,
                         text = stringResource(SharedRes.strings.manage_subscription),
                         icon = Icons.Default.CreditCard,
@@ -787,7 +783,7 @@ private fun AccountSection(
 
             if (provider?.isPasswordBased == true) {
                 row { position ->
-                    SettingsButton(
+                    AppGroupedRow(
                         position = position,
                         text = stringResource(SharedRes.strings.change_password),
                         icon = Icons.Default.Lock,
@@ -810,7 +806,7 @@ private fun AccountSection(
                     // "Terms & conditions". primaryContainer plus the 14 dp
                     // extraLargeIncreased radius give it a silhouette no other row
                     // in any group has, so it reads as an offer rather than a link.
-                    SettingsButton(
+                    AppGroupedRow(
                         position = SettingsRowPosition.ONLY,
                         text = stringResource(SharedRes.strings.subscription),
                         icon = Icons.Default.CreditCard,
@@ -843,7 +839,7 @@ private fun AccountSection(
 
             if (provider?.isAnonymous == true) {
                 row { position ->
-                    SettingsButton(
+                    AppGroupedRow(
                         position = position,
                         text = stringResource(SharedRes.strings.upgrade_account),
                         supportingText = when (anonymousAccountStatus) {
@@ -883,7 +879,7 @@ private fun AccountSection(
  */
 @Composable
 private fun DangerZone(onAction: (SettingsAction) -> Unit) {
-    SettingsButton(
+    AppGroupedRow(
         position = SettingsRowPosition.ONLY,
         text = stringResource(SharedRes.strings.delete_account),
         icon = Icons.Default.Delete,
@@ -952,7 +948,7 @@ private fun OtherSection(
                     )
                     else -> stringResource(SharedRes.strings.remove_ads_for_duration)
                 }
-                SettingsButton(
+                AppGroupedRow(
                     position = position,
                     text = buttonText,
                     // The ad loads on demand once the row is tapped, so the row
@@ -976,7 +972,7 @@ private fun OtherSection(
 
         if (isPrivacyOptionsRequired) {
             row { position ->
-                SettingsButton(
+                AppGroupedRow(
                     position = position,
                     text = stringResource(SharedRes.strings.manage_privacy),
                     icon = Icons.Default.PrivacyTip,
@@ -1000,7 +996,7 @@ private fun OtherSection(
             val reportPrompt = stringResource(SharedRes.strings.report_ad_prompt)
             val versionCode = platformVersionCode()
             val language by rememberCurrentLanguage()
-            SettingsButton(
+            AppGroupedRow(
                 position = position,
                 text = stringResource(SharedRes.strings.report_ad),
                 supportingText = stringResource(SharedRes.strings.report_ad_subtitle),
@@ -1035,7 +1031,7 @@ private fun OtherSection(
         }
 
         row { position ->
-            SettingsButton(
+            AppGroupedRow(
                 position = position,
                 text = stringResource(SharedRes.strings.privacy_policy),
                 icon = Icons.Default.Description,
@@ -1044,7 +1040,7 @@ private fun OtherSection(
         }
 
         row { position ->
-            SettingsButton(
+            AppGroupedRow(
                 position = position,
                 text = stringResource(SharedRes.strings.terms_conditions),
                 icon = Icons.Default.Gavel,
@@ -1053,7 +1049,7 @@ private fun OtherSection(
         }
 
         row { position ->
-            SettingsButton(
+            AppGroupedRow(
                 position = position,
                 text = stringResource(SharedRes.strings.rate_application),
                 icon = Icons.Default.Star,
@@ -1062,7 +1058,7 @@ private fun OtherSection(
         }
 
         row { position ->
-            SettingsButton(
+            AppGroupedRow(
                 position = position,
                 text = stringResource(SharedRes.strings.about),
                 icon = Icons.Default.Info,
@@ -1072,7 +1068,7 @@ private fun OtherSection(
 
         if (BuildType.isDebug && adInspectorAvailable) {
             row { position ->
-                SettingsButton(
+                AppGroupedRow(
                     position = position,
                     text = stringResource(SharedRes.strings.ad_inspector),
                     icon = Icons.Default.BugReport,
@@ -1082,102 +1078,6 @@ private fun OtherSection(
                 )
             }
         }
-    }
-}
-
-/**
- * One navigational row of a [SettingsGroup].
- *
- * Calls Material's `ListItem` directly rather than [AppListItem] because the
- * corner treatment has to vary with [position] — that is the whole point of a
- * grouped container — and [AppListItem] pins one shape for every row in the app.
- * The rest of the configuration mirrors [AppListItemDefaults] so a settings row
- * still measures, pads and presses like every other list row.
- *
- * @param position where this row sits in its group; picks the resting corners.
- * @param label optional pill shown before the chevron, e.g. the active plan.
- * @param shape overrides the positional silhouette for a row that must stand
- *   apart from its neighbours.
- * @param headlineStyle overrides the headline type, for rows that outrank the
- *   others in the same group.
- */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun SettingsButton(
-    position: SettingsRowPosition,
-    text: String,
-    icon: ImageVector,
-    onClick: () -> Unit,
-    supportingText: String? = null,
-    label: String? = null,
-    enabled: Boolean = true,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    contentColor: Color = Color.Unspecified,
-    shape: Shape? = null,
-    headlineStyle: TextStyle? = null,
-    modifier: Modifier = Modifier,
-) {
-    ListItem(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = AppListItemDefaults.MinHeight),
-        leadingContent = {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-            )
-        },
-        trailingContent = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(spacing.xxmedium),
-            ) {
-                label?.let {
-                    AppPill(
-                        text = it,
-                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                        textStyle = MaterialTheme.typography.labelMediumEmphasized,
-                    )
-                }
-                Icon(
-                    imageVector = Icons.AutoMirrored.Default.ArrowRight,
-                    contentDescription = null,
-                )
-            }
-        },
-        supportingContent = supportingText?.let { support ->
-            {
-                Text(
-                    text = support,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        },
-        shapes = SettingsGroupDefaults.rowShapes(position = position, shape = shape),
-        // A row carrying its own tonal role pins every content slot to the
-        // matching "on" colour; an ordinary row keeps Material's hierarchy and
-        // its disabled palette, which the rewarded-ad row genuinely uses.
-        colors = if (contentColor == Color.Unspecified) {
-            SettingsGroupDefaults.rowColors(containerColor = containerColor)
-        } else {
-            SettingsGroupDefaults.emphasisRowColors(
-                containerColor = containerColor,
-                contentColor = contentColor,
-            )
-        },
-        elevation = ListItemDefaults.elevation(),
-        contentPadding = AppListItemDefaults.ContentPadding,
-    ) {
-        Text(
-            text = text,
-            style = headlineStyle ?: LocalTextStyle.current,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 
