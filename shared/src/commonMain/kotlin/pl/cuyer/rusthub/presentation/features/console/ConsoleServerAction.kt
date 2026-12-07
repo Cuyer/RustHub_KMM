@@ -17,4 +17,10 @@ sealed interface ConsoleServerAction {
     data class OnToggleFollow(val server: ConsoleServer) : ConsoleServerAction
     data object OnAcceptWipeAlertPrompt : ConsoleServerAction
     data object OnDismissWipeAlertPrompt : ConsoleServerAction
+    data object OnRefresh : ConsoleServerAction
+    /** A paging load failed; the screen reports it so the user hears about it once. */
+    data class OnError(val exception: Throwable) : ConsoleServerAction
+    data object DeleteSearchQueries : ConsoleServerAction
+    data class DeleteSearchQueryByQuery(val query: String) : ConsoleServerAction
+    data object OnScrollConsumed : ConsoleServerAction
 }

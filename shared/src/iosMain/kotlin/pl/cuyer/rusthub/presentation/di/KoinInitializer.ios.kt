@@ -460,6 +460,11 @@ actual fun platformModule(passphrase: String): Module = module {
             stringProvider = get(),
             analytics = get(),
             consoleFollowCoordinator = get(),
+            consoleQuerySyncCoordinator = get(),
+            connectivityObserver = get(),
+            getConsoleSearchQueries = get(),
+            saveConsoleSearchQuery = get(),
+            deleteConsoleSearchQueries = get(),
         )
     }
     factory { (id: Long, name: String) ->

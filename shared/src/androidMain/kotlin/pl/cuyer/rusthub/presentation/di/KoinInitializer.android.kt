@@ -291,6 +291,11 @@ actual fun platformModule(passphrase: String): Module {
                 stringProvider = get(),
                 analytics = get(),
                 consoleFollowCoordinator = get(),
+                consoleQuerySyncCoordinator = get(),
+                connectivityObserver = get(),
+                getConsoleSearchQueries = get(),
+                saveConsoleSearchQuery = get(),
+                deleteConsoleSearchQueries = get(),
             )
         }
         viewModel {

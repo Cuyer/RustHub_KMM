@@ -7,7 +7,9 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -23,15 +25,24 @@ import pl.cuyer.rusthub.domain.model.ConsoleQuery
 import pl.cuyer.rusthub.domain.model.ConsoleRegion
 import pl.cuyer.rusthub.domain.model.ConsoleServer
 import pl.cuyer.rusthub.domain.model.ConsoleTabs
+import pl.cuyer.rusthub.domain.model.SearchQuery
+import pl.cuyer.rusthub.domain.model.toCacheKey
+import pl.cuyer.rusthub.domain.repository.console.ConsoleQuerySyncCoordinator
+import pl.cuyer.rusthub.domain.repository.server.ServerQuerySyncResult
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
+import pl.cuyer.rusthub.domain.usecase.DeleteConsoleSearchQueriesUseCase
+import pl.cuyer.rusthub.domain.usecase.GetConsoleSearchQueriesUseCase
 import pl.cuyer.rusthub.domain.usecase.GetConsoleTabsUseCase
 import pl.cuyer.rusthub.domain.usecase.GetPagedConsoleServersUseCase
+import pl.cuyer.rusthub.domain.usecase.SaveConsoleSearchQueryUseCase
 import pl.cuyer.rusthub.favourite_limit_reached
 import pl.cuyer.rusthub.presentation.features.server.WipeAlertPromptResult
+import pl.cuyer.rusthub.presentation.model.SearchQueryUi
 import pl.cuyer.rusthub.presentation.navigation.ConsoleServerDetails
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.util.AppAnalytics
+import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.StringProvider
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -40,6 +51,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ConsoleServerViewModelTest {
@@ -50,6 +62,13 @@ class ConsoleServerViewModelTest {
     private val followCoordinator = mockk<ConsoleFollowCoordinator>()
     private val server = ConsoleServer(hashId = "a1", name = "Bloodforge 67", platform = ConsolePlatform.PSN)
     private val sharedFollows = MutableStateFlow<Map<String, Boolean>>(emptyMap())
+    private val syncCoordinator = mockk<ConsoleQuerySyncCoordinator>()
+    private val connectivity = mockk<ConnectivityObserver>()
+    private val connected = MutableStateFlow(true)
+    private val getHistory = mockk<GetConsoleSearchQueriesUseCase>()
+    private val history = MutableStateFlow<List<SearchQuery>>(emptyList())
+    private val saveHistory = mockk<SaveConsoleSearchQueryUseCase>()
+    private val deleteHistory = mockk<DeleteConsoleSearchQueriesUseCase>()
 
     @BeforeTest
     fun setUp() {
@@ -67,6 +86,13 @@ class ConsoleServerViewModelTest {
         coEvery { followCoordinator.acceptWipeAlertPrompt(any()) } returns WipeAlertPromptResult.Allowed()
         coEvery { followCoordinator.dismissWipeAlertPrompt() } returns Unit
         every { followCoordinator.follows } returns sharedFollows
+        every { connectivity.isConnected } returns connected
+        every { getHistory() } returns history
+        coEvery { saveHistory(any()) } returns Unit
+        coEvery { deleteHistory() } returns Unit
+        coEvery { deleteHistory(any()) } returns Unit
+        every { syncCoordinator.observeResultCount(any()) } returns flowOf(null)
+        coEvery { syncCoordinator.refresh(any(), any()) } returns ServerQuerySyncResult(endReached = false)
     }
 
     @AfterTest
@@ -79,6 +105,11 @@ class ConsoleServerViewModelTest {
         stringProvider = strings,
         analytics = analytics,
         consoleFollowCoordinator = followCoordinator,
+        consoleQuerySyncCoordinator = syncCoordinator,
+        connectivityObserver = connectivity,
+        getConsoleSearchQueries = getHistory,
+        saveConsoleSearchQuery = saveHistory,
+        deleteConsoleSearchQueries = deleteHistory,
     )
 
     @Test
@@ -251,5 +282,135 @@ class ConsoleServerViewModelTest {
             UiEvent.Navigate(ConsoleServerDetails(hashId = "a1", name = "Bloodforge 67")),
             vm.uiEvent.first(),
         )
+    }
+
+    @Test
+    fun refreshForcesASyncOfTheCurrentQueryAndClearsIsRefreshing() {
+        val gate = CompletableDeferred<ServerQuerySyncResult>()
+        coEvery { syncCoordinator.refresh(any(), any()) } coAnswers { gate.await() }
+        val vm = viewModel()
+        vm.onAction(ConsoleServerAction.OnSearch("rust"))
+
+        vm.onAction(ConsoleServerAction.OnRefresh)
+
+        assertTrue(vm.state.value.isRefreshing)
+        coVerify(exactly = 1) { syncCoordinator.refresh(ConsoleQuery(name = "rust"), true) }
+        gate.complete(ServerQuerySyncResult(endReached = false))
+        assertFalse(vm.state.value.isRefreshing)
+    }
+
+    @Test
+    fun refreshFailureSendsASnackbar() = runTest {
+        coEvery { syncCoordinator.refresh(any(), any()) } throws IllegalStateException("Fetch failed")
+        val vm = viewModel()
+        val event = backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) { SnackbarController.events.first() }
+
+        vm.onAction(ConsoleServerAction.OnRefresh)
+
+        assertEquals("Fetch failed", event.await().message)
+        assertFalse(vm.state.value.isRefreshing)
+    }
+
+    @Test
+    fun refreshWhileRefreshingIsIgnored() {
+        val gate = CompletableDeferred<ServerQuerySyncResult>()
+        coEvery { syncCoordinator.refresh(any(), any()) } coAnswers { gate.await() }
+        val vm = viewModel()
+
+        vm.onAction(ConsoleServerAction.OnRefresh)
+        vm.onAction(ConsoleServerAction.OnRefresh)
+
+        coVerify(exactly = 1) { syncCoordinator.refresh(any(), any()) }
+        gate.complete(ServerQuerySyncResult(endReached = false))
+    }
+
+    @Test
+    fun onErrorSendsASnackbar() = runTest {
+        val vm = viewModel()
+        val event = backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) { SnackbarController.events.first() }
+
+        vm.onAction(ConsoleServerAction.OnError(IllegalStateException("Page failed")))
+
+        assertEquals("Page failed", event.await().message)
+    }
+
+    @Test
+    fun isConnectedFollowsConnectivity() {
+        val vm = viewModel()
+        assertTrue(vm.state.value.isConnected)
+
+        connected.value = false
+        assertFalse(vm.state.value.isConnected)
+
+        connected.value = true
+        assertTrue(vm.state.value.isConnected)
+    }
+
+    @Test
+    fun searchSavesToHistory() {
+        val vm = viewModel()
+
+        vm.onAction(ConsoleServerAction.OnSearch("  rust "))
+        vm.onAction(ConsoleServerAction.OnSearch("   "))
+
+        coVerify(exactly = 1) { saveHistory(any()) }
+        coVerify { saveHistory(match { it.query == "rust" && it.id == null }) }
+    }
+
+    @Test
+    fun historyDeletesOneQueryAndAll() {
+        val at = Instant.parse("2026-12-07T10:00:00Z")
+        history.value = listOf(SearchQuery(id = 1, query = "rust", timestamp = at))
+        val vm = viewModel()
+        assertEquals(listOf(SearchQueryUi(id = 1, query = "rust", timestamp = at)), vm.state.value.searchQueries)
+
+        vm.onAction(ConsoleServerAction.DeleteSearchQueryByQuery("rust"))
+        coVerify(exactly = 1) { deleteHistory("rust") }
+
+        vm.onAction(ConsoleServerAction.DeleteSearchQueries)
+        coVerify(exactly = 1) { deleteHistory() }
+    }
+
+    @Test
+    fun resultCountFollowsTheCurrentKey() {
+        every { syncCoordinator.observeResultCount(ConsoleQuery().toCacheKey()) } returns flowOf(42)
+        every { syncCoordinator.observeResultCount(ConsoleQuery(region = ConsoleRegion.EUROPE).toCacheKey()) } returns flowOf(7)
+        val vm = viewModel()
+        assertEquals(42, vm.state.value.resultCount)
+
+        vm.onAction(ConsoleServerAction.OnFilterChange(ConsoleQuery(region = ConsoleRegion.EUROPE)))
+
+        assertEquals(7, vm.state.value.resultCount)
+    }
+
+    @Test
+    fun wipingSoonFollowsTheTabsFlow() {
+        val tabs = MutableStateFlow(ConsoleTabs(wipingSoon = false))
+        every { tabsUseCase() } returns tabs
+        val vm = viewModel()
+        assertFalse(vm.state.value.wipingSoonAvailable)
+
+        tabs.value = ConsoleTabs(wipingSoon = true)
+
+        assertTrue(vm.state.value.wipingSoonAvailable)
+    }
+
+    @Test
+    fun queryChangeScrollsToTop() {
+        val vm = viewModel()
+        assertNull(vm.state.value.scrollToIndex)
+
+        vm.onAction(ConsoleServerAction.OnSearch("rust"))
+        assertEquals(0, vm.state.value.scrollToIndex)
+        vm.onAction(ConsoleServerAction.OnScrollConsumed)
+        assertNull(vm.state.value.scrollToIndex)
+
+        vm.onAction(ConsoleServerAction.OnTabChange(ConsoleListTab.FAVOURITES))
+        assertEquals(0, vm.state.value.scrollToIndex)
+        vm.onAction(ConsoleServerAction.OnScrollConsumed)
+
+        // The same tab again changes nothing, so the list stays where it is.
+        vm.onAction(ConsoleServerAction.OnTabChange(ConsoleListTab.FAVOURITES))
+        assertNull(vm.state.value.scrollToIndex)
     }
 }
