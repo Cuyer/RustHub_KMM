@@ -62,9 +62,11 @@ class PortablePreferencesBackupTest {
     @Test
     fun unknownFutureFieldsAreNotAutomaticallyBackedUp() = runBlocking<Unit> {
         write(UserPreferencesProto(themeConfig = ThemeProto.THEME_LIGHT))
-        // Proto field 15, wire type 2: simulate a newly added device-local string.
+        // Proto field 100, wire type 2: simulate a newly added device-local string. The number
+        // sits far above the declared fields so a real new field never collides with it; its
+        // tag, 100 shl 3 or 2 = 802, is the varint 0xA2 0x06.
         val secret = "future-device-secret"
-        original.appendBytes(byteArrayOf(122, secret.length.toByte()) + secret.toByteArray())
+        original.appendBytes(byteArrayOf(0xA2.toByte(), 0x06, secret.length.toByte()) + secret.toByteArray())
         PortablePreferencesBackup(app).prepare()
         assertFalse(snapshot.readBytes().toString(Charsets.ISO_8859_1).contains(secret))
         assertEquals(ThemeProto.THEME_LIGHT,

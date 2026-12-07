@@ -10,13 +10,16 @@ import pl.cuyer.rusthub.domain.model.ServerQueryCacheMetadata
 import pl.cuyer.rusthub.domain.repository.console.ConsoleServerCacheDataSource
 import kotlin.time.Instant
 
-/** In-memory stand-in recording what the sync layer writes; Task 3 tests the real one. */
+/** In-memory stand-in recording what the sync layer and the details use case write; Task 3 tests the real one. */
 internal class FakeConsoleServerCache : ConsoleServerCacheDataSource {
     val metadata = mutableMapOf<String, ServerQueryCacheMetadata>()
     val activeRows = mutableMapOf<String, Long>()
     val replaced = mutableListOf<Replace>()
     val appended = mutableListOf<Append>()
     val failed = mutableListOf<String>()
+    val servers = mutableMapOf<String, ConsoleServer>()
+    val upserted = mutableListOf<ConsoleServer>()
+    val deleted = mutableListOf<String>()
 
     data class Replace(val cacheKey: String, val hashIds: List<String>, val totalPages: Int, val totalItems: Int?)
     data class Append(val cacheKey: String, val page: Int, val hashIds: List<String>)
@@ -64,9 +67,15 @@ internal class FakeConsoleServerCache : ConsoleServerCacheDataSource {
     override fun pagingSource(cacheKey: String): PagingSource<Int, ConsoleServerEntity> =
         throw UnsupportedOperationException()
 
-    override suspend fun getServer(hashId: String): ConsoleServer? = null
-    override suspend fun upsertServer(server: ConsoleServer) = Unit
-    override suspend fun deleteServer(hashId: String) = Unit
+    override suspend fun getServer(hashId: String): ConsoleServer? = servers[hashId]
+    override suspend fun upsertServer(server: ConsoleServer) {
+        upserted += server
+        servers[server.hashId] = server
+    }
+    override suspend fun deleteServer(hashId: String) {
+        deleted += hashId
+        servers.remove(hashId)
+    }
     override suspend fun onFollowChanged(hashId: String, following: Boolean) = Unit
     override suspend fun clearAll() = Unit
 }

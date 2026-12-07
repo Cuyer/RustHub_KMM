@@ -31,4 +31,6 @@ message UserPreferencesProto {
     bool wipe_alert_prompt_shown = 13;
     // The one-time home-screen widget offer has been made (Android only).
     bool widget_pin_offered = 14;
+    // Last GET /console/tabs answer, for the console list offline. Not portable.
+    bool console_wiping_soon = 15;
 }

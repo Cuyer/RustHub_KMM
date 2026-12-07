@@ -13,14 +13,12 @@ import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.common.BaseViewModel
-import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.model.ConsoleListTab
 import pl.cuyer.rusthub.domain.model.ConsoleServer
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
@@ -73,10 +71,9 @@ class ConsoleServerViewModel(
     private val toggleJobs = mutableMapOf<String, Job>()
 
     init {
-        // Asked once: a failure just leaves the extra segment hidden, as before it existed.
+        // The stored answer, then the backend's; a failed request leaves the stored one.
         coroutineScope.launch {
-            val tabs = getConsoleTabs().first()
-            if (tabs is Result.Success) _state.update { it.copy(wipingSoonAvailable = tabs.data.wipingSoon) }
+            getConsoleTabs().collect { tabs -> _state.update { it.copy(wipingSoonAvailable = tabs.wipingSoon) } }
         }
         // Follows committed on the details screen; a row mid-request keeps its own state.
         coroutineScope.launch {

@@ -33,6 +33,7 @@ class RustHubPreferencesDataSource(
             ),
             wipeAlertPromptShown = it.wipeAlertPromptShown,
             widgetPinOffered = it.widgetPinOffered,
+            consoleWipingSoon = it.consoleWipingSoon,
         )
     }
 
@@ -75,6 +76,12 @@ class RustHubPreferencesDataSource(
     suspend fun setWidgetPinOffered() {
         userPreferences.updateData {
             it.copy(widgetPinOffered = true)
+        }
+    }
+
+    suspend fun setConsoleWipingSoon(available: Boolean) {
+        userPreferences.updateData {
+            it.copy(consoleWipingSoon = available)
         }
     }
 

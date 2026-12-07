@@ -19,4 +19,6 @@ data class UserPreferences(
     val wipeAlertPromptShown: Boolean = false,
     /** The one-time force-wipe widget offer has been made. */
     val widgetPinOffered: Boolean = false,
+    /** The backend's last word on the console Wiping soon segment, kept for offline use. */
+    val consoleWipingSoon: Boolean = false,
 )

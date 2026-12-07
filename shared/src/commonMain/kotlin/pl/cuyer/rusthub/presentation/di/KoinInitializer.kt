@@ -278,8 +278,8 @@ val appModule = module {
     single { UsernameValidator(get()) }
     single { GetPagedServersUseCase(get(), get(), get()) }
     single { GetPagedConsoleServersUseCase(get(), get()) }
-    single { GetConsoleTabsUseCase(get()) }
-    single { GetConsoleServerDetailsUseCase(get()) }
+    single { GetConsoleTabsUseCase(get(), get()) }
+    single { GetConsoleServerDetailsUseCase(get(), get()) }
     single { ToggleConsoleFavouriteUseCase(get()) }
     single { SearchRaidServersUseCase(get()) }
     single { GetPagedItemsUseCase(get(), get()) }
@@ -360,7 +360,7 @@ val appModule = module {
     // The follow policy, shared by the server list and the server detail screen.
     // `PermissionsController` comes from platformModule, which is loaded
     // alongside this one.
-    single { ConsoleFollowCoordinator(get(), get(), get(), get(), get(), get()) }
+    single { ConsoleFollowCoordinator(get(), get(), get(), get(), get(), get(), get()) }
     single { FollowServerCoordinator(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     // The force-wipe reminder and its widget, shared by the countdown card,
     // the first-follow sheet and Settings. `WidgetPinRequester` is a platform

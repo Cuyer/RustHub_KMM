@@ -44,4 +44,8 @@ class UserPreferencesRepositoryImpl(
     override suspend fun setWidgetPinOffered() {
         dataSource.setWidgetPinOffered()
     }
+
+    override suspend fun setConsoleWipingSoon(available: Boolean) {
+        dataSource.setConsoleWipingSoon(available)
+    }
 }

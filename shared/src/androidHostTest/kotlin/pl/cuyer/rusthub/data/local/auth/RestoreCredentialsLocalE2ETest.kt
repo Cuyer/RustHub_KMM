@@ -470,7 +470,7 @@ class RestoreCredentialsLocalE2ETest {
                 mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true),
                 mockk(relaxed = true), mockk(relaxed = true), raids,
                 mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true),
-                mockk(relaxed = true), store)
+                mockk(relaxed = true), store, mockk(relaxed = true), mockk(relaxed = true))
         }
 
         fun reopenDatabase() {

@@ -91,4 +91,11 @@ data class UserPreferencesProto(
     @ProtoNumber(14)
     @SerialName("widget_pin_offered")
     val widgetPinOffered: Boolean = false,
+    /**
+     * The last `GET /console/tabs` answer, so the console list offers Wiping soon offline too.
+     * Server-derived, so it is not portable: the Android `PortablePreferencesBackup` allow-list leaves it out.
+     */
+    @ProtoNumber(15)
+    @SerialName("console_wiping_soon")
+    val consoleWipingSoon: Boolean = false,
 )

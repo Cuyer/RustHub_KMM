@@ -20,11 +20,13 @@ import pl.cuyer.rusthub.domain.model.AccountDurability
 import pl.cuyer.rusthub.domain.model.User
 import pl.cuyer.rusthub.domain.repository.auth.RestoreCredentialStore
 import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
+import pl.cuyer.rusthub.domain.repository.console.ConsoleServerCacheDataSource
 import pl.cuyer.rusthub.domain.repository.favourite.FavouriteSyncDataSource
 import pl.cuyer.rusthub.domain.repository.filters.FiltersDataSource
 import pl.cuyer.rusthub.domain.repository.filtersOptions.FiltersOptionsDataSource
 import pl.cuyer.rusthub.domain.repository.presence.SteamPresenceDataSource
 import pl.cuyer.rusthub.domain.repository.raid.local.RaidDataSource
+import pl.cuyer.rusthub.domain.repository.search.ConsoleSearchQueryDataSource
 import pl.cuyer.rusthub.domain.repository.search.ItemSearchQueryDataSource
 import pl.cuyer.rusthub.domain.repository.search.MonumentSearchQueryDataSource
 import pl.cuyer.rusthub.domain.repository.search.SearchQueryDataSource
@@ -56,6 +58,8 @@ class AuthDataSourceImpl(
     private val alarmScheduler: AlarmScheduler,
     private val userSyncScheduler: UserSyncScheduler,
     private val restoreCredentialStore: RestoreCredentialStore,
+    private val consoleServerCacheDataSource: ConsoleServerCacheDataSource,
+    private val consoleSearchQueryDataSource: ConsoleSearchQueryDataSource,
 ) : AuthDataSource, Queries(db) {
     private val authDao = db.authDao()
     private val sessionPersistence = PersistedAuthSessionDataSource(db, secureTokenStorage)
@@ -130,11 +134,14 @@ class AuthDataSourceImpl(
     /** The account-scoped caches, shared by a full logout and an account switch. */
     private suspend fun clearUserScopedData(logPrefix: String) {
         deleteStep("delete_servers", logPrefix) { serverDataSource.deleteServers() }
+        // Console rows carry this account's follow flags and its Favourites lists.
+        deleteStep("delete_console_servers", logPrefix) { consoleServerCacheDataSource.clearAll() }
         deleteStep("clear_filters", logPrefix) { filtersDataSource.clearFilters() }
         deleteStep("clear_filter_options", logPrefix) { filtersOptionsDataSource.clearFiltersOptions() }
         deleteStep("clear_search_queries", logPrefix) { searchQueryDataSource.clearQueries() }
         deleteStep("clear_item_search_queries", logPrefix) { itemSearchQueryDataSource.clearQueries() }
         deleteStep("clear_monument_search_queries", logPrefix) { monumentSearchQueryDataSource.clearQueries() }
+        deleteStep("clear_console_search_queries", logPrefix) { consoleSearchQueryDataSource.clearQueries() }
         deleteStep("clear_favourite_sync", logPrefix) { favouriteSyncDataSource.clearOperations() }
         deleteStep("clear_subscription_sync", logPrefix) { subscriptionSyncDataSource.clearOperations() }
         // Alarms must be cancelled from the still-populated table: once the rows are gone

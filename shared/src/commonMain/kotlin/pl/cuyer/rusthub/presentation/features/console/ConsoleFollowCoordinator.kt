@@ -14,6 +14,7 @@ import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.console_following_detected_wipe
 import pl.cuyer.rusthub.domain.exception.FavoriteLimitException
 import pl.cuyer.rusthub.domain.exception.NotFoundException
+import pl.cuyer.rusthub.domain.repository.console.ConsoleServerCacheDataSource
 import pl.cuyer.rusthub.domain.usecase.GetUserPreferencesUseCase
 import pl.cuyer.rusthub.domain.usecase.SetWipeAlertPromptShownUseCase
 import pl.cuyer.rusthub.domain.usecase.ToggleConsoleFavouriteUseCase
@@ -61,13 +62,15 @@ class ConsoleFollowCoordinator(
     private val stringProvider: StringProvider,
     private val getUserPreferencesUseCase: GetUserPreferencesUseCase,
     private val setWipeAlertPromptShownUseCase: SetWipeAlertPromptShownUseCase,
+    private val consoleServerCache: ConsoleServerCacheDataSource,
 ) {
     private val _follows = MutableStateFlow<Map<String, Boolean>>(emptyMap())
 
     /**
-     * Follow changes committed this session, by hashId. Console follows have no local cache,
-     * so the list and the details screen each hold their own copy of a server; this is how a
-     * follow made on one reaches the other. A singleton, so it outlives both view models.
+     * Follow changes committed this session, by hashId. The list and the details screen each
+     * hold their own copy of a server; this is how a follow made on one reaches the other at
+     * once. The offline cache gets the same change through [ConsoleServerCacheDataSource]. A
+     * singleton, so it outlives both view models.
      */
     val follows: StateFlow<Map<String, Boolean>> = _follows.asStateFlow()
 
@@ -99,6 +102,7 @@ class ConsoleFollowCoordinator(
         }
 
         _follows.update { it + (request.hashId to !request.isFollowing) }
+        consoleServerCache.onFollowChanged(request.hashId, following = !request.isFollowing)
         if (request.isFollowing) {
             sendMessage(stringProvider.get(SharedRes.strings.unfollowed_server, request.serverName))
             return ConsoleFollowOutcome(changed = true)

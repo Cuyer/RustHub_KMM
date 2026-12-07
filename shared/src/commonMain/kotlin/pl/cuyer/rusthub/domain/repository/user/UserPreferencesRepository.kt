@@ -38,4 +38,7 @@ interface UserPreferencesRepository {
 
     /** Records that the one-time widget offer has been made. */
     suspend fun setWidgetPinOffered()
+
+    /** Keeps the last `GET /console/tabs` answer for the console list offline. */
+    suspend fun setConsoleWipingSoon(available: Boolean)
 }

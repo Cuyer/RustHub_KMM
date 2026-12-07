@@ -26,6 +26,7 @@ import pl.cuyer.rusthub.console_following_detected_wipe
 import pl.cuyer.rusthub.domain.exception.FavoriteLimitException
 import pl.cuyer.rusthub.domain.exception.NotFoundException
 import pl.cuyer.rusthub.domain.model.UserPreferences
+import pl.cuyer.rusthub.domain.repository.console.ConsoleServerCacheDataSource
 import pl.cuyer.rusthub.domain.usecase.GetUserPreferencesUseCase
 import pl.cuyer.rusthub.domain.usecase.SetWipeAlertPromptShownUseCase
 import pl.cuyer.rusthub.domain.usecase.ToggleConsoleFavouriteUseCase
@@ -52,6 +53,7 @@ class ConsoleFollowCoordinatorTest {
     private val getPreferences = mockk<GetUserPreferencesUseCase>()
     private val markPromptShown = mockk<SetWipeAlertPromptShownUseCase>()
     private val strings = mockk<StringProvider>()
+    private val consoleCache = mockk<ConsoleServerCacheDataSource>(relaxed = true)
 
     @BeforeTest
     fun setUp() {
@@ -74,6 +76,7 @@ class ConsoleFollowCoordinatorTest {
         stringProvider = strings,
         getUserPreferencesUseCase = getPreferences,
         setWipeAlertPromptShownUseCase = markPromptShown,
+        consoleServerCache = consoleCache,
     )
 
     private fun request(following: Boolean = false) = ConsoleFollowRequest(
@@ -238,5 +241,31 @@ class ConsoleFollowCoordinatorTest {
         expectEvent("alerts off") {
             assertEquals(WipeAlertPromptResult.Declined, coordinator.acceptWipeAlertPrompt(ConsoleWipeAlertPrompt("hash", "Bloodforge")))
         }
+    }
+
+    @Test
+    fun committedFollowUpdatesTheCache() = runTest {
+        coordinator().toggleFollow(request())
+
+        coVerify(exactly = 1) { consoleCache.onFollowChanged("hash", true) }
+    }
+
+    @Test
+    fun failedFollowLeavesTheCache() = runTest {
+        every { toggle("hash", true) } returns flowOf(Result.Error(IllegalStateException("offline")))
+        coordinator().toggleFollow(request())
+        every { toggle("hash", true) } returns flowOf(Result.Error(FavoriteLimitException("limit")))
+        coordinator().toggleFollow(request())
+
+        coVerify(exactly = 0) { consoleCache.onFollowChanged(any(), any()) }
+    }
+
+    @Test
+    fun alreadyGoneUnfollowUpdatesTheCacheAsUnfollowed() = runTest {
+        every { toggle("hash", false) } returns flowOf(Result.Error(NotFoundException("not followed")))
+
+        coordinator().toggleFollow(request(following = true))
+
+        coVerify(exactly = 1) { consoleCache.onFollowChanged("hash", false) }
     }
 }

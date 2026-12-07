@@ -17,7 +17,6 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.model.ConsoleListTab
 import pl.cuyer.rusthub.domain.model.ConsolePlatform
 import pl.cuyer.rusthub.domain.model.ConsoleQuery
@@ -56,7 +55,7 @@ class ConsoleServerViewModelTest {
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         every { useCase(any()) } returns flowOf(PagingData.empty())
-        every { tabsUseCase() } returns flowOf(Result.Success(ConsoleTabs(wipingSoon = false)))
+        every { tabsUseCase() } returns flowOf(ConsoleTabs(wipingSoon = false))
         every { strings.get(any(), *anyVararg()) } answers {
             val args = it.invocation.args[1] as Array<*>
             when {
@@ -133,10 +132,11 @@ class ConsoleServerViewModelTest {
     fun wipingSoonIsOfferedOnlyWhenTheBackendHasTheData() {
         assertFalse(viewModel().state.value.wipingSoonAvailable)
 
-        every { tabsUseCase() } returns flowOf(Result.Success(ConsoleTabs(wipingSoon = true)))
+        every { tabsUseCase() } returns flowOf(ConsoleTabs(wipingSoon = true))
         assertTrue(viewModel().state.value.wipingSoonAvailable)
 
-        every { tabsUseCase() } returns flowOf(Result.Error(RuntimeException("offline")))
+        // The stored answer comes first; the backend's later answer replaces it.
+        every { tabsUseCase() } returns flowOf(ConsoleTabs(wipingSoon = true), ConsoleTabs(wipingSoon = false))
         assertFalse(viewModel().state.value.wipingSoonAvailable)
     }
 

@@ -153,7 +153,7 @@ class AuthRestoreLifecycleTest {
             mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true),
             mockk(relaxed = true), mockk(relaxed = true), raids,
             mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true),
-            mockk(relaxed = true), restore)
+            mockk(relaxed = true), restore, mockk(relaxed = true), mockk(relaxed = true))
 
         suspend fun signIn(username: String, accountId: String) = auth.insertUser(
             email = null, username = username, accessToken = "new-access", refreshToken = "new-refresh",
