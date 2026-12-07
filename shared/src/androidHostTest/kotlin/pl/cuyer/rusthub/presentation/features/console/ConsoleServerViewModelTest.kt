@@ -324,31 +324,36 @@ class ConsoleServerViewModelTest {
         gate.complete(ServerQuerySyncResult(endReached = false))
     }
 
-    // Once the pager has reached the end of a list it stops appending until it runs a refresh
-    // of its own. A pull that only rewrote page 0 in the cache would leave it at that page.
+    // A Pager that has scrolled to the end of a list keeps "end reached" until a refresh of
+    // its own writes the cache. The pull writes page 0 outside it, so refreshing that same
+    // Pager drops its request for page 1, and on device the list stopped at 25 rows. A new
+    // Pager starts without the flag and loads the rest from the fresh cache.
     @Test
-    fun successfulRefreshReloadsThePagedList() = runTest {
+    fun successfulRefreshRebuildsThePager() = runTest {
         val vm = viewModel()
         val refreshes = mutableListOf<Unit>()
-        val collector = launch(UnconfinedTestDispatcher(testScheduler)) { vm.listRefresh.collect { refreshes += it } }
+        val pager = launch(UnconfinedTestDispatcher(testScheduler)) { vm.paging.collect {} }
+        val reloads = launch(UnconfinedTestDispatcher(testScheduler)) { vm.listRefresh.collect { refreshes += it } }
+        verify(exactly = 1) { useCase(ConsoleQuery()) }
 
         vm.onAction(ConsoleServerAction.OnRefresh)
 
-        assertEquals(1, refreshes.size)
-        collector.cancel()
+        verify(exactly = 2) { useCase(ConsoleQuery()) }
+        assertTrue(refreshes.isEmpty())
+        pager.cancel()
+        reloads.cancel()
     }
 
     @Test
-    fun failedRefreshLeavesThePagedListAlone() = runTest {
+    fun failedRefreshKeepsThePager() = runTest {
         coEvery { syncCoordinator.refresh(any(), any()) } throws IllegalStateException("Fetch failed")
         val vm = viewModel()
-        val refreshes = mutableListOf<Unit>()
-        val collector = launch(UnconfinedTestDispatcher(testScheduler)) { vm.listRefresh.collect { refreshes += it } }
+        val pager = launch(UnconfinedTestDispatcher(testScheduler)) { vm.paging.collect {} }
 
         vm.onAction(ConsoleServerAction.OnRefresh)
 
-        assertTrue(refreshes.isEmpty())
-        collector.cancel()
+        verify(exactly = 1) { useCase(ConsoleQuery()) }
+        pager.cancel()
     }
 
     @Test

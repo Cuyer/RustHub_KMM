@@ -11,6 +11,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.CONFLATED
 import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -85,18 +86,27 @@ class ConsoleServerViewModel(
     val uiEvent = _uiEvent.receiveAsFlow()
 
     /**
-     * One-shot reloads of the paged list. After a follow change while Favourites is shown,
-     * where the row must appear or go; in All the hearts already reflect the change, and a
-     * reload would throw the user back to the top of a long list. And after a successful
-     * pull-to-refresh: it rewrites page 0 in the cache, but a pager that had already reached
-     * the end appends again only after a refresh of its own.
+     * One-shot reloads of the paged list: only after a follow change while Favourites is
+     * shown, where the row must appear or go. In All the hearts already reflect the change,
+     * and a reload would throw the user back to the top of a long list.
      */
     private val _listRefresh = Channel<Unit>(CONFLATED)
     val listRefresh: Flow<Unit> = _listRefresh.receiveAsFlow()
 
-    val paging: Flow<PagingData<ConsoleServer>> = _state
-        .map { it.query }
-        .distinctUntilChanged()
+    /**
+     * Bumped by a successful pull-to-refresh, which builds a new Pager for the same query.
+     * The pull writes page 0 into the cache outside the Pager. A Pager that had scrolled to
+     * the end keeps "end reached" until a refresh of its own writes the cache, so it would
+     * drop its request for page 1 and stop at the first page; refreshing it does not help,
+     * because its refresh finds the cache fresh and writes nothing. A new Pager starts
+     * without the flag.
+     */
+    private val pagerGeneration = MutableStateFlow(0)
+
+    val paging: Flow<PagingData<ConsoleServer>> = combine(
+        _state.map { it.query }.distinctUntilChanged(),
+        pagerGeneration,
+    ) { query, _ -> query }
         .flatMapLatest { getPagedConsoleServers(it) }
         .cachedIn(coroutineScope)
 
@@ -193,7 +203,7 @@ class ConsoleServerViewModel(
         coroutineScope.launch {
             try {
                 consoleQuerySyncCoordinator.refresh(_state.value.query, force = true)
-                _listRefresh.trySend(Unit)
+                pagerGeneration.update { it + 1 }
             } catch (e: Exception) {
                 e.rethrowIfCancellation()
                 sendMessage(
