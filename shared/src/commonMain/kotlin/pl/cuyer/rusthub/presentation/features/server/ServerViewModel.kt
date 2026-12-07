@@ -306,9 +306,16 @@ class ServerViewModel(
         val activeFiltersCount: Int
     )
 
+    private val pagerGeneration = MutableStateFlow(0)
+
     @OptIn(ExperimentalCoroutinesApi::class)
     val paging: Flow<PagingData<ServerListItemUi>> =
-        combine(queryFlow, filtersFlow, languageFlow) { query, filters, language ->
+        combine(
+            queryFlow,
+            filtersFlow,
+            languageFlow,
+            pagerGeneration,
+        ) { query, filters, language, _ ->
             Triple(query, filters, language)
         }
             .flatMapLatest { (query, filters, _) ->
@@ -556,6 +563,8 @@ class ServerViewModel(
                     searchQuery = searchQuery,
                     force = true
                 )
+            }.onSuccess {
+                pagerGeneration.update { it + 1 }
             }.onFailure { throwable ->
                 throwable.rethrowIfCancellation()
                 sendSnackbarEvent(
