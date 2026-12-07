@@ -25,4 +25,6 @@ internal class FakeUserPreferencesRepository(initial: UserPreferences = UserPref
     override suspend fun setWidgetPinOffered() = state.update { it.copy(widgetPinOffered = true) }
     override suspend fun setConsoleWipingSoon(available: Boolean) =
         state.update { it.copy(consoleWipingSoon = available) }
+    override suspend fun setConsoleRecommended(available: Boolean) =
+        state.update { it.copy(consoleRecommended = available) }
 }

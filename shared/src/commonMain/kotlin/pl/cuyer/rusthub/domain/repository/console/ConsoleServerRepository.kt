@@ -14,4 +14,5 @@ interface ConsoleServerRepository {
     fun getConsoleTabs(): Flow<Result<ConsoleTabs>>
     fun addConsoleFavourite(hashId: String): Flow<Result<Unit>>
     fun removeConsoleFavourite(hashId: String): Flow<Result<Unit>>
+    fun recordConsoleJoinIntent(hashId: String): Flow<Result<Unit>>
 }

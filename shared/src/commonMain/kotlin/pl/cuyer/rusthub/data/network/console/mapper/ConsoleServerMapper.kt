@@ -49,4 +49,7 @@ fun PagedConsoleServersDto.toDomain(): PagedConsoleServers = PagedConsoleServers
     totalItems = totalItems,
 )
 
-fun ConsoleTabsDto.toDomain(): ConsoleTabs = ConsoleTabs(wipingSoon = wipingSoon)
+fun ConsoleTabsDto.toDomain(): ConsoleTabs = ConsoleTabs(
+    wipingSoon = wipingSoon,
+    recommended = recommended,
+)

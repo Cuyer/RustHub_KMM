@@ -33,4 +33,6 @@ message UserPreferencesProto {
     bool widget_pin_offered = 14;
     // Last GET /console/tabs answer, for the console list offline. Not portable.
     bool console_wiping_soon = 15;
+    // Last Recommended gate answer. Server-derived and not portable.
+    bool console_recommended = 16;
 }

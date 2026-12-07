@@ -7,7 +7,7 @@ class ConsoleQueryCacheKeyTest {
     @Test
     fun defaultQueryKey() {
         assertEquals(
-            "console|tab=ALL|region=|platform=|official=|teamLimit=|pve=|search=",
+            "console|tab=ALL|region=|platform=|official=|teamLimit=|pve=|search=|order=DEFAULT",
             ConsoleQuery().toCacheKey(),
         )
     }
@@ -16,7 +16,7 @@ class ConsoleQueryCacheKeyTest {
     @Test
     fun fullQueryKey() {
         assertEquals(
-            "console|tab=FAVOURITES|region=EUROPE|platform=PSN|official=true|teamLimit=2|pve=false|search=rusty",
+            "console|tab=FAVOURITES|region=EUROPE|platform=PSN|official=true|teamLimit=2|pve=false|search=rusty|order=DEFAULT",
             ConsoleQuery(
                 name = "Rusty",
                 region = ConsoleRegion.EUROPE,
@@ -40,6 +40,7 @@ class ConsoleQueryCacheKeyTest {
             ConsoleQuery(teamLimit = 2),
             ConsoleQuery(pve = true),
             ConsoleQuery(tab = ConsoleListTab.FAVOURITES),
+            ConsoleQuery(order = ConsoleOrder.RECOMMENDED),
         ).map { it.toCacheKey() }
 
         assertEquals(keys.size, keys.toSet().size, keys.joinToString("\n"))

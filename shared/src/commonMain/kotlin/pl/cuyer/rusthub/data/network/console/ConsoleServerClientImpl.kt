@@ -15,6 +15,7 @@ import pl.cuyer.rusthub.data.network.console.model.PagedConsoleServersDto
 import pl.cuyer.rusthub.data.network.util.BaseApiResponse
 import pl.cuyer.rusthub.data.network.util.appendNonNull
 import pl.cuyer.rusthub.domain.model.ConsoleListTab
+import pl.cuyer.rusthub.domain.model.ConsoleOrder
 import pl.cuyer.rusthub.domain.model.ConsoleQuery
 import pl.cuyer.rusthub.domain.model.ConsoleServer
 import pl.cuyer.rusthub.domain.model.ConsoleTabs
@@ -42,8 +43,15 @@ class ConsoleServerClientImpl(
                     appendNonNull("teamLimit" to query.teamLimit)
                     appendNonNull("pve" to query.pve)
                     when (query.tab) {
-                        ConsoleListTab.ALL -> Unit
-                        ConsoleListTab.FAVOURITES -> appendNonNull("favourites" to true)
+                        ConsoleListTab.ALL -> if (query.order == ConsoleOrder.RECOMMENDED) {
+                            appendNonNull("order" to query.order.name)
+                        }
+                        ConsoleListTab.FAVOURITES -> {
+                            appendNonNull("favourites" to true)
+                            if (query.order == ConsoleOrder.RECOMMENDED) {
+                                appendNonNull("order" to query.order.name)
+                            }
+                        }
                         ConsoleListTab.WIPING_SOON -> appendNonNull("order" to "NEXT_WIPE")
                     }
                 }
@@ -83,5 +91,10 @@ class ConsoleServerClientImpl(
     override fun removeConsoleFavourite(hashId: String): Flow<Result<Unit>> =
         safeApiCall {
             httpClient.delete("console/favourites/$hashId")
+        }
+
+    override fun recordConsoleJoinIntent(hashId: String): Flow<Result<Unit>> =
+        safeApiCall {
+            httpClient.post("console/servers/$hashId/join-intent")
         }
 }

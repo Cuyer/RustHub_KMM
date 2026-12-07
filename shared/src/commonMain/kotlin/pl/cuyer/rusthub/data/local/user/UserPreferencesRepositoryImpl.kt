@@ -48,4 +48,8 @@ class UserPreferencesRepositoryImpl(
     override suspend fun setConsoleWipingSoon(available: Boolean) {
         dataSource.setConsoleWipingSoon(available)
     }
+
+    override suspend fun setConsoleRecommended(available: Boolean) {
+        dataSource.setConsoleRecommended(available)
+    }
 }

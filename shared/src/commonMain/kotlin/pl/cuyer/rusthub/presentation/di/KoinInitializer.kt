@@ -145,6 +145,7 @@ import pl.cuyer.rusthub.domain.usecase.ObserveSteamUsersUseCase
 import pl.cuyer.rusthub.domain.usecase.ReconcilePurchasesUseCase
 import pl.cuyer.rusthub.domain.usecase.RefreshAppLimitsUseCase
 import pl.cuyer.rusthub.domain.usecase.RefreshUserUseCase
+import pl.cuyer.rusthub.domain.usecase.RecordConsoleJoinIntentUseCase
 import pl.cuyer.rusthub.domain.usecase.RegisterUserUseCase
 import pl.cuyer.rusthub.domain.usecase.RequestPasswordResetUseCase
 import pl.cuyer.rusthub.domain.usecase.ResendConfirmationUseCase
@@ -281,6 +282,7 @@ val appModule = module {
     single { GetConsoleTabsUseCase(get(), get()) }
     single { GetConsoleServerDetailsUseCase(get(), get()) }
     single { ToggleConsoleFavouriteUseCase(get()) }
+    single { RecordConsoleJoinIntentUseCase(get()) }
     single { SearchRaidServersUseCase(get()) }
     single { GetPagedItemsUseCase(get(), get()) }
     single { GetPagedMonumentsUseCase(get(), get()) }

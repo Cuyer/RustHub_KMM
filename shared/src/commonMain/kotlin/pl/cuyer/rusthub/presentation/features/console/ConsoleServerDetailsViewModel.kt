@@ -18,6 +18,7 @@ import pl.cuyer.rusthub.domain.exception.NotFoundException
 import pl.cuyer.rusthub.domain.model.ConsoleServer
 import pl.cuyer.rusthub.domain.usecase.GetConsoleServerDetailsUseCase
 import pl.cuyer.rusthub.domain.usecase.GetMonumentDetailsUseCase
+import pl.cuyer.rusthub.domain.usecase.RecordConsoleJoinIntentUseCase
 import pl.cuyer.rusthub.error_oops
 import pl.cuyer.rusthub.favourite_limit_reached
 import pl.cuyer.rusthub.presentation.navigation.MonumentDetails
@@ -44,6 +45,7 @@ class ConsoleServerDetailsViewModel(
     serverName: String,
     private val getConsoleServerDetailsUseCase: GetConsoleServerDetailsUseCase,
     private val getMonumentDetailsUseCase: GetMonumentDetailsUseCase,
+    private val recordConsoleJoinIntentUseCase: RecordConsoleJoinIntentUseCase,
     private val consoleFollowCoordinator: ConsoleFollowCoordinator,
     private val clipboardHandler: ClipboardHandler,
     private val shareHandler: ShareHandler,
@@ -215,6 +217,9 @@ class ConsoleServerDetailsViewModel(
                     duration = Duration.SHORT,
                 ),
             )
+        }
+        if (_state.value.isConnected) {
+            coroutineScope.launch { recordConsoleJoinIntentUseCase(hashId).collect { } }
         }
     }
 

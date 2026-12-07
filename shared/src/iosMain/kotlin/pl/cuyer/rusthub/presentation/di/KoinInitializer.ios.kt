@@ -445,6 +445,7 @@ actual fun platformModule(passphrase: String): Module = module {
             serverName = name,
             getConsoleServerDetailsUseCase = get(),
             getMonumentDetailsUseCase = get(),
+            recordConsoleJoinIntentUseCase = get(),
             consoleFollowCoordinator = get(),
             clipboardHandler = get(),
             shareHandler = get(),

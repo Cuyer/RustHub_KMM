@@ -41,4 +41,7 @@ interface UserPreferencesRepository {
 
     /** Keeps the last `GET /console/tabs` answer for the console list offline. */
     suspend fun setConsoleWipingSoon(available: Boolean)
+
+    /** Keeps the Recommended gate for offline and the next launch. */
+    suspend fun setConsoleRecommended(available: Boolean)
 }

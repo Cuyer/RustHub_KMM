@@ -20,4 +20,5 @@ internal class FakeConsoleServerRepository : ConsoleServerRepository {
         throw UnsupportedOperationException()
     override fun addConsoleFavourite(hashId: String): Flow<Result<Unit>> = throw UnsupportedOperationException()
     override fun removeConsoleFavourite(hashId: String): Flow<Result<Unit>> = throw UnsupportedOperationException()
+    override fun recordConsoleJoinIntent(hashId: String): Flow<Result<Unit>> = throw UnsupportedOperationException()
 }

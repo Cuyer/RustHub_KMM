@@ -138,6 +138,7 @@ class ConsoleQuerySyncCoordinatorImplTest {
         override fun getConsoleTabs(): Flow<Result<ConsoleTabs>> = flowOf(Result.Success(ConsoleTabs()))
         override fun addConsoleFavourite(hashId: String): Flow<Result<Unit>> = throw UnsupportedOperationException()
         override fun removeConsoleFavourite(hashId: String): Flow<Result<Unit>> = throw UnsupportedOperationException()
+        override fun recordConsoleJoinIntent(hashId: String): Flow<Result<Unit>> = throw UnsupportedOperationException()
     }
 
     private fun server(hashId: String) = ConsoleServer(hashId = hashId, name = hashId, platform = ConsolePlatform.PSN)

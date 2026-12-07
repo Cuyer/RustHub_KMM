@@ -28,6 +28,7 @@ import pl.cuyer.rusthub.domain.model.ConsoleMonument
 import pl.cuyer.rusthub.domain.model.Monument
 import pl.cuyer.rusthub.domain.usecase.GetConsoleServerDetailsUseCase
 import pl.cuyer.rusthub.domain.usecase.GetMonumentDetailsUseCase
+import pl.cuyer.rusthub.domain.usecase.RecordConsoleJoinIntentUseCase
 import pl.cuyer.rusthub.presentation.features.server.WipeAlertPromptResult
 import pl.cuyer.rusthub.presentation.navigation.ConsoleServerDetails
 import pl.cuyer.rusthub.presentation.navigation.MonumentDetails
@@ -51,6 +52,7 @@ import kotlin.test.assertTrue
 class ConsoleServerDetailsViewModelTest {
     private val getDetails = mockk<GetConsoleServerDetailsUseCase>()
     private val getMonument = mockk<GetMonumentDetailsUseCase>()
+    private val recordJoinIntent = mockk<RecordConsoleJoinIntentUseCase>()
     private val followCoordinator = mockk<ConsoleFollowCoordinator>()
     private val clipboard = mockk<ClipboardHandler>(relaxed = true)
     private val share = mockk<ShareHandler>(relaxed = true)
@@ -72,6 +74,7 @@ class ConsoleServerDetailsViewModelTest {
         coEvery { followCoordinator.dismissWipeAlertPrompt() } returns Unit
         every { strings.get(any(), *anyVararg()) } returns "Server name"
         every { getMonument(any(), any()) } returns flowOf(null)
+        every { recordJoinIntent(any()) } returns flowOf(Result.Success(Unit))
         every { connectivity.isConnected } returns connected
     }
 
@@ -83,6 +86,7 @@ class ConsoleServerDetailsViewModelTest {
         serverName = "Bloodforge",
         getConsoleServerDetailsUseCase = getDetails,
         getMonumentDetailsUseCase = getMonument,
+        recordConsoleJoinIntentUseCase = recordJoinIntent,
         consoleFollowCoordinator = followCoordinator,
         clipboardHandler = clipboard,
         shareHandler = share,
@@ -268,6 +272,33 @@ class ConsoleServerDetailsViewModelTest {
 
         verify { clipboard.copyToClipboard("Server name", "Bloodforge") }
         verify { share.share("Bloodforge") }
+    }
+
+    @Test
+    fun copyNameRecordsJoinIntentOnlyWhileConnected() {
+        val online = viewModel()
+        online.onAction(ConsoleServerDetailsAction.OnCopyName)
+        verify { recordJoinIntent("a1") }
+
+        connected.value = false
+        val offline = viewModel()
+        offline.onAction(ConsoleServerDetailsAction.OnCopyName)
+
+        verify { clipboard.copyToClipboard("Server name", "Bloodforge") }
+        verify(exactly = 1) { recordJoinIntent("a1") }
+        connected.value = true
+    }
+
+    @Test
+    fun failedJoinIntentDoesNotBlockOrReplaceCopyName() {
+        every { recordJoinIntent("a1") } returns flowOf(Result.Error(IllegalStateException("offline")))
+        val vm = viewModel()
+
+        vm.onAction(ConsoleServerDetailsAction.OnCopyName)
+
+        verify { clipboard.copyToClipboard("Server name", "Bloodforge") }
+        verify { recordJoinIntent("a1") }
+        assertEquals("Bloodforge", vm.state.value.serverName)
     }
 
     @Test

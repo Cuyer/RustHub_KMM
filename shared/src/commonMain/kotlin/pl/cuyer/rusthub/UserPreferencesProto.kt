@@ -98,4 +98,8 @@ data class UserPreferencesProto(
     @ProtoNumber(15)
     @SerialName("console_wiping_soon")
     val consoleWipingSoon: Boolean = false,
+    /** Server-derived Recommended gate; deliberately excluded from portable backup. */
+    @ProtoNumber(16)
+    @SerialName("console_recommended")
+    val consoleRecommended: Boolean = false,
 )

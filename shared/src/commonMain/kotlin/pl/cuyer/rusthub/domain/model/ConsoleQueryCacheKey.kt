@@ -12,6 +12,7 @@ fun ConsoleQuery.toCacheKey(): String = buildString {
     append("|teamLimit=").append(teamLimit?.toString().orEmpty())
     append("|pve=").append(pve?.toString().orEmpty())
     append("|search=").append(name?.trim()?.lowercase().orEmpty())
+    append("|order=").append(order.name)
 }
 
 /** SQL LIKE pattern matching every cached key of [tab], whatever its filters. */

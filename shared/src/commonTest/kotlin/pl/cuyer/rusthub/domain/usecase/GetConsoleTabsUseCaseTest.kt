@@ -33,6 +33,35 @@ class GetConsoleTabsUseCaseTest {
     }
 
     @Test
+    fun recommendedStoredAnswerComesFirstAndFreshAnswerIsPersisted() = runTest {
+        val preferences = FakeUserPreferencesRepository(
+            UserPreferences(consoleWipingSoon = true, consoleRecommended = true),
+        )
+        repository.tabs = Result.Success(ConsoleTabs(wipingSoon = false, recommended = false))
+
+        val emissions = GetConsoleTabsUseCase(repository, preferences)().toList()
+
+        assertEquals(
+            listOf(
+                ConsoleTabs(wipingSoon = true, recommended = true),
+                ConsoleTabs(wipingSoon = false, recommended = false),
+            ),
+            emissions,
+        )
+        assertTrue(!preferences.state.value.consoleRecommended)
+    }
+
+    @Test
+    fun freshRecommendedAnswerIsStored() = runTest {
+        val preferences = FakeUserPreferencesRepository()
+        repository.tabs = Result.Success(ConsoleTabs(recommended = true))
+
+        GetConsoleTabsUseCase(repository, preferences)().toList()
+
+        assertTrue(preferences.state.value.consoleRecommended)
+    }
+
+    @Test
     fun failureKeepsTheStoredAnswerOnly() = runTest {
         val preferences = FakeUserPreferencesRepository(UserPreferences(consoleWipingSoon = true))
         repository.tabs = Result.Error(IllegalStateException("offline"))

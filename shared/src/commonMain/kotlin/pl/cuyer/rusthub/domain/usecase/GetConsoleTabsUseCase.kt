@@ -20,14 +20,17 @@ class GetConsoleTabsUseCase(
     private val preferences: UserPreferencesRepository,
 ) {
     operator fun invoke(): Flow<ConsoleTabs> = flow {
-        emit(ConsoleTabs(wipingSoon = preferences.userPreferences.first().consoleWipingSoon))
+        val stored = preferences.userPreferences.first()
+        emit(ConsoleTabs(wipingSoon = stored.consoleWipingSoon, recommended = stored.consoleRecommended))
         val fresh = runCatching { repository.getConsoleTabs().firstOrNull() }
             .onFailure { it.rethrowIfCancellation() }
             .getOrNull()
         if (fresh !is Result.Success) return@flow
         // Best-effort, like the cached limits: the fresh answer still shows if the write fails.
-        runCatching { preferences.setConsoleWipingSoon(fresh.data.wipingSoon) }
-            .onFailure { it.rethrowIfCancellation() }
+        runCatching {
+            preferences.setConsoleWipingSoon(fresh.data.wipingSoon)
+            preferences.setConsoleRecommended(fresh.data.recommended)
+        }.onFailure { it.rethrowIfCancellation() }
         emit(fresh.data)
     }
 }

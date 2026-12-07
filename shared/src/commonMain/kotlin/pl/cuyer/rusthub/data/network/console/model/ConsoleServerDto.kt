@@ -45,6 +45,7 @@ data class ConsoleMonumentDto(
 @Serializable
 data class ConsoleTabsDto(
     @SerialName("wiping_soon") val wipingSoon: Boolean = false,
+    val recommended: Boolean = false,
 )
 
 @Serializable

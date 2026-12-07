@@ -21,6 +21,7 @@ import pl.cuyer.rusthub.domain.exception.FavoriteLimitException
 import pl.cuyer.rusthub.domain.exception.NotFoundException
 import pl.cuyer.rusthub.domain.model.ConsoleListTab
 import pl.cuyer.rusthub.domain.model.ConsoleMonument
+import pl.cuyer.rusthub.domain.model.ConsoleOrder
 import pl.cuyer.rusthub.domain.model.ConsolePlatform
 import pl.cuyer.rusthub.domain.model.ConsoleQuery
 import pl.cuyer.rusthub.domain.model.ConsoleRegion
@@ -124,14 +125,55 @@ class ConsoleServerClientImplTest {
     }
 
     @Test
+    fun recommendedOrderIsSentOnAllAndFavouritesOnly() = runBlocking {
+        val requests = mutableListOf<HttpRequestData>()
+        val repository = ConsoleServerClientImpl(client(requests), json)
+
+        repository.getConsoleServers(0, 25, ConsoleQuery(order = ConsoleOrder.RECOMMENDED)).first()
+        repository.getConsoleServers(
+            0,
+            25,
+            ConsoleQuery(tab = ConsoleListTab.FAVOURITES, order = ConsoleOrder.RECOMMENDED),
+        ).first()
+        repository.getConsoleServers(
+            0,
+            25,
+            ConsoleQuery(tab = ConsoleListTab.WIPING_SOON, order = ConsoleOrder.RECOMMENDED),
+        ).first()
+
+        assertEquals("RECOMMENDED", requests[0].url.parameters["order"])
+        assertEquals("RECOMMENDED", requests[1].url.parameters["order"])
+        assertEquals("true", requests[1].url.parameters["favourites"])
+        assertEquals("NEXT_WIPE", requests[2].url.parameters["order"])
+    }
+
+    @Test
+    fun joinIntentPostsToTheServerEndpoint() = runBlocking {
+        val requests = mutableListOf<HttpRequestData>()
+
+        val result = ConsoleServerClientImpl(client(requests, ""), json)
+            .recordConsoleJoinIntent("a1").first()
+
+        assertIs<Result.Success<Unit>>(result)
+        assertEquals(HttpMethod.Post, requests.single().method)
+        assertEquals("/console/servers/a1/join-intent", requests.single().url.encodedPath)
+    }
+
+    @Test
     fun tabsAskTheBackendWhetherWipingSoonHasData() = runBlocking {
         val requests = mutableListOf<HttpRequestData>()
 
-        val on = ConsoleServerClientImpl(client(requests, """{"wiping_soon":true}"""), json).getConsoleTabs().first()
+        val on = ConsoleServerClientImpl(
+            client(requests, """{"wiping_soon":true,"recommended":true}"""),
+            json,
+        ).getConsoleTabs().first()
         val off = ConsoleServerClientImpl(client(requests, "{}"), json).getConsoleTabs().first()
 
         assertEquals("/console/tabs", requests.first().url.encodedPath)
-        assertEquals(ConsoleTabs(wipingSoon = true), assertIs<Result.Success<ConsoleTabs>>(on).data)
+        assertEquals(
+            ConsoleTabs(wipingSoon = true, recommended = true),
+            assertIs<Result.Success<ConsoleTabs>>(on).data,
+        )
         assertEquals(ConsoleTabs(wipingSoon = false), assertIs<Result.Success<ConsoleTabs>>(off).data)
     }
 

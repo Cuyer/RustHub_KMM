@@ -21,4 +21,6 @@ data class UserPreferences(
     val widgetPinOffered: Boolean = false,
     /** The backend's last word on the console Wiping soon segment, kept for offline use. */
     val consoleWipingSoon: Boolean = false,
+    /** The backend's last word on whether enough servers support Recommended. */
+    val consoleRecommended: Boolean = false,
 )

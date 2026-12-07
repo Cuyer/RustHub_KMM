@@ -10,6 +10,8 @@ enum class ConsoleRegion { NORTH_AMERICA, EUROPE, OCEANIA, ASIA, SOUTH_AMERICA }
 
 enum class ConsoleDifficulty { SOFTCORE, HARDCORE }
 
+enum class ConsoleOrder { DEFAULT, RECOMMENDED }
+
 /**
  * A Rust Console Edition server from Double Eleven's listing, as `/console/servers`
  * serves it. The source has no player counts, addresses or community wipe dates;
@@ -68,6 +70,7 @@ data class ConsoleQuery(
     val teamLimit: Int? = null,
     val pve: Boolean? = null,
     val tab: ConsoleListTab = ConsoleListTab.ALL,
+    val order: ConsoleOrder = ConsoleOrder.DEFAULT,
 )
 
 /** The list's segments. Wiping soon is a sort over live forecasts, as on PC. */
@@ -75,4 +78,7 @@ enum class ConsoleListTab { ALL, FAVOURITES, WIPING_SOON }
 
 /** What `/console/tabs` says there is data for; nothing known means nothing extra shown. */
 @Immutable
-data class ConsoleTabs(val wipingSoon: Boolean = false)
+data class ConsoleTabs(
+    val wipingSoon: Boolean = false,
+    val recommended: Boolean = false,
+)
