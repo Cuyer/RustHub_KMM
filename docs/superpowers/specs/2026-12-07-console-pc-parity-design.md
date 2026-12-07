@@ -82,7 +82,6 @@ screen simply does not use it.
   - Add a migration test modelled on `commonTest/.../database/Room34To35MigrationTest.kt`.
   - Never stage the untracked `shared/schemas/.../34.json`.
 - **Strings.** Reuse PC strings where the wording fits console:
-  - `no_followed_servers`
   - `browse_all_servers`
   - `no_servers_available_offline`
   - `offline_cached_servers_info`
@@ -152,7 +151,8 @@ screen simply does not use it.
   - `consoleSearchQueryEntity`: the same shape as `monumentSearchQueryEntity`, for recent
     searches.
 - **Cache key.** `ConsoleQuery.toCacheKey()` gives a stable, explicit field order (tab,
-  region, platform, official, teamLimit, pve, name, order). It must never be built from a
+  region, platform, official, teamLimit, pve, name). The tab carries the sort: Wiping soon
+  is `order=NEXT_WIPE` on the wire, so there is no separate order field. It must never be built from a
   data-class `toString()`.
 - **Sync.** A `ConsoleQueryCacheDataSource` and a `ConsoleQuerySyncCoordinator` with the
   same semantics as PC's:
@@ -217,8 +217,9 @@ screen simply does not use it.
   - **Loading:** 6 shimmer rows.
   - **Error:** kaomoji plus Refresh.
   - **Empty:**
-    - In Favourites while online: "no followed servers", plus "Browse all servers", which
-      switches to All.
+    - In Favourites while online: the existing `console_no_favourites` copy, plus "Browse
+      all servers", which switches to All. PC's `no_followed_servers` promises an alert
+      *before* a wipe, which console cannot give.
     - Offline: the offline copy.
     - Otherwise: "no servers available" plus Refresh.
 
