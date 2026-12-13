@@ -264,4 +264,109 @@ draws every wire.
 
 ## 7. Components
 
+Every source below is a root entity (`IsRootEntity`), consumes nothing and sends all of its
+output through slot 0 (`GetPassthroughAmount` returns `currentEnergy` for slot 0, 0 for any
+other), so a source never splits between outputs. None logs power events.
+
+### 7.1 `SolarPanel`
+
+`electric.solarpanel.large` (20 rW).
+
+- **Rule:** `ServerInit` adds the panel to `SunUpdateWorkQueue` with `lastSunUpdate` set to
+  −4 s; `RunJob` runs `SunUpdate` once `lastSunUpdate` reaches 5 s and then sets it to a random
+  −2…0 s. So the first update comes 9 s in, and each next one 5–7 s later. `SunUpdate` gives 0
+  at night (`TOD_Sky.IsNight`); by day it gives `FloorToInt(maximalPowerOutput ×
+  InverseLerp(dot_minimum, dot_maximum, dot) × healthFraction)`, 0 when the sun is hidden, and
+  calls `MarkDirty` only when the value changed.
+- **Planner:** full health, never hidden, `dot` from §4.2's sun model (`GameClock.sunDot`).
+  The output changes only on an update.
+
+| Key | Value | Source | Confidence |
+|---|---|---|---|
+| `SolarPanel.dot_minimum` | 0.1 | field default | high |
+| `SolarPanel.dot_maximum` | 0.6 | field default | high |
+| `SolarPanel.firstSunUpdateSeconds` | 9.0 | `ServerInit` −4 s, `RunJob` 5 s | high |
+| `SolarPanel.sunUpdateSeconds` | 5.0 | `RunJob` | high |
+| `SolarPanel.sunUpdateJitterSeconds` | 2.0 | `RunJob`'s `Random.Range(-2, 0)` | high |
+
+Slots: output 0 `Electric Output`.
+
+| Test | Expected |
+|---|---|
+| `a solar panel gives full output at noon` | from 12:00, after 10 s: 20 |
+| `a solar panel gives nothing at sunrise` | from 6:00: 0 (the sun is 89° off) |
+| `a solar panel gives part of its output in the late afternoon` | from 17:00: 5 (17:02, 75.6°) |
+| `a solar panel gives nothing at sunset` | from 18:00: 0 (night) |
+| `a solar panel gives nothing at night` | from 0:00: 0 |
+| `a solar panel changes only on its update tick` | frame 539: 0; frame 540: 20 |
+| `a solar panel is a root entity` | root, consumption 0 |
+
+### 7.2 `ElectricWindmill`
+
+`generator.wind.scrap` (150 rW).
+
+- **Rule:** `ServerInit` calls `InvokeRandomized(WindUpdate, 1, 20, 2)`. `WindUpdate` sets
+  `currentEnergy = FloorToInt(maxPowerGeneration × WindSpeedScale)` and marks dirty on a change.
+  `GetWindSpeedScale` is `Clamp01(InverseLerp(0, 50, cachedHeight) × 0.5 + PerlinNoise(…))`,
+  the noise drifting with position and time; 0 when the turbine is blocked (`AmIVisible`).
+- **Planner:** the scale is the plan's `windPercent` / 100, clamped to 0–100 %, defaulting to
+  the noise's average of about 0.5 with the height term left out (low confidence: a turbine
+  high on a base gets up to 0.25 more). With a fixed wind only the first update matters.
+
+| Key | Value | Source | Confidence |
+|---|---|---|---|
+| `ElectricWindmill.firstWindUpdateSeconds` | 1.0 | `InvokeRandomized` delay | medium (its random spread is not modelled) |
+| `ElectricWindmill.defaultWindPercent` | 50 | Perlin noise average | low |
+
+Slots: output 0 `Power Out`.
+
+| Test | Expected |
+|---|---|
+| `a wind turbine follows its wind setting` | 40 %: 60 |
+| `a wind turbine uses the average wind by default` | unset: 75 |
+| `a wind turbine clamps out of range wind` | 140 %: 150; −20 %: 0 |
+| `a wind turbine starts at one second` | frame 59: 0; frame 60: 150 |
+| `a wind turbine is a root entity` | root, consumption 0 |
+
+### 7.3 `FuelGenerator`
+
+`electric.fuelgenerator.small` (40 rW).
+
+- **Rule:** `CalculateCurrentEnergy` is `outputEnergy` while On, else 0. `UpdateFromInput`
+  turns it on for power into slot 0 and off for power into slot 1, then runs the base.
+  `TurnOn` and `TurnOff` set the flag, recompute the energy and mark dirty; `RPC_EngineSwitch`
+  is the player's switch. `FuelConsumption` turns it off once the fuel runs out.
+- **Planner:** fuel never runs out (spec); `switchedOn` starts it running; `Toggle` is the
+  switch; switching logs `SWITCHED_ON` / `SWITCHED_OFF`.
+
+Slots: input 0 `Force Start`, input 1 `Force Stop`, output 0 `Power Out`. No keys.
+
+| Test | Expected |
+|---|---|
+| `a generator switched on generates` | at 1 s: 40, on |
+| `a generator switched off gives nothing` | 0, off |
+| `toggling a generator switches it` | Toggle: 40 next frame; Toggle: 0; events on, off |
+| `force start and force stop switch a generator` | power into Force Start: 40; into Force Stop: 0 |
+
+### 7.4 `ElectricWaterWheel`
+
+`generator.water` (30 rW).
+
+- **Rule:** `ServerInit` adds the wheel to `WaterWheelUpdateWorkQueue`, which runs
+  `PowerUpdate` at most once a second, the first time on its next run. In open river water the
+  output is `CeilToInt(|waterFlowAlignment| × maxPowerGenerationFromWater)`; the ocean scales it
+  by a noise speed, other water gives 0, closed water a tenth, and a player on the wheel drives
+  it by hand. `ConsumptionAmount` is not overridden (1), but the passthrough ignores it.
+- **Planner:** in a river, aligned with the flow, nobody on it: the full output from the
+  first frame. No keys.
+
+Slots: output 0 `Power Out`.
+
+| Test | Expected |
+|---|---|
+| `a water wheel gives its full output from the first frame` | frame 1: 30 |
+
+`electric.generator.small` (Test Generator, 100 rW, three outputs) is the generic source
+(§3.7) and splits between its connected outputs.
+
 ## 8. Reference circuits

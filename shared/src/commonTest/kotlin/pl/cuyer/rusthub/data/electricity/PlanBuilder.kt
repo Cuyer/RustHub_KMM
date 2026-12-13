@@ -65,3 +65,14 @@ fun simOf(
 
 /** Steps [frames] frames one by one. */
 fun Simulation.step(frames: Int) = repeat(frames) { stepFrame() }
+
+/** [source] as element "s", its first output wired to a generic consumer "c" (wire "w1"). */
+fun sourceToConsumer(
+    source: ElectricityComponent,
+    settings: ElementSettings = ElementSettings(),
+    startHour: Double = 12.0,
+): ElectricityPlan = PlanBuilder().apply {
+    add(source, "s", settings)
+    add(CatalogFixtures.genericConsumer, "c")
+    wire("s", source.outputs.first().name, "c", "Power In")
+}.build(startHour)

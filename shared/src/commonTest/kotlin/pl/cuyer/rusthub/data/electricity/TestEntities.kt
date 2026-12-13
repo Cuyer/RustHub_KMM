@@ -3,7 +3,6 @@ package pl.cuyer.rusthub.data.electricity
 import pl.cuyer.rusthub.data.electricity.engine.EntitySpec
 import pl.cuyer.rusthub.data.electricity.engine.IoEntity
 import pl.cuyer.rusthub.data.electricity.engine.IoEntityFactory
-import pl.cuyer.rusthub.data.electricity.engine.Simulation
 import pl.cuyer.rusthub.data.electricity.engine.entity.GenericSource
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
 import pl.cuyer.rusthub.domain.model.electricity.IoKind
@@ -55,7 +54,7 @@ class TestPulseSource(spec: EntitySpec) : GenericSource(spec) {
 /** Stores something: its level is 100 − whole in-game minutes since the start, at least 0. */
 class TestTank(spec: EntitySpec) : IoEntity(spec) {
     override fun levelPercent(): Int {
-        val minutes = floor((host as Simulation).clock.elapsedHours(host.gameSeconds) * 60 + 1e-9)
+        val minutes = floor(host.clock.elapsedHours(host.gameSeconds) * 60 + 1e-9)
         return (100 - minutes.toInt()).coerceAtLeast(0)
     }
 

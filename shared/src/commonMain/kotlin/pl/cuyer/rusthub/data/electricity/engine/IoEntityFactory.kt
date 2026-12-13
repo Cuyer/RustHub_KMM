@@ -1,13 +1,23 @@
 package pl.cuyer.rusthub.data.electricity.engine
 
+import pl.cuyer.rusthub.data.electricity.engine.entity.ElectricWaterWheel
+import pl.cuyer.rusthub.data.electricity.engine.entity.ElectricWindmill
+import pl.cuyer.rusthub.data.electricity.engine.entity.FuelGenerator
 import pl.cuyer.rusthub.data.electricity.engine.entity.GenericSource
+import pl.cuyer.rusthub.data.electricity.engine.entity.SolarPanel
 import pl.cuyer.rusthub.domain.model.electricity.IoKind
 
 /** Builds the entity for a catalog item: its own class, else a generic one (§3.7). */
 object IoEntityFactory {
 
     /** Short name → class, for every item doc §2 gives its own class. */
-    private val classes: Map<String, (EntitySpec) -> IoEntity> = emptyMap()
+    private val classes: Map<String, (EntitySpec) -> IoEntity> = mapOf(
+        // §7.1–§7.4
+        "electric.solarpanel.large" to ::SolarPanel,
+        "generator.wind.scrap" to ::ElectricWindmill,
+        "electric.fuelgenerator.small" to ::FuelGenerator,
+        "generator.water" to ::ElectricWaterWheel,
+    )
 
     /** Null for an item the planner hides: anything not Electric-only without a class. */
     fun create(spec: EntitySpec): IoEntity? {

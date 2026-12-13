@@ -51,6 +51,24 @@ object CatalogFixtures {
         ),
     )
 
+    val largeSolarPanel =
+        source("electric.solarpanel.large", "Large Solar Panel", 20, "Electric Output")
+    val windTurbine = source("generator.wind.scrap", "Wind Turbine", 150, "Power Out")
+    val waterWheel = source("generator.water", "Water Wheel", 30, "Power Out")
+    val smallGenerator = ElectricityComponent(
+        shortName = "electric.fuelgenerator.small",
+        name = "Small Generator",
+        iconUrl = null,
+        kinds = setOf(IoKind.ELECTRIC),
+        consumption = null,
+        generation = 40,
+        ports = listOf(
+            IoPort("Force Start", INPUT, IoKind.ELECTRIC),
+            IoPort("Force Stop", INPUT, IoKind.ELECTRIC),
+            IoPort("Power Out", OUTPUT, IoKind.ELECTRIC),
+        ),
+    )
+
     val all: Map<String, ElectricityComponent> =
         listOf(
             genericSource,
@@ -58,5 +76,20 @@ object CatalogFixtures {
             industrialConveyor,
             TestPulseSource.component,
             TestTank.component,
+            largeSolarPanel,
+            windTurbine,
+            waterWheel,
+            smallGenerator,
         ).associateBy { it.shortName }
+
+    private fun source(shortName: String, name: String, generation: Int, output: String) =
+        ElectricityComponent(
+            shortName = shortName,
+            name = name,
+            iconUrl = null,
+            kinds = setOf(IoKind.ELECTRIC),
+            consumption = null,
+            generation = generation,
+            ports = listOf(IoPort(output, OUTPUT, IoKind.ELECTRIC)),
+        )
 }

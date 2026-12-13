@@ -28,7 +28,7 @@ class Simulation private constructor(
 ) : IoHost {
 
     private val fps = rules.param(RuleKeys.FRAMES_PER_SECOND)
-    val clock = GameClock(rules, plan.startHour)
+    override val clock = GameClock(rules, plan.startHour)
     private val byId = mutableMapOf<String, IoEntity>()
     private val queues: Map<IoKind, ArrayDeque<IoEntity>> =
         QUEUE_ORDER.associateWith { ArrayDeque() }

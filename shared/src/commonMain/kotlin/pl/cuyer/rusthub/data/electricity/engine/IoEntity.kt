@@ -189,6 +189,10 @@ open class IoEntity(val spec: EntitySpec) {
         private const val NEVER = Long.MIN_VALUE / 2
         private const val EPSILON = 1e-9
 
+        /** Unity's `Mathf.InverseLerp`: where [value] lies from [a] to [b], clamped to 0–1. */
+        fun inverseLerp(a: Double, b: Double, value: Double): Double =
+            if (a == b) 0.0 else ((value - a) / (b - a)).coerceIn(0.0, 1.0)
+
         /** Unity's `Mathf.Clamp`: `min` wins when `max < min`. */
         fun clamp(value: Int, min: Int, max: Int): Int = when {
             value < min -> min

@@ -2,6 +2,9 @@ package pl.cuyer.rusthub.data.electricity.engine
 
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityRules
 import pl.cuyer.rusthub.domain.model.electricity.RuleKeys
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.floor
 
 /**
@@ -34,6 +37,15 @@ class GameClock(rules: ElectricityRules, val startHour: Double) {
     /** How many game seconds the current in-game hour lasts: what 1 h/s plays per second. */
     fun gameSecondsPerHourAt(gameSeconds: Double): Double =
         if (isNight(gameSeconds)) secondsPerNightHour else secondsPerDayHour
+
+    /**
+     * The dot product of the sun's direction with a panel facing the noon sun (§4.2): the sun
+     * crosses a half circle from sunrise to sunset. Meaningful by day only.
+     */
+    fun sunDot(gameSeconds: Double): Double {
+        val noon = sunrise + dayHours / 2
+        return cos(PI * abs(hourOfDay(gameSeconds) - noon) / dayHours)
+    }
 
     /** In-game hours passed since the start, counting whole days. */
     fun elapsedHours(gameSeconds: Double): Double =

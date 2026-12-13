@@ -14,6 +14,7 @@ interface IoHost {
     val gameSeconds: Double
     val hourOfDay: Double
     val raining: Boolean
+    val clock: GameClock
 
     /** The game's `_processQueues[GetQueueType()].Enqueue(this)`. */
     fun enqueue(entity: IoEntity)
