@@ -1,0 +1,254 @@
+# Electricity planner: game mechanics
+
+The rules the planner's engine ports, each cited to the decompiled game code (`File.cs`
+and member). Values that live in prefabs or scene data rather than code cite their source
+and a confidence: **high** (read from code), **medium** (one reliable outside source or a
+catalog field), **low** (an assumption the owner's in-game check must confirm, §8).
+
+Every number the engine uses is a rule key in `ElectricityRules.Default`
+(`shared/.../domain/model/electricity/ElectricityRules.kt`). Remote Config's
+`ELECTRICITY_RULES` can correct any of them without an app release.
+
+## 1. Sources
+
+- **Game build:**
+  - Rust Dedicated Server, Steam app 258550.
+  - Depot 258552 (Linux), manifest `6773091159195243897`, dated 12/08/2026 20:44:03.
+  - Fetched 2026-12-13.
+- **Files:** only the code, `RustDedicated_Data/Managed/Assembly-CSharp.dll` (10,466,632
+  bytes) and `Assembly-CSharp-firstpass.dll` (1,108,304 bytes, which holds the
+  Time of Day sky, `TOD_*`).
+- **Tools:**
+  - DepotDownloader 3.4.0 (SteamRE, GitHub release `DepotDownloader-macos-arm64.zip`);
+  - .NET SDK 11.0.101 (Homebrew formula `dotnet`);
+  - ilspycmd 11.3.0.10298 (NuGet, ICSharpCode).
+- **To repeat:**
+
+  ```bash
+  R=~/Development/rust-decompiled
+  printf 'regex:^RustDedicated_Data/Managed/Assembly-CSharp(-firstpass)?\\.dll$\n' > $R/files.txt
+  $R/tools/depotdownloader/DepotDownloader -app 258550 -os linux \
+      -filelist $R/files.txt -dir $R/dl
+  export DOTNET_ROOT=/opt/homebrew/opt/dotnet/libexec DOTNET_ROLL_FORWARD=Major
+  ilspycmd -p -o $R/<depot>-<manifest>/src -r $R/dl/RustDedicated_Data/Managed \
+      $R/dl/RustDedicated_Data/Managed/Assembly-CSharp.dll
+  ilspycmd -p -o $R/<depot>-<manifest>/src-firstpass \
+      $R/dl/RustDedicated_Data/Managed/Assembly-CSharp-firstpass.dll
+  ```
+
+  The DLLs and the decompiled sources stay outside the repository.
+- **Catalog:** the items behind §2 come from thedome's `items` collection (`io` field),
+  which thedome's scraper fills from rusthelp's `ioInfo`.
+
+## 2. Inventory
+
+*Pending: the catalog export.* One row per catalog item with Electric or Fluid ports:
+short name, English name, kinds, consumption, generation, ports in catalog order (name,
+direction, kind, game slot index, main power input), game class, handling and confidence.
+
+## 3. Core: `IOEntity`
+
+### 3.1 Slots and wires
+
+- An entity has `inputs` and `outputs`, arrays of `IOSlot` (`IOEntity.cs`, class `IOSlot`).
+  A slot has a `niceName` (the port name the catalog shows), a `type` (`IOType`: Electric,
+  Fluidic, Kinetic, Generic, Industrial) and `mainPowerSlot` (true on the input that powers
+  the entity).
+- A wire joins one output slot to one input slot (`ConnectTo`). `Init` copies each output's
+  link into the target input (`connectedTo`, `connectedToSlot`).
+- The entity's own `ioType` decides which queue it runs in (`GetQueueType`): Electric
+  entities with no source item go to `ElectricHighPriority`, other Electric ones to
+  `ElectricLowPriority`; Fluidic, Kinetic, Generic and Industrial each have their own.
+
+### 3.2 Receiving: `UpdateFromInput(inputAmount, inputSlot)`
+
+1. If the input's type differs from the entity's `ioType`, or is Industrial, it only calls
+   `IOStateChanged` and stops. *(So a pump's water output never reaches an electric
+   input's logic.)*
+2. `UpdateHasPower`: the power flag (`Flags.Reserved8`) is `GetHasPower`, which is
+   `inputAmount >= ConsumptionAmount() && inputAmount > 0`.
+3. `currentEnergy = CalculateCurrentEnergy(inputAmount, inputSlot)`, by default the amount.
+4. It recomputes `GetPassthroughAmount()`. If the energy or the passthrough changed, it
+   calls `IOStateChanged` and sets `ensureOutputsUpdated`.
+5. It always enqueues itself.
+
+### 3.3 Passing on
+
+- `ConsumptionAmount()` is 1 in `IOEntity`; classes override it, most with a prefab field
+  (for example `CeilingLight.consumptionAmount`). **The catalog's consumption is the prefab
+  value** and wins over a class default (medium).
+- `GetCurrentEnergy() = Clamp(currentEnergy - ConsumptionAmount(), 0, currentEnergy)`.
+- `GetPassthroughAmount(slot) = GetCurrentEnergy() / max(1, cachedOutputsUsed)`, integer
+  division, and 0 for a slot out of range. `cachedOutputsUsed` counts outputs with a wire
+  (`UpdateUsedOutputs`), so what is left after consumption splits evenly between connected
+  outputs only, and the remainder of the division is lost.
+
+### 3.4 The process queue
+
+- `ServerMgr.Update` calls `IOEntity.ProcessQueue()` once per server frame.
+- For each queue in turn it dequeues entities and calls `UpdateOutputs()` while the queue is
+  not empty, its frame budget (`frameBudgetElectricHighPriorityMs` 1, `…LowPriorityMs`
+  0.5, `frameBudgetFluidMs` 0.25 ms of real time) is not spent, and the entity at the head
+  did not already block this frame (`HasBlockedUpdatedOutputsThisFrame`).
+- Entities enqueued while the queue runs are processed in the same frame, so a fresh chain
+  powers up end to end in one frame.
+- **`UpdateOutputs()`** first asks `ShouldUpdateOutputs()`:
+  - Less than `responsetime` (0.1 s) since this entity's last update: it re-enqueues
+    itself, marks the frame as blocked, and does nothing now.
+  - Otherwise it records the time as its last update, even when nothing will be sent, and
+    an entity with no outputs stops there.
+- Then, only if `ensureOutputsUpdated` is set, it clears the flag and calls
+  `UpdateFromInput(GetPassthroughAmount(i), connectedToSlot)` on every connected output in
+  slot order. A fluid output sends 0 when the target refuses the liquid
+  (`AllowLiquidPassthrough`, §5).
+- **The throttle is what shapes loops:** an entity can push at most once per 0.1 s, so a
+  self-feeding XOR or a memory cell wired to itself changes state about ten times a second,
+  plus frame rounding.
+
+### 3.5 Root entities and start-up
+
+- `IsRootEntity()` is true for `ElectricBattery`, `SolarPanel`, `ElectricWindmill`,
+  `FuelGenerator`, `ElectricGenerator`, `ElectricalCombiner`, `Splitter`, `PressurePad`,
+  `LiquidContainer`, `ElectricWaterWheel`, `ReactiveTarget`, `MicrophoneStandIOEntity` and
+  `PowergridIOAccessPoint`.
+- `Init()` runs when an entity spawns or loads. A root entity schedules
+  `MarkDirtyForceUpdateOutputs` one second later (`Invoke(…, Random.Range(1f, 1f))`).
+- `MarkDirty()` → `TouchInternal()`: recompute the passthrough; if it changed, call
+  `IOStateChanged` and set `ensureOutputsUpdated`; enqueue.
+- Nothing else pushes at start, so **nothing has power during the first second** and
+  everything downstream of a root powers up when the root pushes.
+- When wiring changes, `SendChangedToRoot` walks the main power inputs up to the roots and
+  calls `OnCircuitChanged`. The planner builds the network once per run, so this applies
+  only to classes that call it themselves.
+
+### 3.6 Flicker
+
+`IOStateChanged` counts changes: more than 5 within 1 s makes `IsFlickering()` true, and
+`DesiredPower()` then reports the full consumption even when the input is short.
+`DesiredPower()` is what batteries and water containers use to work out their drain.
+
+### 3.7 Planner choices
+
+| Key | Value | Source | Confidence |
+|---|---|---|---|
+| `Engine.framesPerSecond` | 60 | `ConVar.FPS.limit` caps a server at 240 by default; populated servers run lower. The 0.1 s throttle dominates, so 30–240 change readings by one frame at most. | medium |
+| `Engine.responseTimeSeconds` | 0.1 | `IOEntity.responsetime` | high |
+| `Engine.rootStartDelaySeconds` | 1.0 | `IOEntity.Init`, `Random.Range(1f, 1f)` | high |
+| `Engine.flickerChanges` | 5 | `IOEntity.IsFlickering` | high |
+| `Engine.flickerWindowSeconds` | 1.0 | `IOEntity.IsFlickering` | high |
+
+- **No frame budget:** the planner processes each queue until it is empty or its head
+  blocked. A plan of about 100 elements stays inside the real budget on a healthy server.
+- **Invokes before the queue:** within one frame, due invokes run first, then the queues in
+  the order ElectricHighPriority, ElectricLowPriority, Fluidic, Kinetic, Generic,
+  Industrial. Unity does not fix the order of different components' updates; this order
+  lets an invoke's change go out in the same frame. *(low)*
+- The generic fallback for an Electric-only item with a generation and no class of its own
+  is `ElectricGenerator`: a root that consumes 0, holds its generation as energy
+  (`GetCurrentEnergy`) and splits it between connected outputs.
+
+### 3.8 Golden rows
+
+Synthetic test fixtures: `genericSource` (`test.source`, generation 100, two outputs) and
+`genericConsumer` (`test.consumer`, consumption 5, one input, one output). At 60 frames per
+second the roots push in frame 60, at 1.0 s.
+
+| Test | Setup | After | Expected |
+|---|---|---|---|
+| `nothing flows before the first second` | source → consumer | 59 frames | consumer input 0, not powered |
+| `a source powers a consumer at one second` | source → consumer | 60 frames | consumer input 100, powered; wire 100 |
+| `a consumer below its need stays unpowered` | source → consumer needing 150 | 60 frames | input 100, not powered, passes 0 |
+| `a source splits between connected outputs` | source → two consumers | 60 frames | each wire 50 |
+| `a source powers a chain of consumers in one frame` | source → A → B → C | 60 frames | inputs 100, 95, 90; wires 100, 95, 90 |
+| `an unconnected output sends nothing` | source → A | 60 frames | A powered, A's output reading 0 |
+
+## 4. Time
+
+### 4.1 Game clock
+
+- `TOD_Time.Update` (firstpass) advances the sky by `Time.deltaTime × 1440 /
+  DayLengthInMinutes` in-game minutes per real second, in 1/30 s steps. With
+  `UseTimeCurve`, `AddHours` maps the step through `TimeCurve`, which makes some hours
+  pass faster than others. `TOD_Sky` computes `SunriseTime` and `SunsetTime` from the
+  scene's latitude and date and sets `IsDay` and `IsNight`.
+- `DayLengthInMinutes` (default 30 in code, settable through `env.daylength`), the curve,
+  the latitude and the date are **scene data**, not code.
+- The planner's model: **day hours and night hours each pass at a constant rate**.
+
+| Key | Value | Source | Confidence |
+|---|---|---|---|
+| `Clock.daySeconds` | 2700 | Community guides: a vanilla cycle is about an hour, 45 minutes of day | medium |
+| `Clock.nightSeconds` | 900 | Same guides: 15 minutes of night | medium |
+| `Clock.sunriseHour` | 6.0 | `TOD_WorldParameters.Latitude` defaults to 0, which gives a 12-hour day; Rust's scene value is unknown | low |
+| `Clock.sunsetHour` | 18.0 | As above | low |
+
+Golden rows:
+
+| Test | Expected |
+|---|---|
+| `start hour is the first hour` | `hourOfDay(0) == startHour` |
+| `one cycle later the hour repeats` | `cycleSeconds == 3600`; `hourOfDay(3600) == startHour` |
+| `a day hour lasts 225 seconds` | from 12:00, `hourOfDay(225) == 13.0` |
+| `a night hour lasts 75 seconds` | from 0:00, `hourOfDay(75) == 1.0` |
+| `night hours last as doc §4 says` | from 18:00, `hourOfDay(900) == 6.0` |
+| `the 1 h per second speed follows the hour` | `gameSecondsPerHourAt` is 225 by day and 75 by night |
+
+### 4.2 Sun
+
+`SolarPanel.SunUpdate`, run from a work queue at least 5 s apart with a random 0–2 s
+extra delay:
+
+- at night the output is 0;
+- by day it is `FloorToInt(maximalPowerOutput × InverseLerp(dot_minimum,
+  dot_maximum, Dot(sunSampler.forward, SunDirection)) × healthFraction)`, with
+  `dot_minimum` 0.1 and `dot_maximum` 0.6 (code defaults), and 0 when the sun is hidden.
+
+The planner's panel is unshaded, at full health, and faces the noon sun. The sun crosses a
+half circle from sunrise to sunset, so the angle from noon is
+`θ = 180° × |hour − noon| / (sunset − sunrise)` and the dot product is `cos θ`. The panel
+gives its full output while `θ ≤ 53.1°` and nothing once `θ ≥ 84.3°` (low: the real path
+depends on the scene's latitude).
+
+### 4.3 Wind
+
+Task 5 records `ElectricWindmill`'s rule.
+
+## 5. Fluids
+
+- **Same graph:** water uses the same slots and queue (`IOType.Fluidic`). The amount on a
+  water link is a **signal of available water**, not a flow:
+  - a container passes `Clamp(liquid, 0, maxOutputFlow)` (`LiquidContainer.GetCurrentEnergy`);
+  - a water consumer counts as supplied when that signal reaches its consumption (§3.2).
+- **Drains:**
+  - `LiquidContainer.UpdateDrainAmount` walks downstream from the container's water
+    outputs, through entities that pass liquid, to depth 16 (`backtracking × 2`). It sums
+    the `DesiredPower()` of every entity that is On and does not block draining
+    (containers block).
+  - It clamps the sum to `maxOutputFlow` (6 in code; prefabs may differ) and, while the sum
+    is above 0, `DeductFuel` removes that much water every second.
+  - It re-runs at most every 0.2 s when the container updates its outputs, and 0.1 s after
+    that.
+- **Pushing between containers:**
+  - A container with `autofillOutputs` pushes `autofillTickAmount` (2) every
+    `autofillTickRate` (2 s, randomised by ±20 %) to the containers downstream, to depth
+    32, split evenly between them (`PushLiquidThroughOutputs`).
+  - It starts 10 s after water was last added (`waterTransferStartTime`).
+  - `server.waterContainersLeaveWaterBehind` keeps the last unit back.
+- **Fresh and salt:** water moves as an item, `water` or `water.salt`. A drain is told which
+  liquid it draws (`SetFuelType`); a container holds one liquid, and a target that cannot
+  accept the liquid is skipped.
+- **Height:** `AllowLiquidPassthrough` checks handle heights against gravity sources. The
+  planner assumes a correctly built base, so every water link passes (spec non-goal "Base
+  building").
+- **Unit:** amounts are counts of the liquid item, in millilitres.
+- Tasks 11 and 12 add rain, catchers and the water machines.
+
+## 6. Wire colours
+
+`WireTool.WireColour`, in order: Gray, Red, Green, Blue, Yellow, Pink, Purple, Orange, White,
+LightBlue. The enum also has `Invisible` and `Count`; the planner leaves them out, since it
+draws every wire.
+
+## 7. Components
+
+## 8. Reference circuits
