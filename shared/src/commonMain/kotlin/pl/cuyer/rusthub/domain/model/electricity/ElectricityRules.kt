@@ -1,0 +1,46 @@
+package pl.cuyer.rusthub.domain.model.electricity
+
+/**
+ * Every game number the engine uses, keyed `<GameClass>.<field>` or `<shortName>.<field>`.
+ * Each default cites its section of docs/electricity-planner.md; Remote Config's
+ * `ELECTRICITY_RULES` corrects them through [withOverrides].
+ */
+data class ElectricityRules(val params: Map<String, Double>) {
+
+    fun param(key: String): Double =
+        params[key] ?: throw IllegalStateException("Missing electricity rule $key")
+
+    /** Applies overrides for known keys with finite values; anything else is ignored. */
+    fun withOverrides(overrides: Map<String, Double>): ElectricityRules =
+        copy(params = params + overrides.filter { (key, value) -> key in params && value.isFinite() })
+
+    companion object {
+        val Default = ElectricityRules(
+            mapOf(
+                // §3.7
+                RuleKeys.FRAMES_PER_SECOND to 60.0,
+                RuleKeys.RESPONSE_TIME_SECONDS to 0.1,
+                RuleKeys.ROOT_START_DELAY_SECONDS to 1.0,
+                RuleKeys.FLICKER_CHANGES to 5.0,
+                RuleKeys.FLICKER_WINDOW_SECONDS to 1.0,
+                // §4.1
+                RuleKeys.DAY_SECONDS to 2700.0,
+                RuleKeys.NIGHT_SECONDS to 900.0,
+                RuleKeys.SUNRISE_HOUR to 6.0,
+                RuleKeys.SUNSET_HOUR to 18.0,
+            ),
+        )
+    }
+}
+
+object RuleKeys {
+    const val FRAMES_PER_SECOND = "Engine.framesPerSecond"
+    const val RESPONSE_TIME_SECONDS = "Engine.responseTimeSeconds"
+    const val ROOT_START_DELAY_SECONDS = "Engine.rootStartDelaySeconds"
+    const val FLICKER_CHANGES = "Engine.flickerChanges"
+    const val FLICKER_WINDOW_SECONDS = "Engine.flickerWindowSeconds"
+    const val DAY_SECONDS = "Clock.daySeconds"
+    const val NIGHT_SECONDS = "Clock.nightSeconds"
+    const val SUNRISE_HOUR = "Clock.sunriseHour"
+    const val SUNSET_HOUR = "Clock.sunsetHour"
+}

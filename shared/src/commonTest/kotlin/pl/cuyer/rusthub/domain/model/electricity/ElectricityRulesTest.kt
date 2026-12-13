@@ -1,0 +1,60 @@
+package pl.cuyer.rusthub.domain.model.electricity
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+
+class ElectricityRulesTest {
+
+    @Test
+    fun `override replaces a known key`() {
+        val rules = ElectricityRules.Default
+            .withOverrides(mapOf(RuleKeys.FRAMES_PER_SECOND to 5.0))
+
+        assertEquals(5.0, rules.param(RuleKeys.FRAMES_PER_SECOND))
+    }
+
+    @Test
+    fun `override drops an unknown key`() {
+        val rules = ElectricityRules.Default.withOverrides(mapOf("Nope.x" to 1.0))
+
+        assertEquals(ElectricityRules.Default.params, rules.params)
+    }
+
+    @Test
+    fun `override drops a value that is not finite`() {
+        val rules = ElectricityRules.Default.withOverrides(
+            mapOf(
+                RuleKeys.FRAMES_PER_SECOND to Double.NaN,
+                RuleKeys.DAY_SECONDS to Double.POSITIVE_INFINITY,
+            ),
+        )
+
+        assertEquals(ElectricityRules.Default.params, rules.params)
+    }
+
+    @Test
+    fun `missing key names itself`() {
+        val error = assertFailsWith<IllegalStateException> {
+            ElectricityRules(emptyMap()).param("A.b")
+        }
+
+        assertTrue(error.message.orEmpty().contains("A.b"))
+    }
+
+    @Test
+    fun `default rules carry the documented core values`() {
+        val rules = ElectricityRules.Default
+
+        assertEquals(60.0, rules.param(RuleKeys.FRAMES_PER_SECOND))
+        assertEquals(0.1, rules.param(RuleKeys.RESPONSE_TIME_SECONDS))
+        assertEquals(1.0, rules.param(RuleKeys.ROOT_START_DELAY_SECONDS))
+        assertEquals(5.0, rules.param(RuleKeys.FLICKER_CHANGES))
+        assertEquals(1.0, rules.param(RuleKeys.FLICKER_WINDOW_SECONDS))
+        assertEquals(2700.0, rules.param(RuleKeys.DAY_SECONDS))
+        assertEquals(900.0, rules.param(RuleKeys.NIGHT_SECONDS))
+        assertEquals(6.0, rules.param(RuleKeys.SUNRISE_HOUR))
+        assertEquals(18.0, rules.param(RuleKeys.SUNSET_HOUR))
+    }
+}
