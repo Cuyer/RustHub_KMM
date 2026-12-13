@@ -10,7 +10,7 @@ import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType.SWITCHED_ON
  * Port of the game's `ElectricSwitch` (docs/electricity-planner.md §7.19). The Smart Switch's IO
  * code is the same line for line (§7.20), so it builds as this too.
  */
-class ElectricSwitch(spec: EntitySpec) : IoEntity(spec) {
+open class ElectricSwitch(spec: EntitySpec) : IoEntity(spec) {
 
     override fun onStart() {
         isOn = spec.element.settings.switchedOn
@@ -38,7 +38,7 @@ class ElectricSwitch(spec: EntitySpec) : IoEntity(spec) {
     }
 
     /** `SetSwitch`. */
-    private fun setSwitch(state: Boolean) {
+    protected open fun setSwitch(state: Boolean) {
         if (state == isOn) return
         isOn = state
         host.emit(this, if (state) SWITCHED_ON else SWITCHED_OFF)

@@ -696,6 +696,8 @@ object CatalogFixtures {
             TestPulseSource.component,
             TestTank.component,
             TestLever.component,
+            TestTap.component,
+            TestTap.big,
         ).associateBy { it.shortName }
 
     private fun inp(name: String, kind: IoKind = IoKind.ELECTRIC) = IoPort(name, INPUT, kind)

@@ -100,6 +100,36 @@ data class ElectricityRules(val params: Map<String, Double>) {
                 RuleKeys.TARGET_BURST_REFRESH_FACTOR to 1.01,
                 RuleKeys.STORAGE_MONITOR_RESET_SECONDS to 0.5,
                 RuleKeys.TURRET_STARTUP_SECONDS to 2.0,
+                // §7.35
+                RuleKeys.LIQUID_AUTOFILL_TICK_RATE to 2.0,
+                RuleKeys.LIQUID_AUTOFILL_TICK_AMOUNT to 2.0,
+                RuleKeys.LIQUID_MAX_PUSH_TARGETS to 12.0,
+                RuleKeys.LIQUID_TRANSFER_START_SECONDS to 10.0,
+                RuleKeys.LIQUID_DRAIN_UPDATE_SECONDS to 0.2,
+                RuleKeys.LIQUID_RECHECK_SECONDS to 0.1,
+                RuleKeys.LIQUID_DEDUCT_FUEL_SECONDS to 1.0,
+                RuleKeys.WATER_CONTAINERS_LEAVE_WATER_BEHIND to 0.0,
+                "water.barrel.maxStackSize" to 20_000.0,
+                "water.barrel.maxOutputFlow" to 12.0,
+                "water.barrel.autofillOutputs" to 1.0,
+                "hitchtroughcombo.maxStackSize" to 5_000.0,
+                "hitchtroughcombo.maxOutputFlow" to 0.0,
+                "hitchtroughcombo.autofillOutputs" to 0.0,
+                // §7.36
+                RuleKeys.CATCHER_COLLECT_INTERVAL to 60.0,
+                RuleKeys.CATCHER_COLLECT_INTERVAL_RANDOM to 0.1,
+                RuleKeys.CATCHER_BASE_RATE to 0.25,
+                RuleKeys.CATCHER_RAIN_RATE to 500.0,
+                "water.catcher.small.maxItemToCreate" to 10.0,
+                "water.catcher.large.maxItemToCreate" to 30.0,
+                "water.catcher.small.maxStackSize" to 10_000.0,
+                "water.catcher.large.maxStackSize" to 50_000.0,
+                "water.catcher.small.maxOutputFlow" to 6.0,
+                "water.catcher.large.maxOutputFlow" to 12.0,
+                "water.catcher.small.autofillOutputs" to 1.0,
+                "water.catcher.large.autofillOutputs" to 1.0,
+                // §7.38
+                RuleKeys.FLUID_SWITCH_SEND_CHANGED_RESPONSE_TIMES to 2.0,
             ),
         )
     }
@@ -167,6 +197,19 @@ object RuleKeys {
     const val TARGET_BURST_REFRESH_FACTOR = "ReactiveTarget.burstRefreshFactor"
     const val STORAGE_MONITOR_RESET_SECONDS = "StorageMonitor.resetSwitchSeconds"
     const val TURRET_STARTUP_SECONDS = "AutoTurret.startupSeconds"
+    const val LIQUID_AUTOFILL_TICK_RATE = "LiquidContainer.autofillTickRate"
+    const val LIQUID_AUTOFILL_TICK_AMOUNT = "LiquidContainer.autofillTickAmount"
+    const val LIQUID_MAX_PUSH_TARGETS = "LiquidContainer.maxPushTargets"
+    const val LIQUID_TRANSFER_START_SECONDS = "LiquidContainer.waterTransferStartTime"
+    const val LIQUID_DRAIN_UPDATE_SECONDS = "LiquidContainer.drainUpdateSeconds"
+    const val LIQUID_RECHECK_SECONDS = "LiquidContainer.recheckSeconds"
+    const val LIQUID_DEDUCT_FUEL_SECONDS = "LiquidContainer.deductFuelSeconds"
+    const val WATER_CONTAINERS_LEAVE_WATER_BEHIND = "Server.waterContainersLeaveWaterBehind"
+    const val CATCHER_COLLECT_INTERVAL = "WaterCatcher.collectInterval"
+    const val CATCHER_COLLECT_INTERVAL_RANDOM = "WaterCatcher.collectIntervalRandom"
+    const val CATCHER_BASE_RATE = "WaterCatcherCollectRate.baseRate"
+    const val CATCHER_RAIN_RATE = "WaterCatcherCollectRate.rainRate"
+    const val FLUID_SWITCH_SEND_CHANGED_RESPONSE_TIMES = "FluidSwitch.sendChangedResponseTimes"
 
     /** A per-item key, `<shortName>.<field>`. */
     fun item(shortName: String, field: String): String = "$shortName.$field"

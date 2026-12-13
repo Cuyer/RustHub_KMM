@@ -123,8 +123,8 @@ exported 2026-12-13: 113 of 1453 items carry `io`. One row per item: 56 generic,
 | `electrical.combiner` | Root Combiner | E |  |  | in0 Root Power 1★; in1 Root Power 2★; out0 Combined Power Out | `ElectricalCombiner` | own → Task 7 | high | root sources only |
 | `electrical.memorycell` | Memory Cell | E |  |  | in0 Power In★; in1 Set; in2 Reset; in3 Toggle; out0 Output; out1 Inverted Output | `ElectricalDFlipFlop` | own → Task 9 | high | the D flip-flop |
 | `elevator` | Elevator | E | 5 rW |  | in0 Call Elevator; in1 Call Elevator; in2 Power In★ | `Elevator` | generic | high | Call Elevator inputs only call it; ⚠ repeated port name: Call Elevator |
-| `fluid.combiner` | Fluid Combiner | F |  |  | in0 Water In 1★; in1 Water In 2; in2 Water In 3; out0 Water Out | IOEntity (fluid) | own → Task 11 | medium | base passthrough on fluid |
-| `fluid.splitter` | Fluid Splitter | F |  |  | in0 Water In★; out0 Water Out 1; out1 Water Out 2; out2 Water Out 3 | IOEntity (fluid) | own → Task 11 | medium | base passthrough on fluid |
+| `fluid.combiner` | Fluid Combiner | F |  |  | in0 Water In 1★; in1 Water In 2; in2 Water In 3; out0 Water Out | `IOEntity` (fluid) | own → Task 11 | medium | base passthrough on fluid |
+| `fluid.splitter` | Fluid Splitter | F |  |  | in0 Water In★; out0 Water Out 1; out1 Water Out 2; out2 Water Out 3 | `IOEntity` (fluid) | own → Task 11 | medium | base passthrough on fluid |
 | `fluid.switch` | Fluid Switch & Pump | FE |  |  | in0 Fluid Input★; in1 Toggle (E); in2 Pump Power★ (E); out0 Fluid Output | `FluidSwitch` | own → Task 11 | high | an ElectricSwitch on fluid |
 | `fogmachine` | Fogger-3000 | E |  |  | in0 Toggle★; in1 Turn On; in2 Turn Off | `FogMachine` | generic | high | inputs are triggers |
 | `fridge` | Fridge | E | 5 rW |  | in0 Power In★ | `Fridge` | generic | high |  |
@@ -135,7 +135,7 @@ exported 2026-12-13: 113 of 1453 items carry `io`. One row per item: 56 generic,
 | `gunrack.horizontal` | Horizontal Weapon Rack | E | 1 rW |  | in0 Power In★; out0 Passthrough | — | generic | low | no IO class found |
 | `gunrack_tall.horizontal` | Tall Weapon Rack | E | 1 rW |  | in0 Power In★; out0 Passthrough | — | generic | low | no IO class found |
 | `gunrack_wide.horizontal` | Wide Weapon Rack | E | 1 rW |  | in0 Power In★; out0 Passthrough | — | generic | low | no IO class found |
-| `hitchtroughcombo` | Hitch & Trough | F |  |  | in0 Water In★ | — | own → Task 11 | low | water storage; no IO class found |
+| `hitchtroughcombo` | Hitch & Trough | F |  |  | in0 Water In★ | `LiquidContainer` (child) | own → Task 11 | low | the trough's child water store; §7.35 |
 | `hopper` | Hopper | EI | 8 rW |  | in0 Power In★; in1 Industrial In★ (I); out0 Industrial Out (I) | `Hopper` | hidden | high | industrial |
 | `industrial.combiner` | Industrial Combiner | I |  |  | in0 Industrial In 1★; in1 Industrial In 2; in2 Industrial In 3; out0 Industrial Out | IOEntity (industrial) | hidden | high | industrial |
 | `industrial.conveyor` | Industrial Conveyor | IE | 1 rW |  | in0 Industrial Input★; in1 Power In★ (E); in2 Turn On (E); in3 Turn Off (E); out0 Industrial Output; out1 Passthrough (E); out2 Filter Fail (E); out3 Filter Pass (E) | `IndustrialConveyor` | hidden | high | industrial |
@@ -1256,5 +1256,196 @@ Slots: input 0 `Power In`; output 0 `Call Passthrough`.
 |---|---|
 | `a call passes power while it lasts` | 99 during the call, 0 after |
 | `losing power ends a call` | 10 rW: 9; cut and restored: 0; `RELEASED` and `POWER_LOST` at the cut, `POWER_RESTORED` after |
+
+### 7.35 `LiquidContainer`
+
+`water.barrel` (Water Barrel) and `hitchtroughcombo` (Hitch & Trough). `HitchTrough` is a
+`StorageContainer` without IO; its Water In belongs to the child `LiquidContainer` it spawns
+(`waterStoragePrefab`), which the planner builds in its place. Rows use `test.tap`, a fluid
+consumer that is On while any water reaches it and draws 5 ml a second (`test.tap.big`: 20).
+
+- **Rule:**
+  - *Store:* one slot, so one liquid at a time (`water` or `water.salt`), up to
+    `maxStackSize` ml. `ItemContainer.AddItem` tops up the held liquid and
+    `Item.MoveToContainer` fills an empty slot to the size; the rest is lost. A root
+    (`IsRootEntity`), On while it holds liquid (`UpdateOnFlag`).
+  - *Signal:* `GetCurrentEnergy` is `Clamp(liquid, 0, maxOutputFlow)`, which the `IOEntity`
+    passthrough splits between connected outputs. `OnInventoryDirty` does not mark the IO
+    dirty, so the signal only changes when the container next updates its outputs.
+  - *Drain:* `UpdateDrainAmount` walks downstream from Water Out to depth `backtracking × 2`
+    through entities that let liquid pass (`AllowLiquidPassthrough`), never into another
+    `LiquidContainer` (`CalculateDrain`). It adds the `DesiredPower()` of each entity that is
+    On and does not block draining, tells each `SetFuelType(liquid, this)` and caps the sum at
+    `maxOutputFlow`. While the sum is above 0, `DeductFuel` takes it every second
+    (`InvokeRepeating(…, 0, 1)`) and removes the item at 0. The walk runs from `UpdateOutputs`
+    at most every 0.2 s and again 0.1 s later, and from `OnCircuitChanged`.
+  - *Arrival and emptying:* `OnItemAddedOrRemoved` fires when an item is inserted into the
+    empty slot or removed, not on a top-up. It updates the On flag, forces an output update,
+    walks the drain again 0.1 s later and sends a forced change from every drain up to its
+    roots (`SendChangedToRootRecursive`). On an arrival it holds pushing for 10 s
+    (`waterTransferStartTime`) and, with `autofillOutputs`, rebuilds the push targets 0.1 s
+    later.
+  - *Pushing:* with `autofillOutputs`, `UpdatePushLiquidTargets` (at `ServerInit`, after an
+    arrival and on `OnCircuitChanged`) collects up to 12 containers downstream within depth
+    `backtracking × 4` that accept the liquid (`CanAcceptItem`), stopping at each one
+    (`CheckPushLiquid`). It collects none when its own input leads back to it
+    (`IsConnectedTo`). `PushLiquidThroughOutputs` then runs every `autofillTickRate`. From 10 s
+    after the last arrival it gives each target `Clamp(autofillTickAmount, 0, liquid) /
+    targets` ml, the whole content when that rounds to 0, but only to a target that is empty
+    or holds the same liquid, capped by the room left. It stops once empty.
+    `server.waterContainersLeaveWaterBehind` (off) would keep the last unit back.
+- **Planner:**
+  - `startLevelPercent`, clamped to 0–100, of `waterSource` (fresh by default) is in the
+    container from the start: On, pushing from 10 s, its signal out with the other roots at
+    1 s.
+  - `levelPercent()` is 100 when full, 0 when empty and otherwise the share held, kept within
+    1–99, so `FULL` and `EMPTY` fall where the slot fills and empties. `stored()` is the ml
+    held, `liquid` the kind. It is a water source while it holds water.
+  - Heights are not modelled: an entity with an input lets liquid pass
+    (`AllowLiquidPassthrough`), and the gravity checks of `CheckPushLiquid` always pass.
+  - The ±20 % randomisation of the push tick is not modelled (`InvokeRandomized`).
+  - `Item.Remove` zeroes the item at once but takes it out of the slot at the item manager's
+    next heartbeat, once a second (`ItemManager.DoRemoves`); only then does the container
+    hear it. The planner takes it out at once, so an emptied container's signal and drains
+    stop up to a second earlier than in game.
+  - Every container accepts both liquids (`ValidItems` is prefab data); one liquid per
+    container still holds.
+  - Capacities, flows and `autofillOutputs` are prefab values. The item description's "10 ml
+    a second" is older than the 720 ml/min that RustHelp reads from the prefab.
+
+| Key | Value | Source | Confidence |
+|---|---|---|---|
+| `IOEntity.backtracking` | 8 | static field | high |
+| `LiquidContainer.autofillTickRate` | 2 | field default | medium |
+| `LiquidContainer.autofillTickAmount` | 2 | field default | medium |
+| `LiquidContainer.maxPushTargets` | 12 | const | high |
+| `LiquidContainer.waterTransferStartTime` | 10 | `OnItemAddedOrRemoved` | high |
+| `LiquidContainer.drainUpdateSeconds` | 0.2 | `UpdateOutputs` | high |
+| `LiquidContainer.recheckSeconds` | 0.1 | the 0.1 s `Invoke`s | high |
+| `LiquidContainer.deductFuelSeconds` | 1 | `InvokeRepeating(deductFuelAction, 0f, 1f)` | high |
+| `Server.waterContainersLeaveWaterBehind` | 0 | ConVar default | high |
+| `water.barrel.maxStackSize` | 20 000 | RustHelp, Corrosion Hour | medium |
+| `water.barrel.maxOutputFlow` | 12 | RustHelp 720 ml/min (description: 10 ml/s) | medium |
+| `water.barrel.autofillOutputs` | 1 | prefab, unread; a chain of barrels needs it, since drains stop at containers | low |
+| `hitchtroughcombo.maxStackSize` | 5 000 | RustHelp | medium |
+| `hitchtroughcombo.maxOutputFlow` | 0 | RustHelp "max output 0" | medium |
+| `hitchtroughcombo.autofillOutputs` | 0 | no output | high |
+
+Slots: input 0 `Water In`; output 0 `Water Out` (the trough has none).
+
+| Test | Expected |
+|---|---|
+| `a container starts at its start level of its water source` | 50 %: 10 000 ml, 50 %, fresh, a water source; 1 % salt: 200 ml, salt |
+| `clamps out of range container start level` | 140: 20 000 ml, 100 %; −5: 0 ml, 0 %, nothing held, not a water source |
+| `a container signals its water up to its output flow` | 200 ml into a fluid splitter: 12 |
+| `a container feeds what its consumers draw each second` | 200 ml, `test.tap`: 170 ml at 6.5 s |
+| `a container's draw is capped at its output flow` | 200 ml, `test.tap.big`: 128 ml at 6.5 s |
+| `a container empties and reports it` | 200 ml, `test.tap.big`: 8 ml at 16.5 s; `EMPTY` at 17 s; the tap gets 0 |
+| `a container does not drain past the container below it` | 200 ml above 200 ml above `test.tap`: 200 and 170 ml at 6.5 s |
+| `a container fills from the container above it and reports it` | 50 % above a trough at 99 % (4 950 ml): 4 950 at 9.9 s, 4 952 at 10 s, `FULL` at 58 s; the barrel then holds 9 950 |
+| `a container shares each push between the containers below it` | 50 % above two empty troughs behind a fluid splitter: 1 ml each at 10 s, 2 each at 12 s |
+| `a container with three containers below it pours out its content at once` | 200 ml above three empty troughs behind a fluid splitter: at 10 s the trough on Water Out 1 holds 200, the others 0, and the barrel is `EMPTY` |
+| `salt water stays salt through a fluid splitter` | 50 % salt above an empty barrel behind a splitter: 2 ml salt at 10 s |
+| `a container refuses the other liquid` | 50 % salt above 1 % fresh: 10 000 salt and 200 fresh at 20 s |
+| `a container tells its consumers which water they draw` | 1 % salt above `test.tap`: the tap draws salt |
+
+### 7.36 `WaterCatcher`
+
+`water.catcher.small` (Small Water Catcher) and `water.catcher.large` (Large Water Catcher).
+
+- **Rule:** a `LiquidContainer` (§7.35) that makes fresh water (`itemToCreate`). Its work
+  queue runs `CollectWater` once `nextCollect` has passed, then sets it `collectInterval`
+  plus `Random.Range(0, collectInterval × 0.1)` ahead. A full catcher skips. Otherwise it
+  makes `CeilToInt(maxItemToCreate × rate)`, where `rate` is `baseRate`, plus fog ×
+  `fogRate`, plus, outside, rain × `rainRate` and snow × `snowRate`
+  (`WaterCatcherCollectRate`). `AddResource` hands it to the last container downstream of
+  Water Out that holds less than its size of fresh water, searching depth first to depth
+  `backtracking × 2` (`CheckPushLiquid`). That container takes it if it is empty or holds
+  fresh water; otherwise the catcher keeps it.
+- **Planner:** always outside, with no fog or snow; rain at full strength while `raining`.
+  The random part of the interval comes from the seeded random. The start level replaces the
+  1 ml of `ServerInit`. The oil rig, power grid and dripping flags are not modelled. It is
+  always a water source.
+- **Rates:** RustHelp gives the small catcher 3 ml/min clear and 5 003 in rain, the large one
+  8 clear, 23 in snow, 68 in fog and 15 008 in rain. `CeilToInt(10 × 0.25)` = 3 and
+  `CeilToInt(30 × 0.25)` = 8 fit `maxItemToCreate` 10 and 30 with the default `baseRate`;
+  snow and fog fit the default `snowRate` and `fogRate`; rain fits `rainRate` 500 for both
+  (`CeilToInt(10 × 500.25)` = 5 003).
+
+| Key | Value | Source | Confidence |
+|---|---|---|---|
+| `WaterCatcher.collectInterval` | 60 | const | high |
+| `WaterCatcher.collectIntervalRandom` | 0.1 | `Random.Range(0f, num * 0.1f)` | high |
+| `WaterCatcherCollectRate.baseRate` | 0.25 | field default; RustHelp clear rates | high |
+| `WaterCatcherCollectRate.rainRate` | 500 | RustHelp rain rates (field default 1) | medium |
+| `water.catcher.small.maxItemToCreate` | 10 | field default; RustHelp | medium |
+| `water.catcher.large.maxItemToCreate` | 30 | RustHelp | medium |
+| `water.catcher.small.maxStackSize` | 10 000 | RustHelp, Fandom | medium |
+| `water.catcher.large.maxStackSize` | 50 000 | RustHelp, Physgun | medium |
+| `water.catcher.small.maxOutputFlow` | 6 | RustHelp 360 ml/min (description: 20 ml/s) | medium |
+| `water.catcher.large.maxOutputFlow` | 12 | RustHelp 720 ml/min (description: 20 ml/s) | medium |
+| `water.catcher.small.autofillOutputs` | 1 | prefab, unread; catcher chains pass water on | low |
+| `water.catcher.large.autofillOutputs` | 1 | the same | low |
+
+Slots: input 0 `Water In`; output 0 `Water Out`.
+
+| Test | Expected |
+|---|---|
+| `a catcher collects its base rate while dry` | small: 0 at 59.9 s, 3 at 67 s, 6 at 133 s; large: 8 at 67 s |
+| `a catcher collects its rain rate while raining` | small: 5 003 at 67 s; large: 15 008 |
+| `a catcher sends what it collects to the last container below it` | small, in rain, above two empty barrels in a row: 5 003 in the lower one at 67 s, none in the upper one or the catcher |
+| `a catcher keeps its water when the container below holds salt water` | small, in rain, above a barrel at 1 % salt: the catcher 5 003, the barrel 200 salt |
+| `a catcher fills to its capacity and reports it` | small at 99 %, in rain: 10 000 and `FULL` at the first collection |
+| `a catcher feeds its consumers up to its output flow` | small at 1 % (100 ml), `test.tap.big`: 64 ml at 6.5 s |
+| `an empty catcher is a water source` | 0 ml: a water source |
+
+### 7.37 Fluid splitter and combiner
+
+`fluid.splitter` (Fluid Splitter) and `fluid.combiner` (Fluid Combiner).
+
+- **Rule:** no class of their own; the prefabs are `IOEntity` on `Fluidic` (§3). The latest
+  input becomes `currentEnergy`, `ConsumptionAmount` is 1, and each connected output gets
+  `(currentEnergy − 1) / connected outputs`. They are never On, so a container's drain walk
+  passes through them without counting them (§7.35).
+- **Planner:** as the game; both build as `IoEntity`.
+
+Slots: splitter input 0 `Water In`, outputs 0–2 `Water Out 1`–`Water Out 3`; combiner inputs
+0–2 `Water In 1`–`Water In 3`, output 0 `Water Out`.
+
+| Test | Expected |
+|---|---|
+| `a fluid splitter divides the water signal between its connected outputs` | a barrel's 12: 5 and 5 on two taps; 3, 3 and 3 on three |
+| `a container drains through a fluid splitter` | 200 ml, `test.tap` behind a splitter: 170 ml at 6.5 s |
+| `a fluid combiner passes water from any input` | a barrel into `Water In 2`: the tap behind gets 11 |
+
+### 7.38 `FluidSwitch`
+
+`fluid.switch` (Fluid Switch & Pump).
+
+- **Rule:** an `ElectricSwitch` (§7.19) on `Fluidic` that consumes 0. Fluid Output passes
+  `GetCurrentEnergy` while on, and liquid passes it only while on (`AllowLiquidPassthrough`),
+  for drains and pushes alike. Toggle and Pump Power are electric, so `UpdateFromInput`
+  hands them to `IOStateChanged`. A change in Toggle's level calls `SetSwitch(level > 0)`.
+  `SetSwitch` also invokes `DelayedSendChanged` after `responsetime × 2`, a forced change up
+  to the roots (`SendChangedToRoot`), so the containers above walk their drains again
+  (§7.35). Pump Power sets the pump flag, which lets liquid pass whatever the height, resets
+  `lastPassthroughEnergy` and sends a forced change up. `IOStateChanged` replaces the base's
+  without calling it, so the switch never counts as flickering (§3.6).
+- **Planner:** heights are not modelled, so Pump Power only refreshes. A player's `Toggle`
+  flips it and `switchedOn` sets it at the start, as for the switch.
+
+| Key | Value | Source | Confidence |
+|---|---|---|---|
+| `FluidSwitch.sendChangedResponseTimes` | 2 | `Invoke(delayedSendChangedAction, IOEntity.responsetime * 2f)` | high |
+
+Slots: input 0 `Fluid Input`; input 1 `Toggle`; input 2 `Pump Power`; output 0
+`Fluid Output`.
+
+| Test | Expected |
+|---|---|
+| `a fluid switch passes water only while on` | off: the tap gets 0; toggled on at 2 s: 12 at 2.5 s |
+| `a fluid switch follows its toggle input` | lever on at 2 s: on, `SWITCHED_ON`; off at 3 s: off, `SWITCHED_OFF` |
+| `a fluid switch opening starts the drain behind it` | off, 200 ml, `test.tap`: toggled on at 2 s, 175 ml at 6.5 s |
+| `a closed fluid switch stops the drain behind it` | on from the start, 200 ml, `test.tap`: closed at 3.5 s, 185 ml at 3.6 s and at 6.5 s |
 
 ## 8. Reference circuits

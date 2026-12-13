@@ -13,10 +13,12 @@ import pl.cuyer.rusthub.data.electricity.engine.entity.ElectricalBlocker
 import pl.cuyer.rusthub.data.electricity.engine.entity.ElectricalBranch
 import pl.cuyer.rusthub.data.electricity.engine.entity.ElectricalCombiner
 import pl.cuyer.rusthub.data.electricity.engine.entity.ElectricalDFlipFlop
+import pl.cuyer.rusthub.data.electricity.engine.entity.FluidSwitch
 import pl.cuyer.rusthub.data.electricity.engine.entity.FuelGenerator
 import pl.cuyer.rusthub.data.electricity.engine.entity.GenericSource
 import pl.cuyer.rusthub.data.electricity.engine.entity.HBHFSensor
 import pl.cuyer.rusthub.data.electricity.engine.entity.LaserDetector
+import pl.cuyer.rusthub.data.electricity.engine.entity.LiquidContainer
 import pl.cuyer.rusthub.data.electricity.engine.entity.ORSwitch
 import pl.cuyer.rusthub.data.electricity.engine.entity.PowerCounter
 import pl.cuyer.rusthub.data.electricity.engine.entity.PressButton
@@ -32,6 +34,7 @@ import pl.cuyer.rusthub.data.electricity.engine.entity.Splitter
 import pl.cuyer.rusthub.data.electricity.engine.entity.StorageMonitor
 import pl.cuyer.rusthub.data.electricity.engine.entity.Telephone
 import pl.cuyer.rusthub.data.electricity.engine.entity.TimerSwitch
+import pl.cuyer.rusthub.data.electricity.engine.entity.WaterCatcher
 import pl.cuyer.rusthub.data.electricity.engine.entity.XORSwitch
 import pl.cuyer.rusthub.domain.model.electricity.IoKind
 
@@ -85,6 +88,14 @@ object IoEntityFactory {
         "samsite" to ::SamSite,
         "generator.biofuel" to ::BiofuelGenerator,
         "telephone" to ::Telephone,
+        // §7.35–§7.38
+        "water.barrel" to ::LiquidContainer,
+        "hitchtroughcombo" to ::LiquidContainer,
+        "water.catcher.small" to ::WaterCatcher,
+        "water.catcher.large" to ::WaterCatcher,
+        "fluid.splitter" to ::IoEntity,
+        "fluid.combiner" to ::IoEntity,
+        "fluid.switch" to ::FluidSwitch,
     )
 
     /** Null for an item the planner hides: anything not Electric-only without a class. */

@@ -4,6 +4,7 @@ import pl.cuyer.rusthub.domain.model.electricity.ElementReading
 import pl.cuyer.rusthub.domain.model.electricity.IoKind
 import pl.cuyer.rusthub.domain.model.electricity.PlayerAction
 import pl.cuyer.rusthub.domain.model.electricity.RuleKeys
+import pl.cuyer.rusthub.domain.model.electricity.WaterSource
 import kotlin.jvm.JvmName
 
 /**
@@ -211,6 +212,48 @@ open class IoEntity(val spec: EntitySpec) {
 
     /** `ConsiderConnectedTo`: whether this entity counts as connected to [entity] anyway. */
     protected open fun considerConnectedTo(entity: IoEntity): Boolean = false
+
+    /** `BlockFluidDraining`: a container's drain walk counts nothing here (§7.35). */
+    open val blockFluidDraining: Boolean get() = false
+
+    /**
+     * `AllowLiquidPassthrough`: whether water from [fromSource] goes on through this entity.
+     * Heights are not modelled (§5), so anything with an input passes it.
+     */
+    open fun allowLiquidPassthrough(fromSource: IoEntity): Boolean = inputs.isNotEmpty()
+
+    /** `SetFuelType`: a container names the liquid this entity draws, or null when it stops. */
+    open fun setFuelType(liquid: WaterSource?, source: IoEntity?) {}
+
+    /** `SendChangedToRoot` (§7.35). */
+    fun sendChangedToRoot(forceUpdate: Boolean) =
+        sendChangedToRootRecursive(forceUpdate, mutableListOf())
+
+    /**
+     * `SendChangedToRootRecursive`: walks up the main power inputs, telling each source to
+     * update its outputs when [forceUpdate], and each root it reaches that its circuit
+     * changed; only a root with nothing above it hears it as forced.
+     */
+    fun sendChangedToRootRecursive(forceUpdate: Boolean, existing: MutableList<IoEntity>) {
+        if (this in existing) return
+        existing += this
+        var hadUpstream = false
+        inputs.forEachIndexed { slot, input ->
+            val source = input.connectedTo
+            if (!isMainPowerInput(slot) || source == null || source in existing) {
+                return@forEachIndexed
+            }
+            hadUpstream = true
+            if (forceUpdate) source.ensureOutputsUpdated = true
+            source.sendChangedToRootRecursive(forceUpdate, existing)
+        }
+        if (isRootEntity()) onCircuitChanged(forceUpdate && !hadUpstream)
+    }
+
+    /** `OnCircuitChanged`: a root hears that something on its circuit changed. */
+    open fun onCircuitChanged(forceUpdate: Boolean) {
+        if (forceUpdate) markDirtyForceUpdateOutputs()
+    }
 
     /** `WantsPower`. */
     open fun wantsPower(inputIndex: Int): Boolean = true

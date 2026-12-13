@@ -10,6 +10,7 @@ import pl.cuyer.rusthub.domain.model.electricity.IoKind
 import pl.cuyer.rusthub.domain.model.electricity.IoPort
 import pl.cuyer.rusthub.domain.model.electricity.PlayerAction
 import pl.cuyer.rusthub.domain.model.electricity.PortDirection
+import pl.cuyer.rusthub.domain.model.electricity.WaterSource
 import kotlin.math.floor
 
 /** A root source of 10 rW whose output turns off and on every [PERIOD_SECONDS]. */
@@ -97,6 +98,40 @@ class TestLever(spec: EntitySpec) : GenericSource(spec) {
     }
 }
 
+/**
+ * A water consumer (doc §7.35): On while any water reaches it, it draws its consumption, 5 ml
+ * a second (`test.tap.big`: 20), and keeps the liquid a container says it draws.
+ */
+class TestTap(spec: EntitySpec) : IoEntity(spec) {
+    var drawing: WaterSource? = null
+        private set
+
+    override fun updateFromInput(inputAmount: Int, inputSlot: Int) {
+        super.updateFromInput(inputAmount, inputSlot)
+        isOn = currentEnergy > 0
+    }
+
+    override fun desiredPower(inputIndex: Int): Int = if (isOn) consumptionAmount() else 0
+
+    override fun setFuelType(liquid: WaterSource?, source: IoEntity?) {
+        drawing = liquid
+    }
+
+    companion object {
+        val component = ElectricityComponent(
+            shortName = "test.tap",
+            name = "Test Tap",
+            iconUrl = null,
+            kinds = setOf(IoKind.FLUID),
+            consumption = 5,
+            generation = null,
+            ports = listOf(IoPort("Water In", PortDirection.INPUT, IoKind.FLUID)),
+        )
+        val big =
+            component.copy(shortName = "test.tap.big", name = "Big Test Tap", consumption = 20)
+    }
+}
+
 /** Turns the lever [leverId] on for half a second, then off for half a second. */
 fun Simulation.pulse(leverId: String) {
     act(PlayerAction.Toggle(leverId))
@@ -110,5 +145,6 @@ fun testFactory(spec: EntitySpec): IoEntity? = when (spec.component.shortName) {
     TestPulseSource.component.shortName -> TestPulseSource(spec)
     TestTank.component.shortName -> TestTank(spec)
     TestLever.component.shortName -> TestLever(spec)
+    TestTap.component.shortName, TestTap.big.shortName -> TestTap(spec)
     else -> IoEntityFactory.create(spec)
 }

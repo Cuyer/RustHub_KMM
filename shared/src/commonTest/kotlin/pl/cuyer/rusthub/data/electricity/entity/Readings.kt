@@ -1,7 +1,10 @@
 package pl.cuyer.rusthub.data.electricity.entity
 
 import pl.cuyer.rusthub.data.electricity.engine.Simulation
+import pl.cuyer.rusthub.data.electricity.engine.entity.LiquidContainer
+import pl.cuyer.rusthub.domain.model.electricity.ElementSettings
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType
+import pl.cuyer.rusthub.domain.model.electricity.WaterSource
 import kotlin.math.round
 
 /** What element [id] receives. */
@@ -16,3 +19,15 @@ fun Simulation.inputAfter(seconds: Double, id: String): Int {
 /** [elementId]'s events as type and game time, to a tenth of a second. */
 fun Simulation.eventsOf(elementId: String): List<Pair<SimulationEventType, Double>> =
     events.filter { it.elementId == elementId }.map { it.type to round(it.gameSeconds * 10) / 10 }
+
+/** What element [id] stores: water in ml, charge in rW·s. */
+fun Simulation.stored(id: String): Int? = snapshot().elements.getValue(id).stored
+
+/** How full element [id] is, in percent. */
+fun Simulation.levelOf(id: String): Int? = snapshot().elements.getValue(id).levelPercent
+
+fun Simulation.container(id: String): LiquidContainer = entity(id) as LiquidContainer
+
+/** Settings for a container that starts at [percent] of [water]. */
+fun level(percent: Int, water: WaterSource? = null) =
+    ElementSettings(startLevelPercent = percent, waterSource = water)
