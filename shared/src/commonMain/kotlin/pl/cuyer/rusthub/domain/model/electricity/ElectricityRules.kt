@@ -56,6 +56,12 @@ data class ElectricityRules(val params: Map<String, Double>) {
                 "electric.battery.rechargable.medium.maxCapactiySeconds" to 540_000.0,
                 "electric.battery.rechargable.large.maxOutput" to 100.0,
                 "electric.battery.rechargable.large.maxCapactiySeconds" to 1_440_000.0,
+                // §7.7
+                RuleKeys.BRANCH_DEFAULT_AMOUNT to 2.0,
+                RuleKeys.BRANCH_MINIMUM_AMOUNT to 1.0,
+                RuleKeys.BRANCH_MAXIMUM_AMOUNT to 10_000_000.0,
+                // §7.8
+                RuleKeys.BACKTRACKING to 8.0,
             ),
         )
     }
@@ -87,6 +93,10 @@ object RuleKeys {
     const val BATTERY_FULL_CHARGE_OUTPUT = "ElectricBattery.fullChargeOutput"
     const val BATTERY_FULL_CHARGE_ROUNDING_SECONDS = "ElectricBattery.fullChargeRoundingSeconds"
     const val BATTERY_INPUT_HISTORY_SIZE = "ElectricBattery.inputHistorySize"
+    const val BRANCH_DEFAULT_AMOUNT = "ElectricalBranch.branchAmount"
+    const val BRANCH_MINIMUM_AMOUNT = "ElectricalBranch.minimumBranchAmount"
+    const val BRANCH_MAXIMUM_AMOUNT = "ElectricalBranch.maximumBranchAmount"
+    const val BACKTRACKING = "IOEntity.backtracking"
 
     /** A per-item key, `<shortName>.<field>`. */
     fun item(shortName: String, field: String): String = "$shortName.$field"

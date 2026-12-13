@@ -36,7 +36,8 @@ open class IoEntity(val spec: EntitySpec) {
     var ensureOutputsUpdated: Boolean = false
 
     private var lastEnergy = 0
-    private var cachedOutputsUsed = 0
+    protected var cachedOutputsUsed = 0
+        private set
     private var lastUpdateFrame = NEVER
     private var lastUpdateBlockedFrame = NEVER
     private val responseFrames =
@@ -59,6 +60,10 @@ open class IoEntity(val spec: EntitySpec) {
     open fun mainPowerInput(): IoSlot? =
         inputs.firstOrNull { it.kind == ioType && it.name.contains("power", ignoreCase = true) }
             ?: inputs.firstOrNull { it.kind == ioType }
+
+    /** `inputs[inputSlot].mainPowerSlot`: by default only [mainPowerInput]. */
+    open fun isMainPowerInput(inputSlot: Int): Boolean =
+        inputs.getOrNull(inputSlot)?.let { it === mainPowerInput() } == true
 
     /** `ServerInit`: read settings and start invokes. */
     open fun onStart() {}
@@ -146,12 +151,45 @@ open class IoEntity(val spec: EntitySpec) {
 
     /** `DesiredPower`: what a battery counts as drawn through [inputIndex]. */
     open fun desiredPower(inputIndex: Int = 0): Int {
-        val slot = inputs.getOrNull(inputIndex) ?: return 0
-        if (slot !== mainPowerInput()) return 0
+        if (!isMainPowerInput(inputIndex)) return 0
         val consumption = consumptionAmount()
         if (isFlickering()) return consumption
         return if (currentEnergy < consumption) 0 else consumption
     }
+
+    /**
+     * `IsConnectedTo(entity, slot, depth, defaultReturn)`: whether the main power wire into
+     * [inputSlot] leads back to [entity] within [depth] steps (§7.8).
+     */
+    fun isConnectedTo(
+        entity: IoEntity,
+        inputSlot: Int,
+        depth: Int,
+        defaultReturn: Boolean,
+    ): Boolean {
+        if (depth <= 0 || !isMainPowerInput(inputSlot)) return false
+        val source = inputs[inputSlot].connectedTo ?: return false
+        return source === entity || considerConnectedTo(entity) ||
+            source.isConnectedTo(entity, depth - 1, defaultReturn)
+    }
+
+    /**
+     * `IsConnectedTo(entity, depth, defaultReturn)`: the same through every main power input,
+     * answering [defaultReturn] once the depth runs out.
+     */
+    fun isConnectedTo(entity: IoEntity, depth: Int, defaultReturn: Boolean): Boolean {
+        if (depth <= 0) return defaultReturn
+        return inputs.indices.any { slot ->
+            val source = inputs[slot].connectedTo
+            isMainPowerInput(slot) && source != null && (
+                source === entity || considerConnectedTo(entity) ||
+                    source.isConnectedTo(entity, depth - 1, defaultReturn)
+                )
+        }
+    }
+
+    /** `ConsiderConnectedTo`: whether this entity counts as connected to [entity] anyway. */
+    protected open fun considerConnectedTo(entity: IoEntity): Boolean = false
 
     /** `WantsPower`. */
     open fun wantsPower(inputIndex: Int): Boolean = true

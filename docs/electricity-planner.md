@@ -44,15 +44,15 @@ Every number the engine uses is a rule key in `ElectricityRules.Default`
 
 Source: the thedome catalog, `GET api.rusthub.me/items/details?id=…`, field `io` (MongoDB `items`),
 exported 2026-12-13: 113 of 1453 items carry `io`. One row per item: 56 generic, 1 generic source,
-47 with their own class (Task 5: 4, Task 6: 3, Task 7: 4, Task 8: 4, Task 9: 5, Task 10: 16, Task
+47 with their own class (Task 5: 4, Task 6: 3, Task 7: 5, Task 8: 3, Task 9: 5, Task 10: 16, Task
 11: 7, Task 12: 4) and 9 hidden.
 
 - **Ports:** catalog order; `inN` / `outN` is the game slot (the index among inputs or outputs).
   A bracketed letter marks a port of another kind than the item's first port. ★ marks the main
   power input of each kind: the prefab's `IOSlot.mainPowerSlot` is not in the code, so the
   planner takes the first input of the kind whose name contains “Power”, else the first input
-  of the kind (medium). Plans reference ports by name, so a repeated name (⚠) reaches only its
-  first slot.
+  of the kind (medium); the Root Combiner counts both inputs (§7.8). Plans reference ports by
+  name, so a repeated name (⚠) reaches only its first slot.
 - **Class:** the game class by name and behaviour, from the `IOEntity` subclasses in the
   decompiled code (§1); “—” where no IO class matches (the IO part may be a child entity).
 - **Handling:**
@@ -81,7 +81,7 @@ exported 2026-12-13: 113 of 1453 items carry `io`. One row per item: 56 generic,
 | `electric.battery.rechargable.large` | Large Rechargeable Battery | E |  |  | in0 Power In★; out0 Power Output; out1 Fully Charged | `ElectricBattery` | own → Task 6 | high |  |
 | `electric.battery.rechargable.medium` | Medium Rechargeable Battery | E |  |  | in0 Power In★; out0 Power Output; out1 Fully Charged | `ElectricBattery` | own → Task 6 | high |  |
 | `electric.battery.rechargable.small` | Small Rechargeable Battery | E |  |  | in0 Power In★; out0 Power Output; out1 Fully Charged | `ElectricBattery` | own → Task 6 | high |  |
-| `electric.blocker` | Blocker | E |  |  | in0 Power In★; in1 Block Passthrough; out0 Power Out | `ElectricalBlocker` | own → Task 8 | high |  |
+| `electric.blocker` | Blocker | E |  |  | in0 Power In★; in1 Block Passthrough; out0 Power Out | `ElectricalBlocker` | own → Task 7 | high |  |
 | `electric.bulbstringlights` | Bulb String Lights | E | 5 rW |  | in0 Power In★; out0 Passthrough | `StringLights` | generic | high |  |
 | `electric.button` | Button | E |  | 2 rW | in0 Power In★; out0 Power Out | `PressButton` | own → Task 10 | high |  |
 | `electric.cabletunnel` | Cable Tunnel | E | 1 rW |  | in0 Tunnel 1 In★; in1 Tunnel 2 In; in2 Tunnel 3 In; in3 Tunnel 4 In; out0 Tunnel 1 Out; out1 Tunnel 2 Out; out2 Tunnel 3 Out; out3 Tunnel 4 Out | `CableTunnel` | own → Task 7 | high | four separate channels |
@@ -120,7 +120,7 @@ exported 2026-12-13: 113 of 1453 items carry `io`. One row per item: 56 generic,
 | `electric.wallcabinet` | Wall Cabinet | E | 1 rW |  | in0 Power In★; out0 Passthrough | — | generic | low | no IO class found |
 | `electric.xorswitch` | XOR Switch | E |  |  | in0 Input A★; in1 Input B; out0 Power Out | `XORSwitch` | own → Task 8 | high |  |
 | `electrical.branch` | Electrical Branch | E |  |  | in0 Power In★; out0 Power Out; out1 Branch Out | `ElectricalBranch` | own → Task 7 | high |  |
-| `electrical.combiner` | Root Combiner | E |  |  | in0 Root Power 1★; in1 Root Power 2; out0 Combined Power Out | `ElectricalCombiner` | own → Task 7 | high |  |
+| `electrical.combiner` | Root Combiner | E |  |  | in0 Root Power 1★; in1 Root Power 2★; out0 Combined Power Out | `ElectricalCombiner` | own → Task 7 | high | root sources only |
 | `electrical.memorycell` | Memory Cell | E |  |  | in0 Power In★; in1 Set; in2 Reset; in3 Toggle; out0 Output; out1 Inverted Output | `ElectricalDFlipFlop` | own → Task 9 | high | the D flip-flop |
 | `elevator` | Elevator | E | 5 rW |  | in0 Call Elevator; in1 Call Elevator; in2 Power In★ | `Elevator` | generic | high | Call Elevator inputs only call it; ⚠ repeated port name: Call Elevator |
 | `fluid.combiner` | Fluid Combiner | F |  |  | in0 Water In 1★; in1 Water In 2; in2 Water In 3; out0 Water Out | IOEntity (fluid) | own → Task 11 | medium | base passthrough on fluid |
@@ -567,5 +567,123 @@ Slots: input 0 `Power In`, output 0 `Power Output`, output 1 `Fully Charged`.
 | `a battery is a root source` | root, consumption 0, no power events |
 | `empties at night` | large solar panel, small battery, 5 rW load from 15:00: over 100 at dusk; one `EMPTY`, at night, at dusk + (charge − 5) / 5 s ± 3 s |
 | `battery stays in bounds over ten days` | large solar panel, large battery, 5 rW load: within 0–capacity and 0–100 % for ten days |
+
+### 7.6 `Splitter`
+
+`electric.splitter` (Splitter).
+
+- **Rule:** a root entity (§3.5) that consumes nothing. `GetPassthroughAmount(slot)` gives 0
+  to an output without a wire. Otherwise it divides `currentEnergy` by the connected outputs
+  (`cachedOutputsUsed`, 1 when none), and the connected outputs, counted from output 0, get one
+  more each until the remainder runs out. `OnCircuitChanged` forces an update on rewiring,
+  which the planner does not need (§3.5).
+- **Planner:** as the game.
+
+Slots: input 0 `Power In`; outputs 0–2 `Power Out 1`–`Power Out 3`.
+
+| Test | Expected |
+|---|---|
+| `a splitter divides power evenly between connected outputs` | 100 rW, three outputs: 34, 33, 33 |
+| `a splitter gives the remainder to its first outputs` | 50 rW (a full medium battery), three outputs: 17, 17, 16 |
+| `an unconnected splitter output gets nothing and the rest share` | 100 rW, outputs 1 and 3: 50, none, 50 |
+| `a splitter is a root entity` | root, consumption 0 |
+
+### 7.7 `ElectricalBranch`
+
+`electrical.branch` (Electrical Branch).
+
+- **Rule:** `ConsumptionAmount` is 0, so the whole input passes on. Output 1 (`Branch Out`)
+  gets `Min(currentEnergy, branchAmount)`; output 0 (`Power Out`) gets
+  `Clamp(currentEnergy − branchAmount, 0, currentEnergy)`. `branchAmount` starts at 2, and
+  `SetBranchOffPower`, the only way a player sets it, clamps it to 1–10 000 000.
+  `AllowDrainFrom` is true for both outputs, as in `IOEntity`.
+- **Planner:** the element's `branchAmount` setting, clamped the same way; none means 2.
+
+| Key | Value | Source | Confidence |
+|---|---|---|---|
+| `ElectricalBranch.branchAmount` | 2 | field default | high |
+| `ElectricalBranch.minimumBranchAmount` | 1 | `SetBranchOffPower` | high |
+| `ElectricalBranch.maximumBranchAmount` | 10 000 000 | `SetBranchOffPower` | high |
+
+Slots: input 0 `Power In`; output 0 `Power Out`, output 1 `Branch Out`.
+
+| Test | Expected |
+|---|---|
+| `a branch sends its amount to the branch output and the rest on` | 100 rW, amount 30: 70 on, 30 to the branch |
+| `a branch takes nothing for itself` | amount 45: the outputs add up to 100 |
+| `a branch defaults to two` | no setting: 98 and 2 |
+| `clamps out of range branch amount` | amount 0: 99 and 1; amount 150: 0 and 100 |
+
+### 7.8 `ElectricalCombiner`
+
+`electrical.combiner` (Root Combiner).
+
+- **Rule:** a root entity that consumes nothing and passes on the sum of its inputs
+  (`GetPassthroughAmount` ignores the slot). `HasPower` is any input above 0.
+- **Loops:** before it records an input above 0, `UpdateFromInput` calls
+  `IsConnectedTo(this, slot, backtracking × 2, defaultReturn: true)`. That search follows main
+  power inputs upstream; if it reaches the combiner, the input is recorded as 0 and `Reserved7`
+  is set. A search that runs out of depth answers `defaultReturn`, so an input whose source is
+  15 or more steps upstream is cut as well. The planner counts both inputs as main power inputs
+  (`mainPowerSlot` is prefab data; medium): with only the first, a loop into the second would
+  never be cut.
+- **Non-root input:** both inputs are `rootConnectionsOnly`, so the wire tool refuses a wire
+  from an entity that is not a root entity (`WireTool`; §3.5 lists the roots). The planner keeps
+  such a wire but records 0 for it (`fedByRoot` is false), and Task 13 reports it as
+  `NON_ROOT_SOURCE`.
+- **Not working:** `loopDetected` (`Reserved7`): the last input was cut as a loop.
+
+| Key | Value | Source | Confidence |
+|---|---|---|---|
+| `IOEntity.backtracking` | 8 | static field (server variable) | high |
+
+Slots: input 0 `Root Power 1`, input 1 `Root Power 2`; output 0 `Combined Power Out`.
+
+| Test | Expected |
+|---|---|
+| `a root combiner sums its root inputs` | two Test Generators: 200 |
+| `a root combiner passes nothing from a non-root input` | a branch's 30 and a Test Generator's 100: 100 |
+| `a root combiner cuts a loop back into itself` | generator → combiner → splitter, splitter output 1 back into input 2: the combiner sends 100, the consumer on output 2 gets 50 |
+| `a root combiner cuts an input 15 or more steps from its source` | 14 splitters between the generator and input 1, a generator on input 2: 200; 15 splitters: 100 |
+| `a root combiner is a root entity` | root, consumption 0 |
+
+### 7.9 `ElectricalBlocker`
+
+`electric.blocker` (Blocker).
+
+- **Rule:** consumes nothing. Input 1 (`Block Passthrough`) sets `On` while it has power
+  (`UpdateBlocked`, which calls `MarkDirty` when `On` changes); input 0 (`Power In`) goes
+  through `IOEntity.UpdateFromInput`. While `On`, `GetPassthroughAmount` is 0. `HasPower` is
+  input 0 above 0. `WantsPower` is false while `On`, except on input 0 while flickering, so a
+  battery's drain search (§7.5) stops at a closed blocker. `RANDSwitch` (Task 9) extends it.
+- **Planner:** as the game.
+
+Slots: input 0 `Power In`, input 1 `Block Passthrough`; output 0 `Power Out`.
+
+| Test | Expected |
+|---|---|
+| `a blocker passes power through` | 100 |
+| `a powered block input stops the passthrough` | 0 |
+| `the passthrough returns when the block input loses power` | a 10 rW block input that turns off at 60 s: 0 at 30 s, 100 at 90 s |
+
+### 7.10 `CableTunnel`
+
+`electric.cabletunnel` (Cable Tunnel, 1 rW).
+
+- **Rule:** four channels, input *n* to output *n*, each passed on whole (the consumption is
+  not taken off). `IOStateChanged` records a channel's amount; `UpdateOutputs` sends each
+  connected output its channel's recorded amount and never clears `ensureOutputsUpdated`.
+  `WantsPower` is always true.
+- **Quirk:** `IOStateChanged` runs only when `UpdateFromInput` sees `currentEnergy` or the
+  passthrough change, and `currentEnergy` is the last amount received on any channel. A channel
+  that brings the amount the tunnel last received is therefore not recorded, and its output
+  keeps its old value. The planner reproduces this; it is on the list to check in game.
+
+Slots: inputs 0–3 `Tunnel 1 In`–`Tunnel 4 In`; outputs 0–3 `Tunnel 1 Out`–`Tunnel 4 Out`.
+
+| Test | Expected |
+|---|---|
+| `a cable tunnel carries each channel to its own output in full` | 100 on channel 1, 15 on channel 2: 100 and 15 |
+| `a channel that brings the amount the tunnel already holds is not recorded` | 100 on both channels: 100 and 0 |
 
 ## 8. Reference circuits
