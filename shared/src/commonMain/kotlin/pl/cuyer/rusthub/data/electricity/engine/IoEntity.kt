@@ -188,6 +188,27 @@ open class IoEntity(val spec: EntitySpec) {
         }
     }
 
+    /**
+     * `OutputsConnectedTo`: whether a wire from [outputSlot] (every output for −1) leads on to
+     * [entity] within [depth] steps, answering [defaultReturn] once the depth runs out (§7.14).
+     */
+    fun outputsConnectedTo(
+        entity: IoEntity,
+        depth: Int,
+        defaultReturn: Boolean,
+        outputSlot: Int = -1,
+    ): Boolean {
+        if (depth <= 0) return defaultReturn
+        val slots = if (outputSlot >= 0) outputSlot..outputSlot else outputs.indices
+        return slots.any { slot ->
+            val target = outputs.getOrNull(slot)?.connectedTo
+            target != null && (
+                target === entity || considerConnectedTo(entity) ||
+                    target.outputsConnectedTo(entity, depth - 1, defaultReturn)
+                )
+        }
+    }
+
     /** `ConsiderConnectedTo`: whether this entity counts as connected to [entity] anyway. */
     protected open fun considerConnectedTo(entity: IoEntity): Boolean = false
 
@@ -207,11 +228,16 @@ open class IoEntity(val spec: EntitySpec) {
         if (!shouldUpdateOutputs() || !ensureOutputsUpdated) return
         ensureOutputsUpdated = false
         outputs.forEachIndexed { index, slot ->
-            val target = slot.connectedTo ?: return@forEachIndexed
-            val amount = getPassthroughAmount(index)
-            slot.lastSent = amount
-            target.updateFromInput(amount, slot.connectedToSlot)
+            if (slot.connectedTo != null) sendOutput(index, getPassthroughAmount(index))
         }
+    }
+
+    /** Sends [amount] down output [index] if it has a wire, keeping it for the wire's reading. */
+    protected fun sendOutput(index: Int, amount: Int) {
+        val slot = outputs.getOrNull(index) ?: return
+        val target = slot.connectedTo ?: return
+        slot.lastSent = amount
+        target.updateFromInput(amount, slot.connectedToSlot)
     }
 
     val hasBlockedUpdatedOutputsThisFrame: Boolean

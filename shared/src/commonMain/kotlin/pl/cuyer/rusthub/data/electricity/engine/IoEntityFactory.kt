@@ -2,17 +2,22 @@ package pl.cuyer.rusthub.data.electricity.engine
 
 import pl.cuyer.rusthub.data.electricity.engine.entity.ANDSwitch
 import pl.cuyer.rusthub.data.electricity.engine.entity.CableTunnel
+import pl.cuyer.rusthub.data.electricity.engine.entity.DigitalClock
 import pl.cuyer.rusthub.data.electricity.engine.entity.ElectricBattery
 import pl.cuyer.rusthub.data.electricity.engine.entity.ElectricWaterWheel
 import pl.cuyer.rusthub.data.electricity.engine.entity.ElectricWindmill
 import pl.cuyer.rusthub.data.electricity.engine.entity.ElectricalBlocker
 import pl.cuyer.rusthub.data.electricity.engine.entity.ElectricalBranch
 import pl.cuyer.rusthub.data.electricity.engine.entity.ElectricalCombiner
+import pl.cuyer.rusthub.data.electricity.engine.entity.ElectricalDFlipFlop
 import pl.cuyer.rusthub.data.electricity.engine.entity.FuelGenerator
 import pl.cuyer.rusthub.data.electricity.engine.entity.GenericSource
 import pl.cuyer.rusthub.data.electricity.engine.entity.ORSwitch
+import pl.cuyer.rusthub.data.electricity.engine.entity.PowerCounter
+import pl.cuyer.rusthub.data.electricity.engine.entity.RANDSwitch
 import pl.cuyer.rusthub.data.electricity.engine.entity.SolarPanel
 import pl.cuyer.rusthub.data.electricity.engine.entity.Splitter
+import pl.cuyer.rusthub.data.electricity.engine.entity.TimerSwitch
 import pl.cuyer.rusthub.data.electricity.engine.entity.XORSwitch
 import pl.cuyer.rusthub.domain.model.electricity.IoKind
 
@@ -40,6 +45,12 @@ object IoEntityFactory {
         "electric.andswitch" to ::ANDSwitch,
         "electric.orswitch" to ::ORSwitch,
         "electric.xorswitch" to ::XORSwitch,
+        // §7.14–§7.18
+        "electrical.memorycell" to ::ElectricalDFlipFlop,
+        "electric.counter" to ::PowerCounter,
+        "electric.timer" to ::TimerSwitch,
+        "electric.random.switch" to ::RANDSwitch,
+        "electric.digitalclock" to ::DigitalClock,
     )
 
     /** Null for an item the planner hides: anything not Electric-only without a class. */

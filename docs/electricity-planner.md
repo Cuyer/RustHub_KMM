@@ -116,7 +116,7 @@ exported 2026-12-13: 113 of 1453 items carry `io`. One row per item: 56 generic,
 | `electric.switch` | Switch | E |  |  | in0 Power In★; in1 Switch On; in2 Switch Off; out0 Power Out | `ElectricSwitch` | own → Task 10 | high |  |
 | `electric.tablelight` | Electric Table Lamp | E | 1 rW |  | in0 Power In★; out0 Passthrough | `SimpleLight` | generic | medium |  |
 | `electric.teslacoil` | Tesla Coil | E | 25 rW |  | in0 Power In★ | `TeslaCoil` | generic | high | draws up to its consumption when short |
-| `electric.timer` | Timer | E |  |  | in0 Power In★; in1 Toggle On; out0 Power Out | `TimerSwitch` | own → Task 9 | high |  |
+| `electric.timer` | Timer | E |  |  | in0 Power In★; in1 Toggle On; out0 Power Out | `CustomTimerSwitch` | own → Task 9 | high | a `TimerSwitch` whose length the player sets |
 | `electric.wallcabinet` | Wall Cabinet | E | 1 rW |  | in0 Power In★; out0 Passthrough | — | generic | low | no IO class found |
 | `electric.xorswitch` | XOR Switch | E |  |  | in0 Input A★; in1 Input B; out0 Power Out | `XORSwitch` | own → Task 8 | high |  |
 | `electrical.branch` | Electrical Branch | E |  |  | in0 Power In★; out0 Power Out; out1 Branch Out | `ElectricalBranch` | own → Task 7 | high |  |
@@ -755,5 +755,142 @@ A only, B only and both.
 | `an xor switch consumes nothing and logs no power events` | consumption 0, `logsPower` false |
 | `xor feedback loop oscillates and settle returns` | a Test Generator into A, the output back into B through a branch: `settle()` returns; over the next 60 frames the output alternates between 100 and 0, changing 10 times |
 | `an xor switch cuts a loop back into its main input` | the same with the generator on B and the loop into A: 100 on every frame of a second, `loopDetected` |
+
+### 7.14 `ElectricalDFlipFlop`
+
+`electrical.memorycell` (Memory Cell).
+
+- **Rule:** consumes nothing; `HasPower` follows Power In only. Set, Reset and Toggle store
+  their amounts; a change, or any update of Power In, runs `UpdateState`. That does nothing
+  without power. With power, the cell turns on while Set has power (Set wins over Reset), off
+  while only Reset has power, flips while only Toggle has power, and otherwise holds; a change
+  calls `MarkDirtyForceUpdateOutputs`. It starts off.
+- **Outputs:** `UpdateOutputs` sends `currentEnergy` (from Power In) to Output while on and to
+  Inverted Output while off, the other gets 0, and it never clears `ensureOutputsUpdated`.
+  `AllowDrainFrom` follows the state (both while flickering), so a battery drains only through
+  the live output.
+- **Short circuit:** before each input, `DetectShortCircuit` follows both outputs downstream
+  (`OutputsConnectedTo`, depth 8). If both lead back to the cell, `Reserved7` is set and every
+  input above 0, Power In included, counts as 0, so the cell goes dark.
+- **Toggle held high:** every update of Power In flips the cell again while Toggle still has
+  power, as in the game.
+- **Not working:** `shortCircuit` (`Reserved7`).
+
+Slots: inputs 0–3 `Power In`, `Set`, `Reset`, `Toggle`; output 0 `Output`, output 1
+`Inverted Output`.
+
+The tests power the cell from a Test Generator and pulse test levers (10 rW, on for 0.5 s)
+into Set, Reset and Toggle; they read Output and Inverted Output.
+
+| Test | Expected |
+|---|---|
+| `a memory cell starts off with power on the inverted output` | 0, 100 |
+| `set turns a memory cell on and it stays on` | after a Set pulse: 100, 0 |
+| `reset turns a memory cell off` | Set, then Reset: 0, 100 |
+| `set wins over reset` | both held: 100, 0 |
+| `toggle flips a memory cell each time` | one Toggle pulse: 100, 0; a second: 0, 100 |
+| `a memory cell without power ignores its inputs` | a Set pulse without power: 0, 0; then 10 rW of power: 0, 10 |
+| `a memory cell with both outputs wired back into it is shorted` | Output → branch → Reset, Inverted Output → branch → Set: both outputs 0, `shortCircuit` |
+
+### 7.15 `PowerCounter`
+
+`electric.counter` (Counter).
+
+- **Rule:** consumes nothing; `HasPower` follows Power In only. Any update above 0 on Increment
+  Counter adds 1, on Decrement Counter takes 1 (not below 0), on Reset Counter sets the count
+  to `resetTargetNumber`; the count stays within 0–999, and a change calls `MarkDirty`. Every
+  update above 0 counts, so an input that changes between two powered amounts counts again.
+  From the target on, `GetPassthroughAmount` passes Power In on (`IOEntity` rule); below it,
+  0. `WantsPower` is true for Power In only, and only from the target on.
+- **Target:** `targetCounterNumber` starts at 10; `SERVER_SetTarget` clamps it to 1–999.
+- **Planner:** the element's `counterTarget` setting, clamped the same way; none means 10. No
+  setting for the reset value (0) or for the display mode that shows and always passes the
+  power (`Reserved3`). The count is the element's `stored` reading.
+
+| Key | Value | Source | Confidence |
+|---|---|---|---|
+| `PowerCounter.targetCounterNumber` | 10 | field default | high |
+| `PowerCounter.minimumTarget` | 1 | `SERVER_SetTarget` | high |
+| `PowerCounter.MAX_VALUE` | 999 | constant | high |
+| `PowerCounter.resetTargetNumber` | 0 | field default | high |
+
+Slots: inputs 0–3 `Power In`, `Increment Counter`, `Decrement Counter`, `Reset Counter`;
+output 0 `Passthrough`.
+
+| Test | Expected (count, passed) |
+|---|---|
+| `a counter counts each powered pulse` | 3 pulses: 3, 0 |
+| `a counter passes power at and after its target` | target 3: 2, 0; 3, 100; 4, 100 |
+| `a counter counts down to zero and no further` | 1 up, 2 down: 0, 0 |
+| `reset returns a counter to zero` | target 2: 2, 100; after Reset: 0, 0 |
+| `a counter defaults to a target of ten` | 9, 0; 10, 100 |
+| `clamps out of range counter target` | target 0, one pulse: 1, 100 |
+
+### 7.16 `TimerSwitch`
+
+`electric.timer` (Timer): `CustomTimerSwitch`, a `TimerSwitch` whose length the player sets.
+
+- **Rule:** consumes nothing; `HasPower` follows Power In only. `SwitchPressed`, from a press
+  or from Toggle On changing to an amount above 0, starts the timer only when it is off and
+  powered: `On`, `MarkDirty`, and `AdvanceTime` every 0.1 s. `AdvanceTime` ends the timer once
+  `timerLength` seconds have passed since the start: off, `MarkDirty`. A trigger while it runs
+  changes nothing. Losing power ends a running timer. While on and powered it passes Power In
+  on (`IOEntity` rule), otherwise 0.
+- **Length:** `timerLength` starts at 10 s. `SERVER_SetTime` takes any finite length while the
+  timer is off; the planner's `timerSeconds` setting is whole seconds from 1, since 0 or less
+  ends the timer in its first tick.
+- **Not modelled:** the restart of a timer that was running when the server saved
+  (`PostServerLoad`). A planner run starts fresh.
+
+| Key | Value | Source | Confidence |
+|---|---|---|---|
+| `TimerSwitch.timerLength` | 10 | field default | medium |
+| `TimerSwitch.minimumTimerLengthSeconds` | 1 | planner | high |
+| `TimerSwitch.advanceTimeSeconds` | 0.1 | `StartTimer`'s `InvokeRepeating` | high |
+
+Slots: input 0 `Power In`, input 1 `Toggle On`; output 0 `Power Out`.
+
+| Test | Expected |
+|---|---|
+| `a timer passes power for its length after a press` | 5 s, pressed at 2 s: 100 at 6.9 s, 0 at 7.1 s |
+| `a timer ignores a trigger while it runs` | pressed again at 5 s: 0 at 7.1 s |
+| `a timer starts from its toggle input` | a lever turned on at 2 s: 100 at 6.9 s, 0 at 7.1 s |
+| `a timer runs for ten seconds by default` | 100 at 11.9 s, 0 at 12.1 s |
+| `clamps out of range timer length` | 0 s: 100 at 2.5 s, 0 at 3.1 s |
+| `a timer without power ignores a press` | pressed unpowered, powered 1 s later: 0, off |
+
+### 7.17 `RANDSwitch`
+
+`electric.random.switch` (RAND Switch): an `ElectricalBlocker` (§7.9) whose state is a coin.
+
+- **Rule:** an update above 0 on Set rolls `Random.Range(0, 2) == 1` and turns the switch on
+  or off by it; an update above 0 on Reset turns it off. A change calls `MarkDirty`. While on
+  it passes Power In on whole (`GetCurrentEnergy`, no split), otherwise 0. `HasPower` follows
+  Power In. `WantsPower` is true for Power In while on.
+- **Planner:** the roll comes from the simulation's seeded random (`IoHost.random`, seed 0),
+  so a run repeats exactly.
+
+Slots: input 0 `Power In`, input 1 `Set`, input 2 `Reset`; output 0 `Power Out`.
+
+| Test | Expected |
+|---|---|
+| `a rand switch rolls on each powered set input the same way every run` | twelve Set pulses: the same sequence in two runs, both 0 and 100 in it |
+| `reset turns a rand switch off` | once a roll comes up on, a Reset pulse: 0 |
+
+### 7.18 `DigitalClock`
+
+`electric.digitalclock` (Digital Clock, 1 rW).
+
+- **Rule:** lit (`On`) while powered. `OnMinute` checks up to five alarms against the game
+  time; a match rings for 5 s, and only while ringing does it pass power on. Losing power stops
+  the ringing.
+- **Planner:** the plan has no alarm setting (the spec lists none), so the clock lights while
+  powered and never rings or passes power. An alarm setting is a follow-up.
+
+Slots: input 0 `Power In`; output 0 `Power Out`.
+
+| Test | Expected |
+|---|---|
+| `a digital clock lights only while powered and passes nothing without alarms` | powered for 120 s: lit, passes 0; unpowered: dark |
 
 ## 8. Reference circuits

@@ -24,11 +24,6 @@ class CableTunnel(spec: EntitySpec) : IoEntity(spec) {
     /** Sends each channel's recorded amount on, and never clears `ensureOutputsUpdated`. */
     override fun updateOutputs() {
         if (!shouldUpdateOutputs() || !ensureOutputsUpdated) return
-        for (channel in inputAmounts.indices) {
-            val slot = outputs[channel]
-            val target = slot.connectedTo ?: continue
-            slot.lastSent = inputAmounts[channel]
-            target.updateFromInput(inputAmounts[channel], slot.connectedToSlot)
-        }
+        for (channel in inputAmounts.indices) sendOutput(channel, inputAmounts[channel])
     }
 }

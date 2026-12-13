@@ -64,6 +64,15 @@ data class ElectricityRules(val params: Map<String, Double>) {
                 RuleKeys.BACKTRACKING to 8.0,
                 // §7.13
                 RuleKeys.XOR_UPDATE_FLAGS_DELAY_SECONDS to 0.1,
+                // §7.15
+                RuleKeys.COUNTER_DEFAULT_TARGET to 10.0,
+                RuleKeys.COUNTER_MINIMUM_TARGET to 1.0,
+                RuleKeys.COUNTER_MAXIMUM to 999.0,
+                RuleKeys.COUNTER_RESET_TARGET to 0.0,
+                // §7.16
+                RuleKeys.TIMER_DEFAULT_SECONDS to 10.0,
+                RuleKeys.TIMER_MINIMUM_SECONDS to 1.0,
+                RuleKeys.TIMER_ADVANCE_SECONDS to 0.1,
             ),
         )
     }
@@ -100,6 +109,13 @@ object RuleKeys {
     const val BRANCH_MAXIMUM_AMOUNT = "ElectricalBranch.maximumBranchAmount"
     const val BACKTRACKING = "IOEntity.backtracking"
     const val XOR_UPDATE_FLAGS_DELAY_SECONDS = "XORSwitch.updateFlagsDelaySeconds"
+    const val COUNTER_DEFAULT_TARGET = "PowerCounter.targetCounterNumber"
+    const val COUNTER_MINIMUM_TARGET = "PowerCounter.minimumTarget"
+    const val COUNTER_MAXIMUM = "PowerCounter.MAX_VALUE"
+    const val COUNTER_RESET_TARGET = "PowerCounter.resetTargetNumber"
+    const val TIMER_DEFAULT_SECONDS = "TimerSwitch.timerLength"
+    const val TIMER_MINIMUM_SECONDS = "TimerSwitch.minimumTimerLengthSeconds"
+    const val TIMER_ADVANCE_SECONDS = "TimerSwitch.advanceTimeSeconds"
 
     /** A per-item key, `<shortName>.<field>`. */
     fun item(shortName: String, field: String): String = "$shortName.$field"

@@ -3,6 +3,7 @@ package pl.cuyer.rusthub.data.electricity
 import pl.cuyer.rusthub.data.electricity.engine.EntitySpec
 import pl.cuyer.rusthub.data.electricity.engine.IoEntity
 import pl.cuyer.rusthub.data.electricity.engine.IoEntityFactory
+import pl.cuyer.rusthub.data.electricity.engine.Simulation
 import pl.cuyer.rusthub.data.electricity.engine.entity.GenericSource
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
 import pl.cuyer.rusthub.domain.model.electricity.IoKind
@@ -71,9 +72,43 @@ class TestTank(spec: EntitySpec) : IoEntity(spec) {
     }
 }
 
+/** A root source of 10 rW that starts off; each Toggle turns it on or off. */
+class TestLever(spec: EntitySpec) : GenericSource(spec) {
+    private var outputOn = false
+
+    override fun getCurrentEnergy(): Int = if (outputOn) maximalPowerOutput() else 0
+
+    override fun onPlayerAction(action: PlayerAction) {
+        if (action !is PlayerAction.Toggle) return
+        outputOn = !outputOn
+        markDirty()
+    }
+
+    companion object {
+        val component = ElectricityComponent(
+            shortName = "test.lever",
+            name = "Test Lever",
+            iconUrl = null,
+            kinds = setOf(IoKind.ELECTRIC),
+            consumption = null,
+            generation = 10,
+            ports = listOf(IoPort("Power Out", PortDirection.OUTPUT, IoKind.ELECTRIC)),
+        )
+    }
+}
+
+/** Turns the lever [leverId] on for half a second, then off for half a second. */
+fun Simulation.pulse(leverId: String) {
+    act(PlayerAction.Toggle(leverId))
+    advanceSeconds(0.5)
+    act(PlayerAction.Toggle(leverId))
+    advanceSeconds(0.5)
+}
+
 /** Builds the test entities, and anything else as the app does. */
 fun testFactory(spec: EntitySpec): IoEntity? = when (spec.component.shortName) {
     TestPulseSource.component.shortName -> TestPulseSource(spec)
     TestTank.component.shortName -> TestTank(spec)
+    TestLever.component.shortName -> TestLever(spec)
     else -> IoEntityFactory.create(spec)
 }
