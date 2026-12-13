@@ -4,12 +4,18 @@ import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityRules
 import pl.cuyer.rusthub.domain.model.electricity.IoKind
+import pl.cuyer.rusthub.domain.model.electricity.LevelSample
 import pl.cuyer.rusthub.domain.model.electricity.PlanProblem
 import pl.cuyer.rusthub.domain.model.electricity.PlanProblemType
+import pl.cuyer.rusthub.domain.model.electricity.PlayerAction
 import pl.cuyer.rusthub.domain.model.electricity.RuleKeys
+import pl.cuyer.rusthub.domain.model.electricity.SimulationEvent
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType
 import pl.cuyer.rusthub.domain.model.electricity.SimulationSnapshot
+import pl.cuyer.rusthub.domain.model.electricity.TimedAction
 import pl.cuyer.rusthub.domain.model.electricity.WireReading
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.random.Random
 
 /**
@@ -22,10 +28,19 @@ class Simulation private constructor(
 ) : IoHost {
 
     private val fps = rules.param(RuleKeys.FRAMES_PER_SECOND)
+    val clock = GameClock(rules, plan.startHour)
     private val byId = mutableMapOf<String, IoEntity>()
-    private val queues: Map<IoKind, ArrayDeque<IoEntity>> = QUEUE_ORDER.associateWith { ArrayDeque() }
+    private val queues: Map<IoKind, ArrayDeque<IoEntity>> =
+        QUEUE_ORDER.associateWith { ArrayDeque() }
     private val scheduled = mutableListOf<ScheduledInvoke>()
     private var invokeSequence = 0L
+    private val actionLog = mutableListOf<TimedAction>()
+    private val eventLog = mutableListOf<SimulationEvent>()
+    private val sampleLog = mutableListOf<LevelSample>()
+    private var watches: List<Watch> = emptyList()
+    private var frameCarry = 0.0
+    private var nextSample = 0
+    private var nextSampleFrame = 0L
 
     var buildProblems: List<PlanProblem> = emptyList()
         private set
@@ -34,20 +49,82 @@ class Simulation private constructor(
 
     override var frame: Long = 0
         private set
+
+    /** Frames actually processed; idle frames are jumped over. */
+    internal var framesStepped: Long = 0
+        private set
     override val random: Random = Random(0)
     override val gameSeconds: Double get() = frame / fps
-    override val hourOfDay: Double get() = plan.startHour
+    override val hourOfDay: Double get() = clock.hourOfDay(gameSeconds)
     override var raining: Boolean = false
         private set
+
+    /** Every player action, at the frame it was taken; [replay] reproduces a run from it. */
+    val actions: List<TimedAction> get() = actionLog
+
+    /** In time order. */
+    val events: List<SimulationEvent> get() = eventLog
+
+    /** Storage levels from the start, every [SAMPLE_GAME_MINUTES] in-game minutes. */
+    val samples: List<LevelSample> get() = sampleLog
 
     fun entity(elementId: String): IoEntity? = byId[elementId]
 
     /** One frame: due invokes in time and scheduling order, then the queues (§3.7). */
     fun stepFrame() {
         frame++
+        framesStepped++
         runDueInvokes()
         processQueues()
+        observe()
     }
+
+    /** Runs [seconds] of game time; fractions of a frame carry over to the next call. */
+    fun advanceSeconds(seconds: Double) {
+        if (!(seconds > 0.0) || seconds.isInfinite()) return
+        frameCarry += seconds * fps
+        val whole = floor(frameCarry + CARRY_EPSILON)
+        if (whole < 1.0) return
+        frameCarry -= whole
+        advanceFrames(whole.toLong())
+    }
+
+    /** Steps until nothing is queued, for at most one game second (a loop never settles). */
+    fun settle() {
+        repeat(ceil(fps).toInt()) {
+            if (isQuiet()) return
+            stepFrame()
+        }
+    }
+
+    /** Takes [action] now and logs it; what it sets in motion runs from the next frame. */
+    fun act(action: PlayerAction) {
+        actionLog += TimedAction(frame, action)
+        when (action) {
+            is PlayerAction.Toggle -> byId[action.elementId]?.onPlayerAction(action)
+            is PlayerAction.Press -> byId[action.elementId]?.onPlayerAction(action)
+            is PlayerAction.SetRain -> if (raining != action.raining) {
+                raining = action.raining
+                val type = if (raining) {
+                    SimulationEventType.RAIN_STARTED
+                } else {
+                    SimulationEventType.RAIN_STOPPED
+                }
+                log(null, type)
+            }
+        }
+    }
+
+    /** On a fresh simulation: runs to [untilFrame], taking each action at its frame. */
+    fun replay(actions: List<TimedAction>, untilFrame: Long) {
+        for (timed in actions.sortedBy { it.frame }) {
+            if (timed.frame > frame) advanceFrames(timed.frame - frame)
+            act(timed.action)
+        }
+        if (untilFrame > frame) advanceFrames(untilFrame - frame)
+    }
+
+    internal fun queuedCount(): Int = queues.values.sumOf { it.size }
 
     fun snapshot(): SimulationSnapshot = SimulationSnapshot(
         gameSeconds = gameSeconds,
@@ -55,7 +132,9 @@ class Simulation private constructor(
         raining = raining,
         elements = entities.associate { it.id to it.reading() },
         wires = entities.flatMap { entity ->
-            entity.outputs.mapNotNull { slot -> slot.wireId?.let { it to WireReading(slot.lastSent) } }
+            entity.outputs.mapNotNull { slot ->
+                slot.wireId?.let { it to WireReading(slot.lastSent) }
+            }
         }.toMap(),
     )
 
@@ -83,9 +162,96 @@ class Simulation private constructor(
     override fun isInvoking(entity: IoEntity, method: String): Boolean =
         scheduled.any { it.entity === entity && it.method == method }
 
-    override fun emit(entity: IoEntity, type: SimulationEventType) {}
+    override fun emit(entity: IoEntity, type: SimulationEventType) = log(entity.id, type)
 
-    private fun schedule(entity: IoEntity, method: String, delaySeconds: Double, repeatSeconds: Double?) {
+    private fun log(elementId: String?, type: SimulationEventType) {
+        eventLog += SimulationEvent(gameSeconds, elementId, type)
+    }
+
+    private fun isQuiet(): Boolean = queues.values.all { it.isEmpty() }
+
+    /**
+     * Steps [count] frames. A frame with nothing queued and no invoke due changes nothing, so
+     * idle stretches are jumped, stopping only where a sample is due.
+     */
+    private fun advanceFrames(count: Long) {
+        val target = frame + count
+        while (frame < target) {
+            if (isQuiet()) {
+                val idleUntil = minOf(nextInvokeFrame() - 1, target)
+                while (nextSampleFrame <= idleUntil) {
+                    frame = nextSampleFrame
+                    observe()
+                }
+                if (idleUntil > frame) frame = idleUntil
+                if (frame >= target) break
+            }
+            stepFrame()
+        }
+    }
+
+    private fun nextInvokeFrame(): Long =
+        scheduled.minOfOrNull { ceil(it.dueAt - EPSILON).toLong() }?.coerceAtLeast(frame + 1)
+            ?: Long.MAX_VALUE
+
+    /** After a frame: power and level events, then the sample if one is due. */
+    private fun observe() {
+        watches.forEach { it.check() }
+        if (frame < nextSampleFrame) return
+        sampleLog += LevelSample(
+            gameSeconds,
+            entities.mapNotNull { entity ->
+                entity.levelPercent()?.let { entity.id to it }
+            }.toMap(),
+        )
+        do {
+            nextSample++
+            nextSampleFrame = sampleFrame(nextSample)
+        } while (nextSampleFrame <= frame)
+    }
+
+    private fun sampleFrame(index: Int): Long {
+        val seconds = clock.gameSecondsAfterHours(index * SAMPLE_GAME_MINUTES / 60.0)
+        return ceil(seconds * fps - FRAME_EPSILON).toLong()
+    }
+
+    /**
+     * What one entity last showed. Powering up for the first time is not an event; nor is a
+     * start at 0 % or 100 %.
+     */
+    private inner class Watch(private val entity: IoEntity) {
+        private var powered = entity.hasPower
+        private var lostPower = false
+        private var level = entity.levelPercent()
+
+        fun check() {
+            if (entity.logsPower) {
+                val now = entity.hasPower
+                if (powered && !now) {
+                    log(entity.id, SimulationEventType.POWER_LOST)
+                    lostPower = true
+                } else if (!powered && now && lostPower) {
+                    log(entity.id, SimulationEventType.POWER_RESTORED)
+                }
+                powered = now
+            }
+            val now = entity.levelPercent() ?: return
+            val before = level
+            if (before != null && now <= 0 && before > 0) {
+                log(entity.id, SimulationEventType.EMPTY)
+            } else if (before != null && now >= 100 && before < 100) {
+                log(entity.id, SimulationEventType.FULL)
+            }
+            level = now
+        }
+    }
+
+    private fun schedule(
+        entity: IoEntity,
+        method: String,
+        delaySeconds: Double,
+        repeatSeconds: Double?,
+    ) {
         scheduled += ScheduledInvoke(
             entity = entity,
             method = method,
@@ -127,11 +293,19 @@ class Simulation private constructor(
     )
 
     companion object {
-        /** `_processQueues` order: Electric (high, then low priority), Fluidic, Kinetic, Generic, Industrial. */
+        /**
+         * `_processQueues` order: Electric (high, then low priority), Fluidic, Kinetic,
+         * Generic, Industrial.
+         */
         private val QUEUE_ORDER = listOf(
             IoKind.ELECTRIC, IoKind.FLUID, IoKind.KINETIC, IoKind.GENERIC, IoKind.INDUSTRIAL,
         )
+        const val SAMPLE_GAME_MINUTES = 10
         private const val EPSILON = 1e-9
+
+        /** A frame counts once the carry is this close to whole, so float residue loses none. */
+        private const val CARRY_EPSILON = 1e-9
+        private const val FRAME_EPSILON = 1e-6
 
         /**
          * Builds the network (plan order), then runs every entity's `onStart` and `init`.
@@ -184,7 +358,8 @@ class Simulation private constructor(
                     else -> null
                 }
                 if (problem != null || fromSlot == null || toSlot == null) {
-                    problems += PlanProblem(problem ?: PlanProblemType.INVALID_WIRE, wireId = wire.id)
+                    val type = problem ?: PlanProblemType.INVALID_WIRE
+                    problems += PlanProblem(type, wireId = wire.id)
                     continue
                 }
                 fromSlot.connectedTo = to
@@ -198,6 +373,8 @@ class Simulation private constructor(
             sim.buildProblems = problems
             built.forEach { it.onStart() }
             built.forEach { it.init() }
+            sim.watches = built.map { sim.Watch(it) }
+            sim.observe()
             return sim
         }
     }

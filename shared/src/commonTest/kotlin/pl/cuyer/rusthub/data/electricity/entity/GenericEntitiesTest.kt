@@ -44,7 +44,8 @@ class GenericEntitiesTest {
 
     @Test
     fun `a consumer below its need stays unpowered`() {
-        val heavy = CatalogFixtures.genericConsumer.copy(shortName = "test.heavy", consumption = 150)
+        val heavy = CatalogFixtures.genericConsumer
+            .copy(shortName = "test.heavy", consumption = 150)
         val plan = PlanBuilder().apply {
             add(CatalogFixtures.genericSource, "s")
             add(heavy, "h")

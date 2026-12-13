@@ -1,0 +1,80 @@
+package pl.cuyer.rusthub.data.electricity
+
+import pl.cuyer.rusthub.data.electricity.engine.EntitySpec
+import pl.cuyer.rusthub.data.electricity.engine.IoEntity
+import pl.cuyer.rusthub.data.electricity.engine.IoEntityFactory
+import pl.cuyer.rusthub.data.electricity.engine.Simulation
+import pl.cuyer.rusthub.data.electricity.engine.entity.GenericSource
+import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
+import pl.cuyer.rusthub.domain.model.electricity.IoKind
+import pl.cuyer.rusthub.domain.model.electricity.IoPort
+import pl.cuyer.rusthub.domain.model.electricity.PlayerAction
+import pl.cuyer.rusthub.domain.model.electricity.PortDirection
+import kotlin.math.floor
+
+/** A root source of 10 rW whose output turns off and on every [PERIOD_SECONDS]. */
+class TestPulseSource(spec: EntitySpec) : GenericSource(spec) {
+    private var outputOn = true
+
+    override fun onStart() = host.invokeRepeating(this, PULSE, PERIOD_SECONDS, PERIOD_SECONDS)
+
+    override fun getCurrentEnergy(): Int = if (outputOn) maximalPowerOutput() else 0
+
+    override fun onInvoke(method: String) {
+        if (method != PULSE) return super.onInvoke(method)
+        outputOn = !outputOn
+        markDirty()
+    }
+
+    /** Toggle pauses the pulse, or resumes it. */
+    override fun onPlayerAction(action: PlayerAction) {
+        if (action !is PlayerAction.Toggle) return
+        if (host.isInvoking(this, PULSE)) {
+            host.cancelInvoke(this, PULSE)
+        } else {
+            host.invokeRepeating(this, PULSE, PERIOD_SECONDS, PERIOD_SECONDS)
+        }
+    }
+
+    companion object {
+        const val PERIOD_SECONDS = 60.0
+        private const val PULSE = "Pulse"
+
+        val component = ElectricityComponent(
+            shortName = "test.pulse",
+            name = "Test Pulse Source",
+            iconUrl = null,
+            kinds = setOf(IoKind.ELECTRIC),
+            consumption = null,
+            generation = 10,
+            ports = listOf(IoPort("Power Out", PortDirection.OUTPUT, IoKind.ELECTRIC)),
+        )
+    }
+}
+
+/** Stores something: its level is 100 − whole in-game minutes since the start, at least 0. */
+class TestTank(spec: EntitySpec) : IoEntity(spec) {
+    override fun levelPercent(): Int {
+        val minutes = floor((host as Simulation).clock.elapsedHours(host.gameSeconds) * 60 + 1e-9)
+        return (100 - minutes.toInt()).coerceAtLeast(0)
+    }
+
+    companion object {
+        val component = ElectricityComponent(
+            shortName = "test.tank",
+            name = "Test Tank",
+            iconUrl = null,
+            kinds = setOf(IoKind.ELECTRIC),
+            consumption = null,
+            generation = null,
+            ports = listOf(IoPort("Power In", PortDirection.INPUT, IoKind.ELECTRIC)),
+        )
+    }
+}
+
+/** Builds the test entities, and anything else as the app does. */
+fun testFactory(spec: EntitySpec): IoEntity? = when (spec.component.shortName) {
+    TestPulseSource.component.shortName -> TestPulseSource(spec)
+    TestTank.component.shortName -> TestTank(spec)
+    else -> IoEntityFactory.create(spec)
+}

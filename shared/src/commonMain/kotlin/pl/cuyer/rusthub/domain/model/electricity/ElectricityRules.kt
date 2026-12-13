@@ -12,7 +12,10 @@ data class ElectricityRules(val params: Map<String, Double>) {
 
     /** Applies overrides for known keys with finite values; anything else is ignored. */
     fun withOverrides(overrides: Map<String, Double>): ElectricityRules =
-        copy(params = params + overrides.filter { (key, value) -> key in params && value.isFinite() })
+        copy(
+            params = params +
+                overrides.filter { (key, value) -> key in params && value.isFinite() },
+        )
 
     companion object {
         val Default = ElectricityRules(

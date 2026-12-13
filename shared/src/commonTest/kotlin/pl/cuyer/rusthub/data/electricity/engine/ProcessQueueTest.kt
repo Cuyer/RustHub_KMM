@@ -35,9 +35,15 @@ class ProcessQueueTest {
         sim.stepFrame()
 
         val snapshot = sim.snapshot()
-        assertEquals(listOf(100, 95, 90), listOf("a", "b", "c").map { snapshot.elements.getValue(it).input })
+        assertEquals(
+            listOf(100, 95, 90),
+            listOf("a", "b", "c").map { snapshot.elements.getValue(it).input },
+        )
         assertTrue(listOf("a", "b", "c").all { snapshot.elements.getValue(it).powered })
-        assertEquals(listOf(100, 95, 90), listOf("w1", "w2", "w3").map { snapshot.wires.getValue(it).amount })
+        assertEquals(
+            listOf(100, 95, 90),
+            listOf("w1", "w2", "w3").map { snapshot.wires.getValue(it).amount },
+        )
     }
 
     @Test

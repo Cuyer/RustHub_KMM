@@ -52,5 +52,11 @@ object CatalogFixtures {
     )
 
     val all: Map<String, ElectricityComponent> =
-        listOf(genericSource, genericConsumer, industrialConveyor).associateBy { it.shortName }
+        listOf(
+            genericSource,
+            genericConsumer,
+            industrialConveyor,
+            TestPulseSource.component,
+            TestTank.component,
+        ).associateBy { it.shortName }
 }

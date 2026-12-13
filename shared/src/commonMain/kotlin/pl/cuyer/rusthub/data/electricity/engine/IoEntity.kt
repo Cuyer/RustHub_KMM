@@ -57,7 +57,8 @@ open class IoEntity(val spec: EntitySpec) {
     fun init() {
         updateUsedOutputs()
         if (isRootEntity()) {
-            host.invoke(this, MARK_DIRTY_FORCE_UPDATE_OUTPUTS, rule(RuleKeys.ROOT_START_DELAY_SECONDS))
+            val delay = rule(RuleKeys.ROOT_START_DELAY_SECONDS)
+            host.invoke(this, MARK_DIRTY_FORCE_UPDATE_OUTPUTS, delay)
         }
     }
 
