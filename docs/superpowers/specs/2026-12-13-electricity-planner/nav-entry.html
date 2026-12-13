@@ -1,0 +1,169 @@
+<style>
+  .ep .cards { grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); }
+  .ep .card-image { background: #0A0908; padding: 18px 0; }
+  .phone { width: 300px; border-radius: 28px; background: #12100D; border: 8px solid #000; box-shadow: 0 10px 30px rgba(0,0,0,.35); overflow: hidden; color: #E8E0D0; font-family: Kanit, "Helvetica Neue", system-ui, sans-serif; margin: 0 auto; text-align: left; }
+  .phone .sb { height: 22px; display: flex; justify-content: space-between; padding: 5px 16px 0; font-size: 10px; color: #C6BBA6; }
+  .phone .appbar { height: 52px; display: flex; align-items: center; padding: 0 8px 0 16px; }
+  .phone .appbar b { flex: 1; font-size: 20px; font-weight: 500; }
+  .phone .ic { width: 32px; height: 32px; display: grid; place-items: center; color: #E8E0D0; }
+  .phone .ic svg { width: 20px; height: 20px; }
+  .phone .body { height: 396px; position: relative; padding: 4px 12px; overflow: hidden; }
+  .phone .nav { height: 64px; display: flex; background: #1C1913; border-top: 1px solid #221E18; }
+  .phone .nav div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 9.5px; color: #C6BBA6; }
+  .phone .nav i { width: 48px; height: 26px; border-radius: 13px; display: grid; place-items: center; }
+  .phone .nav i svg { width: 18px; height: 18px; }
+  .phone .nav .on { color: #E8E0D0; font-weight: 500; }
+  .phone .nav .on i { background: #44482B; color: #E0E4B8; }
+  .phone .tool { display: flex; align-items: center; gap: 12px; background: #1C1913; border: 1px solid #4E463B; border-radius: 12px; padding: 14px 12px; margin-bottom: 10px; }
+  .phone .tool .ti { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: #2A2519; flex: none; }
+  .phone .tool .ti svg { width: 22px; height: 22px; }
+  .phone .tool b { display: block; font-size: 14px; font-weight: 500; }
+  .phone .tool small { font-size: 10.5px; color: #C6BBA6; }
+  .phone .tool .chev { margin-left: auto; color: #958A75; }
+  .phone .seg { display: flex; border: 1px solid #4E463B; border-radius: 10px; overflow: hidden; margin: 2px 0 12px; }
+  .phone .seg span { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 0; font-size: 12px; color: #C6BBA6; }
+  .phone .seg span + span { border-left: 1px solid #4E463B; }
+  .phone .seg span.on { background: #44482B; color: #E0E4B8; }
+  .phone .seg svg { width: 15px; height: 15px; }
+  .phone .lbl { font-size: 11px; color: #C6BBA6; margin: 2px 2px 8px; }
+  .phone .plan { background: #1C1913; border: 1px solid #4E463B; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+  .phone .plan b { display: block; font-size: 13px; font-weight: 500; }
+  .phone .plan small { font-size: 10.5px; color: #C6BBA6; }
+  .phone .plan .ok { color: #C4C89C; }
+  .phone .plan .err { color: #FFB4AB; }
+  .phone .fab { position: absolute; right: 12px; bottom: 12px; height: 44px; padding: 0 16px; border-radius: 12px; background: #7A2917; color: #FFDBD0; display: flex; align-items: center; gap: 6px; font-size: 13px; box-shadow: 0 6px 14px rgba(0,0,0,.45); }
+  .phone .promo { background: linear-gradient(135deg, #3A2A0B, #1C1913 70%); border: 1px solid #5B4300; border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+  .phone .promo b { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; color: #FFDF9E; }
+  .phone .promo b svg { width: 18px; height: 18px; }
+  .phone .promo p { margin: 4px 0 8px; font-size: 10.5px; color: #E8E0D0; }
+  .phone .promo span { display: inline-block; font-size: 11px; padding: 5px 10px; border-radius: 8px; background: #F2C14B; color: #3F2E00; }
+  .phone .chiprow { display: flex; gap: 6px; margin-bottom: 10px; white-space: nowrap; overflow: hidden; }
+  .phone .chiprow span { font-size: 10.5px; padding: 5px 9px; border-radius: 8px; border: 1px solid #4E463B; color: #C6BBA6; }
+  .phone .chiprow span.on { background: #44482B; color: #E0E4B8; border-color: #44482B; }
+  .phone .item { display: flex; align-items: center; gap: 10px; padding: 8px 2px; border-bottom: 1px solid #221E18; font-size: 12.5px; }
+  .phone .item i { width: 32px; height: 32px; border-radius: 8px; background: #2A2519; display: grid; place-items: center; color: #C6BBA6; }
+  .phone .item i svg { width: 16px; height: 16px; }
+  .phone .note { font-size: 10.5px; color: #958A75; text-align: center; margin-top: 14px; }
+  .ep ul { margin: .4rem 0 0 1.1rem; padding: 0; font-size: .85rem; color: var(--text-secondary); }
+  .ep li { margin-bottom: .2rem; }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="n-servers" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="3" y="13" width="18" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="7" cy="7.5" r="1.2" fill="currentColor"/><circle cx="7" cy="16.5" r="1.2" fill="currentColor"/></symbol>
+    <symbol id="n-items" viewBox="0 0 24 24"><path d="M12 2.8l8 4.4v9.6l-8 4.4-8-4.4V7.2z M4 7.2l8 4.4 8-4.4 M12 11.6V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="n-monument" viewBox="0 0 24 24"><path d="M3 9l9-5 9 5M5 10v7M10 10v7M14 10v7M19 10v7M3 20h18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="n-raids" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="13" y="13" width="4" height="4" fill="currentColor"/></symbol>
+    <symbol id="n-grass" viewBox="0 0 24 24"><path d="M4 20c1-5 0-9-2-12 3 2 5 6 5 12M10 20c0-6 1-11 3-15 0 4 1 9 1 15M16 20c0-4 2-8 6-10-2 3-3 6-3 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="n-tools" viewBox="0 0 24 24"><path d="M14.5 5.5a4 4 0 0 0 4.9 4.9L21 12l-9 9-3-3 9-9-1.6-1.6zM4 4l4 4M3 7l4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="n-base" viewBox="0 0 24 24"><path d="M3.5 11L12 4l8.5 7M6 9.5V20h12V9.5M10 20v-5h4v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="n-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="n-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="n-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 15l5.5 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="n-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="ep">
+  <h2>Gdzie umieścić planer w aplikacji?</h2>
+  <p class="subtitle">Dolny pasek ma już pięć zakładek (Serwery, Przedmioty, Monumenty, Rajdy, Farming), czyli tyle, ile według Material 3 może mieć. Kliknij wariant, który Ci pasuje.</p>
+
+  <div class="cards">
+
+    <!-- A: Narzędzia hub -->
+    <div class="card" data-choice="narzedzia" onclick="toggleSelect(this)">
+      <div class="card-image">
+        <div class="phone">
+          <div class="sb"><span>12:41</span><span>5G ▮▮▮</span></div>
+          <div class="appbar"><b>Narzędzia</b><span class="ic"><svg><use href="#n-gear"/></svg></span></div>
+          <div class="body">
+            <div class="tool"><span class="ti" style="color:#F2C14B"><svg><use href="#n-bolt"/></svg></span><div><b>Planer elektryki</b><small>Układy, symulacja dnia i nocy, udostępnianie</small></div><span class="chev">›</span></div>
+            <div class="tool"><span class="ti" style="color:#C4C89C"><svg><use href="#n-grass"/></svg></span><div><b>Farming</b><small>Geny i plan sadzenia</small></div><span class="chev">›</span></div>
+            <p class="note">Kolejne narzędzia, np. hydraulika, dołączą tutaj.</p>
+          </div>
+          <div class="nav">
+            <div><i><svg><use href="#n-servers"/></svg></i>Serwery</div>
+            <div><i><svg><use href="#n-items"/></svg></i>Przedmioty</div>
+            <div><i><svg><use href="#n-monument"/></svg></i>Monumenty</div>
+            <div><i><svg><use href="#n-raids"/></svg></i>Rajdy</div>
+            <div class="on"><i><svg><use href="#n-tools"/></svg></i>Narzędzia</div>
+          </div>
+        </div>
+      </div>
+      <div class="card-body">
+        <h3>A. Zakładka „Narzędzia”</h3>
+        <p>Farming zwalnia miejsce w pasku dla zakładki „Narzędzia” z listą: planer elektryki, Farming i to, co dojdzie później.</p>
+        <ul>
+          <li>Pomieści każde kolejne narzędzie.</li>
+          <li>Do obu narzędzi trzeba jednego dotknięcia więcej, a sama lista jest dość pusta.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- B: Baza z przełącznikiem -->
+    <div class="card" data-choice="baza" onclick="toggleSelect(this)">
+      <div class="card-image">
+        <div class="phone">
+          <div class="sb"><span>12:41</span><span>5G ▮▮▮</span></div>
+          <div class="appbar"><b>Baza</b><span class="ic"><svg><use href="#n-gear"/></svg></span></div>
+          <div class="body">
+            <div class="seg"><span class="on"><svg><use href="#n-bolt"/></svg>Elektryka</span><span><svg><use href="#n-grass"/></svg>Farming</span></div>
+            <div class="lbl">Twoje plany</div>
+            <div class="plan"><b>Baza 2×2</b><small>7 elementów · <span class="ok">bateria wytrzyma do rana</span> · 2 dni temu</small></div>
+            <div class="plan"><b>Wejście z turretami</b><small>12 elementów · <span class="err">1 problem</span> · wczoraj</small></div>
+            <div class="plan"><b>Kompleks 3×3</b><small>31 elementów · z linku od drużyny · dziś</small></div>
+            <div class="fab"><svg width="18" height="18"><use href="#n-plus"/></svg>Nowy plan</div>
+          </div>
+          <div class="nav">
+            <div><i><svg><use href="#n-servers"/></svg></i>Serwery</div>
+            <div><i><svg><use href="#n-items"/></svg></i>Przedmioty</div>
+            <div><i><svg><use href="#n-monument"/></svg></i>Monumenty</div>
+            <div><i><svg><use href="#n-raids"/></svg></i>Rajdy</div>
+            <div class="on"><i><svg><use href="#n-base"/></svg></i>Baza</div>
+          </div>
+        </div>
+      </div>
+      <div class="card-body">
+        <h3>B. Zakładka „Baza” z przełącznikiem</h3>
+        <p>Farming i Elektryka to dwa narzędzia do budowy bazy, więc dzielą jedną zakładkę, a przełącznik u góry zmienia narzędzie. Zakładka pamięta, które było otwarte ostatnio.</p>
+        <ul>
+          <li>Każde narzędzie jest jedno dotknięcie od paska, a nazwa mówi, do czego służą.</li>
+          <li>Zmienia się nazwa i ikona zakładki Farming, więc trzeba poprawić zrzuty do sklepów i treść opisu. Mieszczą się tu najwyżej 2–3 narzędzia.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- C: Wejście z Przedmiotów -->
+    <div class="card" data-choice="przedmioty" onclick="toggleSelect(this)">
+      <div class="card-image">
+        <div class="phone">
+          <div class="sb"><span>12:41</span><span>5G ▮▮▮</span></div>
+          <div class="appbar"><b>Przedmioty</b><span class="ic"><svg><use href="#n-search"/></svg></span><span class="ic"><svg><use href="#n-gear"/></svg></span></div>
+          <div class="body">
+            <div class="promo"><b><svg><use href="#n-bolt"/></svg>Planer elektryki</b><p>Zaplanuj układ i sprawdź, czy wytrzyma noc.</p><span>Otwórz</span></div>
+            <div class="chiprow"><span>Wszystko</span><span>Broń</span><span class="on">Elektryka</span><span>Budowa</span><span>Narzędzia</span></div>
+            <div class="item"><i><svg><use href="#n-bolt"/></svg></i>Large Rechargeable Battery</div>
+            <div class="item"><i><svg><use href="#n-bolt"/></svg></i>Large Solar Panel</div>
+            <div class="item"><i><svg><use href="#n-bolt"/></svg></i>Electrical Branch</div>
+            <div class="item"><i><svg><use href="#n-bolt"/></svg></i>Auto Turret</div>
+          </div>
+          <div class="nav">
+            <div><i><svg><use href="#n-servers"/></svg></i>Serwery</div>
+            <div class="on"><i><svg><use href="#n-items"/></svg></i>Przedmioty</div>
+            <div><i><svg><use href="#n-monument"/></svg></i>Monumenty</div>
+            <div><i><svg><use href="#n-raids"/></svg></i>Rajdy</div>
+            <div><i><svg><use href="#n-grass"/></svg></i>Farming</div>
+          </div>
+        </div>
+      </div>
+      <div class="card-body">
+        <h3>C. Wejście z Przedmiotów</h3>
+        <p>Pasek się nie zmienia. Planer otwierasz z karty nad listą przedmiotów albo ze strony przedmiotu elektrycznego.</p>
+        <ul>
+          <li>Nie trzeba ruszać nawigacji, zrzutów ani opisu w sklepie.</li>
+          <li>Trudno go znaleźć, a duża funkcja schowana w innej zakładce wygląda na dodatek.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,336 @@
+<style>
+  .ep .cards { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
+  .ep .card-image { background: #0A0908; padding: 18px 0; }
+  .phone { width: 300px; border-radius: 28px; background: #12100D; border: 8px solid #000; box-shadow: 0 10px 30px rgba(0,0,0,.35); overflow: hidden; color: #E8E0D0; font-family: Kanit, "Helvetica Neue", system-ui, sans-serif; margin: 0 auto; text-align: left; }
+  .phone .sb { height: 22px; display: flex; justify-content: space-between; padding: 5px 16px 0; font-size: 10px; color: #C6BBA6; }
+  .phone .appbar { height: 50px; display: flex; align-items: center; gap: 2px; padding: 0 6px; }
+  .phone .ic { width: 32px; height: 32px; display: grid; place-items: center; font-size: 16px; color: #E8E0D0; }
+  .phone .ttl { flex: 1; line-height: 1.15; padding-left: 4px; }
+  .phone .ttl b { display: block; font-size: 15px; font-weight: 500; }
+  .phone .ttl small { font-size: 10px; color: #C6BBA6; }
+  .phone .canvas { height: 440px; background-color: #12100D; background-image: radial-gradient(#2A2519 1px, transparent 1.3px); background-size: 16px 16px; border-top: 1px solid #221E18; border-bottom: 1px solid #221E18; }
+  .phone .canvas svg { display: block; width: 100%; height: 100%; }
+  .phone .chips { display: flex; gap: 5px; padding: 8px 10px 4px; }
+  .phone .chip { font-size: 10px; padding: 4px 7px; border-radius: 6px; background: #1C1913; border: 1px solid #4E463B; color: #C6BBA6; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; }
+  .phone .chip svg { width: 11px; height: 11px; }
+  .phone .chip.amber { color: #F2C14B; }
+  .phone .chip.green { color: #C4C89C; }
+  .phone .chip.warn { color: #FFB4AB; border-color: #93000A; }
+  .phone .bbar { display: flex; gap: 6px; padding: 6px 10px 14px; }
+  .phone .tb { flex: 1; height: 36px; border-radius: 8px; border: 1px solid #4E463B; background: #1C1913; color: #E8E0D0; font: inherit; font-size: 12px; }
+  .phone .tb.pri { background: #7A2917; border-color: #7A2917; color: #FFDBD0; }
+  .phone svg text { font-family: Kanit, "Helvetica Neue", system-ui, sans-serif; }
+  @keyframes ep-flow { to { stroke-dashoffset: -24; } }
+  .ep-flow { stroke-dasharray: 3 9; animation: ep-flow 1.1s linear infinite; }
+  .ep ul { margin: .4rem 0 0 1.1rem; padding: 0; font-size: .85rem; color: var(--text-secondary); }
+  .ep li { margin-bottom: .2rem; }
+  .legend { display: flex; gap: 1.2rem; flex-wrap: wrap; font-size: .8rem; color: var(--text-secondary); margin-top: 1rem; }
+  .legend i { display: inline-block; width: 22px; height: 0; border-top: 3px solid #F2C14B; vertical-align: middle; margin-right: 6px; }
+  .legend i.off { border-top: 3px dashed #958A75; }
+  .legend i.err { border-top-color: #FFB4AB; }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-sun" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6L13 13M3 13l1.4-1.4M11.6 4.4L13 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-comb" viewBox="0 0 16 16"><path d="M3 2v3q0 3 5 5q5-2 5-5V2M8 10v4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-bat" viewBox="0 0 16 16"><rect x="1.5" y="4.5" width="11.5" height="7" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M14.6 6.8v2.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><rect x="3.3" y="6.3" width="6.4" height="3.4" fill="currentColor"/></symbol>
+    <symbol id="i-branch" viewBox="0 0 16 16"><path d="M8 1v6M8 7L3 14M8 7l5 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-turret" viewBox="0 0 16 16"><path d="M3 14h10M5 14l1-4h4l1 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><rect x="5" y="4.5" width="6" height="5" rx="1" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 7h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-switch" viewBox="0 0 16 16"><rect x="1.5" y="4.5" width="13" height="7" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="5" cy="8" r="2" fill="currentColor"/></symbol>
+    <symbol id="i-bulb" viewBox="0 0 16 16"><path d="M5 10.5a4.5 4.5 0 1 1 6 0V12H5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M6 14.5h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="ep">
+  <h2>Planer elektryki: jak ma wyglądać plansza?</h2>
+  <p class="subtitle">Ten sam układ w trzech stylach: 2 panele → combiner → bateria → branch (8 rW) → turret (za mało prądu) oraz smart switch (wyłączony) → lampa. Liczby są poglądowe. Kliknij styl, który najbardziej Ci pasuje, i napisz w czacie, co zmienić.</p>
+
+  <div class="cards">
+
+    <!-- A: Schemat -->
+    <div class="card" data-choice="schemat" onclick="toggleSelect(this)">
+      <div class="card-image">
+        <div class="phone">
+          <div class="sb"><span>12:41</span><span>5G ▮▮▮</span></div>
+          <div class="appbar"><span class="ic">←</span><div class="ttl"><b>Baza 2×2</b><small>Turrety i oświetlenie</small></div><span class="ic">↶</span><span class="ic">↷</span><span class="ic">⋮</span></div>
+          <div class="canvas">
+            <svg viewBox="0 0 300 440">
+              <g fill="none" stroke-linejoin="round" stroke-linecap="round">
+                <path d="M76 54 V67 Q76 73 82 73 H114 Q120 73 120 79 V92" stroke="#F2C14B" stroke-width="2.2"/>
+                <path d="M224 54 V67 Q224 73 218 73 H186 Q180 73 180 79 V92" stroke="#F2C14B" stroke-width="2.2"/>
+                <path d="M150 128 V160" stroke="#F2C14B" stroke-width="2.2"/>
+                <path d="M150 210 V244" stroke="#F2C14B" stroke-width="2.2"/>
+                <path d="M120 282 V296 Q120 302 114 302 H82 Q76 302 76 308 V322" stroke="#F2C14B" stroke-width="2.2"/>
+                <path d="M180 282 V296 Q180 302 186 302 H218 Q224 302 224 308 V322" stroke="#F2C14B" stroke-width="2.2"/>
+                <path d="M224 360 V392" stroke="#958A75" stroke-width="2" stroke-dasharray="4 3"/>
+              </g>
+              <g font-size="8.5" text-anchor="middle">
+                <rect x="82" y="66" width="32" height="14" rx="3" fill="#232014" stroke="#4E463B" stroke-width=".8"/><text x="98" y="76" fill="#F2C14B">20 rW</text>
+                <rect x="186" y="66" width="32" height="14" rx="3" fill="#232014" stroke="#4E463B" stroke-width=".8"/><text x="202" y="76" fill="#F2C14B">20 rW</text>
+                <rect x="134" y="137" width="32" height="14" rx="3" fill="#232014" stroke="#4E463B" stroke-width=".8"/><text x="150" y="147" fill="#F2C14B">40 rW</text>
+                <rect x="134" y="220" width="32" height="14" rx="3" fill="#232014" stroke="#4E463B" stroke-width=".8"/><text x="150" y="230" fill="#F2C14B">10 rW</text>
+                <rect x="82" y="295" width="32" height="14" rx="3" fill="#232014" stroke="#93000A" stroke-width=".8"/><text x="98" y="305" fill="#FFB4AB">8 rW</text>
+                <rect x="186" y="295" width="32" height="14" rx="3" fill="#232014" stroke="#4E463B" stroke-width=".8"/><text x="202" y="305" fill="#F2C14B">1 rW</text>
+                <rect x="208" y="369" width="32" height="14" rx="3" fill="#232014" stroke="#4E463B" stroke-width=".8"/><text x="224" y="379" fill="#958A75">0 rW</text>
+              </g>
+              <!-- Solar 1 -->
+              <rect x="16" y="14" width="120" height="40" rx="6" fill="#1C1913" stroke="#4E463B"/>
+              <rect x="22" y="21" width="26" height="26" rx="4" fill="#2A2519"/>
+              <use href="#i-sun" x="27" y="26" width="16" height="16" style="color:#F2C14B"/>
+              <text x="54" y="31" font-size="10.5" fill="#E8E0D0">Solar Panel</text>
+              <text x="54" y="45" font-size="9" fill="#F2C14B">20 rW</text>
+              <rect x="73" y="51" width="6" height="6" fill="#F2C14B"/>
+              <!-- Solar 2 -->
+              <rect x="164" y="14" width="120" height="40" rx="6" fill="#1C1913" stroke="#4E463B"/>
+              <rect x="170" y="21" width="26" height="26" rx="4" fill="#2A2519"/>
+              <use href="#i-sun" x="175" y="26" width="16" height="16" style="color:#F2C14B"/>
+              <text x="202" y="31" font-size="10.5" fill="#E8E0D0">Solar Panel</text>
+              <text x="202" y="45" font-size="9" fill="#F2C14B">20 rW</text>
+              <rect x="221" y="51" width="6" height="6" fill="#F2C14B"/>
+              <!-- Root combiner -->
+              <rect x="90" y="92" width="120" height="36" rx="6" fill="#1C1913" stroke="#4E463B"/>
+              <rect x="96" y="97" width="26" height="26" rx="4" fill="#2A2519"/>
+              <use href="#i-comb" x="101" y="102" width="16" height="16" style="color:#C6BBA6"/>
+              <text x="128" y="108" font-size="10.5" fill="#E8E0D0">Root Combiner</text>
+              <text x="128" y="121" font-size="9" fill="#F2C14B">40 rW</text>
+              <rect x="117" y="89" width="6" height="6" fill="#F2C14B"/><rect x="177" y="89" width="6" height="6" fill="#F2C14B"/><rect x="147" y="125" width="6" height="6" fill="#F2C14B"/>
+              <!-- Battery -->
+              <rect x="90" y="160" width="120" height="50" rx="6" fill="#1C1913" stroke="#4E463B"/>
+              <rect x="96" y="166" width="26" height="26" rx="4" fill="#2A2519"/>
+              <use href="#i-bat" x="101" y="171" width="16" height="16" style="color:#C4C89C"/>
+              <text x="128" y="175" font-size="10.5" fill="#E8E0D0">Large Battery</text>
+              <text x="128" y="188" font-size="9" fill="#C4C89C">78% · ładuje</text>
+              <rect x="128" y="194" width="74" height="5" rx="1.5" fill="#2A2519"/><rect x="128" y="194" width="58" height="5" rx="1.5" fill="#C4C89C"/>
+              <rect x="147" y="157" width="6" height="6" fill="#F2C14B"/><rect x="147" y="207" width="6" height="6" fill="#F2C14B"/>
+              <!-- Branch -->
+              <rect x="90" y="244" width="120" height="38" rx="6" fill="#1C1913" stroke="#4E463B"/>
+              <rect x="96" y="250" width="26" height="26" rx="4" fill="#2A2519"/>
+              <use href="#i-branch" x="101" y="255" width="16" height="16" style="color:#C6BBA6"/>
+              <text x="128" y="261" font-size="10.5" fill="#E8E0D0">Branch</text>
+              <text x="128" y="274" font-size="9" fill="#C6BBA6">branch out: 8 rW</text>
+              <rect x="147" y="241" width="6" height="6" fill="#F2C14B"/><rect x="117" y="279" width="6" height="6" fill="#F2C14B"/><rect x="177" y="279" width="6" height="6" fill="#F2C14B"/>
+              <!-- Turret (underpowered) -->
+              <rect x="16" y="322" width="120" height="46" rx="6" fill="#1C1913" stroke="#FFB4AB"/>
+              <rect x="22" y="329" width="26" height="26" rx="4" fill="#3A1712"/>
+              <use href="#i-turret" x="27" y="334" width="16" height="16" style="color:#FFB4AB"/>
+              <text x="54" y="338" font-size="10.5" fill="#E8E0D0">Auto Turret</text>
+              <text x="54" y="351" font-size="9" fill="#FFB4AB">8 / 10 rW</text>
+              <text x="54" y="362" font-size="8.5" fill="#FFB4AB">za mało prądu</text>
+              <rect x="73" y="319" width="6" height="6" fill="#F2C14B"/>
+              <circle cx="132" cy="326" r="7" fill="#FFB4AB"/><text x="132" y="329.5" font-size="10" font-weight="700" text-anchor="middle" fill="#690005">!</text>
+              <!-- Smart switch (off) -->
+              <rect x="164" y="322" width="120" height="38" rx="6" fill="#1C1913" stroke="#4E463B"/>
+              <rect x="170" y="328" width="26" height="26" rx="4" fill="#2A2519"/>
+              <use href="#i-switch" x="175" y="333" width="16" height="16" style="color:#958A75"/>
+              <text x="202" y="339" font-size="10.5" fill="#E8E0D0">Smart Switch</text>
+              <text x="202" y="352" font-size="9" fill="#958A75">wyłączony</text>
+              <rect x="221" y="319" width="6" height="6" fill="#F2C14B"/><rect x="221" y="357" width="6" height="6" fill="#958A75"/>
+              <!-- Ceiling light (no power) -->
+              <g opacity=".55">
+                <rect x="164" y="392" width="120" height="38" rx="6" fill="#1C1913" stroke="#4E463B"/>
+                <rect x="170" y="398" width="26" height="26" rx="4" fill="#2A2519"/>
+                <use href="#i-bulb" x="175" y="403" width="16" height="16" style="color:#958A75"/>
+                <text x="202" y="409" font-size="10.5" fill="#E8E0D0">Ceiling Light</text>
+                <text x="202" y="422" font-size="9" fill="#958A75">0 / 2 rW</text>
+                <rect x="221" y="389" width="6" height="6" fill="#958A75"/>
+              </g>
+            </svg>
+          </div>
+          <div class="chips"><span class="chip"><svg><use href="#i-sun" width="11" height="11"/></svg>12:00</span><span class="chip amber">+40 / −10 rW</span><span class="chip green">▲ 78%</span><span class="chip warn">! 1 problem</span></div>
+          <div class="bbar"><button class="tb">＋ Element</button><button class="tb">Kabel</button><button class="tb pri">▶ Symuluj</button></div>
+        </div>
+      </div>
+      <div class="card-body">
+        <h3>A. Schemat</h3>
+        <p>Prostokątne bloki, kable pod kątem prostym, a wartość mocy widać na każdym kablu.</p>
+        <ul>
+          <li>Najczytelniejszy przy dużych układach, cały bilans widać naraz.</li>
+          <li>Wygląda jak schemat elektryczny, czyli mniej jak gra.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- B: Karty węzłów -->
+    <div class="card" data-choice="wezly" onclick="toggleSelect(this)">
+      <div class="card-image">
+        <div class="phone">
+          <div class="sb"><span>12:41</span><span>5G ▮▮▮</span></div>
+          <div class="appbar"><span class="ic">←</span><div class="ttl"><b>Baza 2×2</b><small>Turrety i oświetlenie</small></div><span class="ic">↶</span><span class="ic">↷</span><span class="ic">⋮</span></div>
+          <div class="canvas">
+            <svg viewBox="0 0 300 440">
+              <g fill="none" stroke-linecap="round">
+                <path d="M150 -4 V34" stroke="#F2C14B" stroke-width="7" opacity=".16"/>
+                <path d="M150 -4 V34" stroke="#F2C14B" stroke-width="3"/>
+                <path class="ep-flow" d="M150 -4 V34" stroke="#FFF1C7" stroke-width="2"/>
+                <path d="M150 128 V166" stroke="#F2C14B" stroke-width="7" opacity=".16"/>
+                <path d="M150 128 V166" stroke="#F2C14B" stroke-width="3"/>
+                <path class="ep-flow" d="M150 128 V166" stroke="#FFF1C7" stroke-width="2"/>
+                <path d="M110 250 C110 274 76 268 76 292" stroke="#F2C14B" stroke-width="7" opacity=".16"/>
+                <path d="M110 250 C110 274 76 268 76 292" stroke="#F2C14B" stroke-width="3"/>
+                <path class="ep-flow" d="M110 250 C110 274 76 268 76 292" stroke="#FFF1C7" stroke-width="2"/>
+                <path d="M190 250 C190 274 224 268 224 292" stroke="#F2C14B" stroke-width="7" opacity=".16"/>
+                <path d="M190 250 C190 274 224 268 224 292" stroke="#F2C14B" stroke-width="3"/>
+                <path class="ep-flow" d="M190 250 C190 274 224 268 224 292" stroke="#FFF1C7" stroke-width="2"/>
+                <path d="M224 358 V390" stroke="#958A75" stroke-width="2.2" stroke-dasharray="4 4"/>
+              </g>
+              <!-- Battery card -->
+              <rect x="70" y="34" width="160" height="94" rx="8" fill="#1C1913" stroke="#4E463B"/>
+              <path d="M70 58 V42 Q70 34 78 34 H222 Q230 34 230 42 V58 Z" fill="#232014"/>
+              <line x1="70" y1="58" x2="230" y2="58" stroke="#4E463B" stroke-width=".8"/>
+              <use href="#i-bat" x="78" y="38" width="16" height="16" style="color:#C4C89C"/>
+              <text x="100" y="51" font-size="11" fill="#E8E0D0">Large Battery</text>
+              <text x="80" y="74" font-size="9.5" fill="#C6BBA6">Wejście</text><text x="220" y="74" font-size="9.5" text-anchor="end" fill="#F2C14B">40 rW</text>
+              <text x="80" y="89" font-size="9.5" fill="#C6BBA6">Wyjście</text><text x="220" y="89" font-size="9.5" text-anchor="end" fill="#E8E0D0">10 / 100 rW</text>
+              <rect x="80" y="97" width="140" height="6" rx="2" fill="#2A2519"/><rect x="80" y="97" width="109" height="6" rx="2" fill="#C4C89C"/>
+              <text x="80" y="118" font-size="9" fill="#C4C89C">78% · pełna za 2 h 10 min</text>
+              <circle cx="150" cy="34" r="4.5" fill="#F2C14B" stroke="#12100D" stroke-width="2"/>
+              <circle cx="150" cy="128" r="4.5" fill="#F2C14B" stroke="#12100D" stroke-width="2"/>
+              <!-- Branch card -->
+              <rect x="70" y="166" width="160" height="84" rx="8" fill="#1C1913" stroke="#4E463B"/>
+              <path d="M70 190 V174 Q70 166 78 166 H222 Q230 166 230 174 V190 Z" fill="#232014"/>
+              <line x1="70" y1="190" x2="230" y2="190" stroke="#4E463B" stroke-width=".8"/>
+              <use href="#i-branch" x="78" y="170" width="16" height="16" style="color:#C6BBA6"/>
+              <text x="100" y="183" font-size="11" fill="#E8E0D0">Electrical Branch</text>
+              <text x="80" y="206" font-size="9.5" fill="#C6BBA6">Wejście</text><text x="220" y="206" font-size="9.5" text-anchor="end" fill="#F2C14B">10 rW</text>
+              <text x="80" y="226" font-size="9.5" fill="#C6BBA6">Branch out</text>
+              <rect x="160" y="215" width="18" height="16" rx="3" fill="#232014" stroke="#958A75" stroke-width=".8"/><text x="169" y="227" font-size="11" text-anchor="middle" fill="#E8E0D0">−</text>
+              <text x="189" y="227" font-size="11" text-anchor="middle" fill="#E8E0D0">8</text>
+              <rect x="200" y="215" width="18" height="16" rx="3" fill="#232014" stroke="#958A75" stroke-width=".8"/><text x="209" y="227" font-size="11" text-anchor="middle" fill="#E8E0D0">+</text>
+              <text x="80" y="243" font-size="9.5" fill="#C6BBA6">Power out</text><text x="220" y="243" font-size="9.5" text-anchor="end" fill="#F2C14B">1 rW</text>
+              <circle cx="150" cy="166" r="4.5" fill="#F2C14B" stroke="#12100D" stroke-width="2"/>
+              <circle cx="110" cy="250" r="4.5" fill="#F2C14B" stroke="#12100D" stroke-width="2"/>
+              <circle cx="190" cy="250" r="4.5" fill="#F2C14B" stroke="#12100D" stroke-width="2"/>
+              <!-- Turret card (underpowered) -->
+              <rect x="12" y="292" width="128" height="66" rx="8" fill="#1C1913" stroke="#FFB4AB"/>
+              <path d="M12 316 V300 Q12 292 20 292 H132 Q140 292 140 300 V316 Z" fill="#3A1712"/>
+              <use href="#i-turret" x="20" y="296" width="16" height="16" style="color:#FFB4AB"/>
+              <text x="42" y="309" font-size="11" fill="#FFDAD4">Auto Turret</text>
+              <text x="22" y="333" font-size="9.5" fill="#C6BBA6">Zasilanie</text><text x="130" y="333" font-size="9.5" text-anchor="end" fill="#FFB4AB">8 / 10 rW</text>
+              <text x="22" y="349" font-size="9" fill="#FFB4AB">Brakuje 2 rW</text>
+              <circle cx="76" cy="292" r="4.5" fill="#F2C14B" stroke="#12100D" stroke-width="2"/>
+              <!-- Smart switch card -->
+              <rect x="160" y="292" width="128" height="66" rx="8" fill="#1C1913" stroke="#4E463B"/>
+              <path d="M160 316 V300 Q160 292 168 292 H280 Q288 292 288 300 V316 Z" fill="#232014"/>
+              <use href="#i-switch" x="168" y="296" width="16" height="16" style="color:#958A75"/>
+              <text x="190" y="309" font-size="11" fill="#E8E0D0">Smart Switch</text>
+              <text x="170" y="333" font-size="9.5" fill="#C6BBA6">Stan</text>
+              <rect x="250" y="323" width="28" height="14" rx="7" fill="none" stroke="#958A75"/><circle cx="257" cy="330" r="4.5" fill="#958A75"/>
+              <text x="170" y="349" font-size="8.5" fill="#958A75">dotknij, aby przełączyć</text>
+              <circle cx="224" cy="292" r="4.5" fill="#F2C14B" stroke="#12100D" stroke-width="2"/>
+              <circle cx="224" cy="358" r="4.5" fill="#958A75" stroke="#12100D" stroke-width="2"/>
+              <!-- Ceiling light card -->
+              <g opacity=".55">
+                <rect x="160" y="390" width="128" height="44" rx="8" fill="#1C1913" stroke="#4E463B"/>
+                <path d="M160 412 V398 Q160 390 168 390 H280 Q288 390 288 398 V412 Z" fill="#232014"/>
+                <use href="#i-bulb" x="168" y="393" width="16" height="16" style="color:#958A75"/>
+                <text x="190" y="406" font-size="11" fill="#E8E0D0">Ceiling Light</text>
+                <text x="170" y="427" font-size="9.5" fill="#C6BBA6">Zasilanie</text><text x="278" y="427" font-size="9.5" text-anchor="end" fill="#958A75">0 / 2 rW</text>
+                <circle cx="224" cy="390" r="4.5" fill="#958A75" stroke="#12100D" stroke-width="2"/>
+              </g>
+              <!-- Minimap -->
+              <rect x="236" y="8" width="56" height="70" rx="4" fill="#171410" stroke="#4E463B"/>
+              <g fill="#4E463B">
+                <rect x="241" y="13" width="14" height="5"/><rect x="273" y="13" width="14" height="5"/>
+                <rect x="257" y="23" width="14" height="5"/><rect x="257" y="33" width="14" height="6"/>
+                <rect x="257" y="44" width="14" height="5"/><rect x="241" y="55" width="14" height="6"/>
+                <rect x="273" y="55" width="14" height="5"/><rect x="273" y="65" width="14" height="5"/>
+              </g>
+              <rect x="240" y="30" width="48" height="44" fill="none" stroke="#FFB4A0" stroke-width="1"/>
+            </svg>
+          </div>
+          <div class="chips"><span class="chip"><svg><use href="#i-sun" width="11" height="11"/></svg>12:00</span><span class="chip amber">+40 / −10 rW</span><span class="chip green">▲ 78%</span><span class="chip warn">! 1 problem</span></div>
+          <div class="bbar"><button class="tb">＋ Element</button><button class="tb">Kabel</button><button class="tb pri">▶ Symuluj</button></div>
+        </div>
+      </div>
+      <div class="card-body">
+        <h3>B. Karty węzłów</h3>
+        <p>Każdy element pokazuje na planszy swoje gniazda, wartości i ustawienia, np. stepper „branch out”. Kable są krzywymi z animowanym przepływem.</p>
+        <ul>
+          <li>Najwięcej informacji i edycja bez otwierania szczegółów.</li>
+          <li>Na telefonie mieści się mniej elementów, więc trzeba częściej przesuwać i przybliżać planszę (minimapa w rogu).</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- C: Jak w grze -->
+    <div class="card" data-choice="gra" onclick="toggleSelect(this)">
+      <div class="card-image">
+        <div class="phone">
+          <div class="sb"><span>12:41</span><span>5G ▮▮▮</span></div>
+          <div class="appbar"><span class="ic">←</span><div class="ttl"><b>Baza 2×2</b><small>Turrety i oświetlenie</small></div><span class="ic">↶</span><span class="ic">↷</span><span class="ic">⋮</span></div>
+          <div class="canvas">
+            <svg viewBox="0 0 300 440">
+              <g fill="none" stroke-linecap="round">
+                <path d="M90 57 Q104 104 134 101" stroke="#0A0908" stroke-width="6"/>
+                <path d="M90 57 Q104 104 134 101" stroke="#E5534B" stroke-width="3.2"/>
+                <path d="M210 57 Q196 104 166 101" stroke="#0A0908" stroke-width="6"/>
+                <path d="M210 57 Q196 104 166 101" stroke="#E5534B" stroke-width="3.2"/>
+                <path d="M150 138 C156 148 144 156 150 165" stroke="#0A0908" stroke-width="6"/>
+                <path d="M150 138 C156 148 144 156 150 165" stroke="#E8C547" stroke-width="3.2"/>
+                <path d="M150 219 C156 229 144 237 150 246" stroke="#0A0908" stroke-width="6"/>
+                <path d="M150 219 C156 229 144 237 150 246" stroke="#E8C547" stroke-width="3.2"/>
+                <path d="M135 284 Q120 336 92 328" stroke="#0A0908" stroke-width="6"/>
+                <path d="M135 284 Q120 336 92 328" stroke="#4F8FE8" stroke-width="3.2"/>
+                <path d="M166 283 Q184 334 210 325" stroke="#0A0908" stroke-width="6"/>
+                <path d="M166 283 Q184 334 210 325" stroke="#57A55A" stroke-width="3.2"/>
+                <path d="M226 362 C230 368 222 372 226 378" stroke="#958A75" stroke-width="2.4" stroke-dasharray="3 3"/>
+              </g>
+              <g stroke="#4E463B" stroke-width="1.2" fill="#232014">
+                <circle cx="74" cy="42" r="22"/><circle cx="226" cy="42" r="22"/>
+                <circle cx="150" cy="116" r="22"/><circle cx="150" cy="192" r="22"/>
+                <circle cx="150" cy="268" r="22"/><circle cx="74" cy="346" r="22"/>
+                <circle cx="226" cy="340" r="22"/>
+              </g>
+              <circle cx="150" cy="192" r="27" fill="none" stroke="#2A2519" stroke-width="4"/>
+              <circle cx="150" cy="192" r="27" fill="none" stroke="#C4C89C" stroke-width="4" stroke-dasharray="132.3 169.6" stroke-linecap="round" transform="rotate(-90 150 192)"/>
+              <circle cx="74" cy="346" r="26" fill="none" stroke="#FFB4AB" stroke-width="2"/>
+              <use href="#i-sun" x="65" y="33" width="18" height="18" style="color:#F2C14B"/>
+              <use href="#i-sun" x="217" y="33" width="18" height="18" style="color:#F2C14B"/>
+              <use href="#i-comb" x="141" y="107" width="18" height="18" style="color:#C6BBA6"/>
+              <use href="#i-bat" x="141" y="183" width="18" height="18" style="color:#C4C89C"/>
+              <use href="#i-branch" x="141" y="259" width="18" height="18" style="color:#C6BBA6"/>
+              <use href="#i-turret" x="65" y="337" width="18" height="18" style="color:#FFB4AB"/>
+              <use href="#i-switch" x="217" y="331" width="18" height="18" style="color:#958A75"/>
+              <circle cx="54" cy="326" r="7" fill="#FFB4AB"/><text x="54" y="329.5" font-size="10" font-weight="700" text-anchor="middle" fill="#690005">!</text>
+              <g opacity=".5">
+                <circle cx="226" cy="400" r="22" fill="#232014" stroke="#4E463B" stroke-width="1.2"/>
+                <use href="#i-bulb" x="217" y="391" width="18" height="18" style="color:#958A75"/>
+                <text x="226" y="434" font-size="9" text-anchor="middle" fill="#C6BBA6">Ceiling Light</text>
+              </g>
+              <g font-size="9" text-anchor="middle" fill="#C6BBA6">
+                <text x="74" y="14">Solar Panel</text><text x="226" y="14">Solar Panel</text>
+                <text x="104" y="146">Root Combiner</text>
+                <text x="178" y="272" text-anchor="start">Branch · 8</text>
+                <text x="74" y="382">Auto Turret</text><text x="200" y="352" text-anchor="end">Smart Switch</text>
+              </g>
+              <!-- tap tooltip on the battery -->
+              <path d="M185 186 L178 192 L185 198 Z" fill="#2A2519"/>
+              <rect x="184" y="163" width="108" height="56" rx="6" fill="#2A2519" stroke="#4E463B"/>
+              <text x="193" y="179" font-size="10.5" fill="#E8E0D0">Large Battery</text>
+              <text x="193" y="194" font-size="9.5" fill="#C4C89C">78% · +30 rW</text>
+              <text x="193" y="209" font-size="9" fill="#C6BBA6">wyjście 10 / 100 rW</text>
+            </svg>
+          </div>
+          <div class="chips"><span class="chip"><svg><use href="#i-sun" width="11" height="11"/></svg>12:00</span><span class="chip amber">+40 / −10 rW</span><span class="chip green">▲ 78%</span><span class="chip warn">! 1 problem</span></div>
+          <div class="bbar"><button class="tb">＋ Element</button><button class="tb">Kabel</button><button class="tb pri">▶ Symuluj</button></div>
+        </div>
+      </div>
+      <div class="card-body">
+        <h3>C. Jak w grze</h3>
+        <p>Okrągłe ikony przedmiotów (w aplikacji prawdziwe ikony z katalogu) i kolorowe, lekko zwisające kable jak z wire toola. Szczegóły pokazują się po dotknięciu elementu.</p>
+        <ul>
+          <li>Najbardziej rozpoznawalny i „ładny”; kolory kabli można przenieść do gry 1:1.</li>
+          <li>Liczby nie są widoczne naraz, bilans widać w pasku na dole.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <span><i></i>prąd płynie</span>
+    <span><i class="off"></i>brak prądu (przełącznik wyłączony)</span>
+    <span><i class="err"></i>za mało prądu dla urządzenia</span>
+  </div>
+  <p class="subtitle" style="margin-top:1rem">Wspólne dla wszystkich stylów: elementy dodajesz z palety (＋ Element), kabel przeciągasz od gniazda do gniazda, pasek nad przyciskami pokazuje porę dnia, bilans, baterię i problemy, a ▶ Symuluj przełącza w tryb symulacji. Ten tryb pokażę na następnym ekranie, w wybranym stylu.</p>
+</div>

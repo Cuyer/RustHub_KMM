@@ -1,0 +1,231 @@
+<style>
+  .ep .cards { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
+  .ep .card-image { background: #0A0908; padding: 18px 0; }
+  .phone { width: 300px; border-radius: 28px; background: #12100D; border: 8px solid #000; box-shadow: 0 10px 30px rgba(0,0,0,.35); overflow: hidden; color: #E8E0D0; font-family: Kanit, "Helvetica Neue", system-ui, sans-serif; margin: 0 auto; text-align: left; }
+  .phone .sb { height: 22px; display: flex; justify-content: space-between; padding: 5px 16px 0; font-size: 10px; color: #C6BBA6; }
+  .phone .appbar { height: 50px; display: flex; align-items: center; gap: 2px; padding: 0 6px; }
+  .phone .ic { width: 32px; height: 32px; display: grid; place-items: center; color: #E8E0D0; }
+  .phone .ic svg { width: 18px; height: 18px; }
+  .phone .ttl { flex: 1; line-height: 1.15; padding-left: 4px; }
+  .phone .ttl b { display: block; font-size: 15px; font-weight: 500; }
+  .phone .ttl small { font-size: 10px; color: #C6BBA6; }
+  .phone .live { font-size: 10px; color: #FFB4A0; border: 1px solid #7A2917; border-radius: 6px; padding: 3px 7px; margin-right: 4px; }
+  .phone .canvas { position: relative; background-color: #12100D; background-image: radial-gradient(#2A2519 1px, transparent 1.3px); background-size: 16px 16px; border-top: 1px solid #221E18; }
+  .phone .canvas > svg { display: block; width: 100%; height: auto; }
+  .phone svg text { font-family: Kanit, "Helvetica Neue", system-ui, sans-serif; }
+  .phone .chips { display: flex; gap: 5px; padding: 8px 10px 4px; border-top: 1px solid #221E18; }
+  .phone .chip { font-size: 10px; padding: 4px 7px; border-radius: 6px; background: #1C1913; border: 1px solid #4E463B; color: #C6BBA6; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; }
+  .phone .chip svg { width: 11px; height: 11px; }
+  .phone .chip.amber { color: #F2C14B; }
+  .phone .chip.green { color: #C4C89C; }
+  .phone .bbar { display: flex; gap: 6px; padding: 6px 10px 14px; }
+  .phone .tb { flex: 1; height: 36px; border-radius: 8px; border: 1px solid #4E463B; background: #1C1913; color: #E8E0D0; font: inherit; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+  .phone .tb svg { width: 14px; height: 14px; }
+  .phone .tb.pri { background: #7A2917; border-color: #7A2917; color: #FFDBD0; }
+  /* variant 1: bottom sheet */
+  .phone .sheet { background: #1C1913; border-top-left-radius: 14px; border-top-right-radius: 14px; margin-top: 0; position: relative; padding: 6px 12px 14px; border-top: 1px solid #4E463B; }
+  .phone .handle { width: 32px; height: 4px; border-radius: 2px; background: #4E463B; margin: 2px auto 8px; }
+  .phone .row1 { display: flex; align-items: center; gap: 8px; }
+  .phone .clock { font-size: 24px; font-weight: 500; letter-spacing: .5px; line-height: 1; }
+  .phone .clocksub { font-size: 10px; color: #C6BBA6; line-height: 1.25; }
+  .phone .spacer { flex: 1; }
+  .phone .ib { width: 36px; height: 36px; border-radius: 8px; border: 1px solid #4E463B; background: #232014; display: grid; place-items: center; color: #E8E0D0; }
+  .phone .ib.pri { background: #7A2917; border-color: #7A2917; color: #FFDBD0; }
+  .phone .ib svg { width: 16px; height: 16px; }
+  .phone .seg { display: flex; margin: 9px 0 8px; border: 1px solid #4E463B; border-radius: 8px; overflow: hidden; }
+  .phone .seg span { flex: 1; text-align: center; font-size: 11px; padding: 5px 0; color: #C6BBA6; border-right: 1px solid #4E463B; }
+  .phone .seg span:last-child { border-right: 0; }
+  .phone .seg span.on { background: #44482B; color: #E0E4B8; }
+  .phone .chart { width: 100%; height: auto; display: block; }
+  .phone .okline { font-size: 11px; color: #C4C89C; margin-top: 4px; display: flex; gap: 6px; align-items: center; }
+  .phone .okline svg { width: 13px; height: 13px; flex: none; }
+  .phone .logline { font-size: 10.5px; color: #C6BBA6; margin-top: 7px; padding-top: 7px; border-top: 1px solid #2A2519; display: flex; gap: 6px; }
+  .phone .logline b { color: #E8E0D0; font-weight: 500; }
+  .phone .logline .more { margin-left: auto; color: #FFB4A0; white-space: nowrap; }
+  /* variant 2: floating bar */
+  .phone .snack { position: absolute; left: 12px; right: 12px; top: 8px; background: #2A2519; border: 1px solid #4E463B; border-radius: 8px; padding: 7px 10px; font-size: 10.5px; color: #E8E0D0; display: flex; gap: 6px; box-shadow: 0 6px 14px rgba(0,0,0,.4); }
+  .phone .snack .t { color: #FFB4A0; }
+  .phone .capsule { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: #232014; border: 1px solid #4E463B; border-radius: 12px; box-shadow: 0 6px 18px rgba(0,0,0,.5); white-space: nowrap; }
+  .phone .capsule .time { font-size: 15px; font-weight: 500; line-height: 1; }
+  .phone .capsule .sub { font-size: 9.5px; color: #C6BBA6; line-height: 1.2; }
+  .phone .capsule .spd { font-size: 11px; padding: 5px 8px; border-radius: 6px; background: #44482B; color: #E0E4B8; }
+  .phone .capsule .ib { width: 32px; height: 32px; }
+  @keyframes ep-flow { to { stroke-dashoffset: -24; } }
+  .ep-flow { stroke-dasharray: 3 9; animation: ep-flow 1.1s linear infinite; }
+  @keyframes ep-pulse { from { transform: scale(1); opacity: .8; } to { transform: scale(1.8); opacity: 0; } }
+  .ep-pulse { transform-box: fill-box; transform-origin: center; animation: ep-pulse 1.6s ease-out infinite; }
+  .ep-pulse.d2 { animation-delay: .8s; }
+  @keyframes ep-blink { from { opacity: .35; } to { opacity: 1; } }
+  .ep-blink { animation: ep-blink .55s ease-in-out infinite alternate; }
+  .ep ul { margin: .4rem 0 0 1.1rem; padding: 0; font-size: .85rem; color: var(--text-secondary); }
+  .ep li { margin-bottom: .2rem; }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="g-siren"><stop offset="0" stop-color="#FF6B4A" stop-opacity=".6"/><stop offset="1" stop-color="#FF6B4A" stop-opacity="0"/></radialGradient>
+    <symbol id="i-moon" viewBox="0 0 16 16"><path d="M12.5 10.2A5.5 5.5 0 0 1 5.8 3.5a5.5 5.5 0 1 0 6.7 6.7z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="i-comb" viewBox="0 0 16 16"><path d="M3 2v3q0 3 5 5q5-2 5-5V2M8 10v4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-bat" viewBox="0 0 16 16"><rect x="1.5" y="4.5" width="11.5" height="7" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M14.6 6.8v2.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><rect x="3.3" y="6.3" width="5" height="3.4" fill="currentColor"/></symbol>
+    <symbol id="i-branch" viewBox="0 0 16 16"><path d="M8 1v6M8 7L3 14M8 7l5 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-turret" viewBox="0 0 16 16"><path d="M3 14h10M5 14l1-4h4l1 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><rect x="5" y="4.5" width="6" height="5" rx="1" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 7h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-sensor" viewBox="0 0 16 16"><path d="M2.5 9a5.5 5.5 0 0 1 11 0M5 9a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="9" r="1.2" fill="currentColor"/><path d="M4 14h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-siren" viewBox="0 0 16 16"><path d="M4 12V9a4 4 0 0 1 8 0v3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M3 14h10M8 1.5V3M2.6 3.8l1 1M13.4 3.8l-1 1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 16 16"><rect x="4" y="3" width="2.6" height="10" rx=".6" fill="currentColor"/><rect x="9.4" y="3" width="2.6" height="10" rx=".6" fill="currentColor"/></symbol>
+    <symbol id="i-step" viewBox="0 0 16 16"><path d="M3.5 3.5v9l7-4.5z" fill="currentColor"/><rect x="11" y="3.5" width="2" height="9" rx=".5" fill="currentColor"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 16 16"><path d="M3.5 8a4.5 4.5 0 1 0 1.4-3.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M3 2.5v3h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-close" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 16 16"><path d="M2 13h12M3 10l3-3 3 2 4-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-log" viewBox="0 0 16 16"><path d="M3 4h10M3 8h10M3 12h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 16 16"><rect x="4" y="4" width="8" height="8" rx="1" fill="currentColor"/></symbol>
+    <symbol id="i-check" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+
+    <!-- the night circuit, shared by both variants -->
+    <symbol id="circuit" viewBox="0 0 300 360">
+      <g fill="none" stroke-linecap="round">
+        <path d="M73 50.5 Q103 91 133 87.5" stroke="#0A0908" stroke-width="5.5"/>
+        <path d="M73 50.5 Q103 91 133 87.5" stroke="#958A75" stroke-width="2.6" stroke-dasharray="4 4"/>
+        <path d="M227 50.5 Q197 91 167 87.5" stroke="#0A0908" stroke-width="5.5"/>
+        <path d="M227 50.5 Q197 91 167 87.5" stroke="#958A75" stroke-width="2.6" stroke-dasharray="4 4"/>
+        <path d="M150 118 C155 125 145 131 150 137" stroke="#958A75" stroke-width="2.6" stroke-dasharray="4 4"/>
+        <path d="M150 187 C156 197 144 202 150 212" stroke="#0A0908" stroke-width="6"/>
+        <path d="M150 187 C156 197 144 202 150 212" stroke="#E8C547" stroke-width="3.2"/>
+        <path class="ep-flow" d="M150 187 C156 197 144 202 150 212" stroke="#FFF1C7" stroke-width="1.6"/>
+        <path d="M134.5 244.7 Q100 302 77.5 291.3" stroke="#0A0908" stroke-width="6"/>
+        <path d="M134.5 244.7 Q100 302 77.5 291.3" stroke="#4F8FE8" stroke-width="3.2"/>
+        <path class="ep-flow" d="M134.5 244.7 Q100 302 77.5 291.3" stroke="#E3EEFF" stroke-width="1.6"/>
+        <path d="M167.7 241.3 Q196 282 220.3 268.7" stroke="#0A0908" stroke-width="6"/>
+        <path d="M167.7 241.3 Q196 282 220.3 268.7" stroke="#57A55A" stroke-width="3.2"/>
+        <path class="ep-flow" d="M167.7 241.3 Q196 282 220.3 268.7" stroke="#E2F5E2" stroke-width="1.6"/>
+        <path d="M238 298 C243 304 233 309 238 314" stroke="#0A0908" stroke-width="6"/>
+        <path d="M238 298 C243 304 233 309 238 314" stroke="#57A55A" stroke-width="3.2"/>
+      </g>
+      <g font-size="8.5" text-anchor="middle">
+        <rect x="87" y="73.5" width="32" height="13" rx="3" fill="#232014" stroke="#4E463B" stroke-width=".8"/><text x="103" y="83" fill="#958A75">0 rW</text>
+        <rect x="181" y="73.5" width="32" height="13" rx="3" fill="#232014" stroke="#4E463B" stroke-width=".8"/><text x="197" y="83" fill="#958A75">0 rW</text>
+        <rect x="134" y="193" width="32" height="13" rx="3" fill="#232014" stroke="#4E463B" stroke-width=".8"/><text x="150" y="202.5" fill="#F2C14B">13 rW</text>
+        <rect x="88" y="278.5" width="32" height="13" rx="3" fill="#232014" stroke="#4E463B" stroke-width=".8"/><text x="104" y="288" fill="#F2C14B">10 rW</text>
+        <rect x="179" y="261.5" width="32" height="13" rx="3" fill="#232014" stroke="#4E463B" stroke-width=".8"/><text x="195" y="271" fill="#F2C14B">2 rW</text>
+      </g>
+      <circle class="ep-blink" cx="238" cy="334" r="36" fill="url(#g-siren)"/>
+      <circle class="ep-pulse" cx="238" cy="278" r="20" fill="none" stroke="#57A55A" stroke-width="2"/>
+      <circle class="ep-pulse d2" cx="238" cy="278" r="20" fill="none" stroke="#57A55A" stroke-width="2"/>
+      <g stroke="#4E463B" stroke-width="1.2" fill="#232014">
+        <circle cx="56" cy="40" r="20"/><circle cx="244" cy="40" r="20"/>
+        <circle cx="150" cy="98" r="20"/><circle cx="150" cy="162" r="20"/>
+        <circle cx="150" cy="232" r="20"/><circle cx="62" cy="304" r="20"/>
+        <circle cx="238" cy="278" r="20"/>
+      </g>
+      <circle cx="238" cy="334" r="20" fill="#3A1712" stroke="#FFB4A0" stroke-width="1.2"/>
+      <circle cx="150" cy="162" r="25" fill="none" stroke="#2A2519" stroke-width="4"/>
+      <circle cx="150" cy="162" r="25" fill="none" stroke="#C4C89C" stroke-width="4" stroke-dasharray="100.5 157.1" stroke-linecap="round" transform="rotate(-90 150 162)"/>
+      <use href="#i-moon" x="47" y="31" width="18" height="18" style="color:#958A75"/>
+      <use href="#i-moon" x="235" y="31" width="18" height="18" style="color:#958A75"/>
+      <use href="#i-comb" x="141" y="89" width="18" height="18" style="color:#958A75"/>
+      <use href="#i-bat" x="141" y="153" width="18" height="18" style="color:#C4C89C"/>
+      <use href="#i-branch" x="141" y="223" width="18" height="18" style="color:#C6BBA6"/>
+      <use href="#i-turret" x="53" y="295" width="18" height="18" style="color:#E8E0D0"/>
+      <use href="#i-sensor" x="229" y="269" width="18" height="18" style="color:#E8E0D0"/>
+      <use href="#i-siren" x="229" y="325" width="18" height="18" style="color:#FFB4A0"/>
+      <g font-size="9" fill="#C6BBA6">
+        <text x="56" y="13" text-anchor="middle" fill="#958A75">Solar Panel</text>
+        <text x="244" y="13" text-anchor="middle" fill="#958A75">Solar Panel</text>
+        <text x="174" y="114">Root Combiner</text>
+        <text x="182" y="158" fill="#E8E0D0">Large Battery</text>
+        <text x="182" y="170" fill="#C4C89C">64% · ▼ 13 rW</text>
+        <text x="176" y="236">Branch · 10</text>
+        <text x="62" y="338" text-anchor="middle">Auto Turret</text>
+        <text x="264" y="282">HBHF</text>
+        <text x="212" y="338" text-anchor="end">Siren Light</text>
+      </g>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="ep">
+  <h2>Tryb symulacji: ile sterowania na ekranie?</h2>
+  <p class="subtitle">Po dotknięciu ▶ Symuluj. Jest noc w grze (22:15), więc panele dają 0 rW, a bateria oddaje 13 rW. Ktoś wszedł w zasięg czujnika HBHF, który włączył syrenę. Prąd płynie po kablach animacją. Kliknij wariant, który Ci pasuje.</p>
+
+  <div class="cards">
+
+    <!-- V1: panel symulacji -->
+    <div class="card" data-choice="panel" onclick="toggleSelect(this)">
+      <div class="card-image">
+        <div class="phone">
+          <div class="sb"><span>12:41</span><span>5G ▮▮▮</span></div>
+          <div class="appbar"><span class="ic"><svg><use href="#i-close"/></svg></span><div class="ttl"><b>Symulacja</b><small>Baza 2×2</small></div><span class="live">● trwa</span><span class="ic"><svg><use href="#i-reset"/></svg></span></div>
+          <div class="canvas"><svg viewBox="0 0 300 360"><use href="#circuit" width="300" height="360"/></svg></div>
+          <div class="sheet">
+            <div class="handle"></div>
+            <div class="row1">
+              <div class="clock">22:15</div>
+              <div class="clocksub">noc<br>dzień 2</div>
+              <div class="spacer"></div>
+              <span class="ib"><svg><use href="#i-step"/></svg></span>
+              <span class="ib pri"><svg><use href="#i-pause"/></svg></span>
+            </div>
+            <div class="seg"><span>1×</span><span class="on">10×</span><span>60×</span><span>1 h/s</span></div>
+            <svg class="chart" viewBox="0 0 276 80">
+              <rect x="0" y="4" width="276" height="56" rx="3" fill="#232014"/>
+              <rect x="92" y="4" width="115" height="56" fill="#0A0908"/>
+              <text x="150" y="14" font-size="8" fill="#958A75" text-anchor="middle">noc</text>
+              <line x1="0" y1="60" x2="276" y2="60" stroke="#4E463B" stroke-width=".8"/>
+              <path d="M0 21 L23 8 L86 8 L118 26.7" fill="none" stroke="#C4C89C" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M118 26.7 L207 53.8 L230 49.6 L276 23.6" fill="none" stroke="#C4C89C" stroke-width="2" stroke-dasharray="3 3" opacity=".85"/>
+              <line x1="118" y1="2" x2="118" y2="62" stroke="#FFB4A0" stroke-width="1.2"/>
+              <circle cx="118" cy="26.7" r="3" fill="#FFB4A0"/>
+              <circle cx="207" cy="53.8" r="2.5" fill="#F2C14B"/>
+              <text x="207" y="45" font-size="8" fill="#F2C14B" text-anchor="middle">min 12%</text>
+              <g font-size="8" fill="#958A75">
+                <text x="0" y="74">12:00</text><text x="69" y="74" text-anchor="middle">18:00</text><text x="138" y="74" text-anchor="middle">00:00</text><text x="207" y="74" text-anchor="middle">06:00</text><text x="276" y="74" text-anchor="end">12:00</text>
+              </g>
+            </svg>
+            <div class="okline"><svg><use href="#i-check"/></svg>Bateria wytrzyma do rana (najmniej 12% o 06:00)</div>
+            <div class="logline"><b>22:14</b> HBHF wykrył gracza, Siren Light włączony <span class="more">Dziennik ›</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="card-body">
+        <h3>1. Panel symulacji</h3>
+        <p>Zegar, pauza, krok i prędkość są zawsze pod ręką. Pod nimi wykres baterii z ostatnich i następnych 12 godzin (linia przerywana to prognoza) oraz ostatnie zdarzenie z dziennika.</p>
+        <ul>
+          <li>Od razu widać odpowiedź na pytanie „czy turrety wytrzymają noc?”.</li>
+          <li>Plansza jest niższa, a duże układy trzeba przesuwać.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- V2: minimalny pasek -->
+    <div class="card" data-choice="pasek" onclick="toggleSelect(this)">
+      <div class="card-image">
+        <div class="phone">
+          <div class="sb"><span>12:41</span><span>5G ▮▮▮</span></div>
+          <div class="appbar"><span class="ic"><svg><use href="#i-close"/></svg></span><div class="ttl"><b>Symulacja</b><small>Baza 2×2</small></div><span class="live">● trwa</span><span class="ic"><svg><use href="#i-reset"/></svg></span></div>
+          <div class="canvas" style="height:474px">
+            <div style="height:46px"></div>
+            <svg viewBox="0 0 300 360"><use href="#circuit" width="300" height="360"/></svg>
+            <div class="snack"><span class="t">22:14</span> HBHF wykrył gracza, Siren Light włączony</div>
+            <div class="capsule">
+              <span class="ib pri"><svg><use href="#i-pause"/></svg></span>
+              <div><div class="time">22:15</div><div class="sub">noc · dzień 2</div></div>
+              <span class="spd">10× ▾</span>
+              <span class="ib"><svg><use href="#i-step"/></svg></span>
+            </div>
+          </div>
+          <div class="chips"><span class="chip"><svg><use href="#i-moon" width="11" height="11"/></svg>22:15</span><span class="chip amber">−13 rW</span><span class="chip green">▼ 64%</span><span class="chip green"><svg><use href="#i-check" width="11" height="11"/></svg>do rana</span></div>
+          <div class="bbar"><button class="tb"><svg><use href="#i-chart"/></svg>Wykres</button><button class="tb"><svg><use href="#i-log"/></svg>Dziennik</button><button class="tb pri"><svg><use href="#i-stop"/></svg>Zakończ</button></div>
+        </div>
+      </div>
+      <div class="card-body">
+        <h3>2. Minimalny pasek</h3>
+        <p>Plansza zajmuje cały ekran, a sterowanie mieści się w pływającym pasku. Zdarzenia pokazują się jako krótkie powiadomienia, a wykres i dziennik otwierasz przyciskami.</p>
+        <ul>
+          <li>Najwięcej miejsca na układ.</li>
+          <li>Prognozę widać tylko w skrócie („do rana”), szczegóły dopiero po otwarciu wykresu.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <p class="subtitle" style="margin-top:1rem">W obu wariantach: przełączniki działają w trakcie symulacji, czujnik wyzwalasz dotknięciem, ↺ wraca do stanu początkowego, a ✕ wraca do edycji. Czas to czas w grze, z dniem i nocą.</p>
+</div>
