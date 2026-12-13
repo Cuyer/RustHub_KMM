@@ -247,12 +247,17 @@ class Simulation private constructor(
         }
     }
 
+    /**
+     * Facepunch's `InvokeHandlerBase.QueueAdd`: an invoke is keyed by entity and method, so a
+     * second one replaces the pending call, and a repeating one restarts (§3.7).
+     */
     private fun schedule(
         entity: IoEntity,
         method: String,
         delaySeconds: Double,
         repeatSeconds: Double?,
     ) {
+        cancelInvoke(entity, method)
         scheduled += ScheduledInvoke(
             entity = entity,
             method = method,

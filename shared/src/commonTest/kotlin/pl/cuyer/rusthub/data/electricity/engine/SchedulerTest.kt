@@ -70,4 +70,28 @@ class SchedulerTest {
 
         assertEquals(listOf("C" to 30L, "B" to 60L, "A" to 60L), r.calls)
     }
+
+    @Test
+    fun `a second invoke of a pending method replaces it`() {
+        val (sim, r) = recorder()
+
+        sim.invoke(r, "Ping", 0.5)
+        sim.step(18)
+        sim.invoke(r, "Ping", 0.5)
+        sim.step(60)
+
+        assertEquals(listOf("Ping" to 48L), r.calls)
+    }
+
+    @Test
+    fun `invoking a repeating method again restarts it`() {
+        val (sim, r) = recorder()
+
+        sim.invokeRepeating(r, "Tick", 0.5, 1.0)
+        sim.step(45)
+        sim.invokeRepeating(r, "Tick", 0.5, 1.0)
+        sim.step(105)
+
+        assertEquals(listOf("Tick" to 30L, "Tick" to 75L, "Tick" to 135L), r.calls)
+    }
 }

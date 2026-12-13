@@ -281,6 +281,10 @@ but the main power input. Tests: `FlickerTest`.
   the order ElectricHighPriority, ElectricLowPriority, Fluidic, Kinetic, Generic,
   Industrial. Unity does not fix the order of different components' updates; this order
   lets an invoke's change go out in the same frame. *(low)*
+- **One pending call per method:** Facepunch's invoke handler keys an invoke by its entity and
+  method (`InvokeAction.Equals`). `InvokeHandlerBase.QueueAdd` drops a pending add of the same
+  key and `ApplyAdds` replaces the scheduled one, so invoking a pending method again moves it,
+  and `InvokeRepeating` restarts from the new call (`Facepunch.UnityEngine.dll`).
 - The generic fallback for an Electric-only item with a generation and no class of its own
   is `ElectricGenerator`: a root that consumes 0, holds its generation as energy
   (`GetCurrentEnergy`) and splits it between connected outputs.
@@ -996,8 +1000,10 @@ Slots: input 0 `Power In`; output 0 `Power Out`.
   second from now; otherwise it stops. `VisibilityCheck` sets `Reserved12` (sees something)
   and calls `MarkDirty`. `OnEmpty` clears it, as does `UpdateHasPower` with 0. While it sees
   something it passes `currentEnergy`, the whole input, consumption included.
-- **Planner:** what enters is in the beam. The check starts when power and contents meet and
-  is not restarted by later flag changes, which only move its phase.
+- **Planner:** what enters is in the beam. The check starts when power and contents meet.
+  The game restarts it on every flag change (§3.7); the planner does not, because whatever
+  is inside is always seen, so a restart only moves the phase of a check that changes
+  nothing.
 
 | Key | Value | Source | Confidence |
 |---|---|---|---|
@@ -1168,6 +1174,7 @@ Slots: input 0 `Power In`; output 0 `Power Out`, output 1 `Passthrough`.
 | Test | Expected (Power Out, Passthrough) |
 |---|---|
 | `a storage monitor pulses when its contents change` | 0, 99; at 2.4 s 1, 98; at 2.6 s 0, 99 |
+| `a storage monitor resets half a second after the last change` | changes at 2 s and 2.3 s: on at 2.7 s, off at 2.9 s; `RELEASED` at 2.8 s |
 | `an unpowered storage monitor ignores changes` | off, no events |
 
 ### 7.31 `AutoTurret`

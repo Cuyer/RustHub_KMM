@@ -48,6 +48,22 @@ class StorageMonitorTest {
     }
 
     @Test
+    fun `a storage monitor resets half a second after the last change`() {
+        val sim = monitor()
+
+        sim.act(PlayerAction.Press("m"))
+        sim.advanceSeconds(0.3)
+        sim.act(PlayerAction.Press("m"))
+        sim.advanceSeconds(0.4)
+        val stillOn = sim.monitorOutputs()
+        sim.advanceSeconds(0.2)
+
+        assertEquals(1 to 98, stillOn)
+        assertEquals(0 to 99, sim.monitorOutputs())
+        assertEquals(listOf(TRIGGERED to 2.0, RELEASED to 2.8), sim.eventsOf("m"))
+    }
+
+    @Test
     fun `an unpowered storage monitor ignores changes`() {
         val sim = monitor(powered = false)
 
