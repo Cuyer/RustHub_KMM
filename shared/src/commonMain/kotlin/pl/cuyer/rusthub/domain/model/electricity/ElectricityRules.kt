@@ -62,6 +62,8 @@ data class ElectricityRules(val params: Map<String, Double>) {
                 RuleKeys.BRANCH_MAXIMUM_AMOUNT to 10_000_000.0,
                 // §7.8
                 RuleKeys.BACKTRACKING to 8.0,
+                // §7.13
+                RuleKeys.XOR_UPDATE_FLAGS_DELAY_SECONDS to 0.1,
             ),
         )
     }
@@ -97,6 +99,7 @@ object RuleKeys {
     const val BRANCH_MINIMUM_AMOUNT = "ElectricalBranch.minimumBranchAmount"
     const val BRANCH_MAXIMUM_AMOUNT = "ElectricalBranch.maximumBranchAmount"
     const val BACKTRACKING = "IOEntity.backtracking"
+    const val XOR_UPDATE_FLAGS_DELAY_SECONDS = "XORSwitch.updateFlagsDelaySeconds"
 
     /** A per-item key, `<shortName>.<field>`. */
     fun item(shortName: String, field: String): String = "$shortName.$field"

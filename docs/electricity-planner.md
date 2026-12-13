@@ -238,7 +238,8 @@ exported 2026-12-13: 113 of 1453 items carry `io`. One row per item: 56 generic,
   (`AllowLiquidPassthrough`, §5).
 - **The throttle is what shapes loops:** an entity can push at most once per 0.1 s, so a
   self-feeding XOR or a memory cell wired to itself changes state about ten times a second,
-  plus frame rounding.
+  plus frame rounding. The OR and XOR switches cut a loop back into their main input instead
+  (§7.12, §7.13).
 
 ### 3.5 Root entities and start-up
 
@@ -685,5 +686,74 @@ Slots: inputs 0–3 `Tunnel 1 In`–`Tunnel 4 In`; outputs 0–3 `Tunnel 1 Out`�
 |---|---|
 | `a cable tunnel carries each channel to its own output in full` | 100 on channel 1, 15 on channel 2: 100 and 15 |
 | `a channel that brings the amount the tunnel already holds is not recorded` | 100 on both channels: 100 and 0 |
+
+### 7.11 `ANDSwitch`
+
+`electric.andswitch` (AND Switch).
+
+- **Rule:** consumes nothing. `UpdateFromInput` stores Input A or Input B, lights `On` while
+  both have power, and goes on to `IOEntity.UpdateFromInput`. `GetPassthroughAmount` is the
+  larger input while both have power, else 0. `HasPower` is either input above 0. `WantsPower`
+  is true only for the larger input (A when equal), and only while both have power, so a
+  battery behind the switch drains through that input alone. No loop guard.
+- **Planner:** as the game. No gate logs power events (`logsPower` false).
+
+Slots: input 0 `Input A`, input 1 `Input B`; output 0 `Power Out`.
+
+The gate tables feed Input A 30 rW and Input B 70 rW (a Test Generator through a branch set
+to 30) and give what a consumer on the output gets and whether the gate is lit, for no input,
+A only, B only and both.
+
+| Test | Expected |
+|---|---|
+| `an and switch passes the larger input only when both are powered` | 0 off, 0 off, 0 off, 70 on |
+| `an and switch consumes nothing and logs no power events` | consumption 0, `logsPower` false |
+
+### 7.12 `ORSwitch`
+
+`electric.orswitch` (OR Switch).
+
+- **Rule:** consumes nothing. `UpdateFromInput` first calls `IsConnectedTo(this, slot,
+  backtracking)` (depth 8, `defaultReturn` false): an input whose main power wire leads back to
+  the switch is stored as 0. It then stores the input, lights `On` while either has power and
+  goes on to `IOEntity.UpdateFromInput`. `GetPassthroughAmount` is the larger input. `HasPower`
+  is either input above 0. `WantsPower` is true for the larger input (A when equal), for both
+  while flickering, and for neither while both are 0.
+- **Planner:** as the game. Only Input A is a main power input (§2), so the guard cuts a loop
+  back into A but not one into B (medium; on the in-game check list).
+
+| Test | Expected |
+|---|---|
+| `an or switch passes the larger powered input` | 0 off, 30 on, 70 on, 70 on |
+| `an or switch consumes nothing and logs no power events` | consumption 0, `logsPower` false |
+| `an or switch cuts a loop back into its main input` | a 10 rW pulse into B, the output back into A through a branch set to 1: the switch sends 10 while the branch returns 9; 0.5 s after the pulse stops, 0 |
+
+### 7.13 `XORSwitch`
+
+`electric.xorswitch` (XOR Switch).
+
+- **Rule:** consumes nothing. `UpdateFromInput` stores an input above 0 as 0 when
+  `IsConnectedTo(this, slot, backtracking)` finds its wire leading back, setting `Reserved7`.
+  It then stores the input, updates the lights and goes on to `IOEntity.UpdateFromInput`.
+  `GetPassthroughAmount` is 0 while both inputs have power, else the larger. `WantsPower` is
+  true for both inputs while exactly one has power. `On` is lit while exactly one has power;
+  the first update of the lights comes 0.1 s late (`UpdateFlags_Delayed`).
+- **Loops:** as for the OR switch, only a loop into Input A is cut. A loop into Input B
+  oscillates at the throttle (§3.4): the output changes state every 0.1 s, ten times a game
+  second at 60 frames per second.
+- **Not modelled:** after a server restart the output stays 0 until each input whose light
+  was saved lit arrives again (`input1Set`, `input2Set`). A planner run starts fresh.
+- **Not working:** `loopDetected` (`Reserved7`).
+
+| Key | Value | Source | Confidence |
+|---|---|---|---|
+| `XORSwitch.updateFlagsDelaySeconds` | 0.1 | the first `Invoke` in `UpdateFromInput` | high |
+
+| Test | Expected |
+|---|---|
+| `an xor switch passes an input only when exactly one is powered` | 0 off, 30 on, 70 on, 0 off |
+| `an xor switch consumes nothing and logs no power events` | consumption 0, `logsPower` false |
+| `xor feedback loop oscillates and settle returns` | a Test Generator into A, the output back into B through a branch: `settle()` returns; over the next 60 frames the output alternates between 100 and 0, changing 10 times |
+| `an xor switch cuts a loop back into its main input` | the same with the generator on B and the loop into A: 100 on every frame of a second, `loopDetected` |
 
 ## 8. Reference circuits

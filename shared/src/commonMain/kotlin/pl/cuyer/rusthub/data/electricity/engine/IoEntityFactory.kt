@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.data.electricity.engine
 
+import pl.cuyer.rusthub.data.electricity.engine.entity.ANDSwitch
 import pl.cuyer.rusthub.data.electricity.engine.entity.CableTunnel
 import pl.cuyer.rusthub.data.electricity.engine.entity.ElectricBattery
 import pl.cuyer.rusthub.data.electricity.engine.entity.ElectricWaterWheel
@@ -9,8 +10,10 @@ import pl.cuyer.rusthub.data.electricity.engine.entity.ElectricalBranch
 import pl.cuyer.rusthub.data.electricity.engine.entity.ElectricalCombiner
 import pl.cuyer.rusthub.data.electricity.engine.entity.FuelGenerator
 import pl.cuyer.rusthub.data.electricity.engine.entity.GenericSource
+import pl.cuyer.rusthub.data.electricity.engine.entity.ORSwitch
 import pl.cuyer.rusthub.data.electricity.engine.entity.SolarPanel
 import pl.cuyer.rusthub.data.electricity.engine.entity.Splitter
+import pl.cuyer.rusthub.data.electricity.engine.entity.XORSwitch
 import pl.cuyer.rusthub.domain.model.electricity.IoKind
 
 /** Builds the entity for a catalog item: its own class, else a generic one (§3.7). */
@@ -33,6 +36,10 @@ object IoEntityFactory {
         "electrical.combiner" to ::ElectricalCombiner,
         "electric.blocker" to ::ElectricalBlocker,
         "electric.cabletunnel" to ::CableTunnel,
+        // §7.11–§7.13
+        "electric.andswitch" to ::ANDSwitch,
+        "electric.orswitch" to ::ORSwitch,
+        "electric.xorswitch" to ::XORSwitch,
     )
 
     /** Null for an item the planner hides: anything not Electric-only without a class. */
