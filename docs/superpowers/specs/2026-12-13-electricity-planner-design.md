@@ -314,6 +314,10 @@ not work offline and cannot match the board style.
     direction.
   - A wind turbine uses a per-element wind setting, defaulting to the game's average.
     *(my call)*
+- **Rain:** catchers collect at the game's base rate. A rain switch in the simulation panel
+  moves them to the rain rate, and the forecast keeps the weather as it is. *(The water
+  discussion proposed an average rate; the base rate replaced it because the average depends
+  on each server's weather settings. Added with Plan 1.)*
 - **Start state:**
   - Every plan simulates from its start time, 12:00 by default.
   - Batteries and containers start empty, as when built in game. Each one has a "level at
@@ -385,7 +389,8 @@ The editor follows `editor-style.html` (C with A's numbers) and `water.html`.
   - The panel starts expanded and collapses to the capsule. *(my call)*
   - Step advances one game-server second, so loops can be followed update by update.
     *(my call)*
-  - The board shows flow and live values, and the player taps sensors and switches.
+  - The board shows flow and live values, and the player taps sensors and switches. The
+    panel holds the rain switch (§3).
   - Moving elements stays allowed. Adding, deleting or rewiring ends the simulation and
     resets it.
   - ↺ restarts from the start time. *(my call)*
