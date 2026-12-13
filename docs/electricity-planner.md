@@ -42,9 +42,144 @@ Every number the engine uses is a rule key in `ElectricityRules.Default`
 
 ## 2. Inventory
 
-*Pending: the catalog export.* One row per catalog item with Electric or Fluid ports:
-short name, English name, kinds, consumption, generation, ports in catalog order (name,
-direction, kind, game slot index, main power input), game class, handling and confidence.
+Source: the thedome catalog, `GET api.rusthub.me/items/details?id=…`, field `io` (MongoDB `items`),
+exported 2026-12-13: 113 of 1453 items carry `io`. One row per item: 56 generic, 1 generic source,
+47 with their own class (Task 5: 4, Task 6: 3, Task 7: 4, Task 8: 4, Task 9: 5, Task 10: 16, Task
+11: 7, Task 12: 4) and 9 hidden.
+
+- **Ports:** catalog order; `inN` / `outN` is the game slot (the index among inputs or outputs).
+  A bracketed letter marks a port of another kind than the item's first port. ★ marks the main
+  power input of each kind: the prefab's `IOSlot.mainPowerSlot` is not in the code, so the
+  planner takes the first input of the kind whose name contains “Power”, else the first input
+  of the kind (medium). Plans reference ports by name, so a repeated name (⚠) reaches only its
+  first slot.
+- **Class:** the game class by name and behaviour, from the `IOEntity` subclasses in the
+  decompiled code (§1); “—” where no IO class matches (the IO part may be a child entity).
+- **Handling:**
+  - *own → Task N:* the class's IO behaviour differs from a generic consumer or source
+    (routing, logic, state, time, sensing, storage).
+  - *generic:* the catalog's numbers on the base `IOEntity` (§3). Overrides that only fix the
+    consumption, drive visuals or act outside the planner (notes) are approximated, as the spec
+    allows for items without coded behaviour.
+  - *generic source:* `GenericSource` (§3.7).
+  - *hidden:* industrial machines (a spec non-goal), items without ports and admin items.
+- **Units:** electric amounts in rW, fluid amounts in ml/min, as the catalog gives them.
+
+| Short name | Name | Kinds | Use | Make | Ports | Class | Handling | Conf. | Notes |
+|---|---|---|---|---|---|---|---|---|---|
+| `abovegroundpool` | Above Ground Pool | F |  |  |  | `PaddlingPool` | hidden | medium | no ports in the catalog |
+| `autoturret` | Auto Turret | E | 10 rW |  | in0 Power In★; out0 Has Target; out1 Low Ammo; out2 No Ammo | `AutoTurret` | own → Task 10 | high | status outputs |
+| `boombox` | Boom Box | E | 10 rW |  | in0 Power In★; in1 Toggle Play; out0 Audio Out | `DeployableBoomBox` | generic | low | Audio Out passes the rest on |
+| `cctv.camera` | CCTV Camera | E | 3 rW |  | in0 Power In★ | `CCTV_RC` | generic | high |  |
+| `ceilinglight` | Ceiling Light | E | 2 rW |  | in0 Power In★; out0 Passthrough | `CeilingLight` | generic | high |  |
+| `command.block` | Command Block | E |  |  | in0 Power In★; out0 Passthrough | `CommandBlock` | hidden | high | admin only |
+| `connected.speaker` | Connected Speaker | E | 1 rW |  | in0 Power/Audio In★; out0 Audio Passthrough | `ConnectedSpeaker` | generic | high |  |
+| `discoball` | Disco Ball | E | 1 rW |  | in0 Power★; out0 Passthrough | — | generic | low | no IO class found |
+| `discofloor` | Disco Floor | E | 1 rW |  | in0 Audio In★; out0 Audio Passthrough | `DiscoFloor` | generic | high |  |
+| `electric.andswitch` | AND Switch | E |  |  | in0 Input A★; in1 Input B; out0 Power Out | `ANDSwitch` | own → Task 8 | high |  |
+| `electric.audioalarm` | Audio Alarm | E | 1 rW |  | in0 Power In★ | `AudioAlarm` | generic | high |  |
+| `electric.battery.rechargable.large` | Large Rechargeable Battery | E |  |  | in0 Power In★; out0 Power Output; out1 Fully Charged | `ElectricBattery` | own → Task 6 | high |  |
+| `electric.battery.rechargable.medium` | Medium Rechargeable Battery | E |  |  | in0 Power In★; out0 Power Output; out1 Fully Charged | `ElectricBattery` | own → Task 6 | high |  |
+| `electric.battery.rechargable.small` | Small Rechargeable Battery | E |  |  | in0 Power In★; out0 Power Output; out1 Fully Charged | `ElectricBattery` | own → Task 6 | high |  |
+| `electric.blocker` | Blocker | E |  |  | in0 Power In★; in1 Block Passthrough; out0 Power Out | `ElectricalBlocker` | own → Task 8 | high |  |
+| `electric.bulbstringlights` | Bulb String Lights | E | 5 rW |  | in0 Power In★; out0 Passthrough | `StringLights` | generic | high |  |
+| `electric.button` | Button | E |  | 2 rW | in0 Power In★; out0 Power Out | `PressButton` | own → Task 10 | high |  |
+| `electric.cabletunnel` | Cable Tunnel | E | 1 rW |  | in0 Tunnel 1 In★; in1 Tunnel 2 In; in2 Tunnel 3 In; in3 Tunnel 4 In; out0 Tunnel 1 Out; out1 Tunnel 2 Out; out2 Tunnel 3 Out; out3 Tunnel 4 Out | `CableTunnel` | own → Task 7 | high | four separate channels |
+| `electric.chandelier` | Chandelier | E | 4 rW |  | in0 Power In★; out0 Passthrough | `Chandelier` | generic | high |  |
+| `electric.counter` | Counter | E |  |  | in0 Power In★; in1 Increment Counter; in2 Decrement Counter; in3 Reset Counter; out0 Passthrough | `PowerCounter` | own → Task 9 | high |  |
+| `electric.digitalclock` | Digital Clock | E | 1 rW |  | in0 Power In★; out0 Power Out | `DigitalClock` | own → Task 9 | high |  |
+| `electric.doorcontroller` | Door Controller | E | 1 rW |  | in0 Power In★; in1 Open; in2 Close; out0 Passthrough | `DoorManipulator` | generic | high | Open/Close only move the door |
+| `electric.fairylights` | Fairy Lights | E | 5 rW |  | in0 Power In★; out0 Passthrough | `StringLights` | generic | high |  |
+| `electric.flasherlight` | Flasher Light | E | 1 rW |  | in0 Power In★; out0 Passthrough | `FlasherLight` | generic | high |  |
+| `electric.fluorescentlight` | Fluorescent Light | E | 1 rW |  | in0 Power In★; out0 Passthrough | `SimpleLight` | generic | medium |  |
+| `electric.fluorescentlight.ceiling` | Ceiling Fluorescent Light | E | 2 rW |  | in0 Power In★; out0 Passthrough | `SimpleLight` | generic | medium |  |
+| `electric.fuelgenerator.small` | Small Generator | E |  | 40 rW | in0 Force Start★; in1 Force Stop; out0 Power Out | `FuelGenerator` | own → Task 5 | high |  |
+| `electric.furnace` | Electric Furnace | E | 3 rW |  | in0 Power In★ | `ElectricFurnaceIO` | generic | high |  |
+| `electric.generator.small` | Test Generator | E |  | 100 rW | out0 Power Output 1; out1 Power Output 2; out2 Power Output 3 | `ElectricGenerator` | generic source | high | §3.7 |
+| `electric.hbhfsensor` | HBHF Sensor | E | 1 rW |  | in0 Power In★; out0 Power Out | `HBHFSensor` | own → Task 10 | high |  |
+| `electric.heater` | Electric Heater | E | 3 rW |  | in0 Power In★; out0 Passthrough | `ElectricalHeater` | generic | high |  |
+| `electric.igniter` | Igniter | E | 2 rW |  | in0 Power In★ | `Igniter` | generic | high |  |
+| `electric.laserdetector` | Laser Detector | E | 1 rW |  | in0 Power In★; out0 Power Out | `LaserDetector` | own → Task 10 | high |  |
+| `electric.orswitch` | OR Switch | E |  |  | in0 Input A★; in1 Input B; out0 Power Out | `ORSwitch` | own → Task 8 | high |  |
+| `electric.pressurepad` | Pressure Pad | E |  |  | in0 Power In★; out0 Power Out | `PressurePad` | own → Task 10 | high |  |
+| `electric.random.switch` | RAND Switch | E |  |  | in0 Power In★; in1 Set; in2 Reset; out0 Power Out | `RANDSwitch` | own → Task 9 | high | a blocker with a random state |
+| `electric.rf.broadcaster` | RF Broadcaster | E | 1 rW |  | in0 Power In★ | `RFBroadcaster` | own → Task 10 | high |  |
+| `electric.rf.receiver` | RF Receiver | E | 1 rW |  | in0 Power In★; out0 Power Out | `RFReceiver` | own → Task 10 | high |  |
+| `electric.seismicsensor` | Seismic Sensor | E | 1 rW |  | in0 Power In★; out0 Power Out | `SeismicSensor` | own → Task 10 | high |  |
+| `electric.simplelight` | Simple Light | E | 1 rW |  | in0 Power In★; out0 Passthrough | `SimpleLight` | generic | high |  |
+| `electric.sirenlight` | Siren Light | E | 1 rW |  | in0 Power In★; out0 Passthrough | `SirenLight` | generic | high |  |
+| `electric.solarpanel.large` | Large Solar Panel | E |  | 20 rW | out0 Electric Output | `SolarPanel` | own → Task 5 | high |  |
+| `electric.splitter` | Splitter | E |  |  | in0 Power In★; out0 Power Out 1; out1 Power Out 2; out2 Power Out 3 | `Splitter` | own → Task 7 | high |  |
+| `electric.spotlight` | Spot Light | E | 5 rW |  | in0 Power In★; out0 Passthrough | `OrientableLight` | generic | medium |  |
+| `electric.spotlight.tripod` | Tripod Spot Light | E | 5 rW |  | in0 Power In★; out0 Passthrough | `OrientableLight` | generic | medium |  |
+| `electric.sprinkler` | Sprinkler | F | 120 ml/min |  | in0 Water In★; out0 Passthrough | `Sprinkler` | own → Task 12 | high |  |
+| `electric.switch` | Switch | E |  |  | in0 Power In★; in1 Switch On; in2 Switch Off; out0 Power Out | `ElectricSwitch` | own → Task 10 | high |  |
+| `electric.tablelight` | Electric Table Lamp | E | 1 rW |  | in0 Power In★; out0 Passthrough | `SimpleLight` | generic | medium |  |
+| `electric.teslacoil` | Tesla Coil | E | 25 rW |  | in0 Power In★ | `TeslaCoil` | generic | high | draws up to its consumption when short |
+| `electric.timer` | Timer | E |  |  | in0 Power In★; in1 Toggle On; out0 Power Out | `TimerSwitch` | own → Task 9 | high |  |
+| `electric.wallcabinet` | Wall Cabinet | E | 1 rW |  | in0 Power In★; out0 Passthrough | — | generic | low | no IO class found |
+| `electric.xorswitch` | XOR Switch | E |  |  | in0 Input A★; in1 Input B; out0 Power Out | `XORSwitch` | own → Task 8 | high |  |
+| `electrical.branch` | Electrical Branch | E |  |  | in0 Power In★; out0 Power Out; out1 Branch Out | `ElectricalBranch` | own → Task 7 | high |  |
+| `electrical.combiner` | Root Combiner | E |  |  | in0 Root Power 1★; in1 Root Power 2; out0 Combined Power Out | `ElectricalCombiner` | own → Task 7 | high |  |
+| `electrical.memorycell` | Memory Cell | E |  |  | in0 Power In★; in1 Set; in2 Reset; in3 Toggle; out0 Output; out1 Inverted Output | `ElectricalDFlipFlop` | own → Task 9 | high | the D flip-flop |
+| `elevator` | Elevator | E | 5 rW |  | in0 Call Elevator; in1 Call Elevator; in2 Power In★ | `Elevator` | generic | high | Call Elevator inputs only call it; ⚠ repeated port name: Call Elevator |
+| `fluid.combiner` | Fluid Combiner | F |  |  | in0 Water In 1★; in1 Water In 2; in2 Water In 3; out0 Water Out | IOEntity (fluid) | own → Task 11 | medium | base passthrough on fluid |
+| `fluid.splitter` | Fluid Splitter | F |  |  | in0 Water In★; out0 Water Out 1; out1 Water Out 2; out2 Water Out 3 | IOEntity (fluid) | own → Task 11 | medium | base passthrough on fluid |
+| `fluid.switch` | Fluid Switch & Pump | FE |  |  | in0 Fluid Input★; in1 Toggle (E); in2 Pump Power★ (E); out0 Fluid Output | `FluidSwitch` | own → Task 11 | high | an ElectricSwitch on fluid |
+| `fogmachine` | Fogger-3000 | E |  |  | in0 Toggle★; in1 Turn On; in2 Turn Off | `FogMachine` | generic | high | inputs are triggers |
+| `fridge` | Fridge | E | 5 rW |  | in0 Power In★ | `Fridge` | generic | high |  |
+| `gamesroom.minifridge` | Bar Games Minifridge | E | 2 rW |  | in0 Power In★ | `Fridge` | generic | medium |  |
+| `generator.biofuel` | Biofuel Generator | E | 5 rW |  | in0 Power In★; out0 Needs Stirring | `BiofuelGenerator` | own → Task 10 | high | a consumer; Needs Stirring is a status output |
+| `generator.water` | Water Wheel | E |  | 30 rW | out0 Power Out | `ElectricWaterWheel` | own → Task 5 | high |  |
+| `generator.wind.scrap` | Wind Turbine | E |  | 150 rW | out0 Power Out | `ElectricWindmill` | own → Task 5 | high |  |
+| `gunrack.horizontal` | Horizontal Weapon Rack | E | 1 rW |  | in0 Power In★; out0 Passthrough | — | generic | low | no IO class found |
+| `gunrack_tall.horizontal` | Tall Weapon Rack | E | 1 rW |  | in0 Power In★; out0 Passthrough | — | generic | low | no IO class found |
+| `gunrack_wide.horizontal` | Wide Weapon Rack | E | 1 rW |  | in0 Power In★; out0 Passthrough | — | generic | low | no IO class found |
+| `hitchtroughcombo` | Hitch & Trough | F |  |  | in0 Water In★ | — | own → Task 11 | low | water storage; no IO class found |
+| `hopper` | Hopper | EI | 8 rW |  | in0 Power In★; in1 Industrial In★ (I); out0 Industrial Out (I) | `Hopper` | hidden | high | industrial |
+| `industrial.combiner` | Industrial Combiner | I |  |  | in0 Industrial In 1★; in1 Industrial In 2; in2 Industrial In 3; out0 Industrial Out | IOEntity (industrial) | hidden | high | industrial |
+| `industrial.conveyor` | Industrial Conveyor | IE | 1 rW |  | in0 Industrial Input★; in1 Power In★ (E); in2 Turn On (E); in3 Turn Off (E); out0 Industrial Output; out1 Passthrough (E); out2 Filter Fail (E); out3 Filter Pass (E) | `IndustrialConveyor` | hidden | high | industrial |
+| `industrial.crafter` | Industrial Crafter | IE | 1 rW |  | in0 Industrial In★; in1 Power In★ (E); in2 Toggle (E); in3 Blueprints In; in4 Turn On (E); in5 Turn Off (E); out0 Industrial Out; out1 Blueprint Out | `IndustrialCrafter` | hidden | high | industrial |
+| `industrial.electric.furnace` | Industrial Electric Furnace | E | 3 rW |  | in0 Power In★ | `ElectricFurnaceIO` | generic | medium |  |
+| `industrial.splitter` | Industrial Splitter | I |  |  | in0 Industrial In★; out0 Industrial Out 1; out1 Industrial Out 2; out2 Industrial Out 3 | IOEntity (industrial) | hidden | high | industrial |
+| `industrial.wall.light` | Industrial Wall Light | E | 1 rW |  | in0 Power In★; out0 Passthrough | `SimpleLight` | generic | medium |  |
+| `industrial.wall.light.blue` | Blue Industrial Wall Light | E | 1 rW |  | in0 Power In★; out0 Passthrough | `SimpleLight` | generic | medium |  |
+| `industrial.wall.light.green` | Green Industrial Wall Light | E | 1 rW |  | in0 Power In★; out0 Passthrough | `SimpleLight` | generic | medium |  |
+| `industrial.wall.light.red` | Red Industrial Wall Light | E | 1 rW |  | in0 Power In★; out0 Passthrough | `SimpleLight` | generic | medium |  |
+| `jukebox` | Jukebox | E | 10 rW |  | in0 Power In★; in1 Toggle Play; out0 Audio Out | `DeployableBoomBox` | generic | medium | Audio Out passes the rest on |
+| `laserlight` | Laser Light | E | 1 rW |  | in0 Power/Audio In★; out0 Audio Passthrough | `LaserLight` | generic | high |  |
+| `microphonestand` | Microphone Stand | E | 5 rW |  | in0 Power In★; out0 Audio Out | `MicrophoneStandIOEntity` | generic | low | an audio root in the game |
+| `mini fridge` | Mini Fridge | E | 2 rW |  | in0 Power In★ | `Fridge` | generic | medium |  |
+| `modularcarlift` | Modular Car Lift | E | 5 rW |  | in0 Power In★ | `ModularCarGarage` | generic | high |  |
+| `neonsigntr` | Twitch Rivals Neon Sign | E | 1 rW |  | in0 Power In★; out0 Passthrough | `NeonSign` | generic | medium |  |
+| `paddlingpool` | Paddling Pool | F |  |  |  | `PaddlingPool` | hidden | high | no ports in the catalog |
+| `paintabletarget.reactive` | Paintable Reactive Target | E | 1 rW |  | in0 Power In★; in1 Reset; in2 Lower; out0 Power Out | `PaintableReactiveTarget` | own → Task 10 | high |  |
+| `powered.water.purifier` | Powered Water Purifier | FE | 5 rW |  | in0 Water In★; in1 Power In★ (E); out0 Water Out | `PoweredWaterPurifier` | own → Task 12 | high |  |
+| `ptz.cctv.camera` | PTZ CCTV Camera | E | 3 rW |  | in0 Power In★ | `CCTV_RC` | generic | medium |  |
+| `samsite` | SAM Site | E | 25 rW |  | in0 Power In★; in1 Invert Mode; out0 Has Target; out1 Low Ammo; out2 No Ammo; out3 Passthrough | `SamSite` | own → Task 10 | high | status outputs |
+| `searchlight` | Search Light | E | 10 rW |  | in0 Power In★; out0 Passthrough | `SearchLight` | generic | high |  |
+| `sign.neon.125x125` | Small Neon Sign | E | 2 rW |  | in0 Power In★; out0 Passthrough | `NeonSign` | generic | high |  |
+| `sign.neon.125x215` | Medium Neon Sign | E | 4 rW |  | in0 Power In★; out0 Passthrough | `NeonSign` | generic | high |  |
+| `sign.neon.125x215.animated` | Medium Animated Neon Sign | E | 5 rW |  | in0 Power In★; in1 Frame 1; in2 Frame 2; in3 Frame 3; out0 Passthrough | `NeonSign` | generic | high | Frame inputs pick frames |
+| `sign.neon.xl` | Large Neon Sign | E | 6 rW |  | in0 Electric Input★; out0 Passthrough | `NeonSign` | generic | high |  |
+| `sign.neon.xl.animated` | Large Animated Neon Sign | E | 7 rW |  | in0 Power In★; in1 Frame 1; in2 Frame 2; in3 Frame 3; in4 Frame 4; in5 Frame 5; out0 Passthrough | `NeonSign` | generic | high | Frame inputs pick frames |
+| `smart.alarm` | Smart Alarm | E | 1 rW |  | in0 Power In★; out0 Power Out | `SmartAlarm` | generic | high | the alarm is an app push |
+| `smart.switch` | Smart Switch | E |  |  | in0 Power In★; in1 Switch On; in2 Switch Off; out0 Power Out | `SmartSwitch` | own → Task 10 | high |  |
+| `snowmachine` | Snow Machine | E |  |  | in0 Toggle★; in1 Turn On; in2 Turn Off | `SnowMachine` | generic | high | inputs are triggers |
+| `soundlight` | Sound Light | E | 1 rW |  | in0 Power/Audio In★; out0 Audio Passthrough | `AudioVisualisationEntityLight` | generic | medium |  |
+| `spookyspeaker` | Spooky Speaker | E |  |  | in0 Turn On★; in1 Turn Off | `SpookySpeaker` | generic | high | inputs are triggers |
+| `storage.monitor` | Storage Monitor | E | 1 rW |  | in0 Power In★; out0 Power Out; out1 Passthrough | `StorageMonitor` | own → Task 10 | high | status output |
+| `storageadaptor` | Storage Adaptor | IE | 1 rW |  | in0 Industrial In★; in1 Power In★ (E); out0 Industrial Out; out1 Passthrough (E) | `IndustrialStorageAdaptor` | hidden | high | industrial |
+| `strobelight` | Strobe Light | E |  |  | in0 Toggle★; in1 Turn On; in2 Turn Off | `StrobeLight` | generic | high | inputs are triggers |
+| `target.reactive` | Reactive Target | E | 1 rW |  | in0 Power In★; in1 Reset; in2 Lower; out0 Power Out | `ReactiveTarget` | own → Task 10 | high |  |
+| `telephone` | Telephone | E | 1 rW |  | in0 Power In★; out0 Call Passthrough | `Telephone` | own → Task 10 | medium | Call Passthrough is a status output |
+| `vending.machine` | Vending Machine | E | 5 rW |  | in0 [Fridge] Power In★ | `VendingMachine` | generic | high |  |
+| `water.barrel` | Water Barrel | F |  |  | in0 Water In★; out0 Water Out | `LiquidContainer` | own → Task 11 | high |  |
+| `water.catcher.large` | Large Water Catcher | F |  |  | in0 Water In★; out0 Water Out | `WaterCatcher` | own → Task 11 | high |  |
+| `water.catcher.small` | Small Water Catcher | F |  |  | in0 Water In★; out0 Water Out | `WaterCatcher` | own → Task 11 | high |  |
+| `water.purifier` | Water Purifier | F |  |  | in0 Water In★; out0 Water Out | `WaterPurifier` | own → Task 12 | high |  |
+| `waterpump` | Water Pump | EF | 5 rW | 510 ml/min | in0 Power In★; out0 Water Output (F) | `WaterPump` | own → Task 12 | high |  |
+| `xmas.lightstring.advanced` | Deluxe Christmas Lights | E | 5 rW |  | in0 Power In★; out0 Passthrough | `ChristmasLights` | generic | high |  |
 
 ## 3. Core: `IOEntity`
 
