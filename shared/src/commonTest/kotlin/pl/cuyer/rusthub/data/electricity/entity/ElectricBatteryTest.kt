@@ -1,8 +1,8 @@
 package pl.cuyer.rusthub.data.electricity.entity
 
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures
-import pl.cuyer.rusthub.data.electricity.CatalogFixtures.largeBattery
-import pl.cuyer.rusthub.data.electricity.CatalogFixtures.smallBattery
+import pl.cuyer.rusthub.data.electricity.CatalogFixtures.electricBatteryRechargableLarge
+import pl.cuyer.rusthub.data.electricity.CatalogFixtures.electricBatteryRechargableSmall
 import pl.cuyer.rusthub.data.electricity.PlanBuilder
 import pl.cuyer.rusthub.data.electricity.engine.Simulation
 import pl.cuyer.rusthub.data.electricity.simOf
@@ -28,7 +28,7 @@ class ElectricBatteryTest {
         source: ElectricityComponent? = CatalogFixtures.genericSource,
         startLevel: Int = 0,
         consumer: ElectricityComponent? = null,
-        battery: ElectricityComponent = smallBattery,
+        battery: ElectricityComponent = electricBatteryRechargableSmall,
         startHour: Double = 12.0,
         splitSource: Boolean = false,
         fullOutputConsumer: Boolean = false,
@@ -76,7 +76,9 @@ class ElectricBatteryTest {
 
     @Test
     fun `a battery supplies up to its maximum output`() {
-        val sim = simOf(plan(source = null, startLevel = 100, consumer = largeBattery))
+        val sim = simOf(
+            plan(source = null, startLevel = 100, consumer = electricBatteryRechargableLarge),
+        )
 
         sim.advanceSeconds(1.0)
 
@@ -134,7 +136,9 @@ class ElectricBatteryTest {
 
     @Test
     fun `a battery starts at its start level`() {
-        val sim = simOf(plan(source = null, startLevel = 50, battery = largeBattery))
+        val sim = simOf(
+            plan(source = null, startLevel = 50, battery = electricBatteryRechargableLarge),
+        )
 
         val b = sim.snapshot().elements.getValue("b")
         assertEquals(720000, b.stored)
@@ -165,7 +169,7 @@ class ElectricBatteryTest {
     fun `empties at night`() {
         val sim = simOf(
             plan(
-                source = CatalogFixtures.largeSolarPanel,
+                source = CatalogFixtures.electricSolarpanelLarge,
                 consumer = CatalogFixtures.genericConsumer,
                 startHour = 15.0,
             ),
@@ -188,13 +192,13 @@ class ElectricBatteryTest {
     fun `battery stays in bounds over ten days`() {
         val sim = simOf(
             plan(
-                source = CatalogFixtures.largeSolarPanel,
-                battery = largeBattery,
+                source = CatalogFixtures.electricSolarpanelLarge,
+                battery = electricBatteryRechargableLarge,
                 consumer = CatalogFixtures.genericConsumer,
             ),
         )
         val capacity = ElectricityRules.Default.param(
-            RuleKeys.item(largeBattery.shortName, "maxCapactiySeconds"),
+            RuleKeys.item(electricBatteryRechargableLarge.shortName, "maxCapactiySeconds"),
         )
 
         repeat(10) {

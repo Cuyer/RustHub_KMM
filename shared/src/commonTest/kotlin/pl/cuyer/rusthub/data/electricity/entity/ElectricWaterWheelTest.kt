@@ -1,6 +1,6 @@
 package pl.cuyer.rusthub.data.electricity.entity
 
-import pl.cuyer.rusthub.data.electricity.CatalogFixtures.waterWheel
+import pl.cuyer.rusthub.data.electricity.CatalogFixtures.generatorWater
 import pl.cuyer.rusthub.data.electricity.simOf
 import pl.cuyer.rusthub.data.electricity.sourceToConsumer
 import kotlin.test.Test
@@ -12,7 +12,7 @@ class ElectricWaterWheelTest {
 
     @Test
     fun `a water wheel gives its full output from the first frame`() {
-        val sim = simOf(sourceToConsumer(waterWheel))
+        val sim = simOf(sourceToConsumer(generatorWater))
 
         sim.stepFrame()
 

@@ -1,7 +1,7 @@
 package pl.cuyer.rusthub.data.electricity.entity
 
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures
-import pl.cuyer.rusthub.data.electricity.CatalogFixtures.smallGenerator
+import pl.cuyer.rusthub.data.electricity.CatalogFixtures.electricFuelgeneratorSmall
 import pl.cuyer.rusthub.data.electricity.PlanBuilder
 import pl.cuyer.rusthub.data.electricity.simOf
 import pl.cuyer.rusthub.data.electricity.sourceToConsumer
@@ -20,7 +20,8 @@ class FuelGeneratorTest {
 
     @Test
     fun `a generator switched on generates`() {
-        val sim = simOf(sourceToConsumer(smallGenerator, ElementSettings(switchedOn = true)))
+        val sim =
+            simOf(sourceToConsumer(electricFuelgeneratorSmall, ElementSettings(switchedOn = true)))
 
         sim.step(60)
 
@@ -30,7 +31,7 @@ class FuelGeneratorTest {
 
     @Test
     fun `a generator switched off gives nothing`() {
-        val sim = simOf(sourceToConsumer(smallGenerator))
+        val sim = simOf(sourceToConsumer(electricFuelgeneratorSmall))
 
         sim.step(120)
 
@@ -40,7 +41,7 @@ class FuelGeneratorTest {
 
     @Test
     fun `toggling a generator switches it`() {
-        val sim = simOf(sourceToConsumer(smallGenerator))
+        val sim = simOf(sourceToConsumer(electricFuelgeneratorSmall))
         sim.step(120)
 
         sim.act(PlayerAction.Toggle("s"))
@@ -61,14 +62,14 @@ class FuelGeneratorTest {
     fun `force start and force stop switch a generator`() {
         val start = PlanBuilder().apply {
             add(CatalogFixtures.genericSource, "p")
-            add(smallGenerator, "g")
+            add(electricFuelgeneratorSmall, "g")
             add(CatalogFixtures.genericConsumer, "c")
             wire("p", "Power Out A", "g", "Force Start")
             wire("g", "Power Out", "c", "Power In")
         }.build()
         val stop = PlanBuilder().apply {
             add(CatalogFixtures.genericSource, "p")
-            add(smallGenerator, "g", ElementSettings(switchedOn = true))
+            add(electricFuelgeneratorSmall, "g", ElementSettings(switchedOn = true))
             add(CatalogFixtures.genericConsumer, "c")
             wire("p", "Power Out A", "g", "Force Stop")
             wire("g", "Power Out", "c", "Power In")

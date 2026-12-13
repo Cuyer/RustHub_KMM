@@ -1,6 +1,6 @@
 package pl.cuyer.rusthub.data.electricity.entity
 
-import pl.cuyer.rusthub.data.electricity.CatalogFixtures.largeSolarPanel
+import pl.cuyer.rusthub.data.electricity.CatalogFixtures.electricSolarpanelLarge
 import pl.cuyer.rusthub.data.electricity.simOf
 import pl.cuyer.rusthub.data.electricity.sourceToConsumer
 import pl.cuyer.rusthub.data.electricity.step
@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
 class SolarPanelTest {
 
     private fun outputAfterTenSeconds(startHour: Double): Int {
-        val sim = simOf(sourceToConsumer(largeSolarPanel, startHour = startHour))
+        val sim = simOf(sourceToConsumer(electricSolarpanelLarge, startHour = startHour))
         sim.advanceSeconds(10.0)
         return sim.snapshot().wires.getValue("w1").amount
     }
@@ -44,7 +44,7 @@ class SolarPanelTest {
 
     @Test
     fun `a solar panel changes only on its update tick`() {
-        val sim = simOf(sourceToConsumer(largeSolarPanel))
+        val sim = simOf(sourceToConsumer(electricSolarpanelLarge))
 
         sim.step(539)
         assertEquals(0, sim.snapshot().elements.getValue("c").input)
@@ -55,7 +55,7 @@ class SolarPanelTest {
 
     @Test
     fun `a solar panel is a root entity`() {
-        val panel = simOf(sourceToConsumer(largeSolarPanel)).entity("s")!!
+        val panel = simOf(sourceToConsumer(electricSolarpanelLarge)).entity("s")!!
 
         assertTrue(panel.isRootEntity())
         assertEquals(0, panel.consumptionAmount())

@@ -52,8 +52,13 @@ open class IoEntity(val spec: EntitySpec) {
     open val needsWater: Boolean get() = false
     open val isWaterSource: Boolean get() = false
 
-    /** The input whose `IOSlot.mainPowerSlot` is set. */
-    open fun mainPowerInput(): IoSlot? = inputs.firstOrNull { it.kind == ioType }
+    /**
+     * Stands in for the prefab's `IOSlot.mainPowerSlot`: the first input of [ioType] named
+     * “Power”, else the first input of [ioType] (doc §2).
+     */
+    open fun mainPowerInput(): IoSlot? =
+        inputs.firstOrNull { it.kind == ioType && it.name.contains("power", ignoreCase = true) }
+            ?: inputs.firstOrNull { it.kind == ioType }
 
     /** `ServerInit`: read settings and start invokes. */
     open fun onStart() {}
