@@ -69,6 +69,11 @@ object CatalogFixtures {
         ),
     )
 
+    val smallBattery = battery("electric.battery.rechargable.small", "Small Rechargeable Battery")
+    val mediumBattery =
+        battery("electric.battery.rechargable.medium", "Medium Rechargeable Battery")
+    val largeBattery = battery("electric.battery.rechargable.large", "Large Rechargeable Battery")
+
     val all: Map<String, ElectricityComponent> =
         listOf(
             genericSource,
@@ -80,6 +85,9 @@ object CatalogFixtures {
             windTurbine,
             waterWheel,
             smallGenerator,
+            smallBattery,
+            mediumBattery,
+            largeBattery,
         ).associateBy { it.shortName }
 
     private fun source(shortName: String, name: String, generation: Int, output: String) =
@@ -92,4 +100,18 @@ object CatalogFixtures {
             generation = generation,
             ports = listOf(IoPort(output, OUTPUT, IoKind.ELECTRIC)),
         )
+
+    private fun battery(shortName: String, name: String) = ElectricityComponent(
+        shortName = shortName,
+        name = name,
+        iconUrl = null,
+        kinds = setOf(IoKind.ELECTRIC),
+        consumption = null,
+        generation = null,
+        ports = listOf(
+            IoPort("Power In", INPUT, IoKind.ELECTRIC),
+            IoPort("Power Output", OUTPUT, IoKind.ELECTRIC),
+            IoPort("Fully Charged", OUTPUT, IoKind.ELECTRIC),
+        ),
+    )
 }

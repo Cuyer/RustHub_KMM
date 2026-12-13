@@ -126,6 +126,8 @@ direction, kind, game slot index, main power input), game class, handling and co
 `IOStateChanged` counts changes: more than 5 within 1 s makes `IsFlickering()` true, and
 `DesiredPower()` then reports the full consumption even when the input is short.
 `DesiredPower()` is what batteries and water containers use to work out their drain.
+Otherwise it is the consumption once `currentEnergy` covers it, 0 before that, and 0 for any input
+but the main power input. Tests: `FlickerTest`.
 
 ### 3.7 Planner choices
 
@@ -264,9 +266,11 @@ draws every wire.
 
 ## 7. Components
 
-Every source below is a root entity (`IsRootEntity`), consumes nothing and sends all of its
-output through slot 0 (`GetPassthroughAmount` returns `currentEnergy` for slot 0, 0 for any
-other), so a source never splits between outputs. None logs power events.
+The sources (§7.1–§7.4) are root entities (`IsRootEntity`), consume nothing and send all of
+their output through slot 0 (`GetPassthroughAmount` returns `currentEnergy` for slot 0, 0 for any
+other), so they never split between outputs. None logs power events. `electric.generator.small`
+(Test Generator, 100 rW, three outputs) is the generic source (§3.7) and splits between its
+connected outputs.
 
 ### 7.1 `SolarPanel`
 
@@ -366,7 +370,67 @@ Slots: output 0 `Power Out`.
 |---|---|
 | `a water wheel gives its full output from the first frame` | frame 1: 30 |
 
-`electric.generator.small` (Test Generator, 100 rW, three outputs) is the generic source
-(§3.7) and splits between its connected outputs.
+### 7.5 `ElectricBattery`
+
+`electric.battery.rechargable.small` (15 rW, 400 rWm), `.medium` (50 rW, 9 000 rWm) and `.large`
+(100 rW, 24 000 rWm). The charge is `rustWattSeconds`, up to `maxCapactiySeconds` (rWm × 60).
+
+- **Rule:**
+  - *Root:* `IsRootEntity`, consumes nothing, `WantsPower` until full.
+  - *Charging:* power into input 0 starts `AddCharge` once a second (`IOStateChanged`,
+    `InvokeRandomized(…, 1, 1, 0.1)`); losing it stops `AddCharge`. `AddCharge` adds
+    `Min(currentEnergy, DesiredPower()) × chargeRatio`. `DesiredPower` is 0 once full, otherwise
+    `Min(currentEnergy, FloorToInt(maxOutput × maximumInboundEnergyRatio))`, so at most four
+    times the output counts.
+  - *Discharging:* `DischargeQueue` runs `CheckDischarge` once a second. Under 5 rW·s it turns
+    the battery off; otherwise it stores `GetDrain()` as `activeDrain` and turns it on when an
+    output is wired. While on, `TickUsage` takes `activeDrain` once a second (only from 1 rW·s
+    up), and Power Output carries the full `maxOutput` while the charge is at least 1 rW·s.
+  - *Drain:* `GetDrain` sums `DesiredPower` over everything reachable from Power Output through
+    entities that pass power on (`WantsPassthroughPower`, `AllowDrainFrom`, which the fuel
+    generator, the branch and the D flip-flop override), of the battery's `ioType`
+    (`ShouldDrainBattery`), capped at `maxOutput`; plus 1 for Fully Charged while full. A
+    consumer counts only once powered (§3.6).
+  - *Full:* `ChargeChanged` sets the full flag when `RoundToInt(charge / 60) ≥ capacity / 60`,
+    and clears it below that only while the drain beats the last charge. Fully Charged carries
+    1 rW while it is set.
+  - *Flicker:* while the input flickers, the highest of the last 5 inputs replaces
+    `currentEnergy` (§3.6).
+- **Planner:** `startLevelPercent`, clamped to 0–100, sets the start charge. `levelPercent()` is
+  100 while the full flag is set, 0 below the 5 rW·s discharge floor, and otherwise the share of
+  the capacity held, kept within 1–99, so `FULL` and `EMPTY` fall where the game's flags do.
+  `stored()` is the charge in rW·s. The 0.1 s jitter of the one-second invokes is not modelled.
+  `chargeRatio` is 0.25 in code, but the prefab sets it: the item description promises "a
+  maximum of 80% efficiency". Capacities and outputs are prefab values, taken from item pages.
+
+| Key | Value | Source | Confidence |
+|---|---|---|---|
+| `ElectricBattery.maximumInboundEnergyRatio` | 4 | field default | high |
+| `ElectricBattery.chargeRatio` | 0.8 | item description (code default 0.25) | medium |
+| `ElectricBattery.tickRateSeconds` | 1 | `tickRateSeconds`, `InvokeRandomized` | high |
+| `ElectricBattery.dischargeCheckSeconds` | 1 | `DischargeWorkQueue.RunJob` | high |
+| `ElectricBattery.dischargeMinimumCharge` | 5 | `CheckDischarge`, item description | high |
+| `ElectricBattery.outputMinimumCharge` | 1 | `GetPassthroughAmount`, `TickUsage` | high |
+| `ElectricBattery.fullChargeOutput` | 1 | `GetPassthroughAmount` slot 1, `GetDrain` | high |
+| `ElectricBattery.fullChargeRoundingSeconds` | 60 | `RefreshFullChargeFlag` | high |
+| `ElectricBattery.inputHistorySize` | 5 | `inputHistorySize` | high |
+| `<short name>.maxOutput` | 15 / 50 / 100 | rusthelp, Rust Clash, Facepunch wiki | medium |
+| `<short name>.maxCapactiySeconds` | 24 000 / 540 000 / 1 440 000 | the same, rWm × 60 | medium |
+
+Slots: input 0 `Power In`, output 0 `Power Output`, output 1 `Fully Charged`.
+
+| Test | Expected |
+|---|---|
+| `a battery stores 80 percent of its input` | small, 50 rW in, at 11 s: 400 |
+| `a battery takes at most four times its output` | small, 100 rW in (60 counts), at 11 s: 480 |
+| `a battery supplies up to its maximum output` | a full small battery into a large one: 15 |
+| `a battery drains what its consumers need and empties` | small at 1 %, 5 rW load: 5 left at 48.5 s; `EMPTY` and the load's `POWER_LOST` at 49 s; off at 50 s |
+| `a battery stops charging at full and reports it` | small at 99 %, 100 rW in: 99 % at 5.5 s; `FULL` at 6 s, Fully Charged 1 rW; then 24 000 |
+| `a battery charges and supplies at the same time` | small at 50 %, 100 rW in, 5 rW load: 12 430 at 11 s; the load gets 15 |
+| `a battery starts at its start level` | large at 50 %: 720 000, 50 % |
+| `clamps out of range start level` | 140: 24 000, 100 %; −5: 0, 0 % |
+| `a battery is a root source` | root, consumption 0, no power events |
+| `empties at night` | large solar panel, small battery, 5 rW load from 15:00: over 100 at dusk; one `EMPTY`, at night, at dusk + (charge − 5) / 5 s ± 3 s |
+| `battery stays in bounds over ten days` | large solar panel, large battery, 5 rW load: within 0–capacity and 0–100 % for ten days |
 
 ## 8. Reference circuits

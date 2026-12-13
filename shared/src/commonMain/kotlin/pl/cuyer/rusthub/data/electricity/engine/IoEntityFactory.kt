@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.data.electricity.engine
 
+import pl.cuyer.rusthub.data.electricity.engine.entity.ElectricBattery
 import pl.cuyer.rusthub.data.electricity.engine.entity.ElectricWaterWheel
 import pl.cuyer.rusthub.data.electricity.engine.entity.ElectricWindmill
 import pl.cuyer.rusthub.data.electricity.engine.entity.FuelGenerator
@@ -17,6 +18,10 @@ object IoEntityFactory {
         "generator.wind.scrap" to ::ElectricWindmill,
         "electric.fuelgenerator.small" to ::FuelGenerator,
         "generator.water" to ::ElectricWaterWheel,
+        // §7.5
+        "electric.battery.rechargable.small" to ::ElectricBattery,
+        "electric.battery.rechargable.medium" to ::ElectricBattery,
+        "electric.battery.rechargable.large" to ::ElectricBattery,
     )
 
     /** Null for an item the planner hides: anything not Electric-only without a class. */

@@ -41,6 +41,11 @@ open class IoEntity(val spec: EntitySpec) {
     private var lastUpdateBlockedFrame = NEVER
     private val responseFrames =
         rule(RuleKeys.RESPONSE_TIME_SECONDS) * rule(RuleKeys.FRAMES_PER_SECOND)
+    private val flickerFrames =
+        rule(RuleKeys.FLICKER_WINDOW_SECONDS) * rule(RuleKeys.FRAMES_PER_SECOND)
+    private val flickerChanges = rule(RuleKeys.FLICKER_CHANGES).toInt()
+    private var changedCount = 0
+    private var lastChangeFrame = NEVER
 
     /** Whether the event log reports this entity losing and regaining power. */
     open val logsPower: Boolean get() = true
@@ -120,7 +125,40 @@ open class IoEntity(val spec: EntitySpec) {
         cachedOutputsUsed = outputs.count { it.connectedTo != null }
     }
 
-    open fun ioStateChanged(inputAmount: Int, inputSlot: Int) {}
+    /** `IOStateChanged`: counts changes for [isFlickering]; overrides call it first (§3.6). */
+    open fun ioStateChanged(inputAmount: Int, inputSlot: Int) {
+        if ((host.frame - lastChangeFrame).toDouble() > flickerFrames) {
+            changedCount = 1
+        } else {
+            changedCount++
+        }
+        lastChangeFrame = host.frame
+    }
+
+    /** `IsFlickering`: more changes than the limit, the last within the window (§3.6). */
+    fun isFlickering(): Boolean =
+        changedCount > flickerChanges && (host.frame - lastChangeFrame).toDouble() < flickerFrames
+
+    /** `DesiredPower`: what a battery counts as drawn through [inputIndex]. */
+    open fun desiredPower(inputIndex: Int = 0): Int {
+        val slot = inputs.getOrNull(inputIndex) ?: return 0
+        if (slot !== mainPowerInput()) return 0
+        val consumption = consumptionAmount()
+        if (isFlickering()) return consumption
+        return if (currentEnergy < consumption) 0 else consumption
+    }
+
+    /** `WantsPower`. */
+    open fun wantsPower(inputIndex: Int): Boolean = true
+
+    /** `WantsPassthroughPower`: whether a battery's drain search goes on past this entity. */
+    open fun wantsPassthroughPower(): Boolean = true
+
+    /** `AllowDrainFrom`. */
+    open fun allowDrainFrom(outputSlot: Int): Boolean = true
+
+    /** `ShouldDrainBattery`. */
+    open fun shouldDrainBattery(battery: IoEntity): Boolean = ioType == battery.ioType
 
     open fun updateOutputs() {
         if (!shouldUpdateOutputs() || !ensureOutputsUpdated) return

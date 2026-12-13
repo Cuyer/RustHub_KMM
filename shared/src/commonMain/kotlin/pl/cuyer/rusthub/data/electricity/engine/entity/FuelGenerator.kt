@@ -36,6 +36,8 @@ class FuelGenerator(spec: EntitySpec) : IoEntity(spec) {
     override fun getPassthroughAmount(outputSlot: Int): Int =
         if (outputSlot == 0) currentEnergy else 0
 
+    override fun allowDrainFrom(outputSlot: Int): Boolean = false
+
     /** `RPC_EngineSwitch`. */
     override fun onPlayerAction(action: PlayerAction) {
         if (action !is PlayerAction.Toggle) return

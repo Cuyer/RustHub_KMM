@@ -40,6 +40,22 @@ data class ElectricityRules(val params: Map<String, Double>) {
                 // §7.2
                 RuleKeys.WINDMILL_FIRST_WIND_UPDATE_SECONDS to 1.0,
                 RuleKeys.WINDMILL_DEFAULT_WIND_PERCENT to 50.0,
+                // §7.5
+                RuleKeys.BATTERY_MAXIMUM_INBOUND_ENERGY_RATIO to 4.0,
+                RuleKeys.BATTERY_CHARGE_RATIO to 0.8,
+                RuleKeys.BATTERY_TICK_RATE_SECONDS to 1.0,
+                RuleKeys.BATTERY_DISCHARGE_CHECK_SECONDS to 1.0,
+                RuleKeys.BATTERY_DISCHARGE_MINIMUM_CHARGE to 5.0,
+                RuleKeys.BATTERY_OUTPUT_MINIMUM_CHARGE to 1.0,
+                RuleKeys.BATTERY_FULL_CHARGE_OUTPUT to 1.0,
+                RuleKeys.BATTERY_FULL_CHARGE_ROUNDING_SECONDS to 60.0,
+                RuleKeys.BATTERY_INPUT_HISTORY_SIZE to 5.0,
+                "electric.battery.rechargable.small.maxOutput" to 15.0,
+                "electric.battery.rechargable.small.maxCapactiySeconds" to 24_000.0,
+                "electric.battery.rechargable.medium.maxOutput" to 50.0,
+                "electric.battery.rechargable.medium.maxCapactiySeconds" to 540_000.0,
+                "electric.battery.rechargable.large.maxOutput" to 100.0,
+                "electric.battery.rechargable.large.maxCapactiySeconds" to 1_440_000.0,
             ),
         )
     }
@@ -62,4 +78,16 @@ object RuleKeys {
     const val SOLAR_SUN_UPDATE_JITTER_SECONDS = "SolarPanel.sunUpdateJitterSeconds"
     const val WINDMILL_FIRST_WIND_UPDATE_SECONDS = "ElectricWindmill.firstWindUpdateSeconds"
     const val WINDMILL_DEFAULT_WIND_PERCENT = "ElectricWindmill.defaultWindPercent"
+    const val BATTERY_MAXIMUM_INBOUND_ENERGY_RATIO = "ElectricBattery.maximumInboundEnergyRatio"
+    const val BATTERY_CHARGE_RATIO = "ElectricBattery.chargeRatio"
+    const val BATTERY_TICK_RATE_SECONDS = "ElectricBattery.tickRateSeconds"
+    const val BATTERY_DISCHARGE_CHECK_SECONDS = "ElectricBattery.dischargeCheckSeconds"
+    const val BATTERY_DISCHARGE_MINIMUM_CHARGE = "ElectricBattery.dischargeMinimumCharge"
+    const val BATTERY_OUTPUT_MINIMUM_CHARGE = "ElectricBattery.outputMinimumCharge"
+    const val BATTERY_FULL_CHARGE_OUTPUT = "ElectricBattery.fullChargeOutput"
+    const val BATTERY_FULL_CHARGE_ROUNDING_SECONDS = "ElectricBattery.fullChargeRoundingSeconds"
+    const val BATTERY_INPUT_HISTORY_SIZE = "ElectricBattery.inputHistorySize"
+
+    /** A per-item key, `<shortName>.<field>`. */
+    fun item(shortName: String, field: String): String = "$shortName.$field"
 }
