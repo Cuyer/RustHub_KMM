@@ -54,6 +54,7 @@ class Simulation private constructor(
     internal var framesStepped: Long = 0
         private set
     override val random: Random = Random(0)
+    override val rf: RfRegistry = RfRegistry()
     override val gameSeconds: Double get() = frame / fps
     override val hourOfDay: Double get() = clock.hourOfDay(gameSeconds)
     override var raining: Boolean = false

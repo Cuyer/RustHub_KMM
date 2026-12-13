@@ -1,9 +1,12 @@
 package pl.cuyer.rusthub.data.electricity.engine
 
 import pl.cuyer.rusthub.data.electricity.engine.entity.ANDSwitch
+import pl.cuyer.rusthub.data.electricity.engine.entity.AutoTurret
+import pl.cuyer.rusthub.data.electricity.engine.entity.BiofuelGenerator
 import pl.cuyer.rusthub.data.electricity.engine.entity.CableTunnel
 import pl.cuyer.rusthub.data.electricity.engine.entity.DigitalClock
 import pl.cuyer.rusthub.data.electricity.engine.entity.ElectricBattery
+import pl.cuyer.rusthub.data.electricity.engine.entity.ElectricSwitch
 import pl.cuyer.rusthub.data.electricity.engine.entity.ElectricWaterWheel
 import pl.cuyer.rusthub.data.electricity.engine.entity.ElectricWindmill
 import pl.cuyer.rusthub.data.electricity.engine.entity.ElectricalBlocker
@@ -12,11 +15,22 @@ import pl.cuyer.rusthub.data.electricity.engine.entity.ElectricalCombiner
 import pl.cuyer.rusthub.data.electricity.engine.entity.ElectricalDFlipFlop
 import pl.cuyer.rusthub.data.electricity.engine.entity.FuelGenerator
 import pl.cuyer.rusthub.data.electricity.engine.entity.GenericSource
+import pl.cuyer.rusthub.data.electricity.engine.entity.HBHFSensor
+import pl.cuyer.rusthub.data.electricity.engine.entity.LaserDetector
 import pl.cuyer.rusthub.data.electricity.engine.entity.ORSwitch
 import pl.cuyer.rusthub.data.electricity.engine.entity.PowerCounter
+import pl.cuyer.rusthub.data.electricity.engine.entity.PressButton
+import pl.cuyer.rusthub.data.electricity.engine.entity.PressurePad
 import pl.cuyer.rusthub.data.electricity.engine.entity.RANDSwitch
+import pl.cuyer.rusthub.data.electricity.engine.entity.RFBroadcaster
+import pl.cuyer.rusthub.data.electricity.engine.entity.RFReceiver
+import pl.cuyer.rusthub.data.electricity.engine.entity.ReactiveTarget
+import pl.cuyer.rusthub.data.electricity.engine.entity.SamSite
+import pl.cuyer.rusthub.data.electricity.engine.entity.SeismicSensor
 import pl.cuyer.rusthub.data.electricity.engine.entity.SolarPanel
 import pl.cuyer.rusthub.data.electricity.engine.entity.Splitter
+import pl.cuyer.rusthub.data.electricity.engine.entity.StorageMonitor
+import pl.cuyer.rusthub.data.electricity.engine.entity.Telephone
 import pl.cuyer.rusthub.data.electricity.engine.entity.TimerSwitch
 import pl.cuyer.rusthub.data.electricity.engine.entity.XORSwitch
 import pl.cuyer.rusthub.domain.model.electricity.IoKind
@@ -51,6 +65,26 @@ object IoEntityFactory {
         "electric.timer" to ::TimerSwitch,
         "electric.random.switch" to ::RANDSwitch,
         "electric.digitalclock" to ::DigitalClock,
+        // §7.19–§7.21
+        "electric.switch" to ::ElectricSwitch,
+        "smart.switch" to ::ElectricSwitch,
+        "electric.button" to ::PressButton,
+        // §7.23–§7.26
+        "electric.pressurepad" to ::PressurePad,
+        "electric.laserdetector" to ::LaserDetector,
+        "electric.hbhfsensor" to ::HBHFSensor,
+        "electric.seismicsensor" to ::SeismicSensor,
+        // §7.27–§7.28
+        "electric.rf.broadcaster" to ::RFBroadcaster,
+        "electric.rf.receiver" to ::RFReceiver,
+        // §7.29–§7.34
+        "target.reactive" to ::ReactiveTarget,
+        "paintabletarget.reactive" to ::ReactiveTarget,
+        "storage.monitor" to ::StorageMonitor,
+        "autoturret" to ::AutoTurret,
+        "samsite" to ::SamSite,
+        "generator.biofuel" to ::BiofuelGenerator,
+        "telephone" to ::Telephone,
     )
 
     /** Null for an item the planner hides: anything not Electric-only without a class. */

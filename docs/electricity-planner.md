@@ -153,7 +153,7 @@ exported 2026-12-13: 113 of 1453 items carry `io`. One row per item: 56 generic,
 | `modularcarlift` | Modular Car Lift | E | 5 rW |  | in0 Power In★ | `ModularCarGarage` | generic | high |  |
 | `neonsigntr` | Twitch Rivals Neon Sign | E | 1 rW |  | in0 Power In★; out0 Passthrough | `NeonSign` | generic | medium |  |
 | `paddlingpool` | Paddling Pool | F |  |  |  | `PaddlingPool` | hidden | high | no ports in the catalog |
-| `paintabletarget.reactive` | Paintable Reactive Target | E | 1 rW |  | in0 Power In★; in1 Reset; in2 Lower; out0 Power Out | `PaintableReactiveTarget` | own → Task 10 | high |  |
+| `paintabletarget.reactive` | Paintable Reactive Target | E | 1 rW |  | in0 Power In★; in1 Reset; in2 Lower; out0 Power Out | `PaintableReactiveTarget` | own → Task 10 | high | adds nothing to `ReactiveTarget` (§7.29) |
 | `powered.water.purifier` | Powered Water Purifier | FE | 5 rW |  | in0 Water In★; in1 Power In★ (E); out0 Water Out | `PoweredWaterPurifier` | own → Task 12 | high |  |
 | `ptz.cctv.camera` | PTZ CCTV Camera | E | 3 rW |  | in0 Power In★ | `CCTV_RC` | generic | medium |  |
 | `samsite` | SAM Site | E | 25 rW |  | in0 Power In★; in1 Invert Mode; out0 Has Target; out1 Low Ammo; out2 No Ammo; out3 Passthrough | `SamSite` | own → Task 10 | high | status outputs |
@@ -892,5 +892,362 @@ Slots: input 0 `Power In`; output 0 `Power Out`.
 | Test | Expected |
 |---|---|
 | `a digital clock lights only while powered and passes nothing without alarms` | powered for 120 s: lit, passes 0; unpowered: dark |
+
+### 7.19 `ElectricSwitch`
+
+`electric.switch` (Switch).
+
+- **Rule:** consumes nothing. `UpdateHasPower`: an update above 0 on Switch On calls
+  `SetSwitch(true)`, on Switch Off `SetSwitch(false)`; only Power In sets `HasPower`.
+  `CalculateCurrentEnergy` keeps the energy for the two switch inputs. `SetSwitch` changes
+  `On` and calls `MarkDirty`. While on it passes `GetCurrentEnergy` whole, otherwise 0.
+  `WantsPower` is true for Power In while on. A player's press is `Flip`.
+- **Planner:** `switchedOn` is the state at the start. `Toggle` flips it. Every change logs
+  `SWITCHED_ON` or `SWITCHED_OFF`. The 0.5 s `Busy` flag gates nothing on the server, so it
+  is left out.
+
+Slots: inputs 0–2 `Power In`, `Switch On`, `Switch Off`; output 0 `Power Out`.
+
+| Test | Expected |
+|---|---|
+| `a switch starts off and passes nothing` | Test Generator → switch → consumer: 0, off |
+| `switchedOn sets a switch on at the start` | 100 |
+| `toggle flips a switch and logs it` | on: 100, `SWITCHED_ON`; again: 0, `SWITCHED_OFF` |
+| `switch on and switch off inputs set a switch` | a pulse into Switch On: 100; into Switch Off: 0 |
+
+### 7.20 `SmartSwitch`
+
+`smart.switch` (Smart Switch): an `AppIOEntity` whose IO code is the same as §7.19 line for
+line; `Value` (the companion app's switch) is `SetSwitch`. The planner reuses §7.19.
+
+| Test | Expected |
+|---|---|
+| `a smart switch toggles like a switch` | on: 100, `SWITCHED_ON` |
+| `switch on and switch off inputs set a smart switch` | Switch On pulse: 100; Switch Off pulse: 0 |
+
+### 7.21 `PressButton`
+
+`electric.button` (Button, 2 rW).
+
+- **Rule:** consumes nothing. `Press`, when off: `On` and `Reserved3` (emitting), `MarkDirty`,
+  `UnpowerTime` after `pressPowerTime` (clears emitting, `MarkDirty`) and `Unpress` after
+  `pressDuration` (off, `MarkDirty`). A deployed button has a `sourceItem`, so while on and
+  emitting it passes `Max(pressPowerAmount, input passthrough)`, while on and not emitting 0,
+  and while off 0. A press while on changes nothing.
+- **In game:** a press sends at least 2 rW for 0.5 s, with or without power; the button stays
+  down 5 s. Players describe "a quick charge"; no source gives the times, so both are the
+  class's field defaults and on the in-game check list.
+- **Planner:** `Press` presses it; `TRIGGERED` at the press, `RELEASED` when it pops back.
+
+| Key | Value | Source | Confidence |
+|---|---|---|---|
+| `PressButton.pressDuration` | 5 | field default | medium |
+| `PressButton.pressPowerTime` | 0.5 | field default | medium |
+| `PressButton.pressPowerAmount` | 2 | field default; the catalog's 2 rW | high |
+
+Slots: input 0 `Power In`; output 0 `Power Out`.
+
+| Test | Expected |
+|---|---|
+| `a powered button passes its input for half a second` | pressed at 2 s: 100 at 2.4 s, 0 at 2.6 s; down until 7 s; `TRIGGERED` 2 s, `RELEASED` 7 s |
+| `an unpowered button sends 2 rW` | 2 at 2.4 s, 0 at 2.6 s |
+| `a press while the button is down changes nothing` | pressed at 2 s and 4 s: up at 7 s, one `TRIGGERED` |
+
+### 7.22 `BaseDetector`
+
+The base of §7.23–§7.25; no item uses it alone.
+
+- **Rule:** `OnObjects` (something enters) sets `Reserved1` (has contents); `OnEmpty` clears
+  it. Each then, if `ShouldTrigger` (powered, by default), calls `OnDetectorTriggered` or
+  `OnDetectorReleased` and `MarkDirty`. Passthrough is 0 without contents, otherwise the
+  `IOEntity` rule.
+- **Planner:** presence detection follows taps (spec): `Toggle` calls `OnObjects`, the next
+  `OnEmpty`. Each logs `TRIGGERED` or `RELEASED`, powered or not, since it records what
+  happened at the base. What enters counts for the sensor: seen by a laser, standing on a pad,
+  a player an HBHF sensor's filter includes.
+
+### 7.23 `PressurePad`
+
+`electric.pressurepad` (Pressure Pad).
+
+- **Rule:** consumes nothing; a root; `ShouldTrigger` is always true. `OnDetectorTriggered`
+  sets `Reserved3` (emitting) and invokes `UnpowerTime` after `pressPowerTime`;
+  `OnDetectorReleased` and `UnpowerTime` clear it. With contents it passes
+  `Max(pressPowerAmount, passthrough)` while emitting, the passthrough while powered, else 0.
+  So a pad sends at least 2 rW for 0.5 s when stepped on, then its input while occupied.
+
+| Key | Value | Source | Confidence |
+|---|---|---|---|
+| `PressurePad.pressPowerTime` | 0.5 | field default | medium |
+| `PressurePad.pressPowerAmount` | 2 | field default | medium |
+
+Slots: input 0 `Power In`; output 0 `Power Out`.
+
+| Test | Expected |
+|---|---|
+| `a powered pad passes its input while occupied` | stepped on at 2 s: 100 at 2.4 s and 2.9 s; left at 3 s: 0; `TRIGGERED`, `RELEASED` |
+| `an unpowered pad sends 2 rW for half a second` | 2 at 2.4 s, 0 at 2.6 s while still occupied |
+
+### 7.24 `LaserDetector`
+
+`electric.laserdetector` (Laser Detector, 1 rW).
+
+- **Rule:** `OnFlagsChanged`: while powered with contents, `VisibilityCheck` repeats every
+  second from now; otherwise it stops. `VisibilityCheck` sets `Reserved12` (sees something)
+  and calls `MarkDirty`. `OnEmpty` clears it, as does `UpdateHasPower` with 0. While it sees
+  something it passes `currentEnergy`, the whole input, consumption included.
+- **Planner:** what enters is in the beam. The check starts when power and contents meet and
+  is not restarted by later flag changes, which only move its phase.
+
+| Key | Value | Source | Confidence |
+|---|---|---|---|
+| `LaserDetector.visibilityCheckSeconds` | 1 | `InvokeRepeating` in `OnFlagsChanged` | high |
+
+Slots: input 0 `Power In`; output 0 `Power Out`.
+
+| Test | Expected |
+|---|---|
+| `a laser detector passes its whole input while it sees something` | 100 in: 100 while detecting, 0 after |
+| `a laser detector starts seeing once power arrives` | detecting unpowered: 0; 10 rW on at 3 s: 10 at 3.5 s |
+
+### 7.25 `HBHFSensor`
+
+`electric.hbhfsensor` (HBHF Sensor, 1 rW).
+
+- **Rule:** passes `Min(detectedPlayers, GetCurrentEnergy)`: one rW per player. `OnObjects`
+  and `OnEmpty` recount at once (`UpdatePassthroughAmount`, only while powered; a change calls
+  `MarkDirty`); `OnObjects` also recounts every second, `OnEmpty` stops that. `UpdateHasPower`
+  with 0 sets the count to 0, so after a cut the count returns at the next recount.
+- **Planner:** a detection is one player its filter includes. The recount's ±0.1 s jitter
+  (`InvokeRandomized`) is left out; the recount runs every 1 s.
+
+| Key | Value | Source | Confidence |
+|---|---|---|---|
+| `HBHFSensor.updatePassthroughAmountSeconds` | 1 | `InvokeRandomized` in `OnObjects` | high |
+| `HBHFSensor.playersOnTap` | 1 | planner | high |
+
+Slots: input 0 `Power In`; output 0 `Power Out`.
+
+| Test | Expected |
+|---|---|
+| `an hbhf sensor passes one rW per detected player` | 1 while detecting, 0 after; `TRIGGERED`, `RELEASED` |
+| `an hbhf sensor counts again within a second of power arriving` | detecting from 2 s, 10 rW from 3 s: 0 at 3.5 s, 1 at 4.5 s |
+| `an hbhf sensor counts nobody from a power cut to its next recount` | detecting at 2.5 s, cut at 3 s, back at 3.2 s: 0 at 3.3 s, 1 at 3.7 s |
+
+### 7.26 `SeismicSensor`
+
+`electric.seismicsensor` (Seismic Sensor, 1 rW).
+
+- **Rule:** nearby impacts call `SetVibrationLevel` on powered sensors: a higher level turns
+  it on with that level (`MarkDirty`), and every impact re-arms `SetOff` after `holdTime`.
+  `SetOff` clears the level (`MarkDirty`). While powered it passes the level, which can exceed
+  its input; `UpdateHasPower` with 0 runs `ResetIOState` (level 0, off).
+- **Planner:** `Toggle` starts shaking at level 1, the next `Toggle` stops it. While shaking
+  the sensor holds its level, and power returning resumes it; once it stops, `SetOff` follows
+  `holdTime` later. `TRIGGERED` and `RELEASED` follow the taps.
+
+| Key | Value | Source | Confidence |
+|---|---|---|---|
+| `SeismicSensor.holdTime` | 3 | constant | high |
+| `SeismicSensor.vibrationLevelOnTap` | 1 | planner | high |
+
+Slots: input 0 `Power In`; output 0 `Power Out`.
+
+| Test | Expected |
+|---|---|
+| `a seismic sensor passes its level while shaken and three seconds after` | shaken 2–4 s: 1 at 6.9 s, 0 at 7.1 s |
+| `a seismic sensor resumes when power returns while it shakes` | power cut and back while shaken: 0, then 1 |
+
+### 7.27 `RFBroadcaster`
+
+`electric.rf.broadcaster` (RF Broadcaster, 1 rW), with the game's `RFManager`, ported as
+`RfRegistry`.
+
+- **Rule:** `WantsPower` is always true. After the `IOEntity` update, any input above 0 adds
+  it to its frequency's broadcasters and 0 removes it. `RFManager`: the first broadcaster on a
+  frequency calls `RFSignalUpdate(true)` on its listeners, the last one leaving
+  `RFSignalUpdate(false)`; a listener added hears the current state, one removed hears false.
+  `ClampFrequency` keeps a frequency within `minFreq`–`maxFreq`.
+- **Planner:** one `RfRegistry` per simulation (`IoHost.rf`), since a plan is one base. The
+  `rfFrequency` setting is clamped as `ClampFrequency` does; none means the field default 0,
+  which clamps to 1. The reserved channels (4760–4790) cannot be set in game; the planner does
+  not refuse them.
+
+| Key | Value | Source | Confidence |
+|---|---|---|---|
+| `RFManager.minFreq` | 1 | static field | high |
+| `RFManager.maxFreq` | 999999 | static field | high |
+| `RFBroadcaster.frequency` | 0 | field default | medium |
+
+Slots: input 0 `Power In`.
+
+| Test | Expected |
+|---|---|
+| `a broadcaster that loses power turns its receivers off` | lever on: the receiver (on a Test Generator) passes 99; off: 0 |
+
+`RfRegistryTest` covers the registry: a listener hears the state when it joins, the first
+broadcaster starting and the last stopping, and off when it leaves.
+
+### 7.28 `RFReceiver`
+
+`electric.rf.receiver` (RF Receiver, 1 rW).
+
+- **Rule:** after the `IOEntity` update, an input above 0 while off adds it as a listener, and
+  0 removes it and turns it off. `RFSignalUpdate(on)` sets `On` and calls `MarkDirty` when the
+  state differs, but never turns an unpowered receiver on. While on it passes
+  `GetCurrentEnergy`. `WantsPower` is true while on.
+
+| Key | Value | Source | Confidence |
+|---|---|---|---|
+| `RFReceiver.frequency` | 0 | field default | medium |
+
+Slots: input 0 `Power In`; output 0 `Power Out`.
+
+| Test | Expected |
+|---|---|
+| `a powered broadcaster powers receivers on its frequency and no others` | receiver on 100: 99; on 200: 0 |
+| `an unpowered receiver turns on when power arrives` | 0, then 9 with 10 rW; one on a silent frequency stays at 0 |
+| `clamps out of range frequency` | broadcaster at 0 reaches a receiver at 1; at 1,000,000 one at 999,999 |
+
+### 7.29 `ReactiveTarget`
+
+`target.reactive` (Reactive Target, 1 rW) and `paintabletarget.reactive`, whose class adds
+nothing.
+
+- **Rule:** consumes 1 rW; a root. `On` is upright, off is lowered; `Reserved1` marks a
+  knockdown. A hit that empties `knockdownHealth` knocks an upright target down: lowered,
+  knocked down, `QueueReset`, `SendPowerBurst`. `QueueReset` invokes `ResetTarget` after 6 s,
+  or 0.25 s while Reset has power. `ResetTarget` stands a lowered target up when `CanToggle`
+  and `CanReset` allow; `LowerTarget` lowers one that is not knocked down when `CanToggle` and
+  `CanLower` allow. `CanToggle`: more than 1 s (0.25 s while Reset has power) since the last
+  toggle. `CanLower`/`CanReset` let the stronger of the two inputs win. `SendPowerBurst`
+  records the time and calls `MarkDirtyForceUpdateOutputs` now and after
+  `activationPowerTime` × 1.01. Inputs above 0 on Reset and Lower call `ResetTarget` and
+  `LowerTarget`; only Power In reaches the `IOEntity` update.
+- **Output:** while lowered: the passthrough when powered; when unpowered and knocked down,
+  `activationPowerAmount` until `activationPowerTime` after the toggle; else 0.
+- **Planner:** `Press` is a knockdown hit. `TRIGGERED` at the knockdown, `RELEASED` when it
+  stands up again. A target starts upright.
+
+| Key | Value | Source | Confidence |
+|---|---|---|---|
+| `ReactiveTarget.activationPowerTime` | 0.5 | field default | medium |
+| `ReactiveTarget.activationPowerAmount` | 1 | field default | medium |
+| `ReactiveTarget.queueResetSeconds` | 6 | `QueueReset` | high |
+| `ReactiveTarget.queueResetWithInputSeconds` | 0.25 | `QueueReset` | high |
+| `ReactiveTarget.toggleCooldownSeconds` | 1 | `CanToggle` | high |
+| `ReactiveTarget.toggleCooldownWithInputSeconds` | 0.25 | `CanToggle` | high |
+| `ReactiveTarget.burstRefreshFactor` | 1.01 | `SendPowerBurst` | high |
+
+Slots: inputs 0–2 `Power In`, `Reset`, `Lower`; output 0 `Power Out`.
+
+| Test | Expected |
+|---|---|
+| `a knocked down target passes power until it stands up six seconds later` | hit at 2 s: 99 at 7.9 s, 0 at 8.1 s; `TRIGGERED` 2 s, `RELEASED` 8 s |
+| `an unpowered knocked down target sends 1 rW for half a second` | 1 at 2.4 s, 0 at 2.6 s |
+| `lower and reset inputs move a target` | Lower pulse: 99, still 99 after it ends; Reset pulse: 0 |
+| `a paintable target is a reactive target` | `paintabletarget.reactive` knocked down: 99 |
+
+### 7.30 `StorageMonitor`
+
+`storage.monitor` (Storage Monitor, 1 rW).
+
+- **Rule:** a change in the watched container, while powered, turns it on (`MarkDirty`) and
+  invokes `ResetSwitch` 0.5 s later (off, `MarkDirty`). Power Out passes
+  `Min(1, GetCurrentEnergy)` while on, else 0; Passthrough passes `GetCurrentEnergy`, less
+  1 while on.
+- **Planner:** `Press` is a change in the container. `TRIGGERED` when it fires, `RELEASED`
+  when it resets.
+
+| Key | Value | Source | Confidence |
+|---|---|---|---|
+| `StorageMonitor.resetSwitchSeconds` | 0.5 | `OnContainerChanged` | high |
+
+Slots: input 0 `Power In`; output 0 `Power Out`, output 1 `Passthrough`.
+
+| Test | Expected (Power Out, Passthrough) |
+|---|---|
+| `a storage monitor pulses when its contents change` | 0, 99; at 2.4 s 1, 98; at 2.6 s 0, 99 |
+| `an unpowered storage monitor ignores changes` | off, no events |
+
+### 7.31 `AutoTurret`
+
+`autoturret` (Auto Turret, 10 rW from the catalog, as `ConsumptionAmount` returns).
+
+- **Rule:** `IOStateChanged`: powered and offline → `InitiateStartup` (online after 2 s);
+  unpowered and online, or booting → `InitiateShutdown` (offline now). Offline clears the
+  target. `SetTarget` with a different target calls `MarkDirtyForceUpdateOutputs` when Has
+  Target is wired. Outputs pass `Min(1, GetCurrentEnergy)`: Has Target while it has a target,
+  Low Ammo at 50 rounds or fewer, No Ammo at none.
+- **Planner:** a plan's turret is loaded, so Low Ammo and No Ammo pass 0. `Toggle` puts a
+  target in range or takes it away; an online turret has it at once (the game's scan runs
+  every 0.2 s), and one coming online picks it up. `TRIGGERED` and `RELEASED` follow Has
+  Target.
+
+| Key | Value | Source | Confidence |
+|---|---|---|---|
+| `AutoTurret.startupSeconds` | 2 | `InitiateStartup` | high |
+
+Slots: input 0 `Power In`; outputs 0–2 `Has Target`, `Low Ammo`, `No Ammo`.
+
+| Test | Expected |
+|---|---|
+| `a turret comes online two seconds after power arrives` | off at 2.9 s, on at 3.2 s |
+| `an online turret reports a target` | target at 4–5 s: Has Target 1, then 0; ammo outputs 0; `TRIGGERED`, `RELEASED` |
+| `a target seen while booting counts once the turret is online` | target from 2 s: 0 at 2.9 s, 1 at 3.2 s |
+
+### 7.32 `SamSite`
+
+`samsite` (SAM Site, 25 rW from the catalog, as `ConsumptionAmount` returns).
+
+- **Rule:** `HasPower` follows Power In only. A change on Invert Mode flips the target mode,
+  which changes what it shoots, not its power. `SetTarget` with a new target calls
+  `MarkIODirty` (forgets the last passthrough, `MarkDirtyForceUpdateOutputs`). Outputs:
+  Has Target, Low Ammo and No Ammo pass `Min(1, GetCurrentEnergy)` when they apply;
+  Passthrough passes `GetCurrentEnergy`. Targets are scanned only while powered.
+- **Planner:** loaded; `Toggle` as for the turret, counted while powered.
+
+Slots: input 0 `Power In`, input 1 `Invert Mode`; outputs 0–3 `Has Target`, `Low Ammo`,
+`No Ammo`, `Passthrough`.
+
+| Test | Expected |
+|---|---|
+| `a sam site passes power on and reports a target` | Passthrough 75; target: Has Target 1, then 0; ammo outputs 0 |
+
+### 7.33 `BiofuelGenerator`
+
+`generator.biofuel` (Biofuel Generator): a consumer of `powerConsumption` (5 rW from the
+catalog) that turns food into fuel.
+
+- **Rule:** `DesiredPower` is 0 unless cooking (`Reserved3`: food in, stirred and powered).
+  Needs Stirring passes 1 while powered and `Reserved4` (food in, not stirred) is set, so the
+  two never hold together.
+- **Planner:** it holds food. Stirred, it cooks and a battery counts its 5 rW; `Toggle`
+  raises "needs stirring", which stops the cooking, or clears it. Both are logged as
+  `TRIGGERED` and `RELEASED`.
+
+Slots: input 0 `Power In`; output 0 `Needs Stirring`.
+
+| Test | Expected |
+|---|---|
+| `a biofuel generator flags stirring while powered` | 0; flagged: 1; cleared: 0 |
+| `a biofuel generator does not cook while it needs stirring` | `DesiredPower` 5, then 0 |
+
+### 7.34 `Telephone`
+
+`telephone` (Telephone, 1 rW).
+
+- **Rule:** Call Passthrough passes the `IOEntity` passthrough while a call rings or runs;
+  every change of call state calls `MarkDirtyForceUpdateOutputs`. The phone needs power to
+  call (`RequirePower`), and losing power hangs up.
+- **Planner:** `Toggle` starts a call when powered and ends it; `TRIGGERED` and `RELEASED`.
+  Confidence stays medium, as in §2.
+
+Slots: input 0 `Power In`; output 0 `Call Passthrough`.
+
+| Test | Expected |
+|---|---|
+| `a call passes power while it lasts` | 99 during the call, 0 after |
+| `losing power ends a call` | 10 rW: 9; cut and restored: 0; `RELEASED` and `POWER_LOST` at the cut, `POWER_RESTORED` after |
 
 ## 8. Reference circuits

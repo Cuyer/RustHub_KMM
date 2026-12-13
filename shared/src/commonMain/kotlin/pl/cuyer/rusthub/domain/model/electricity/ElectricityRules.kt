@@ -73,6 +73,33 @@ data class ElectricityRules(val params: Map<String, Double>) {
                 RuleKeys.TIMER_DEFAULT_SECONDS to 10.0,
                 RuleKeys.TIMER_MINIMUM_SECONDS to 1.0,
                 RuleKeys.TIMER_ADVANCE_SECONDS to 0.1,
+                // §7.21
+                RuleKeys.BUTTON_PRESS_DURATION_SECONDS to 5.0,
+                RuleKeys.BUTTON_PRESS_POWER_SECONDS to 0.5,
+                RuleKeys.BUTTON_PRESS_POWER_AMOUNT to 2.0,
+                // §7.23–§7.26
+                RuleKeys.PAD_PRESS_POWER_SECONDS to 0.5,
+                RuleKeys.PAD_PRESS_POWER_AMOUNT to 2.0,
+                RuleKeys.LASER_CHECK_SECONDS to 1.0,
+                RuleKeys.HBHF_RECOUNT_SECONDS to 1.0,
+                RuleKeys.HBHF_PLAYERS_ON_TAP to 1.0,
+                RuleKeys.SEISMIC_HOLD_SECONDS to 3.0,
+                RuleKeys.SEISMIC_LEVEL_ON_TAP to 1.0,
+                // §7.27–§7.28
+                RuleKeys.RF_MIN_FREQUENCY to 1.0,
+                RuleKeys.RF_MAX_FREQUENCY to 999_999.0,
+                RuleKeys.RF_BROADCASTER_FREQUENCY to 0.0,
+                RuleKeys.RF_RECEIVER_FREQUENCY to 0.0,
+                // §7.29–§7.31
+                RuleKeys.TARGET_ACTIVATION_POWER_SECONDS to 0.5,
+                RuleKeys.TARGET_ACTIVATION_POWER_AMOUNT to 1.0,
+                RuleKeys.TARGET_RESET_SECONDS to 6.0,
+                RuleKeys.TARGET_RESET_WITH_INPUT_SECONDS to 0.25,
+                RuleKeys.TARGET_TOGGLE_COOLDOWN_SECONDS to 1.0,
+                RuleKeys.TARGET_TOGGLE_COOLDOWN_WITH_INPUT_SECONDS to 0.25,
+                RuleKeys.TARGET_BURST_REFRESH_FACTOR to 1.01,
+                RuleKeys.STORAGE_MONITOR_RESET_SECONDS to 0.5,
+                RuleKeys.TURRET_STARTUP_SECONDS to 2.0,
             ),
         )
     }
@@ -116,6 +143,30 @@ object RuleKeys {
     const val TIMER_DEFAULT_SECONDS = "TimerSwitch.timerLength"
     const val TIMER_MINIMUM_SECONDS = "TimerSwitch.minimumTimerLengthSeconds"
     const val TIMER_ADVANCE_SECONDS = "TimerSwitch.advanceTimeSeconds"
+    const val BUTTON_PRESS_DURATION_SECONDS = "PressButton.pressDuration"
+    const val BUTTON_PRESS_POWER_SECONDS = "PressButton.pressPowerTime"
+    const val BUTTON_PRESS_POWER_AMOUNT = "PressButton.pressPowerAmount"
+    const val PAD_PRESS_POWER_SECONDS = "PressurePad.pressPowerTime"
+    const val PAD_PRESS_POWER_AMOUNT = "PressurePad.pressPowerAmount"
+    const val LASER_CHECK_SECONDS = "LaserDetector.visibilityCheckSeconds"
+    const val HBHF_RECOUNT_SECONDS = "HBHFSensor.updatePassthroughAmountSeconds"
+    const val HBHF_PLAYERS_ON_TAP = "HBHFSensor.playersOnTap"
+    const val SEISMIC_HOLD_SECONDS = "SeismicSensor.holdTime"
+    const val SEISMIC_LEVEL_ON_TAP = "SeismicSensor.vibrationLevelOnTap"
+    const val RF_MIN_FREQUENCY = "RFManager.minFreq"
+    const val RF_MAX_FREQUENCY = "RFManager.maxFreq"
+    const val RF_BROADCASTER_FREQUENCY = "RFBroadcaster.frequency"
+    const val RF_RECEIVER_FREQUENCY = "RFReceiver.frequency"
+    const val TARGET_ACTIVATION_POWER_SECONDS = "ReactiveTarget.activationPowerTime"
+    const val TARGET_ACTIVATION_POWER_AMOUNT = "ReactiveTarget.activationPowerAmount"
+    const val TARGET_RESET_SECONDS = "ReactiveTarget.queueResetSeconds"
+    const val TARGET_RESET_WITH_INPUT_SECONDS = "ReactiveTarget.queueResetWithInputSeconds"
+    const val TARGET_TOGGLE_COOLDOWN_SECONDS = "ReactiveTarget.toggleCooldownSeconds"
+    const val TARGET_TOGGLE_COOLDOWN_WITH_INPUT_SECONDS =
+        "ReactiveTarget.toggleCooldownWithInputSeconds"
+    const val TARGET_BURST_REFRESH_FACTOR = "ReactiveTarget.burstRefreshFactor"
+    const val STORAGE_MONITOR_RESET_SECONDS = "StorageMonitor.resetSwitchSeconds"
+    const val TURRET_STARTUP_SECONDS = "AutoTurret.startupSeconds"
 
     /** A per-item key, `<shortName>.<field>`. */
     fun item(shortName: String, field: String): String = "$shortName.$field"

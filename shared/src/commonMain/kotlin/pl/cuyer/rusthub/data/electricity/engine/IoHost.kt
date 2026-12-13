@@ -16,6 +16,9 @@ interface IoHost {
     val raining: Boolean
     val clock: GameClock
 
+    /** The plan's RF frequencies (§7.27). */
+    val rf: RfRegistry
+
     /** The game's `_processQueues[GetQueueType()].Enqueue(this)`. */
     fun enqueue(entity: IoEntity)
 
