@@ -162,6 +162,19 @@ second the roots push in frame 60, at 1.0 s.
 | `a source powers a chain of consumers in one frame` | source → A → B → C | 60 frames | inputs 100, 95, 90; wires 100, 95, 90 |
 | `an unconnected output sends nothing` | source → A | 60 frames | A powered, A's output reading 0 |
 
+
+### 3.9 Settled in the port
+
+- `currentEnergy` and `GetCurrentEnergy()` keep the game's names; on the JVM the field's
+  getter is renamed so the two do not clash.
+- Network build: elements in plan order; `UNKNOWN_PORT` for a wire naming a missing element
+  or port; `INVALID_WIRE` for a wire starting at an input, ending at an output, joining two
+  kinds, joining an element to itself, or meeting an occupied slot. The first valid wire
+  wins. A wire on an element that was placed but not built is not reported again: that
+  element's `UNKNOWN_ELEMENT` covers it.
+- Invokes due in one frame fire in time order, ties in scheduling order; one scheduled while
+  they run waits for a later frame.
+
 ## 4. Time
 
 ### 4.1 Game clock

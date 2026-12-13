@@ -1,7 +1,12 @@
 package pl.cuyer.rusthub.data.electricity
 
+import pl.cuyer.rusthub.data.electricity.engine.EntitySpec
+import pl.cuyer.rusthub.data.electricity.engine.IoEntity
+import pl.cuyer.rusthub.data.electricity.engine.IoEntityFactory
+import pl.cuyer.rusthub.data.electricity.engine.Simulation
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
+import pl.cuyer.rusthub.domain.model.electricity.ElectricityRules
 import pl.cuyer.rusthub.domain.model.electricity.ElementSettings
 import pl.cuyer.rusthub.domain.model.electricity.IoKind
 import pl.cuyer.rusthub.domain.model.electricity.PlacedElement
@@ -50,3 +55,13 @@ class PlanBuilder {
         wires = wires.toList(),
     )
 }
+
+fun simOf(
+    plan: ElectricityPlan,
+    rules: ElectricityRules = ElectricityRules.Default,
+    catalog: Map<String, ElectricityComponent> = CatalogFixtures.all,
+    factory: (EntitySpec) -> IoEntity? = IoEntityFactory::create,
+): Simulation = Simulation.create(plan, catalog, rules, factory)
+
+/** Steps [frames] frames one by one. */
+fun Simulation.step(frames: Int) = repeat(frames) { stepFrame() }

@@ -1,0 +1,35 @@
+package pl.cuyer.rusthub.data.electricity.engine
+
+import pl.cuyer.rusthub.domain.model.electricity.ElectricityRules
+import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType
+import kotlin.random.Random
+
+/** What an entity sees of the server: the frame, the queues, invokes and the sky. */
+interface IoHost {
+    val frame: Long
+    val rules: ElectricityRules
+
+    /** The only randomness an entity may use; seeded with 0 per simulation. */
+    val random: Random
+    val gameSeconds: Double
+    val hourOfDay: Double
+    val raining: Boolean
+
+    /** The game's `_processQueues[GetQueueType()].Enqueue(this)`. */
+    fun enqueue(entity: IoEntity)
+
+    fun invoke(entity: IoEntity, method: String, delaySeconds: Double)
+
+    fun invokeRepeating(
+        entity: IoEntity,
+        method: String,
+        delaySeconds: Double,
+        repeatSeconds: Double,
+    )
+
+    fun cancelInvoke(entity: IoEntity, method: String)
+
+    fun isInvoking(entity: IoEntity, method: String): Boolean
+
+    fun emit(entity: IoEntity, type: SimulationEventType)
+}

@@ -1,0 +1,198 @@
+package pl.cuyer.rusthub.data.electricity.engine
+
+import pl.cuyer.rusthub.domain.model.electricity.ElementReading
+import pl.cuyer.rusthub.domain.model.electricity.IoKind
+import pl.cuyer.rusthub.domain.model.electricity.PlayerAction
+import pl.cuyer.rusthub.domain.model.electricity.RuleKeys
+import kotlin.jvm.JvmName
+
+/**
+ * Port of the game's `IOEntity` (docs/electricity-planner.md §3), member by member. Also the
+ * plain consumer: an Electric item with no class of its own builds as this.
+ *
+ * Times are counted in frames; the game's `Time.realtimeSinceStartup` checks become frame
+ * differences against the rule's seconds × frames per second.
+ */
+open class IoEntity(val spec: EntitySpec) {
+
+    val id: String = spec.element.id
+    lateinit var host: IoHost
+
+    val inputs: List<IoSlot> =
+        spec.component.inputs.mapIndexed { index, port -> IoSlot(index, port.name, port.kind) }
+    val outputs: List<IoSlot> =
+        spec.component.outputs.mapIndexed { index, port -> IoSlot(index, port.name, port.kind) }
+
+    /** `ioType`: the queue this entity runs in and the input kind it acts on. */
+    open val ioType: IoKind
+        get() = inputs.firstOrNull()?.kind ?: outputs.firstOrNull()?.kind ?: IoKind.ELECTRIC
+
+    // The JVM getter is renamed so the field and GetCurrentEnergy() keep the game's names.
+    @get:JvmName("getCurrentEnergyField")
+    var currentEnergy: Int = 0
+    var lastPassthroughEnergy: Int = -1
+    var hasPower: Boolean = false
+    var isOn: Boolean = false
+    var ensureOutputsUpdated: Boolean = false
+
+    private var lastEnergy = 0
+    private var cachedOutputsUsed = 0
+    private var lastUpdateFrame = NEVER
+    private var lastUpdateBlockedFrame = NEVER
+    private val responseFrames =
+        rule(RuleKeys.RESPONSE_TIME_SECONDS) * rule(RuleKeys.FRAMES_PER_SECOND)
+
+    /** Whether the event log reports this entity losing and regaining power. */
+    open val logsPower: Boolean get() = true
+    open val needsWater: Boolean get() = false
+    open val isWaterSource: Boolean get() = false
+
+    /** The input whose `IOSlot.mainPowerSlot` is set. */
+    open fun mainPowerInput(): IoSlot? = inputs.firstOrNull { it.kind == ioType }
+
+    /** `ServerInit`: read settings and start invokes. */
+    open fun onStart() {}
+
+    /** `Init`: count connected outputs; a root pushes one second later (§3.5). */
+    fun init() {
+        updateUsedOutputs()
+        if (isRootEntity()) {
+            host.invoke(this, MARK_DIRTY_FORCE_UPDATE_OUTPUTS, rule(RuleKeys.ROOT_START_DELAY_SECONDS))
+        }
+    }
+
+    open fun isRootEntity(): Boolean = false
+
+    /** `ConsumptionAmount`: the catalog's prefab value, else the class default of 1 (§3.3). */
+    open fun consumptionAmount(): Int = spec.component.consumption ?: 1
+
+    /** `MaximalPowerOutput`: 0 unless the class generates. */
+    open fun maximalPowerOutput(): Int = 0
+
+    open fun calculateCurrentEnergy(inputAmount: Int, inputSlot: Int): Int = inputAmount
+
+    open fun getCurrentEnergy(): Int = clamp(currentEnergy - consumptionAmount(), 0, currentEnergy)
+
+    open fun getPassthroughAmount(outputSlot: Int = 0): Int {
+        if (outputSlot !in outputs.indices) return 0
+        val divisor = if (cachedOutputsUsed == 0) 1 else cachedOutputsUsed
+        return getCurrentEnergy() / divisor
+    }
+
+    open fun updateHasPower(inputAmount: Int, inputSlot: Int) {
+        hasPower = getHasPower(inputAmount, inputSlot)
+    }
+
+    open fun getHasPower(inputAmount: Int, inputSlot: Int): Boolean =
+        inputAmount >= consumptionAmount() && inputAmount > 0
+
+    open fun updateFromInput(inputAmount: Int, inputSlot: Int) {
+        val kind = inputs[inputSlot].kind
+        if (kind != ioType || kind == IoKind.INDUSTRIAL) {
+            ioStateChanged(inputAmount, inputSlot)
+            return
+        }
+        updateHasPower(inputAmount, inputSlot)
+        lastEnergy = currentEnergy
+        currentEnergy = calculateCurrentEnergy(inputAmount, inputSlot)
+        val passthrough = getPassthroughAmount()
+        val passthroughChanged = lastPassthroughEnergy != passthrough
+        lastPassthroughEnergy = passthrough
+        if (currentEnergy != lastEnergy || passthroughChanged) {
+            ioStateChanged(inputAmount, inputSlot)
+            ensureOutputsUpdated = true
+        }
+        host.enqueue(this)
+    }
+
+    open fun markDirty() {
+        updateUsedOutputs()
+        touchInternal()
+    }
+
+    fun markDirtyForceUpdateOutputs() {
+        ensureOutputsUpdated = true
+        markDirty()
+    }
+
+    fun updateUsedOutputs() {
+        cachedOutputsUsed = outputs.count { it.connectedTo != null }
+    }
+
+    open fun ioStateChanged(inputAmount: Int, inputSlot: Int) {}
+
+    open fun updateOutputs() {
+        if (!shouldUpdateOutputs() || !ensureOutputsUpdated) return
+        ensureOutputsUpdated = false
+        outputs.forEachIndexed { index, slot ->
+            val target = slot.connectedTo ?: return@forEachIndexed
+            val amount = getPassthroughAmount(index)
+            slot.lastSent = amount
+            target.updateFromInput(amount, slot.connectedToSlot)
+        }
+    }
+
+    val hasBlockedUpdatedOutputsThisFrame: Boolean
+        get() = lastUpdateBlockedFrame == host.frame
+
+    open fun onInvoke(method: String) {
+        if (method == MARK_DIRTY_FORCE_UPDATE_OUTPUTS) markDirtyForceUpdateOutputs()
+    }
+
+    open fun onPlayerAction(action: PlayerAction) {}
+
+    open fun levelPercent(): Int? = null
+
+    open fun stored(): Int? = null
+
+    fun reading(): ElementReading = ElementReading(
+        input = currentEnergy,
+        output = outputs.sumOf { it.lastSent },
+        needed = consumptionAmount(),
+        powered = hasPower,
+        on = isOn,
+        levelPercent = levelPercent(),
+        stored = stored(),
+    )
+
+    protected fun rule(key: String): Double = spec.rules.param(key)
+
+    /** `ShouldUpdateOutputs`: at most one push per response time (§3.4). */
+    protected fun shouldUpdateOutputs(): Boolean {
+        if ((host.frame - lastUpdateFrame).toDouble() < responseFrames - EPSILON) {
+            lastUpdateBlockedFrame = host.frame
+            host.enqueue(this)
+            return false
+        }
+        lastUpdateFrame = host.frame
+        if (outputs.isEmpty()) {
+            ensureOutputsUpdated = false
+            return false
+        }
+        return true
+    }
+
+    private fun touchInternal() {
+        val passthrough = getPassthroughAmount()
+        val changed = lastPassthroughEnergy != passthrough
+        lastPassthroughEnergy = passthrough
+        if (changed) {
+            ioStateChanged(currentEnergy, 0)
+            ensureOutputsUpdated = true
+        }
+        host.enqueue(this)
+    }
+
+    companion object {
+        const val MARK_DIRTY_FORCE_UPDATE_OUTPUTS = "MarkDirtyForceUpdateOutputs"
+        private const val NEVER = Long.MIN_VALUE / 2
+        private const val EPSILON = 1e-9
+
+        /** Unity's `Mathf.Clamp`: `min` wins when `max < min`. */
+        fun clamp(value: Int, min: Int, max: Int): Int = when {
+            value < min -> min
+            value > max -> max
+            else -> value
+        }
+    }
+}
