@@ -92,8 +92,13 @@ class ElectricityCatalogDataSourceImplTest {
         source.replaceCatalog(listOf(andSwitch))
 
         // A repeated short name fails the insert after the clear has run: the transaction
-        // must undo the clear. (The swallowed error may surface here through CrashReporter.)
-        runCatching { source.replaceCatalog(listOf(waterPump, waterPump)) }
+        // must undo the clear.
+        try {
+            source.replaceCatalog(listOf(waterPump, waterPump))
+        } catch (_: Throwable) {
+            // The swallowed error reaches CrashReporter, which fails to start without Firebase
+            // here, and that surfaces as an Error rather than an Exception.
+        }
 
         assertEquals(listOf(andSwitch), source.observeCatalog().first())
     }
