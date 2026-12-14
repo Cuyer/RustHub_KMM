@@ -1,0 +1,124 @@
+package pl.cuyer.rusthub.presentation.features.electricity.editor
+
+import pl.cuyer.rusthub.data.electricity.CatalogFixtures
+import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
+import pl.cuyer.rusthub.domain.model.electricity.IoKind
+import pl.cuyer.rusthub.domain.model.electricity.IoPort
+import pl.cuyer.rusthub.domain.model.electricity.PortDirection
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class PaletteTest {
+
+    /** Export items the shared fixtures leave out, with their ports as the catalog lists them. */
+    private val outsideFixtures = listOf(
+        item("hopper", 8, port("Power In"), port("Industrial In", IoKind.INDUSTRIAL)),
+        item("storageadaptor", 1, port("Industrial In", IoKind.INDUSTRIAL), port("Power In")),
+        item("abovegroundpool", null),
+        item("command.block", null, port("Power In"), port("Passthrough", out = true)),
+        item("test.kinetic", 1, port("Power In"), port("Spin", IoKind.KINETIC, out = true)),
+    )
+
+    private val palette = buildPalette(CatalogFixtures.all.values + outsideFixtures)
+
+    private fun entry(shortName: String): PaletteEntry =
+        palette.firstOrNull { it.shortName == shortName } ?: error("$shortName is not listed")
+
+    private fun assertCategory(category: PaletteCategory, vararg shortNames: String) =
+        shortNames.forEach { assertEquals(category, entry(it).category, it) }
+
+    @Test
+    fun `sources, batteries and routing are Power`() {
+        assertCategory(
+            PaletteCategory.POWER,
+            "electric.solarpanel.large", "electric.generator.small", "generator.wind.scrap",
+            "electric.fuelgenerator.small", "generator.water",
+            "electric.battery.rechargable.small", "electric.battery.rechargable.large",
+            "electrical.branch", "electric.splitter", "electrical.combiner", "electric.blocker",
+            "electric.cabletunnel",
+        )
+    }
+
+    @Test
+    fun `gates, memory, timers, RF, switches, buttons and sensors are Logic`() {
+        assertCategory(
+            PaletteCategory.LOGIC,
+            "electric.andswitch", "electric.orswitch", "electric.xorswitch",
+            "electrical.memorycell", "electric.counter", "electric.timer",
+            "electric.random.switch", "electric.rf.broadcaster", "electric.rf.receiver",
+            "electric.switch", "smart.switch", "electric.button", "electric.pressurepad",
+            "electric.hbhfsensor", "electric.laserdetector", "electric.seismicsensor",
+            "storage.monitor", "electric.digitalclock", "target.reactive",
+        )
+    }
+
+    @Test
+    fun `anything with a water port is Water, the pump included`() {
+        assertCategory(
+            PaletteCategory.WATER,
+            "waterpump", "water.barrel", "electric.sprinkler", "fluid.splitter", "fluid.switch",
+            "powered.water.purifier", "water.purifier", "water.catcher.small",
+        )
+    }
+
+    @Test
+    fun `everything else that takes power is a Consumer`() {
+        assertCategory(
+            PaletteCategory.CONSUMERS,
+            "ceilinglight", "autoturret", "generator.biofuel", "electric.teslacoil",
+        )
+    }
+
+    @Test
+    fun `industrial items, items without ports and the command block are hidden`() {
+        val listed = palette.map { it.shortName }.toSet()
+
+        listOf(
+            "industrial.conveyor", "hopper", "storageadaptor", "abovegroundpool",
+            "command.block", "test.kinetic",
+        ).forEach { assertTrue(it !in listed, it) }
+    }
+
+    @Test
+    fun `needs power means an electric input and a consumption above zero`() {
+        assertTrue(entry("ceilinglight").needsPower)
+        assertTrue(entry("waterpump").needsPower)
+        assertTrue(entry("powered.water.purifier").needsPower)
+        assertTrue(!entry("electric.sprinkler").needsPower)
+        assertTrue(!entry("electric.splitter").needsPower)
+        assertTrue(!entry("electric.button").needsPower)
+    }
+
+    @Test
+    fun `entries come by category, then by name`() {
+        val order = compareBy<PaletteEntry> { it.category }
+            .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name }
+
+        assertEquals(palette.sortedWith(order), palette)
+        assertEquals(PaletteCategory.entries, palette.map { it.category }.distinct())
+    }
+
+    @Test
+    fun `search matches the name, ignoring case and surrounding spaces`() {
+        val solar = palette.search("  sOLAR ").map { it.shortName }
+
+        assertEquals(listOf("electric.solarpanel.large"), solar)
+        assertEquals(palette, palette.search("   "))
+        assertEquals(emptyList(), palette.search("zzz"))
+    }
+
+    private fun port(name: String, kind: IoKind = IoKind.ELECTRIC, out: Boolean = false) =
+        IoPort(name, if (out) PortDirection.OUTPUT else PortDirection.INPUT, kind)
+
+    private fun item(shortName: String, consumption: Int?, vararg ports: IoPort) =
+        ElectricityComponent(
+            shortName = shortName,
+            name = shortName,
+            iconUrl = null,
+            kinds = ports.map { it.kind }.toSet(),
+            consumption = consumption,
+            generation = null,
+            ports = ports.toList(),
+        )
+}
