@@ -52,7 +52,9 @@ class WaterCatcher(spec: EntitySpec) : LiquidContainer(spec) {
             ?.let { fluidTarget(it) }
             ?.let { checkPushLiquid(it, backtracking * 2, LinkedHashSet()) }
         // Its slot must be empty or hold fresh water.
-        if (below != null && count > 0 && (below.liquid ?: WaterSource.FRESH) == WaterSource.FRESH) {
+        if (below != null && count > 0 &&
+            (below.liquid ?: WaterSource.FRESH) == WaterSource.FRESH
+        ) {
             below.addItem(WaterSource.FRESH, count)
             return
         }

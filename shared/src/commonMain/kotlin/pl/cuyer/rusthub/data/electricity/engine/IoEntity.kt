@@ -54,6 +54,9 @@ open class IoEntity(val spec: EntitySpec) {
     open val needsWater: Boolean get() = false
     open val isWaterSource: Boolean get() = false
 
+    /** `IChildIOEntityProvider`: the IO entities this one spawns as part of itself (§3.10). */
+    open val children: List<IoEntity> get() = emptyList()
+
     /**
      * Stands in for the prefab's `IOSlot.mainPowerSlot`: the first input of [ioType] named
      * “Power”, else the first input of [ioType] (doc §2).
@@ -298,7 +301,7 @@ open class IoEntity(val spec: EntitySpec) {
 
     fun reading(): ElementReading = ElementReading(
         input = currentEnergy,
-        output = outputs.sumOf { it.lastSent },
+        output = (listOf(this) + children).sumOf { part -> part.outputs.sumOf { it.lastSent } },
         needed = consumptionAmount(),
         powered = hasPower,
         on = isOn,

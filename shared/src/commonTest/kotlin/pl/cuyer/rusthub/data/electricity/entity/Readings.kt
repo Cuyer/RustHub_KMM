@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.data.electricity.entity
 
 import pl.cuyer.rusthub.data.electricity.engine.Simulation
 import pl.cuyer.rusthub.data.electricity.engine.entity.LiquidContainer
+import pl.cuyer.rusthub.data.electricity.engine.entity.WaterPurifier
 import pl.cuyer.rusthub.domain.model.electricity.ElementSettings
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType
 import pl.cuyer.rusthub.domain.model.electricity.WaterSource
@@ -27,6 +28,9 @@ fun Simulation.stored(id: String): Int? = snapshot().elements.getValue(id).store
 fun Simulation.levelOf(id: String): Int? = snapshot().elements.getValue(id).levelPercent
 
 fun Simulation.container(id: String): LiquidContainer = entity(id) as LiquidContainer
+
+/** The fresh water in the store of purifier [id], in ml. */
+fun Simulation.freshIn(id: String): Int = (entity(id) as WaterPurifier).purifiedWaterStorage.amount
 
 /** Settings for a container that starts at [percent] of [water]. */
 fun level(percent: Int, water: WaterSource? = null) =

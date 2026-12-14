@@ -44,12 +44,20 @@ open class LiquidContainer(spec: EntitySpec) : IoEntity(spec) {
     private val pushTargets = LinkedHashSet<LiquidContainer>()
     private var waterTransferStartFrame = Double.NEGATIVE_INFINITY
     private var lastOutputDrainUpdate = Long.MIN_VALUE / 2
+    private var consideredConnectedTo: IoEntity? = null
 
     override val isWaterSource: Boolean get() = hasLiquidItem()
 
     override val blockFluidDraining: Boolean get() = true
 
     override fun isRootEntity(): Boolean = true
+
+    /** `SetConnectedTo`: [entity] is never one of this container's push targets (§7.40). */
+    fun setConnectedTo(entity: IoEntity) {
+        consideredConnectedTo = entity
+    }
+
+    override fun considerConnectedTo(entity: IoEntity): Boolean = entity === consideredConnectedTo
 
     /**
      * Holds its start level of its water source, poured in as the run starts: On, pushing from
@@ -138,7 +146,7 @@ open class LiquidContainer(spec: EntitySpec) : IoEntity(spec) {
      * `OnItemAddedOrRemoved`: water arrived in the empty slot, or the slot emptied. A top-up
      * only dirties the inventory, which the IO does not hear.
      */
-    private fun onItemAddedOrRemoved(added: Boolean) {
+    protected open fun onItemAddedOrRemoved(added: Boolean) {
         isOn = amount > 0
         markDirtyForceUpdateOutputs()
         host.invoke(this, UPDATE_DRAIN_AMOUNT, recheckSeconds)
@@ -150,6 +158,13 @@ open class LiquidContainer(spec: EntitySpec) : IoEntity(spec) {
             host.invoke(this, UPDATE_PUSH_LIQUID_TARGETS, recheckSeconds)
         }
         if (added) waterTransferStartFrame = host.frame + transferStartFrames
+    }
+
+    /** `Item.UseItem`: takes [count] from the held liquid and removes the item at 0. */
+    protected fun useItem(count: Int) {
+        if (count <= 0 || !hasLiquidItem()) return
+        amount -= count
+        if (amount <= 0) removeItem()
     }
 
     /** `Item.Remove`: the planner takes the emptied item out at once (§7.35). */
@@ -212,9 +227,7 @@ open class LiquidContainer(spec: EntitySpec) : IoEntity(spec) {
 
     /** `DeductFuel`. */
     private fun deductFuel() {
-        if (!hasLiquidItem()) return
-        amount -= currentDrainAmount
-        if (amount <= 0) removeItem()
+        useItem(currentDrainAmount)
     }
 
     /** `UpdatePushLiquidTargets`: up to 12 containers below that take this liquid. */

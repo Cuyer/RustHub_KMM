@@ -317,6 +317,20 @@ second the roots push in frame 60, at 1.0 s.
 - Invokes due in one frame fire in time order, ties in scheduling order; one scheduled while
   they run waits for a later frame.
 
+### 3.10 Child entities
+
+- A few prefabs spawn a second IO entity as part of themselves (`IChildIOEntityProvider`):
+  the purifiers spawn the `LiquidContainer` that holds their fresh water (§7.40). The catalog
+  shows the pair as one item with the ports of both.
+- The planner builds such an element as its entity plus its children (`IoEntity.children`).
+  Each child owns the ports the game puts on it (a purifier's Water Out), the parent the
+  rest, and a wire joins the part that owns its port. A wire from an element to itself stays
+  invalid, whichever parts it joins.
+- A child starts and initialises right after its parent and runs in the queues like any
+  entity. It takes its rules under `<shortName>.storage` and none of the element's settings.
+  The element's readings and events are the parent's; its output reading adds the
+  children's.
+
 ## 4. Time
 
 ### 4.1 Game clock
@@ -396,7 +410,8 @@ Task 5 records `ElectricWindmill`'s rule.
   planner assumes a correctly built base, so every water link passes (spec non-goal "Base
   building").
 - **Unit:** amounts are counts of the liquid item, in millilitres.
-- Tasks 11 and 12 add rain, catchers and the water machines.
+- Containers, catchers, the fluid splitter and switch, pumps, purifiers and sprinklers are
+  §7.35–7.43.
 
 ## 6. Wire colours
 
@@ -1447,5 +1462,208 @@ Slots: input 0 `Fluid Input`; input 1 `Toggle`; input 2 `Pump Power`; output 0
 | `a fluid switch follows its toggle input` | lever on at 2 s: on, `SWITCHED_ON`; off at 3 s: off, `SWITCHED_OFF` |
 | `a fluid switch opening starts the drain behind it` | off, 200 ml, `test.tap`: toggled on at 2 s, 175 ml at 6.5 s |
 | `a closed fluid switch stops the drain behind it` | on from the start, 200 ml, `test.tap`: closed at 3.5 s, 185 ml at 3.6 s and at 6.5 s |
+
+### 7.39 `WaterPump`
+
+`waterpump` (Water Pump).
+
+- **Rule:** a `LiquidContainer` (§7.35) that consumes `PowerConsumption` (5 rW, as in the
+  catalog). Its `ioType` is electric like Power In, so `UpdateFromInput` sets its power flag
+  (`UpdateHasPower`, §3.2).
+  - *Pumping:* when the flag turns on, `OnFlagsChanged` starts `CreateWater` every
+    `PumpInterval`, the first after one interval (`InvokeRandomized(…, PumpInterval,
+    PumpInterval, PumpInterval × 0.1)`), unless it is running, and forces an output update.
+    When the flag turns off, it cancels it. `CreateWater` adds `AmountPerPump` of the water
+    at its intake (`WaterResource.SV_GetAtPoint`) unless it is full (`IsFull`: its item is at
+    `maxStackSize`), then sets On (`UpdateOnFlag`).
+  - *Output:* Water Output passes `Clamp(liquid, 0, maxOutputFlow)` (`GetPassthroughAmount`),
+    and every output update is forced (`UpdateOutputs` sets `ensureOutputsUpdated`).
+  - *Without power:* only the pumping stops. Like any container it still feeds the drains
+    below it and pushes into the containers below it (`autofillOutputs`). It is a gravity
+    source (`IsGravitySource`), which matters only for heights.
+- **Planner:**
+  - The intake's water is the element's `waterSource`, fresh by default; so is the start
+    level.
+  - It is always a water source and logs power events.
+  - The ±10 % of `InvokeRandomized` is not modelled (§7.35).
+  - A pump that loses power therefore stops making water at once, but what it holds still
+    leaves through Water Output: drains take it at their rate, containers below at the push
+    rate (2 ml every 2 s with the field defaults).
+- **Rates:** RustHelp gives 510 ml/min, a 2 000 ml tank and 720 ml/min out. How the prefab
+  splits the rate is unread. The planner keeps the field default `PumpInterval` of 20 s and
+  pumps 170 ml each time, the catalog's 510 ml/min. The field default `AmountPerPump` of 30
+  would make 90 ml/min.
+
+| Key | Value | Source | Confidence |
+|---|---|---|---|
+| `waterpump.PumpInterval` | 20 | field default | low |
+| `waterpump.AmountPerPump` | 170 | catalog 510 ml/min at the default interval (field default 30) | low |
+| `waterpump.maxStackSize` | 2 000 | RustHelp | medium |
+| `waterpump.maxOutputFlow` | 12 | RustHelp 720 ml/min | medium |
+| `waterpump.autofillOutputs` | 1 | prefab, unread; a pump fills the barrel below it | low |
+
+Slots: input 0 `Power In` (electric, main); output 0 `Water Output`.
+
+| Test | Expected |
+|---|---|
+| `a pump needs its power` | 4 rW through a branch: unpowered, 0 ml at 61 s; 5 rW: powered, 170 ml at 21 s |
+| `a pump makes its water source's water every interval` | 100 rW, salt: 0 at 20.9 s, 170 salt at 21 s, 340 at 41 s; no setting: fresh; a water source while empty |
+| `a pump fills to its capacity and reports it` | 2 000 ml and `FULL` at 241 s; still 2 000 at 300 s |
+| `a pump stops without power and resumes with it` | through a switch, off at 30 s: `POWER_LOST` at 30 s, 170 ml at 70 s; on at 70 s: `POWER_RESTORED`, 340 ml at 90.1 s |
+| `a pump without power still feeds what is below it` | `test.tap` below, off at 30 s with 120 ml: the tap draws on, `EMPTY` at 54 s |
+| `a pump fills the container below it` | an empty barrel below: 0 at 31 s, 2 at 31.2 s and 10 at 41 s, when the pump holds 330 |
+
+### 7.40 `WaterPurifier`
+
+`water.purifier` (Water Purifier).
+
+- **Rule:** the deployed purifier is a furnace (`BaseOven`) that carries two IO entities. The
+  `WaterPurifier` is a `LiquidContainer` whose slot holds the water to purify, behind Water
+  In. The child `LiquidContainer` it spawns (`storagePrefab`) holds the fresh water and owns
+  Water Out (§3.10).
+  - *Store:* `SpawnStorageEnt` connects the store to the purifier (`SetConnectedTo`), so the
+    store never pushes into its own purifier (`ConsiderConnectedTo`, §7.35).
+  - *Heat:* while the furnace burns fuel, its work queue cooks in steps of 0.5 s
+    (`BaseOvenWorkQueue`, `Cook(0.5 × n)`) and passes each step to the purifier in its fire
+    slot (`SendMessage("Cook")`).
+  - *Boiling:* `Cook` sets the boiling flag and calls `ConvertWater(timeCooked)` while the
+    slot holds water (`HasDirtyWater`). `CheckCoolDown` clears the flag every 2 s once the
+    fire is out or the water is gone.
+  - *`ConvertWater`:*
+    1. It returns if `stopWhenOutputFull` and the store is full.
+    2. It boils `timeCooked × waterToProcessPerMinute / 60`, at most the store's room ×
+       `freshWaterRatio`, and carries the fraction (`dirtyWaterProcssed`).
+    3. It takes the whole millilitres from the slot (`UseItem`, which removes the item at 0).
+    4. A `freshWaterRatio`-th of them becomes fresh water, carried in `pendingFreshWater`.
+       The whole millilitres go into the store, up to its size; a store holding another
+       liquid loses it, and the batch with it.
+- **What it needs:** wood in the furnace and a player lighting it. It stops when the wood runs
+  out.
+- **Planner:**
+  - The fire is lit as the run starts and never runs out: `Cook(0.5)` every 0.5 s from 0.5 s.
+  - The boiling flag is not modelled. It gates `ConvertWater` only from the `Cook` that sets
+    it, so it changes nothing.
+  - The element's level and `stored()` are the water to purify; the start level fills it,
+    with `waterSource` water (fresh by default).
+  - The store starts empty, so it only ever holds fresh water. Its level shows in no reading
+    or event.
+  - Both tanks take either liquid (§7.35), and fresh water fed in is boiled like salt.
+- **Rates:** RustHelp gives 5 000 ml, 1 000 ml/min boiled at 4 : 1 and 720 ml/min out.
+  Tradeit gives 250 ml/min of fresh water with the fire lit. The field defaults are 120 ml/min
+  and 4. The store's 2 000 ml comes from player guides.
+
+| Key | Value | Source | Confidence |
+|---|---|---|---|
+| `BaseOven.UpdateRate` | 0.5 | const; `BaseOvenWorkQueue` | high |
+| `water.purifier.waterToProcessPerMinute` | 1 000 | RustHelp, Tradeit (field default 120) | medium |
+| `water.purifier.freshWaterRatio` | 4 | field default; RustHelp 4 : 1 | high |
+| `water.purifier.stopWhenOutputFull` | 0 | field default; prefab unread | low |
+| `water.purifier.maxStackSize` | 5 000 | RustHelp | medium |
+| `water.purifier.maxOutputFlow` | 12 | RustHelp 720 ml/min; the purifier itself has no output | medium |
+| `water.purifier.autofillOutputs` | 0 | no output | high |
+| `water.purifier.storage.maxStackSize` | 2 000 | player guides | low |
+| `water.purifier.storage.maxOutputFlow` | 12 | RustHelp 720 ml/min | medium |
+| `water.purifier.storage.autofillOutputs` | 1 | prefab, unread; a purifier fills the barrel below it | low |
+
+Slots: input 0 `Water In` (the purifier); output 0 `Water Out` (the store).
+
+| Test | Expected |
+|---|---|
+| `a purifier turns salt water into fresh water while its fire burns` | 10 % salt (500 ml): 400 salt and 25 fresh at 6 s; at 30 s `EMPTY` and 125 fresh |
+| `a purifier pours its fresh water into the container below it` | 10 % salt above an empty barrel: the wire shows 4; the barrel holds 2 fresh at 11 s and 12 at 21 s, the store 75 |
+| `a purifier boils what the container above it pours in` | 1 % salt barrel above: each 2 ml boils as it arrives; 1 fresh at 13 s, 3 at 21 s |
+| `a purifier does not pour its fresh water back into itself` | 10 % fresh, Water Out looped back to Water In through a fluid splitter: `EMPTY` at 30 s, then 0 ml and 125 in the store at 60 s |
+
+### 7.41 `PoweredWaterPurifier`
+
+`powered.water.purifier` (Powered Water Purifier).
+
+- **Rule:** a `WaterPurifier` (§7.40) without a furnace that consumes `PowerDrain` (5 rW, as
+  in the catalog). Its store is its own child (`SetParent(this)`), connected to it as in
+  §7.40.
+  - *Power:* Power In is electric and Water In fluidic, and only an electric `ioType` lets
+    `UpdateHasPower` see the power (§3.2). Water In's signal then reaches only
+    `IOStateChanged`; the water itself arrives as items pushed from above.
+  - *Converting:* when the power flag turns on, `OnFlagsChanged` starts `ConvertWater()`
+    every `ConvertInterval`, the first after one interval (`InvokeRandomized`), unless it is
+    running; when it turns off, it cancels it. `OnItemAddedOrRemoved` starts it the same
+    way when water arrives in the empty slot while powered, and cancels it when the slot
+    empties. `ConvertWater()` runs `ConvertWater(ConvertInterval)` while the slot holds
+    water, then drops the fraction it carried (`dirtyWaterProcssed = 0`).
+  - It copies its power flag onto the store, which changes nothing there.
+- **Planner:** as §7.40, but with no fire: it converts while powered. Its `ioType` is
+  electric, and Power In is its main power input. The ±10 % is not modelled.
+- **Rates:** RustHelp gives 5 000 ml, 4 000 ml/min at 2 : 1 and 720 ml/min out. The store's
+  size is not published; the planner takes the unpowered purifier's 2 000.
+
+| Key | Value | Source | Confidence |
+|---|---|---|---|
+| `powered.water.purifier.ConvertInterval` | 5 | field default | medium |
+| `powered.water.purifier.waterToProcessPerMinute` | 4 000 | RustHelp | medium |
+| `powered.water.purifier.freshWaterRatio` | 2 | RustHelp 2 : 1 (field default 4) | medium |
+| `powered.water.purifier.stopWhenOutputFull` | 0 | field default; prefab unread | low |
+| `powered.water.purifier.maxStackSize` | 5 000 | RustHelp | medium |
+| `powered.water.purifier.maxOutputFlow` | 12 | RustHelp 720 ml/min | medium |
+| `powered.water.purifier.autofillOutputs` | 0 | no output | high |
+| `powered.water.purifier.storage.maxStackSize` | 2 000 | the unpowered purifier's | low |
+| `powered.water.purifier.storage.maxOutputFlow` | 12 | RustHelp 720 ml/min | medium |
+| `powered.water.purifier.storage.autofillOutputs` | 1 | prefab, unread | low |
+
+Slots: input 0 `Water In`; input 1 `Power In` (electric, main); output 0 `Water Out` (the
+store).
+
+| Test | Expected |
+|---|---|
+| `a powered purifier needs its power` | 10 % salt, 4 rW through a branch: unpowered; 500 salt and no fresh at 30 s |
+| `a powered purifier turns salt water into fresh water every five seconds` | 10 % salt (500 ml), 100 rW: 167 salt and 166 fresh at 6 s; `EMPTY` at 11 s with 250 fresh |
+| `a powered purifier stops when its store is full` | full (5 000 ml salt): 1 998 fresh at 61 s, 2 000 at 66 s; 1 000 salt left at 120 s |
+| `a powered purifier stops without power` | through a switch, off at 7 s: `POWER_LOST` at 7 s; 167 salt and 166 fresh at 30 s |
+| `a powered purifier converts what the container above it pours in` | 1 % salt barrel above: 1 fresh at 11 s, 4 at 17 s, 7 at 23 s (each arrival converts five seconds later) |
+
+### 7.42 `Sprinkler`
+
+`electric.sprinkler` (Sprinkler).
+
+- **Rule:** an `IOEntity` on fluid that consumes 2 (`ConsumptionAmount`): the catalog's
+  120 ml/min is 2 ml a second.
+  - *State:* its current energy is its input (`CalculateCurrentEnergy`). `UpdateHasPower`
+    sets the power flag from the water signal (§3.2), then `RefreshSprinklerState(input)`:
+    On while the signal is at least 2. Turning On starts `DoSplash` every `SplashFrequency`,
+    the first after half of it (`InvokeRandomized`, ±20 %), unless it is running; Off cancels
+    it and forgets its container.
+  - *Drain:* `DesiredPower` is 2 while its energy is at least 2, else 0, with no main-input
+    or flicker check. A container's drain walk counts it, so `DeductFuel` takes 2 ml a second
+    for it (§7.35). `SetFuelType` keeps the liquid and the container and refreshes the
+    state; while it has a container it blocks other drains (`BlockFluidDraining`).
+  - *Asking for water:* `IOStateChanged` sends a forced change to the roots while it is On
+    without a container (`SendChangedToRoot`). `DoSplash` asks the same at most every
+    `SplashFrequency × 2` while it has no liquid; with one, it wets what is nearby and decays.
+  - *Passthrough:* the rest of the signal, minus 2 (`IOEntity`'s passthrough), so each
+    sprinkler in a row takes 2.
+- **Planner:** it needs water, not power. Its power events are its water signal: lost when
+  the signal falls below 2. Splashing, decay and radiation are not modelled, nor is the
+  ±20 %.
+
+| Key | Value | Source | Confidence |
+|---|---|---|---|
+| `Sprinkler.ConsumptionAmount` | 2 | `ConsumptionAmount()` | high |
+| `electric.sprinkler.SplashFrequency` | 1 | field default; prefab unread | medium |
+
+Slots: input 0 `Water In` (main); output 0 `Passthrough`.
+
+| Test | Expected |
+|---|---|
+| `a sprinkler uses water every second without power` | 1 % barrel (200 ml) above: On, 188 ml left at 6.5 s |
+| `a sprinkler stops when its supply stops` | the same: the barrel `EMPTY` at 100 s, the sprinkler Off with `POWER_LOST` |
+| `sprinklers in a row pass on the rest of the signal` | the same with two in a row: the second gets 10; 176 ml left at 6.5 s |
+
+### 7.43 Water circuits
+
+Tests in `WaterCircuitTest`.
+
+| Test | Expected |
+|---|---|
+| `pump without power stops and sprinklers behind it stop` | generator → switch → pump → 5 % barrel (1 000 ml) → two sprinklers in a row; switch off at 30 s: pump `POWER_LOST` at 30 s and 160 ml at 41 s (no water after the cut); its 170 ml trickle into the barrel until `EMPTY` at 199.1 s; both sprinklers On until the barrel's `EMPTY` at 293 s, then Off with `POWER_LOST` |
+| `a powered purifier purifies the salt water a pump feeds it` | salt pump → powered purifier, both on 50 rW: at 60.5 s the store holds 15 fresh, the purifier 0 and the pump 310 salt |
 
 ## 8. Reference circuits

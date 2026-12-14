@@ -21,6 +21,7 @@ import pl.cuyer.rusthub.data.electricity.engine.entity.LaserDetector
 import pl.cuyer.rusthub.data.electricity.engine.entity.LiquidContainer
 import pl.cuyer.rusthub.data.electricity.engine.entity.ORSwitch
 import pl.cuyer.rusthub.data.electricity.engine.entity.PowerCounter
+import pl.cuyer.rusthub.data.electricity.engine.entity.PoweredWaterPurifier
 import pl.cuyer.rusthub.data.electricity.engine.entity.PressButton
 import pl.cuyer.rusthub.data.electricity.engine.entity.PressurePad
 import pl.cuyer.rusthub.data.electricity.engine.entity.RANDSwitch
@@ -31,10 +32,13 @@ import pl.cuyer.rusthub.data.electricity.engine.entity.SamSite
 import pl.cuyer.rusthub.data.electricity.engine.entity.SeismicSensor
 import pl.cuyer.rusthub.data.electricity.engine.entity.SolarPanel
 import pl.cuyer.rusthub.data.electricity.engine.entity.Splitter
+import pl.cuyer.rusthub.data.electricity.engine.entity.Sprinkler
 import pl.cuyer.rusthub.data.electricity.engine.entity.StorageMonitor
 import pl.cuyer.rusthub.data.electricity.engine.entity.Telephone
 import pl.cuyer.rusthub.data.electricity.engine.entity.TimerSwitch
 import pl.cuyer.rusthub.data.electricity.engine.entity.WaterCatcher
+import pl.cuyer.rusthub.data.electricity.engine.entity.WaterPump
+import pl.cuyer.rusthub.data.electricity.engine.entity.WaterPurifier
 import pl.cuyer.rusthub.data.electricity.engine.entity.XORSwitch
 import pl.cuyer.rusthub.domain.model.electricity.IoKind
 
@@ -96,6 +100,11 @@ object IoEntityFactory {
         "fluid.splitter" to ::IoEntity,
         "fluid.combiner" to ::IoEntity,
         "fluid.switch" to ::FluidSwitch,
+        // §7.39–§7.42
+        "waterpump" to ::WaterPump,
+        "water.purifier" to ::WaterPurifier,
+        "powered.water.purifier" to ::PoweredWaterPurifier,
+        "electric.sprinkler" to ::Sprinkler,
     )
 
     /** Null for an item the planner hides: anything not Electric-only without a class. */

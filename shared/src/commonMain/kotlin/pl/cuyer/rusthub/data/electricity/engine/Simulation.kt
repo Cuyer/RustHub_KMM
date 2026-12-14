@@ -47,6 +47,9 @@ class Simulation private constructor(
     var entities: List<IoEntity> = emptyList()
         private set
 
+    /** Every entity, each followed by the children it spawns (§3.10). */
+    private var parts: List<IoEntity> = emptyList()
+
     override var frame: Long = 0
         private set
 
@@ -132,7 +135,7 @@ class Simulation private constructor(
         hourOfDay = hourOfDay,
         raining = raining,
         elements = entities.associate { it.id to it.reading() },
-        wires = entities.flatMap { entity ->
+        wires = parts.flatMap { entity ->
             entity.outputs.mapNotNull { slot ->
                 slot.wireId?.let { it to WireReading(slot.lastSent) }
             }
@@ -335,6 +338,7 @@ class Simulation private constructor(
                     continue
                 }
                 entity.host = sim
+                entity.children.forEach { it.host = sim }
                 sim.byId[element.id] = entity
                 built += entity
             }
@@ -349,12 +353,17 @@ class Simulation private constructor(
                     }
                     continue
                 }
-                val fromSlot = from.outputs.firstOrNull { it.name == wire.fromPort }
-                val toSlot = to.inputs.firstOrNull { it.name == wire.toPort }
+                // A wire joins the part of each element that owns its port (§3.10).
+                val fromParts = partsOf(from)
+                val toParts = partsOf(to)
+                val fromPart = fromParts.firstOrNull { it.outputs.hasPort(wire.fromPort) }
+                val toPart = toParts.firstOrNull { it.inputs.hasPort(wire.toPort) }
+                val fromSlot = fromPart?.outputs?.first { it.name == wire.fromPort }
+                val toSlot = toPart?.inputs?.first { it.name == wire.toPort }
                 val problem = when {
-                    fromSlot == null && from.inputs.none { it.name == wire.fromPort } ->
+                    fromSlot == null && fromParts.none { it.inputs.hasPort(wire.fromPort) } ->
                         PlanProblemType.UNKNOWN_PORT
-                    toSlot == null && to.outputs.none { it.name == wire.toPort } ->
+                    toSlot == null && toParts.none { it.outputs.hasPort(wire.toPort) } ->
                         PlanProblemType.UNKNOWN_PORT
                     fromSlot == null || toSlot == null -> PlanProblemType.INVALID_WIRE
                     from === to -> PlanProblemType.INVALID_WIRE
@@ -363,25 +372,34 @@ class Simulation private constructor(
                         PlanProblemType.INVALID_WIRE
                     else -> null
                 }
-                if (problem != null || fromSlot == null || toSlot == null) {
+                if (problem != null || fromSlot == null || toSlot == null ||
+                    fromPart == null || toPart == null
+                ) {
                     val type = problem ?: PlanProblemType.INVALID_WIRE
                     problems += PlanProblem(type, wireId = wire.id)
                     continue
                 }
-                fromSlot.connectedTo = to
+                fromSlot.connectedTo = toPart
                 fromSlot.connectedToSlot = toSlot.index
                 fromSlot.wireId = wire.id
-                toSlot.connectedTo = from
+                toSlot.connectedTo = fromPart
                 toSlot.connectedToSlot = fromSlot.index
                 toSlot.wireId = wire.id
             }
+            val parts = built.flatMap(::partsOf)
             sim.entities = built
+            sim.parts = parts
             sim.buildProblems = problems
-            built.forEach { it.onStart() }
-            built.forEach { it.init() }
+            parts.forEach { it.onStart() }
+            parts.forEach { it.init() }
             sim.watches = built.map { sim.Watch(it) }
             sim.observe()
             return sim
         }
+
+        /** [entity] and the children it spawns, in start order (§3.10). */
+        private fun partsOf(entity: IoEntity): List<IoEntity> = listOf(entity) + entity.children
+
+        private fun List<IoSlot>.hasPort(name: String): Boolean = any { it.name == name }
     }
 }

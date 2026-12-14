@@ -130,6 +130,37 @@ data class ElectricityRules(val params: Map<String, Double>) {
                 "water.catcher.large.autofillOutputs" to 1.0,
                 // §7.38
                 RuleKeys.FLUID_SWITCH_SEND_CHANGED_RESPONSE_TIMES to 2.0,
+                // §7.39
+                "waterpump.PumpInterval" to 20.0,
+                "waterpump.AmountPerPump" to 170.0,
+                "waterpump.maxStackSize" to 2_000.0,
+                "waterpump.maxOutputFlow" to 12.0,
+                "waterpump.autofillOutputs" to 1.0,
+                // §7.40
+                RuleKeys.OVEN_UPDATE_RATE to 0.5,
+                "water.purifier.waterToProcessPerMinute" to 1_000.0,
+                "water.purifier.freshWaterRatio" to 4.0,
+                "water.purifier.stopWhenOutputFull" to 0.0,
+                "water.purifier.maxStackSize" to 5_000.0,
+                "water.purifier.maxOutputFlow" to 12.0,
+                "water.purifier.autofillOutputs" to 0.0,
+                "water.purifier.storage.maxStackSize" to 2_000.0,
+                "water.purifier.storage.maxOutputFlow" to 12.0,
+                "water.purifier.storage.autofillOutputs" to 1.0,
+                // §7.41
+                "powered.water.purifier.ConvertInterval" to 5.0,
+                "powered.water.purifier.waterToProcessPerMinute" to 4_000.0,
+                "powered.water.purifier.freshWaterRatio" to 2.0,
+                "powered.water.purifier.stopWhenOutputFull" to 0.0,
+                "powered.water.purifier.maxStackSize" to 5_000.0,
+                "powered.water.purifier.maxOutputFlow" to 12.0,
+                "powered.water.purifier.autofillOutputs" to 0.0,
+                "powered.water.purifier.storage.maxStackSize" to 2_000.0,
+                "powered.water.purifier.storage.maxOutputFlow" to 12.0,
+                "powered.water.purifier.storage.autofillOutputs" to 1.0,
+                // §7.42
+                RuleKeys.SPRINKLER_CONSUMPTION_AMOUNT to 2.0,
+                "electric.sprinkler.SplashFrequency" to 1.0,
             ),
         )
     }
@@ -210,6 +241,8 @@ object RuleKeys {
     const val CATCHER_BASE_RATE = "WaterCatcherCollectRate.baseRate"
     const val CATCHER_RAIN_RATE = "WaterCatcherCollectRate.rainRate"
     const val FLUID_SWITCH_SEND_CHANGED_RESPONSE_TIMES = "FluidSwitch.sendChangedResponseTimes"
+    const val OVEN_UPDATE_RATE = "BaseOven.UpdateRate"
+    const val SPRINKLER_CONSUMPTION_AMOUNT = "Sprinkler.ConsumptionAmount"
 
     /** A per-item key, `<shortName>.<field>`. */
     fun item(shortName: String, field: String): String = "$shortName.$field"
