@@ -36,4 +36,10 @@ interface IoHost {
     fun isInvoking(entity: IoEntity, method: String): Boolean
 
     fun emit(entity: IoEntity, type: SimulationEventType)
+
+    /** A new id for one `SendChangedToRoot` walk, which marks the entities it passes. */
+    fun nextRootWalk(): Long
+
+    /** [entity]'s power flag or level changed: its watch looks again after the frame. */
+    fun onWatchedChange(entity: IoEntity)
 }

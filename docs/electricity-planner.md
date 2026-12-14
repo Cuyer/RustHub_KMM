@@ -1715,3 +1715,124 @@ Tests in `WaterCircuitTest`.
 | `a powered purifier purifies the salt water a pump feeds it` | salt pump → powered purifier, both on 50 rW: at 60.5 s the store holds 15 fresh, the purifier 0 and the pump 310 salt |
 
 ## 8. Reference circuits
+
+These circuits are for the in-game check before the planner ships. Each is a test in
+`ReferenceCircuitsTest`, named after its heading; the readings come from the rules cited, not
+from a run. A reading the game does not show is fixed in the engine and in the cited rule,
+never in the reading alone.
+
+- **Where:** a server where items are free, since the Test Generator
+  (`electric.generator.small`, 100 rW) cannot be crafted. §8.4 starts at 15:00 (`env.time 15`).
+- **Time 0** is the moment the source's wire goes in. Roots push one second later (§3.5), so
+  readings start at 2 s.
+- **Power on a wire:** splice in a Counter in its display mode, which consumes nothing and
+  passes all of it on (§7.15). It cannot sit in front of a Root Combiner input, where the wire
+  tool refuses a wire from anything but a root (§7.8). The plans below leave the meters out.
+- **Water:** open the container and read the amount.
+- **Tolerances** are what a person can read: ±3 game minutes at night (a night hour lasts
+  75 s) and ±1 s for water.
+
+### 8.1 Branch and splitter chain
+
+- **Build:** Test Generator Output 1 → Branch (branch amount 30) Power In; Branch Out → heater
+  h; the branch's Power Out → splitter s1; s1 Out 1 → splitter s2, Out 2 → ceiling light l1,
+  Out 3 → l2; s2 Outs 1–3 → l3, l4 and l5.
+- **At 2 s:** h 30; s1 70; s2 24; l1 and l2 23; l3–l5 8; every consumer powered (§7.6, §7.7).
+
+### 8.2 Root combiner
+
+- **Build:** two Test Generators, Output 1 of each into Root Power 1 and Root Power 2 of a Root
+  Combiner; Combined Power Out → splitter s; s Outs 1–3 → heaters h1–h3.
+- **At 2 s:** s 200; h1 67, h2 67, h3 66 (§7.8, §7.6).
+
+### 8.3 Root combiner loop
+
+- **Build:** Test Generator Output 1 → Root Combiner c Root Power 1; c → splitter s; s Out 1 →
+  c Root Power 2 (the loop); s Out 2 → heater h.
+- **From 2 s, over a second:** s holds 100 without a change; the loop wire carries 50, which c
+  records as 0; h 50 (§7.8). The planner marks c as not working (§3.11).
+
+### 8.4 Battery through a night
+
+- **Build:** Large Solar Panel → Small Battery b (empty) Power In; b Power Output → ceiling
+  light l; l Passthrough → heater h. Start at 15:00.
+- **The panel's output** (b's input): 20 rW at 15:15, 11 at 16:30, 6 at 17:00, 0 at 17:35.
+- **At 18:00** b holds about 2 200 rW·s ± 120 (37 rWm ± 2).
+- **At 23:53 ± 3 game minutes** b runs dry, and l and h go off, once each.
+- Derived with a per-second model of §4.2 and §7.5, with the sun updated every 5, 6 or 7 s.
+  The readings avoid whole hours, where the panel's output steps.
+
+### 8.5 Memory cell latch
+
+- **Build:** Test Generator Output 1 → Memory Cell m Power In; button "set" → m Set; button
+  "reset" → m Reset; m Output → ceiling light l; m Inverted Output → heater h. The buttons
+  have no power: a press sends 2 rW anyway (§7.21).
+- **At 4 s** l 0 and h 100. Press set at 5 s: **at 12 s** l 100 and h 0. Press reset at 15 s:
+  **at 20 s** l 0 and h 100.
+
+### 8.6 XOR loops
+
+- **Into Input B:** Test Generator Output 1 → XOR Switch x Input A; x Power Out → Branch br
+  (default amount) Power In; br Power Out → x Input B; br Branch Out → ceiling light l. From
+  2 s, over one second, x's output switches between 0 and 100 ten times and l goes on and off
+  ten times: the throttle at work (§3.4, §7.13).
+- **Into Input A:** the same with the generator on Input B and the loop into Input A. x's
+  output holds 100 and l stays lit, since the switch cuts a loop into its main input (§7.13,
+  medium).
+
+### 8.7 Timer and counter
+
+- **Build:** Test Generator Output 1 → Timer t Power In; button b1 → t Toggle On; t Power
+  Out → ceiling light l1. Output 2 → Counter k Power In (target 3); button b2 → k Increment
+  Counter; k Passthrough → ceiling light l2. The generator splits 50/50 between its outputs.
+- **Timer:** press b1 at 2 s; l1 gets 50 at 11.5 s and 0 at 12.5 s (the default 10 s, §7.16).
+- **Counter:** press b2 at 20, 22, 26 and 32 s and read at 24, 24, 30 and 34 s: the count is 1,
+  1, 2 and 3, and l2 gets 0 until it reaches 3, then 50. The press at 22 s does nothing: the
+  button is still down from 20 s (5 s, §7.21).
+
+### 8.8 Pump losing power
+
+The circuit of §7.43, read as in game.
+
+- **Build:** Small Fuel Generator (on, fuelled) → switch sw (on) → water pump; pump Water
+  Output → water barrel b; b Water Out → sprinkler s1; s1 Passthrough → sprinkler s2. Pour
+  1 000 ml into b first (5 %).
+- **25 s:** the pump holds 170 ml. Turn sw off at 30 s.
+- **41 s:** the pump holds 160 ml; from 31 s it gives b 2 ml every 2 s.
+- **About 199 s:** the pump is empty.
+- **290 s:** both sprinklers spray. **About 293 s:** b is empty and both stop.
+
+### 8.9 Purifier fed salt water
+
+- **Build:** Test Generator Output 1 → water pump (on salt water) Power In; Output 2 → Powered
+  Water Purifier p Power In; pump Water Output → p Water In.
+- **62 s:** p's fresh-water store holds 15 ml, and p itself at most 6 ml of salt water.
+- **303 s:** the store holds 135 ml.
+- The pump pushes 2 ml every 2 s from 31 s, and p converts 5 s after water arrives in its empty
+  slot, so every 6 s turns 6 ml of salt water into 3 ml of fresh (§7.41).
+
+### 8.10 Also on the check list
+
+Rules of medium or low confidence that the circuits above do not read:
+
+- The 45-minute day and 15-minute night (§4.1, medium).
+- Sunrise at 6:00 and sunset at 18:00 (§4.1, low).
+- The cable tunnel's quirk (§7.10).
+- A button's 2 rW for 0.5 s and its 5 s down (§7.21).
+- That catchers, pumps and purifier stores push water on by themselves
+  (`autofillOutputs`), and the stores' 2 000 ml (§7.36, §7.39–§7.41, low).
+
+### 8.11 Forecast speed
+
+`EnginePerformanceTest` builds 100 elements: 10 Large Solar Panels joined by 9 Root Combiners,
+4 Large Batteries at 50 % with 3 branches, 60 ceiling lights in chains of 15, and a pump
+feeding a barrel and 10 sprinklers.
+
+- A forecast of one day-night cycle (216 000 frames) took 129–151 ms on an M3 Pro (JVM 17),
+  timed after three warm-up runs; the limit is 200 ms. A fresh JVM keeps compiling through the
+  first runs (about 230, 165, 135 and 110 ms), so the engine is timed once the JIT settles.
+- Nearly every frame is stepped: water events walk the root chain up through the whole power
+  tree (§7.35), and the throttle keeps something queued.
+- The engine re-checks only the elements whose power or level changed, keeps pending invokes
+  in due order, and marks root walks on the entities. None of this changes a reading.
+- Plan 3 measures on a phone.

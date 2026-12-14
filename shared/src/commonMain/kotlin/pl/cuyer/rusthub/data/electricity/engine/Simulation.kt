@@ -30,14 +30,27 @@ class Simulation private constructor(
     private val fps = rules.param(RuleKeys.FRAMES_PER_SECOND)
     override val clock = GameClock(rules, plan.startHour)
     private val byId = mutableMapOf<String, IoEntity>()
-    private val queues: Map<IoKind, ArrayDeque<IoEntity>> =
-        QUEUE_ORDER.associateWith { ArrayDeque() }
-    private val scheduled = mutableListOf<ScheduledInvoke>()
+    /** One queue per [IoKind], by ordinal: run every frame, so no map lookups. */
+    private val queues: Array<ArrayDeque<IoEntity>> = Array(IoKind.entries.size) { ArrayDeque() }
+    /** Pending calls in due order; a cancelled one is dropped once it reaches the front. */
+    private val scheduled = ArrayList<ScheduledInvoke>()
+
+    /** The pending call of each entity and method (§3.7), for lookups without a scan. */
+    private val pending = HashMap<IoEntity, HashMap<String, ScheduledInvoke>>()
+
+    private var rootWalks = 0L
+
+    /** Entries in [queues], so a quiet frame is seen without looking at each queue. */
+    private var queuedTotal = 0
     private var invokeSequence = 0L
     private val actionLog = mutableListOf<TimedAction>()
     private val eventLog = mutableListOf<SimulationEvent>()
     private val sampleLog = mutableListOf<LevelSample>()
-    private var watches: List<Watch> = emptyList()
+    /** The watch of each element that logs power or has a level. */
+    private var watchOf: Map<IoEntity, Watch> = emptyMap()
+
+    /** Watches whose power flag or level changed since the last frame ended. */
+    private val changedWatches = ArrayList<Watch>()
     private var frameCarry = 0.0
     private var nextSample = 0
     private var nextSampleFrame = 0L
@@ -128,7 +141,7 @@ class Simulation private constructor(
         if (untilFrame > frame) advanceFrames(untilFrame - frame)
     }
 
-    internal fun queuedCount(): Int = queues.values.sumOf { it.size }
+    internal fun queuedCount(): Int = queuedTotal
 
     fun snapshot(): SimulationSnapshot = SimulationSnapshot(
         gameSeconds = gameSeconds,
@@ -143,7 +156,8 @@ class Simulation private constructor(
     )
 
     override fun enqueue(entity: IoEntity) {
-        queues.getValue(entity.ioType).addLast(entity)
+        queues[entity.ioType.ordinal].addLast(entity)
+        queuedTotal++
     }
 
     override fun invoke(entity: IoEntity, method: String, delaySeconds: Double) {
@@ -160,11 +174,21 @@ class Simulation private constructor(
     }
 
     override fun cancelInvoke(entity: IoEntity, method: String) {
-        scheduled.removeAll { it.entity === entity && it.method == method }
+        val invoke = pending[entity]?.remove(method) ?: return
+        invoke.cancelled = true
     }
 
     override fun isInvoking(entity: IoEntity, method: String): Boolean =
-        scheduled.any { it.entity === entity && it.method == method }
+        pending[entity]?.containsKey(method) == true
+
+    override fun nextRootWalk(): Long = ++rootWalks
+
+    override fun onWatchedChange(entity: IoEntity) {
+        val watch = watchOf[entity] ?: return
+        if (watch.changed) return
+        watch.changed = true
+        changedWatches += watch
+    }
 
     override fun emit(entity: IoEntity, type: SimulationEventType) = log(entity.id, type)
 
@@ -172,7 +196,7 @@ class Simulation private constructor(
         eventLog += SimulationEvent(gameSeconds, elementId, type)
     }
 
-    private fun isQuiet(): Boolean = queues.values.all { it.isEmpty() }
+    private fun isQuiet(): Boolean = queuedTotal == 0
 
     /**
      * Steps [count] frames. A frame with nothing queued and no invoke due changes nothing, so
@@ -194,13 +218,32 @@ class Simulation private constructor(
         }
     }
 
-    private fun nextInvokeFrame(): Long =
-        scheduled.minOfOrNull { ceil(it.dueAt - EPSILON).toLong() }?.coerceAtLeast(frame + 1)
-            ?: Long.MAX_VALUE
+    private fun nextInvokeFrame(): Long {
+        dropCancelledHead()
+        val next = scheduled.firstOrNull() ?: return Long.MAX_VALUE
+        return ceil(next.dueAt - EPSILON).toLong().coerceAtLeast(frame + 1)
+    }
+
+    private fun dropCancelledHead() {
+        while (scheduled.isNotEmpty() && scheduled[0].cancelled) scheduled.removeAt(0)
+    }
+
+    private fun insertInDueOrder(invoke: ScheduledInvoke) {
+        val found = scheduled.binarySearch(invoke, DUE_ORDER)
+        scheduled.add(if (found < 0) -(found + 1) else found, invoke)
+    }
 
     /** After a frame: power and level events, then the sample if one is due. */
     private fun observe() {
-        watches.forEach { it.check() }
+        // Only a changed power flag or level can log an event; checked in plan order.
+        if (changedWatches.isNotEmpty()) {
+            changedWatches.sortBy { it.order }
+            for (watch in changedWatches) {
+                watch.changed = false
+                watch.check()
+            }
+            changedWatches.clear()
+        }
         if (frame < nextSampleFrame) return
         sampleLog += LevelSample(
             gameSeconds,
@@ -223,13 +266,18 @@ class Simulation private constructor(
      * What one entity last showed. Powering up for the first time is not an event; nor is a
      * start at 0 % or 100 %.
      */
-    private inner class Watch(private val entity: IoEntity) {
+    private inner class Watch(private val entity: IoEntity, val order: Int) {
+        var changed = false
+
+        // Whether an entity logs power and has a level is fixed by its class: read once.
+        private val logsPower = entity.logsPower
+        private val hasLevel = entity.levelPercent() != null
         private var powered = entity.hasPower
         private var lostPower = false
         private var level = entity.levelPercent()
 
         fun check() {
-            if (entity.logsPower) {
+            if (logsPower) {
                 val now = entity.hasPower
                 if (powered && !now) {
                     log(entity.id, SimulationEventType.POWER_LOST)
@@ -239,6 +287,7 @@ class Simulation private constructor(
                 }
                 powered = now
             }
+            if (!hasLevel) return
             val now = entity.levelPercent() ?: return
             val before = level
             if (before != null && now <= 0 && before > 0) {
@@ -261,24 +310,35 @@ class Simulation private constructor(
         repeatSeconds: Double?,
     ) {
         cancelInvoke(entity, method)
-        scheduled += ScheduledInvoke(
+        val invoke = ScheduledInvoke(
             entity = entity,
             method = method,
             dueAt = frame + delaySeconds * fps,
             repeatFrames = repeatSeconds?.let { it * fps },
             sequence = invokeSequence++,
         )
+        insertInDueOrder(invoke)
+        pending.getOrPut(entity) { HashMap() }[method] = invoke
     }
 
     /** Invokes scheduled while these run wait for a later frame, as Unity's do. */
     private fun runDueInvokes() {
-        val due = scheduled
-            .filter { it.dueAt <= frame + EPSILON }
-            .sortedWith(compareBy<ScheduledInvoke>({ it.dueAt }, { it.sequence }))
+        dropCancelledHead()
+        if (scheduled.isEmpty() || scheduled[0].dueAt > frame + EPSILON) return
+        val due = ArrayList<ScheduledInvoke>()
+        while (scheduled.isNotEmpty() && scheduled[0].dueAt <= frame + EPSILON) {
+            due += scheduled.removeAt(0)
+        }
         for (invoke in due) {
-            if (scheduled.none { it === invoke }) continue
+            // One that an earlier call this frame cancelled does not run.
+            if (invoke.cancelled) continue
             val repeat = invoke.repeatFrames
-            if (repeat == null) scheduled.removeAll { it === invoke } else invoke.dueAt += repeat
+            if (repeat == null) {
+                cancelInvoke(invoke.entity, invoke.method)
+            } else {
+                invoke.dueAt += repeat
+                insertInDueOrder(invoke)
+            }
             invoke.entity.onInvoke(invoke.method)
         }
     }
@@ -286,8 +346,9 @@ class Simulation private constructor(
     /** `IOEntity.ProcessQueue`, without the frame budget (§3.4, §3.7). */
     private fun processQueues() {
         for (kind in QUEUE_ORDER) {
-            val queue = queues.getValue(kind)
+            val queue = queues[kind.ordinal]
             while (queue.isNotEmpty() && !queue.first().hasBlockedUpdatedOutputsThisFrame) {
+                queuedTotal--
                 queue.removeFirst().updateOutputs()
             }
         }
@@ -299,16 +360,22 @@ class Simulation private constructor(
         var dueAt: Double,
         val repeatFrames: Double?,
         val sequence: Long,
-    )
+    ) {
+        var cancelled = false
+    }
 
     companion object {
         /**
          * `_processQueues` order: Electric (high, then low priority), Fluidic, Kinetic,
          * Generic, Industrial.
          */
-        private val QUEUE_ORDER = listOf(
+        private val QUEUE_ORDER = arrayOf(
             IoKind.ELECTRIC, IoKind.FLUID, IoKind.KINETIC, IoKind.GENERIC, IoKind.INDUSTRIAL,
         )
+        private val DUE_ORDER = Comparator<ScheduledInvoke> { a, b ->
+            val byDue = a.dueAt.compareTo(b.dueAt)
+            if (byDue != 0) byDue else a.sequence.compareTo(b.sequence)
+        }
         const val SAMPLE_GAME_MINUTES = 10
         private const val EPSILON = 1e-9
 
@@ -372,9 +439,7 @@ class Simulation private constructor(
                         PlanProblemType.INVALID_WIRE
                     else -> null
                 }
-                if (problem != null || fromSlot == null || toSlot == null ||
-                    fromPart == null || toPart == null
-                ) {
+                if (problem != null || fromSlot == null || toSlot == null) {
                     val type = problem ?: PlanProblemType.INVALID_WIRE
                     problems += PlanProblem(type, wireId = wire.id)
                     continue
@@ -392,7 +457,10 @@ class Simulation private constructor(
             sim.buildProblems = problems
             parts.forEach { it.onStart() }
             parts.forEach { it.init() }
-            sim.watches = built.map { sim.Watch(it) }
+            sim.watchOf = built
+                .filter { it.logsPower || it.levelPercent() != null }
+                .mapIndexed { order, entity -> entity to sim.Watch(entity, order) }
+                .toMap()
             sim.observe()
             return sim
         }

@@ -25,14 +25,19 @@ open class IoEntity(val spec: EntitySpec) {
         spec.component.outputs.mapIndexed { index, port -> IoSlot(index, port.name, port.kind) }
 
     /** `ioType`: the queue this entity runs in and the input kind it acts on. */
-    open val ioType: IoKind
-        get() = inputs.firstOrNull()?.kind ?: outputs.firstOrNull()?.kind ?: IoKind.ELECTRIC
+    open val ioType: IoKind =
+        inputs.firstOrNull()?.kind ?: outputs.firstOrNull()?.kind ?: IoKind.ELECTRIC
 
     // The JVM getter is renamed so the field and GetCurrentEnergy() keep the game's names.
     @get:JvmName("getCurrentEnergyField")
     var currentEnergy: Int = 0
     var lastPassthroughEnergy: Int = -1
     var hasPower: Boolean = false
+        set(value) {
+            if (field == value) return
+            field = value
+            host.onWatchedChange(this)
+        }
     var isOn: Boolean = false
     var ensureOutputsUpdated: Boolean = false
 
@@ -61,9 +66,13 @@ open class IoEntity(val spec: EntitySpec) {
      * Stands in for the prefab's `IOSlot.mainPowerSlot`: the first input of [ioType] named
      * “Power”, else the first input of [ioType] (doc §2).
      */
-    open fun mainPowerInput(): IoSlot? =
+    open fun mainPowerInput(): IoSlot? = defaultMainPowerInput
+
+    // Slots never change, and root walks ask for it often: found once.
+    private val defaultMainPowerInput: IoSlot? by lazy(LazyThreadSafetyMode.NONE) {
         inputs.firstOrNull { it.kind == ioType && it.name.contains("power", ignoreCase = true) }
             ?: inputs.firstOrNull { it.kind == ioType }
+    }
 
     /** `inputs[inputSlot].mainPowerSlot`: by default only [mainPowerInput]. */
     open fun isMainPowerInput(inputSlot: Int): Boolean =
@@ -228,27 +237,31 @@ open class IoEntity(val spec: EntitySpec) {
     /** `SetFuelType`: a container names the liquid this entity draws, or null when it stops. */
     open fun setFuelType(liquid: WaterSource?, source: IoEntity?) {}
 
+    /** The last root walk that passed here: the game's `existing` list, kept on the entity. */
+    private var rootWalk = 0L
+
     /** `SendChangedToRoot` (§7.35). */
     fun sendChangedToRoot(forceUpdate: Boolean) =
-        sendChangedToRootRecursive(forceUpdate, mutableListOf())
+        sendChangedToRootRecursive(forceUpdate, host.nextRootWalk())
 
     /**
      * `SendChangedToRootRecursive`: walks up the main power inputs, telling each source to
      * update its outputs when [forceUpdate], and each root it reaches that its circuit
-     * changed; only a root with nothing above it hears it as forced.
+     * changed; only a root with nothing above it hears it as forced. An entity [walk] has
+     * passed is skipped, as one in the game's `existing` list is.
      */
-    fun sendChangedToRootRecursive(forceUpdate: Boolean, existing: MutableList<IoEntity>) {
-        if (this in existing) return
-        existing += this
+    fun sendChangedToRootRecursive(forceUpdate: Boolean, walk: Long) {
+        if (rootWalk == walk) return
+        rootWalk = walk
         var hadUpstream = false
         inputs.forEachIndexed { slot, input ->
             val source = input.connectedTo
-            if (!isMainPowerInput(slot) || source == null || source in existing) {
+            if (!isMainPowerInput(slot) || source == null || source.rootWalk == walk) {
                 return@forEachIndexed
             }
             hadUpstream = true
             if (forceUpdate) source.ensureOutputsUpdated = true
-            source.sendChangedToRootRecursive(forceUpdate, existing)
+            source.sendChangedToRootRecursive(forceUpdate, walk)
         }
         if (isRootEntity()) onCircuitChanged(forceUpdate && !hadUpstream)
     }

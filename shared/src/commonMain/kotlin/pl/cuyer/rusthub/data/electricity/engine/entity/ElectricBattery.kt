@@ -19,9 +19,19 @@ class ElectricBattery(spec: EntitySpec) : IoEntity(spec) {
     private val tickSeconds = rule(RuleKeys.BATTERY_TICK_RATE_SECONDS)
     private val historySize = rule(RuleKeys.BATTERY_INPUT_HISTORY_SIZE).toInt()
     private var charge = 0.0
+        set(value) {
+            if (field == value) return
+            field = value
+            host.onWatchedChange(this)
+        }
     private var activeDrain = 0
     private var lastChargeIn = 0.0
     private var fullyCharged = false
+        set(value) {
+            if (field == value) return
+            field = value
+            host.onWatchedChange(this)
+        }
     private val inputHistory = ArrayDeque<Int>()
 
     override val logsPower: Boolean get() = false

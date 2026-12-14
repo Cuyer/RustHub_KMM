@@ -37,7 +37,11 @@ open class LiquidContainer(spec: EntitySpec) : IoEntity(spec) {
 
     /** How much of it, in ml. */
     var amount: Int = 0
-        private set
+        private set(value) {
+            if (field == value) return
+            field = value
+            host.onWatchedChange(this)
+        }
 
     private var currentDrainAmount = 0
     private val connectedList = LinkedHashSet<IoEntity>()
@@ -154,8 +158,8 @@ open class LiquidContainer(spec: EntitySpec) : IoEntity(spec) {
         markDirtyForceUpdateOutputs()
         host.invoke(this, UPDATE_DRAIN_AMOUNT, recheckSeconds)
         if (connectedList.isNotEmpty()) {
-            val existing = mutableListOf<IoEntity>()
-            connectedList.toList().forEach { it.sendChangedToRootRecursive(true, existing) }
+            val walk = host.nextRootWalk()
+            connectedList.toList().forEach { it.sendChangedToRootRecursive(true, walk) }
         }
         if (hasLiquidItem() && autofillOutputs) {
             host.invoke(this, UPDATE_PUSH_LIQUID_TARGETS, recheckSeconds)
