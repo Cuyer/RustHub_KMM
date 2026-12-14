@@ -19,7 +19,7 @@ import pl.cuyer.rusthub.domain.usecase.electricity.SaveElectricityPlanUseCase
 data class AutosaveResult(val planId: String, val result: PlanWriteResult)
 
 /**
- * Saves the editor's plans once edits go quiet (docs/electricity-planner.md §10.2).
+ * Saves the editor's plans once edits go quiet (docs/electricity-planner.md §10.3).
  *
  * It lives as long as the app and writes from its own [scope], so a save outlives the editor
  * that asked for it, and a caller that is cancelled mid-write never cancels the write. It keeps

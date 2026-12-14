@@ -2012,3 +2012,149 @@ changes. This section covers what it reads and how; simulation mode comes with P
     makes 8 in clear weather.
   - The powered purifier really converts `floor(5 s × 4 000 / 60)` = 333 ml per interval
     (3 996 ml/min). The strip shows the rate the game states.
+
+### 10.2 Plan edits
+
+- **Pure edits** (`PlanEdits.kt`): add, move, delete, duplicate, settings, connect, delete
+  wire and wire colour, each a function from plan to plan.
+  - Element and wire ids are short per-plan sequences, `e1` and `w1`, continuing after the
+    highest one in use. They only need to be unique inside a plan, and Plan 4's share
+    payload stays small.
+  - Deleting an element deletes its wires. A duplicate keeps the settings, sits 64 units
+    down and right, and has no wires.
+- **Connection rules** (`PlanEdits.check`), in the order they run:
+  1. Both ports must exist in the catalog (`UNKNOWN_PORT`).
+  2. One end must be an output and the other an input (`NOT_OUTPUT_TO_INPUT`).
+  3. Both must carry the same kind, power or water (`KIND_MISMATCH`).
+  4. Each port takes one wire, at both ends (`PORT_TAKEN`).
+  - A wire is stored output first and takes its ports' kind.
+  - An element may be wired into itself: an output into its own input, as a memory cell's
+    loop is in §8.
+  - A refusal is shown as one line under the board and cleared after 3 s.
+- **Settings** (`ElementSettingsSpec.kt`): the element sheet offers only the settings the
+  type's entity reads, within the ranges and clamps that entity uses (§7). Ranges come from
+  the rules with their Remote Config overrides (§9.5), which the editor state carries. The
+  timer has no range in the game (§7.16); the sheet keeps it to 1–86 400 s.
+- **Undo** (`EditHistory.kt`): 50 steps, in memory for one editor session.
+  - A whole drag is one step: the board keeps the live position and sends one
+    `MoveElement` at the drop.
+  - Typed labels and numbers are one step each, saved when the field is left.
+  - Renaming is not a step. Rename is the name's only writer (§9.4), and undo keeps the
+    current name.
+
+### 10.3 Autosave
+
+- **Who writes** (`ElectricityPlanAutosaver.kt`): an app-scoped singleton, so a save outlives
+  the editor that asked for it.
+  - It keeps only the newest plan per id and writes it 600 ms after the last change.
+  - One write runs at a time, so an older plan never lands after a newer one.
+  - A save only updates a stored row: an autosave arriving after a delete cannot bring the
+    plan back (§9.4).
+- **When it flushes** (`ElectricityEditorViewModel.kt`):
+  - when the app stops (`ON_STOP`, sent by the editor's navigation entry);
+  - when the editor closes, by Back or by the ViewModel being cleared;
+  - before a rename and before a duplicate, so they start from the saved plan.
+- **Delete** drops the pending plan and cancels the readings run, so nothing writes the plan
+  again.
+- **What can still be lost:** a process killed within 600 ms of an edit, with no stop event
+  first.
+
+### 10.4 Board
+
+- **Units** (`BoardGeometry.kt`): the board is in dp at scale 1. `BoardTransform` holds the
+  pan offset and the zoom, 0.3–3×. Gestures divide pixels by the density first.
+- **Nodes:** an element is a circle of radius 28 at its centre.
+  - Inputs sit across the top half of the rim and outputs across the bottom half, each
+    spread evenly left to right in catalog order (`portPosition`).
+  - A port the catalog no longer lists sits on the rim's fallback point, so its wire still
+    draws and shows `UNKNOWN_PORT`.
+- **Wires** are quadratic curves from output to input (`wireCurve`). Power wires take their
+  colour (§6); water pipes are thicker and have none.
+- **Hits:** a port or a wire is hit within 24 dp on screen, whatever the zoom; the nearer of
+  a port and the node's centre wins a press.
+- **Culling:** nodes, labels and wires outside the view are not drawn (`isVisible`). Fit to
+  view frames every element and its label inside the view less 48 dp, at the largest zoom
+  allowed (`fitTransform`).
+- **Drawing** (`BoardCanvas.kt`, `BoardPalette.kt`):
+  - One canvas draws from a cache rebuilt only when the plan, its readings or the selection
+    change. The transform, the drag overlay and the flow phase are read while drawing, so
+    pan, zoom and drags never recompose the screen.
+  - Flow dashes step through precomputed strokes.
+  - Level of detail: the dot grid hides below 0.4×, labels below 0.5× and value pills below
+    0.6×.
+  - The board keeps its dark blueprint palette in both app themes; the chrome around it
+    follows the theme.
+- **Values** (`NodeValues.kt`): under each node, the first that applies: the water it makes
+  or uses, a store's level (with a battery's trend), what a source generates, what a
+  consumer gets of what it needs, else what it passes on. A wire's pill shows rW, or ml/min
+  for a pipe, and turns red when a problem names the wire. An element whose item left the
+  catalog draws as "unknown element", keeps its wires, and has no readings.
+
+### 10.5 Gestures
+
+- **Board** (`BoardGestures.kt`, `BoardInteraction.kt`):
+  - A touch that stays within the touch slop is a tap: it selects the element (its body or
+    one of its ports), else the wire, else clears the selection.
+  - Past the slop, a press on a node moves it, and a press on a port starts a wire. The
+    ports it may end on light up: free, compatible and of the other direction.
+  - A release on a lit port connects, output first. A release on a refused port shows why;
+    on the board or the start port it does nothing.
+  - Two fingers pan and zoom around their centroid.
+- **Wire mode:** tapping two ports connects them, with no drag. The line under the board
+  says "Tap a socket to start a wire", then "Now tap where it goes".
+- **Palette** (`PaletteSheet.kt`):
+  - A tap places the part in the middle of the board above the sheet.
+  - A long press lifts it: the sheet hides and a ghost follows the finger. A drop on the
+    board adds the part there; a drop anywhere else does nothing.
+  - In the side panel the panel stays open, since the board is beside it.
+- **Back** closes an open sheet, then leaves wire mode, before it leaves the editor.
+
+### 10.6 Palette
+
+- **What it lists** (`Palette.kt`): every catalog item with ports, except items with ports
+  the engine does not model (industrial, kinetic, generic) and the admin-only command block.
+- **Categories:** Power, Logic, Consumers and Water, checked in this order:
+  - anything with a water port is Water, so the pump is Water;
+  - gates, memory, timers, RF, switches, buttons and sensors are Logic, so the button is
+    Logic;
+  - generators, batteries and routing (branch, splitter, root combiner, blocker, cable
+    tunnel) are Power;
+  - everything else is Consumers.
+- **Order and search:** by category, then by name. A search matches the name, ignoring case
+  and surrounding spaces, across every category.
+- **Power badge:** a bolt marks parts with an electric input that consume power.
+
+### 10.7 Accessibility
+
+- **Board** (`BoardSemantics.kt`): one invisible node per visible element, and in wire mode
+  one per port, over the canvas.
+  - An element reads its name, value and problems. A port reads its element, its name, its
+    direction and whether it is free or wired.
+  - A double tap selects the element, or taps the port in wire mode, so two ports connect
+    with no drag.
+  - Nodes are at least 48 dp. They take no pointer input, so touches reach the board.
+  - The visible set is derived from the transform and recomposes only when a node enters or
+    leaves. The transform is read while placing, so pan and zoom move the nodes without
+    recomposing them.
+- **Announcements:** the problem count in the strip and the line under the board are polite
+  live regions.
+- **Controls:** every icon button has a label, colour swatches name their colour, and the
+  steppers say "Decrease" and "Increase".
+
+### 10.8 Base and the flag
+
+- **The flag:** `ELECTRICITY_PLANNER_ENABLED` (Remote Config) defaults to on in debug builds
+  and off in release (`RemoteConfig.android.kt`, `RemoteConfig.ios.kt`). The shell reads it
+  once (`NavigationRoot.kt`), so a fetch mid-session never swaps the bar.
+- **The bar** (`BottomNavItem.kt`): with the flag on, Base takes Farming's place. Its
+  Electricity | Farming switch (`BaseHeader.kt`) sits above both segments' content.
+  - The segments are the top-level keys `ElectricityPlans` and `FarmingCalculator`. They
+    replace each other on the top-level stack, so Back never steps between segments.
+  - Both stacks exist whatever the flag says, so the set of stacks never depends on Remote
+    Config.
+  - The segment shown last is stored (`base_segment_farming` in the user preferences) and
+    opens next time; the first visit opens Electricity.
+- **Farming is unchanged:** its content, clones, analytics names and `screen_view` stay as
+  they were. Switching to Electricity counts as leaving Farming for its interstitial, like a
+  tab change.
+- **The editor** is single pane, and hides the navigation bar and the banner with it.

@@ -20,7 +20,7 @@ enum class SettingKind {
 
 /**
  * Which settings each part offers, their ranges and their defaults, read from the rule keys
- * and clamps the engine's entities use (doc §10.3): a setting is offered only where the
+ * and clamps the engine's entities use (doc §10.2): a setting is offered only where the
  * engine reads it, and a default is what the entity uses when the setting is empty.
  */
 object ElementSettingsSpec {

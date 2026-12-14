@@ -17,7 +17,7 @@ data class PaletteEntry(
 )
 
 /**
- * The palette for a catalog (doc §10.3): the items the planner can build, by category, then
+ * The palette for a catalog (doc §10.6): the items the planner can build, by category, then
  * by name. Items with ports the engine does not model (industrial, kinetic, generic), items
  * without ports, and the admin-only command block are left out.
  */
