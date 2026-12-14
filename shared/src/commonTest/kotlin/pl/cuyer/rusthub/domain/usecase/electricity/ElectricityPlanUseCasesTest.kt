@@ -5,10 +5,10 @@ import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
 import pl.cuyer.rusthub.domain.model.electricity.IoKind
 import pl.cuyer.rusthub.domain.model.electricity.PlacedElement
 import pl.cuyer.rusthub.domain.model.electricity.PlanDecodeResult
+import pl.cuyer.rusthub.domain.model.electricity.PlanWriteResult
 import pl.cuyer.rusthub.domain.model.electricity.Wire
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -35,6 +35,15 @@ class ElectricityPlanUseCasesTest {
     }
 
     @Test
+    fun `create reports null when the plan was not stored`() = runBlocking {
+        val occupant = stored.copy(id = "id-1")
+        plans.insert(occupant, imported = false)
+
+        assertNull(CreateElectricityPlanUseCase(plans, clock, newId)("Base"))
+        assertEquals(occupant, plans.stored("id-1"))
+    }
+
+    @Test
     fun `create refuses a blank name`() = runBlocking {
         assertNull(CreateElectricityPlanUseCase(plans, clock, newId)("  "))
         assertTrue(plans.plans.isEmpty())
@@ -47,16 +56,16 @@ class ElectricityPlanUseCasesTest {
             elements = listOf(PlacedElement("e1", "electric.andswitch", 0f, 0f)),
         )
 
-        assertTrue(SaveElectricityPlanUseCase(plans, clock)(edited))
+        assertEquals(PlanWriteResult.SAVED, SaveElectricityPlanUseCase(plans, clock)(edited))
         assertEquals(edited.copy(updatedAtMs = 5_000), plans.stored("p"))
     }
 
     @Test
-    fun `save of a deleted plan reports false`() = runBlocking {
+    fun `save of a deleted plan reports it gone`() = runBlocking {
         plans.insert(stored, imported = false)
         plans.delete("p")
 
-        assertFalse(SaveElectricityPlanUseCase(plans, clock)(stored))
+        assertEquals(PlanWriteResult.GONE, SaveElectricityPlanUseCase(plans, clock)(stored))
         assertTrue(plans.plans.isEmpty())
     }
 
@@ -64,7 +73,9 @@ class ElectricityPlanUseCasesTest {
     fun `rename changes the name inside the stored plan`() = runBlocking {
         plans.insert(stored, imported = false)
 
-        assertTrue(RenameElectricityPlanUseCase(plans, clock)("p", "  New "))
+        val result = RenameElectricityPlanUseCase(plans, clock)("p", "  New ")
+
+        assertEquals(PlanWriteResult.SAVED, result)
         assertEquals(stored.copy(name = "New", updatedAtMs = 5_000), plans.stored("p"))
     }
 
@@ -72,15 +83,22 @@ class ElectricityPlanUseCasesTest {
     fun `rename refuses a blank name`() = runBlocking {
         plans.insert(stored, imported = false)
 
-        assertFalse(RenameElectricityPlanUseCase(plans, clock)("p", " "))
+        assertEquals(PlanWriteResult.REFUSED, RenameElectricityPlanUseCase(plans, clock)("p", " "))
         assertEquals(stored, plans.stored("p"))
     }
 
     @Test
-    fun `rename of a plan this app cannot read reports false`() = runBlocking {
+    fun `rename of a deleted plan reports it gone`() = runBlocking {
+        assertEquals(PlanWriteResult.GONE, RenameElectricityPlanUseCase(plans, clock)("p", "New"))
+    }
+
+    @Test
+    fun `rename of a plan this app cannot read is refused`() = runBlocking {
         plans.plans["p"] = PlanDecodeResult.NewerSchema(2) to false
 
-        assertFalse(RenameElectricityPlanUseCase(plans, clock)("p", "New"))
+        val result = RenameElectricityPlanUseCase(plans, clock)("p", "New")
+
+        assertEquals(PlanWriteResult.REFUSED, result)
         assertEquals(PlanDecodeResult.NewerSchema(2) to false, plans.plans["p"])
     }
 
@@ -103,6 +121,14 @@ class ElectricityPlanUseCasesTest {
         assertEquals(expected, copy)
         assertEquals(PlanDecodeResult.Decoded(expected) to false, plans.plans["id-1"])
         assertEquals(PlanDecodeResult.Decoded(source) to true, plans.plans["p"])
+    }
+
+    @Test
+    fun `duplicate reports null when the copy was not stored`() = runBlocking {
+        plans.insert(stored, imported = false)
+        plans.insert(stored.copy(id = "id-1"), imported = false)
+
+        assertNull(DuplicateElectricityPlanUseCase(plans, clock, newId)("p", "Copy"))
     }
 
     @Test

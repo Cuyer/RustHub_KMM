@@ -9,7 +9,8 @@ import kotlin.time.ExperimentalTime
 
 /**
  * A copy of a stored plan under a new id and [name]. The copy is the player's own even when the
- * original came from a link. Null for a blank name, a missing plan or one this app cannot read.
+ * original came from a link. Null for a blank name, a missing plan, one this app cannot read,
+ * or a copy the database refused.
  */
 @OptIn(ExperimentalTime::class)
 class DuplicateElectricityPlanUseCase(
@@ -27,7 +28,6 @@ class DuplicateElectricityPlanUseCase(
             createdAtMs = now,
             updatedAtMs = now,
         )
-        dataSource.insert(copy, imported = false)
-        return copy
+        return copy.takeIf { dataSource.insert(it, imported = false) }
     }
 }

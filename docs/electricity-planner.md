@@ -1929,15 +1929,23 @@ The planner's data layer (Plan 2). Paths under `shared/...` are in the app; path
 - **Unknown enum values** (a wire colour or water source from a newer app) read as the
   field's default instead of failing the plan (`coerceInputValues` in `ElectricityPlanJson`).
 - **A save is an SQL `UPDATE`, never an upsert.** An autosave that lands after the player
-  deleted the plan changes nothing and reports false, so a deleted plan stays deleted.
-- **Rename and duplicate** read the stored plan first and refuse one this app cannot decode,
-  so a newer app's plan is never rewritten. A duplicate gets a new id and is the player's own,
-  even when the original came from a link.
+  deleted the plan changes nothing and reports `GONE`, so a deleted plan stays deleted.
+- **The name has one writer, rename.** A save keeps the stored name, and a rename reads and
+  rewrites the plan in one transaction, so a rename and an autosave end with the editor's
+  content and the new name in either order.
+- **Write results** (`PlanWriteResult`): `SAVED`; `GONE`, the player deleted the plan;
+  `REFUSED`, a blank name or a plan this app cannot read; `FAILED`, the database failed and
+  the error went to Crashlytics. Create and duplicate return no plan when the row was not
+  stored, so the editor never opens a plan that is not on disk.
+- **Rename and duplicate** refuse a plan this app cannot decode, so a newer app's plan is
+  never rewritten. A duplicate gets a new id and is the player's own, even when the original
+  came from a link.
 - **Names** (`ElectricityPlan.normalizeName`): runs of whitespace, newlines included, fold into
   one space; the name is capped at 60 UTF-16 units (`NAME_MAX_LENGTH`) and never cut through
   an emoji; a name with nothing left is refused. Plan 4's backend caps shared names the same
   way.
-- **Ids** are random UUIDs (`randomElectricityId`).
+- **Ids** are random UUIDs (`randomElectricityId`). An insert refuses a repeated id, so
+  Plan 4's import gives every imported plan a fresh one.
 
 ### 9.5 Rule overrides
 

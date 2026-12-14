@@ -16,11 +16,14 @@ import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlanSummary
 import pl.cuyer.rusthub.domain.model.electricity.PlacedElement
 import pl.cuyer.rusthub.domain.model.electricity.PlanDecodeResult
+import pl.cuyer.rusthub.domain.model.electricity.PlanWriteResult
+import pl.cuyer.rusthub.domain.usecase.electricity.FixedClock
+import pl.cuyer.rusthub.domain.usecase.electricity.RenameElectricityPlanUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.SaveElectricityPlanUseCase
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -57,8 +60,8 @@ class ElectricityPlanDataSourceImplTest {
 
     @Test
     fun insertedPlansListNewestFirst() = runBlocking {
-        source.insert(plan("old", 100, elements = 2), imported = false)
-        source.insert(plan("new", 200), imported = true)
+        assertTrue(source.insert(plan("old", 100, elements = 2), imported = false))
+        assertTrue(source.insert(plan("new", 200), imported = true))
 
         assertEquals(
             listOf(
@@ -78,16 +81,16 @@ class ElectricityPlanDataSourceImplTest {
     }
 
     @Test
-    fun updateReplacesThePlanAndKeepsTheImportedFlag() = runBlocking {
+    fun updateReplacesTheContentAndKeepsTheNameAndImportedFlag() = runBlocking {
         source.insert(plan("p", 100), imported = true)
         val edited = plan("p", 300, elements = 3, name = "Renamed")
 
-        assertTrue(source.update(edited))
+        assertEquals(PlanWriteResult.SAVED, source.update(edited))
         assertEquals(
-            listOf(ElectricityPlanSummary("p", "Renamed", 300, 3, true)),
+            listOf(ElectricityPlanSummary("p", "p", 300, 3, true)),
             source.observePlans().first(),
         )
-        assertEquals(PlanDecodeResult.Decoded(edited), source.getPlan("p"))
+        assertEquals(PlanDecodeResult.Decoded(edited.copy(name = "p")), source.getPlan("p"))
     }
 
     @Test
@@ -95,9 +98,57 @@ class ElectricityPlanDataSourceImplTest {
         source.insert(plan("p", 100), imported = false)
         source.delete("p")
 
-        assertFalse(source.update(plan("p", 300)))
+        assertEquals(PlanWriteResult.GONE, source.update(plan("p", 300)))
         assertEquals(emptyList(), source.observePlans().first())
         assertNull(source.getPlan("p"))
+    }
+
+    @Test
+    fun aSaveCarryingTheOldNameAfterARenameKeepsTheNewName() = runBlocking<Unit> {
+        source.insert(plan("p", 100, name = "Base"), imported = false)
+        val renamed = RenameElectricityPlanUseCase(source, FixedClock(200))("p", "New")
+
+        // The editor's copy still holds the old name when its autosave lands.
+        val stale = plan("p", 100, elements = 1, name = "Base")
+        val saved = SaveElectricityPlanUseCase(source, FixedClock(300))(stale)
+
+        assertEquals(PlanWriteResult.SAVED, renamed)
+        assertEquals(PlanWriteResult.SAVED, saved)
+
+        assertEquals(
+            PlanDecodeResult.Decoded(plan("p", 300, elements = 1, name = "New")),
+            source.getPlan("p"),
+        )
+        assertEquals(listOf("New"), source.observePlans().first().map { it.name })
+    }
+
+    @Test
+    fun aRenameAfterASaveKeepsTheEdits() = runBlocking<Unit> {
+        source.insert(plan("p", 100, name = "Base"), imported = false)
+        val edited = plan("p", 100, elements = 2, name = "Base")
+        SaveElectricityPlanUseCase(source, FixedClock(200))(edited)
+
+        val renamed = RenameElectricityPlanUseCase(source, FixedClock(300))("p", "New")
+
+        assertEquals(PlanWriteResult.SAVED, renamed)
+        assertEquals(
+            PlanDecodeResult.Decoded(plan("p", 300, elements = 2, name = "New")),
+            source.getPlan("p"),
+        )
+    }
+
+    @Test
+    fun renameOfADeletedPlanIsGone() = runBlocking {
+        assertEquals(PlanWriteResult.GONE, source.rename("nope", "New", 5))
+    }
+
+    @Test
+    fun renameOfAPlanFromANewerAppIsRefusedAndLeftAsItIs() = runBlocking {
+        val future = ElectricityPlanEntity("p", "Future", 1, 0, false, """{"schemaVersion":2}""")
+        db.electricityPlanDao().insert(future)
+
+        assertEquals(PlanWriteResult.REFUSED, source.rename("p", "New", 5))
+        assertEquals(future, db.electricityPlanDao().get("p"))
     }
 
     @Test

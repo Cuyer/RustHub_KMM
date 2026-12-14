@@ -15,6 +15,7 @@ import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlanCodec
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlanSummary
 import pl.cuyer.rusthub.domain.model.electricity.PlanDecodeResult
+import pl.cuyer.rusthub.domain.model.electricity.PlanWriteResult
 import pl.cuyer.rusthub.domain.repository.electricity.local.ElectricityPlanDataSource
 import pl.cuyer.rusthub.util.CrashReporter
 import pl.cuyer.rusthub.util.rethrowIfCancellation
@@ -43,9 +44,9 @@ class ElectricityPlanDataSourceImpl(
         }
     }
 
-    override suspend fun insert(plan: ElectricityPlan, imported: Boolean) {
-        withContext(Dispatchers.IO) {
-            safeExecuteAsync {
+    override suspend fun insert(plan: ElectricityPlan, imported: Boolean): Boolean {
+        return withContext(Dispatchers.IO) {
+            safeQueryAsync(false) {
                 planDao.insert(
                     ElectricityPlanEntity(
                         id = plan.id,
@@ -56,27 +57,59 @@ class ElectricityPlanDataSourceImpl(
                         payload = ElectricityPlanCodec.encode(plan),
                     ),
                 )
+                true
             }
         }
     }
 
-    override suspend fun update(plan: ElectricityPlan): Boolean {
+    override suspend fun update(plan: ElectricityPlan): PlanWriteResult {
         return withContext(Dispatchers.IO) {
-            safeQueryAsync(false) {
-                // An UPDATE, never an upsert: a save that lands after a delete changes nothing.
-                planDao.update(
-                    id = plan.id,
-                    name = plan.name,
-                    updatedAt = plan.updatedAtMs,
-                    elementCount = plan.elements.size.toLong(),
-                    payload = ElectricityPlanCodec.encode(plan),
-                ) > 0
+            safeQueryAsync(PlanWriteResult.FAILED) {
+                writeTransaction {
+                    // An UPDATE, never an upsert: a save that lands after a delete changes
+                    // nothing. The stored name stays, so a rename is never undone.
+                    val stored = planDao.get(plan.id)
+                    if (stored == null) {
+                        PlanWriteResult.GONE
+                    } else {
+                        rewrite(plan.copy(name = stored.name))
+                        PlanWriteResult.SAVED
+                    }
+                }
+            }
+        }
+    }
+
+    override suspend fun rename(id: String, name: String, updatedAtMs: Long): PlanWriteResult {
+        return withContext(Dispatchers.IO) {
+            safeQueryAsync(PlanWriteResult.FAILED) {
+                writeTransaction {
+                    val stored = planDao.get(id)?.let { ElectricityPlanCodec.decode(it.payload) }
+                    when (stored) {
+                        null -> PlanWriteResult.GONE
+                        is PlanDecodeResult.Decoded -> {
+                            rewrite(stored.plan.copy(name = name, updatedAtMs = updatedAtMs))
+                            PlanWriteResult.SAVED
+                        }
+                        else -> PlanWriteResult.REFUSED
+                    }
+                }
             }
         }
     }
 
     override suspend fun delete(id: String) {
         withContext(Dispatchers.IO) { safeExecuteAsync { planDao.delete(id) } }
+    }
+
+    private suspend fun rewrite(plan: ElectricityPlan) {
+        planDao.update(
+            id = plan.id,
+            name = plan.name,
+            updatedAt = plan.updatedAtMs,
+            elementCount = plan.elements.size.toLong(),
+            payload = ElectricityPlanCodec.encode(plan),
+        )
     }
 }
 

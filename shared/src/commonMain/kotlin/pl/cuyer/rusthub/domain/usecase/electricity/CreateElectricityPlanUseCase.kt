@@ -6,7 +6,10 @@ import pl.cuyer.rusthub.domain.repository.electricity.local.ElectricityPlanDataS
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
-/** A new empty plan, the player's own; null when the name is blank. */
+/**
+ * A new empty plan, the player's own. Null when the name is blank or the database refused
+ * the row, so the editor never opens a plan that is not stored.
+ */
 @OptIn(ExperimentalTime::class)
 class CreateElectricityPlanUseCase(
     private val dataSource: ElectricityPlanDataSource,
@@ -22,7 +25,6 @@ class CreateElectricityPlanUseCase(
             createdAtMs = now,
             updatedAtMs = now,
         )
-        dataSource.insert(plan, imported = false)
-        return plan
+        return plan.takeIf { dataSource.insert(it, imported = false) }
     }
 }

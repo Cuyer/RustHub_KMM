@@ -8,6 +8,7 @@ import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlanSummary
 import pl.cuyer.rusthub.domain.model.electricity.PlanDecodeResult
+import pl.cuyer.rusthub.domain.model.electricity.PlanWriteResult
 import pl.cuyer.rusthub.domain.repository.electricity.ElectricityCatalogRepository
 import pl.cuyer.rusthub.domain.repository.electricity.local.ElectricityCatalogDataSource
 import pl.cuyer.rusthub.domain.repository.electricity.local.ElectricityPlanDataSource
@@ -40,14 +41,27 @@ class FakePlanDataSource : ElectricityPlanDataSource {
 
     override suspend fun getPlan(id: String): PlanDecodeResult? = plans[id]?.first
 
-    override suspend fun insert(plan: ElectricityPlan, imported: Boolean) {
+    override suspend fun insert(plan: ElectricityPlan, imported: Boolean): Boolean {
+        // Room's @Insert refuses a repeated id.
+        if (plan.id in plans) return false
         plans[plan.id] = PlanDecodeResult.Decoded(plan) to imported
+        return true
     }
 
-    override suspend fun update(plan: ElectricityPlan): Boolean {
-        val existing = plans[plan.id] ?: return false
-        plans[plan.id] = PlanDecodeResult.Decoded(plan) to existing.second
-        return true
+    override suspend fun update(plan: ElectricityPlan): PlanWriteResult {
+        val (stored, imported) = plans[plan.id] ?: return PlanWriteResult.GONE
+        // The stored name stays: rename is its one writer.
+        val name = (stored as? PlanDecodeResult.Decoded)?.plan?.name ?: plan.name
+        plans[plan.id] = PlanDecodeResult.Decoded(plan.copy(name = name)) to imported
+        return PlanWriteResult.SAVED
+    }
+
+    override suspend fun rename(id: String, name: String, updatedAtMs: Long): PlanWriteResult {
+        val (stored, imported) = plans[id] ?: return PlanWriteResult.GONE
+        val plan = (stored as? PlanDecodeResult.Decoded)?.plan ?: return PlanWriteResult.REFUSED
+        val renamed = plan.copy(name = name, updatedAtMs = updatedAtMs)
+        plans[id] = PlanDecodeResult.Decoded(renamed) to imported
+        return PlanWriteResult.SAVED
     }
 
     override suspend fun delete(id: String) {
