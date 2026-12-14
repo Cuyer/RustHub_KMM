@@ -45,7 +45,10 @@ import pl.cuyer.rusthub.domain.usecase.electricity.SaveElectricityPlanUseCase
 import pl.cuyer.rusthub.presentation.navigation.ElectricityEditor
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
+import pl.cuyer.rusthub.domain.model.electricity.RuleKeys
 import pl.cuyer.rusthub.util.AppAnalytics
+import pl.cuyer.rusthub.util.RemoteConfig
+import pl.cuyer.rusthub.util.RemoteConfigKeys
 import pl.cuyer.rusthub.util.StringProvider
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -99,7 +102,10 @@ class ElectricityEditorViewModelTest {
         fun act(action: ElectricityEditorAction) = vm.onAction(action)
     }
 
-    private fun TestScope.open(planId: String = "p"): Editor {
+    private fun TestScope.open(
+        planId: String = "p",
+        getRules: GetElectricityRulesUseCase = GetElectricityRulesUseCase(mockk(relaxed = true)),
+    ): Editor {
         val vm = ElectricityEditorViewModel(
             planId = planId,
             getPlan = GetElectricityPlanUseCase(plans),
@@ -111,7 +117,7 @@ class ElectricityEditorViewModelTest {
             duplicatePlan = DuplicateElectricityPlanUseCase(plans, FixedClock(700)) { "copy-1" },
             deletePlan = DeleteElectricityPlanUseCase(plans),
             observeCatalog = ObserveElectricityCatalogUseCase(catalog),
-            getRules = GetElectricityRulesUseCase(mockk(relaxed = true)),
+            getRules = getRules,
             readPlan = ReadElectricityPlanUseCase(),
             analytics = analytics,
             snackbarController = SnackbarController,
@@ -272,6 +278,17 @@ class ElectricityEditorViewModelTest {
         editor.act(ElectricityEditorAction.RejectionShown)
         runCurrent()
         assertNull(editor.state.rejection)
+    }
+
+    @Test
+    fun `the state carries the rules with their overrides, for the settings ranges`() = runTest {
+        store(sourceToConsumer)
+        val remoteConfig = mockk<RemoteConfig>(relaxed = true)
+        every { remoteConfig.getString(RemoteConfigKeys.ELECTRICITY_RULES) } returns
+            "{\"${RuleKeys.BRANCH_MAXIMUM_AMOUNT}\": 500}"
+        val editor = open(getRules = GetElectricityRulesUseCase(remoteConfig))
+
+        assertEquals(500.0, editor.state.rules.param(RuleKeys.BRANCH_MAXIMUM_AMOUNT))
     }
 
     @Test

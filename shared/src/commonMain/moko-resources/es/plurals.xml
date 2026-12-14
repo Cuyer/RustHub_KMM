@@ -36,4 +36,8 @@
         <item quantity="one">%s elemento</item>
         <item quantity="other">%s elementos</item>
     </plural>
+    <plural name="electricity_problems_count">
+        <item quantity="one">%s problema</item>
+        <item quantity="other">%s problemas</item>
+    </plural>
 </resources>

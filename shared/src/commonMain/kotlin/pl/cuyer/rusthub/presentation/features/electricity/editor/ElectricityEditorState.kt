@@ -3,6 +3,7 @@ package pl.cuyer.rusthub.presentation.features.electricity.editor
 import androidx.compose.runtime.Immutable
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
+import pl.cuyer.rusthub.domain.model.electricity.ElectricityRules
 import pl.cuyer.rusthub.domain.model.electricity.PlanReadings
 
 /** Whether the plan could be opened, and if not, why (docs/electricity-planner.md §10). */
@@ -41,4 +42,6 @@ data class ElectricityEditorState(
     val focusElementId: String? = null,
     /** Counts "fit the plan to the screen" requests; the board acts on each change. */
     val fitRequest: Int = 0,
+    /** The rules the readings use, with their overrides: the element sheet's ranges. */
+    val rules: ElectricityRules = ElectricityRules.Default,
 )

@@ -54,4 +54,10 @@
         <item quantity="many">%s элементов</item>
         <item quantity="other">%s элемента</item>
     </plural>
+    <plural name="electricity_problems_count">
+        <item quantity="one">%s проблема</item>
+        <item quantity="few">%s проблемы</item>
+        <item quantity="many">%s проблем</item>
+        <item quantity="other">%s проблемы</item>
+    </plural>
 </resources>

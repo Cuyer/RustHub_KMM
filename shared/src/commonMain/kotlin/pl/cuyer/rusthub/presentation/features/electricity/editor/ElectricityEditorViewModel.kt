@@ -168,6 +168,7 @@ class ElectricityEditorViewModel(
                     plan = it.plan ?: plan,
                     catalog = components.associateBy(ElectricityComponent::shortName),
                     palette = buildPalette(components),
+                    rules = rules,
                 )
             }
             if (opening) analytics.log(AnalyticsEvent.ElectricityPlanOpened(plan.elements.size))

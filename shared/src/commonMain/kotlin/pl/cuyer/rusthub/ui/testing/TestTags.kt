@@ -80,6 +80,17 @@ object TestTags {
     const val ELECTRICITY_PLAN_ROW = "electricity_plan_row"
     const val ELECTRICITY_NEW_PLAN = "electricity_new_plan"
     const val ELECTRICITY_EDITOR_ROOT = "electricity_editor_root"
+    const val ELECTRICITY_UNDO = "electricity_undo"
+    const val ELECTRICITY_REDO = "electricity_redo"
+    const val ELECTRICITY_MORE = "electricity_more"
+    const val ELECTRICITY_CLOCK = "electricity_clock"
+    const val ELECTRICITY_PROBLEMS = "electricity_problems"
+    const val ELECTRICITY_MESSAGE = "electricity_message"
+    const val ELECTRICITY_ADD_ELEMENT = "electricity_add_element"
+    const val ELECTRICITY_WIRE_MODE = "electricity_wire_mode"
+    const val ELECTRICITY_SHEET = "electricity_sheet"
+    const val ELECTRICITY_PALETTE_SEARCH = "electricity_palette_search"
+    const val ELECTRICITY_PALETTE_TILE = "electricity_palette_tile"
 
     /**
      * The banner slot, present only once a creative has actually been handed

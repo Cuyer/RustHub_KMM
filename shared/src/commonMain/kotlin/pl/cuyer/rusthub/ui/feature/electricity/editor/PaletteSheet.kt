@@ -1,0 +1,302 @@
+package pl.cuyer.rusthub.ui.feature.electricity.editor
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
+import androidx.compose.foundation.gestures.drag
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import dev.icerock.moko.resources.StringResource
+import dev.icerock.moko.resources.compose.stringResource
+import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.clear
+import pl.cuyer.rusthub.electricity_category_consumers
+import pl.cuyer.rusthub.electricity_category_logic
+import pl.cuyer.rusthub.electricity_category_power
+import pl.cuyer.rusthub.electricity_category_water
+import pl.cuyer.rusthub.electricity_no_parts_found
+import pl.cuyer.rusthub.electricity_search_parts
+import pl.cuyer.rusthub.presentation.features.electricity.editor.PaletteCategory
+import pl.cuyer.rusthub.presentation.features.electricity.editor.PaletteEntry
+import pl.cuyer.rusthub.presentation.features.electricity.editor.search
+import pl.cuyer.rusthub.ui.designsystem.AppAsyncImage
+import pl.cuyer.rusthub.ui.designsystem.AppSegment
+import pl.cuyer.rusthub.ui.designsystem.SegmentGap
+import pl.cuyer.rusthub.ui.designsystem.segmentPosition
+import pl.cuyer.rusthub.ui.testing.TestTags
+import pl.cuyer.rusthub.ui.theme.spacing
+
+/**
+ * A palette tile being dragged onto the board, in root pixels. The screen draws the ghost
+ * and decides at the drop whether it landed on the board.
+ */
+@Stable
+internal class PaletteDrag {
+    var entry: PaletteEntry? by mutableStateOf(null)
+    var position: Offset by mutableStateOf(Offset.Zero)
+}
+
+/**
+ * The palette (water.html): search, the four categories, a grid of tiles. A tap places the
+ * part in the middle of the view; a long press lifts it, the sheet hides, and the drop puts
+ * it on the board. While a search is typed, it spans every category.
+ */
+@Composable
+internal fun PaletteSheet(
+    palette: List<PaletteEntry>,
+    drag: PaletteDrag,
+    onPlace: (PaletteEntry) -> Unit,
+    onLift: () -> Unit,
+    onDrop: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var query by rememberSaveable { mutableStateOf("") }
+    var category by rememberSaveable { mutableStateOf(PaletteCategory.POWER) }
+    val searching = query.isNotBlank()
+    val entries = remember(palette, query, category) {
+        if (query.isBlank()) palette.filter { it.category == category } else palette.search(query)
+    }
+    Column(modifier = modifier.fillMaxWidth()) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            placeholder = {
+                Text(text = stringResource(SharedRes.strings.electricity_search_parts))
+            },
+            leadingIcon = { Icon(imageVector = Icons.Filled.Search, contentDescription = null) },
+            trailingIcon = {
+                if (searching) {
+                    IconButton(onClick = { query = "" }) {
+                        Icon(
+                            imageVector = Icons.Filled.Clear,
+                            contentDescription = stringResource(SharedRes.strings.clear),
+                        )
+                    }
+                }
+            },
+            singleLine = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = spacing.medium)
+                .testTag(TestTags.ELECTRICITY_PALETTE_SEARCH),
+        )
+        AnimatedVisibility(visible = !searching) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = spacing.medium)
+                    .padding(top = spacing.xmedium),
+                horizontalArrangement = Arrangement.spacedBy(SegmentGap),
+            ) {
+                PaletteCategory.entries.forEachIndexed { index, each ->
+                    AppSegment(
+                        checked = each == category,
+                        onClick = { category = each },
+                        position = segmentPosition(index, PaletteCategory.entries.size),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(
+                            text = stringResource(each.label()),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+        if (searching && entries.isEmpty()) {
+            Text(
+                text = stringResource(SharedRes.strings.electricity_no_parts_found, query.trim()),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(spacing.medium),
+            )
+        }
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = TileMinWidth),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = GridMaxHeight),
+            contentPadding = PaddingValues(
+                horizontal = spacing.medium,
+                vertical = spacing.xmedium,
+            ),
+            verticalArrangement = Arrangement.spacedBy(spacing.small),
+            horizontalArrangement = Arrangement.spacedBy(spacing.xsmall),
+        ) {
+            items(entries, key = { it.shortName }) { entry ->
+                PaletteTile(
+                    entry = entry,
+                    drag = drag,
+                    onPlace = { onPlace(entry) },
+                    onLift = onLift,
+                    onDrop = onDrop,
+                )
+            }
+        }
+    }
+}
+
+/** Notes, outside composition, what a tile's gesture needs between its events. */
+private class TileGesture {
+    var coordinates: LayoutCoordinates? = null
+
+    /** The tap that ends a long press is no tap: the press lifted the tile instead. */
+    var lifted = false
+}
+
+@Composable
+private fun PaletteTile(
+    entry: PaletteEntry,
+    drag: PaletteDrag,
+    onPlace: () -> Unit,
+    onLift: () -> Unit,
+    onDrop: () -> Unit,
+) {
+    val gesture = remember { TileGesture() }
+    Column(
+        modifier = Modifier
+            .onGloballyPositioned { gesture.coordinates = it }
+            .pointerInput(entry.shortName) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    gesture.lifted = false
+                    val held = awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
+                    val origin = gesture.coordinates ?: return@awaitEachGesture
+                    gesture.lifted = true
+                    drag.entry = entry
+                    drag.position = origin.localToRoot(held.position)
+                    try {
+                        onLift()
+                        // The tile keeps getting this finger while the sheet slides away.
+                        val dropped = drag(held.id) { change ->
+                            gesture.coordinates?.let {
+                                drag.position = it.localToRoot(change.position)
+                            }
+                            change.consume()
+                        }
+                        if (dropped) onDrop()
+                    } finally {
+                        drag.entry = null
+                    }
+                }
+            }
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(role = Role.Button) {
+                if (gesture.lifted) gesture.lifted = false else onPlace()
+            }
+            .padding(spacing.xsmall)
+            .testTag(TestTags.ELECTRICITY_PALETTE_TILE),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(spacing.xsmall),
+    ) {
+        PaletteIcon(entry)
+        Text(
+            text = entry.name,
+            style = MaterialTheme.typography.labelSmall,
+            textAlign = TextAlign.Center,
+            minLines = 2,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** The icon in its tile, with the bolt badge for parts that need power. */
+@Composable
+internal fun PaletteIcon(entry: PaletteEntry, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .size(TileIconBox)
+            .background(
+                MaterialTheme.colorScheme.surfaceContainerHighest,
+                MaterialTheme.shapes.medium,
+            )
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium),
+        contentAlignment = Alignment.Center,
+    ) {
+        AppAsyncImage(
+            imageUrl = entry.iconUrl,
+            contentDescription = null,
+            modifier = Modifier.size(TileIcon),
+        )
+        if (entry.needsPower) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = BadgeOutset, y = -BadgeOutset)
+                    .size(BadgeSize)
+                    .background(
+                        MaterialTheme.colorScheme.tertiaryContainer,
+                        MaterialTheme.shapes.extraSmall,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Bolt,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                    modifier = Modifier.size(BadgeIcon),
+                )
+            }
+        }
+    }
+}
+
+private fun PaletteCategory.label(): StringResource = when (this) {
+    PaletteCategory.POWER -> SharedRes.strings.electricity_category_power
+    PaletteCategory.LOGIC -> SharedRes.strings.electricity_category_logic
+    PaletteCategory.CONSUMERS -> SharedRes.strings.electricity_category_consumers
+    PaletteCategory.WATER -> SharedRes.strings.electricity_category_water
+}
+
+private val TileMinWidth = 84.dp
+private val GridMaxHeight = 320.dp
+internal val TileIconBox = 56.dp
+private val TileIcon = 40.dp
+private val BadgeSize = 18.dp
+private val BadgeIcon = 12.dp
+private val BadgeOutset = 4.dp

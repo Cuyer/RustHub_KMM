@@ -1,13 +1,20 @@
 package pl.cuyer.rusthub.ui.feature.electricity.editor
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -16,17 +23,18 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.rememberBottomSheetScaffoldState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.tween
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,37 +42,70 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
-import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.round
 import dev.icerock.moko.resources.compose.stringResource
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
+import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
+import pl.cuyer.rusthub.domain.model.electricity.PlacedElement
+import pl.cuyer.rusthub.domain.model.electricity.PlanProblem
+import pl.cuyer.rusthub.domain.model.electricity.Wire
 import pl.cuyer.rusthub.electricity_cant_open
 import pl.cuyer.rusthub.electricity_plan_removed
+import pl.cuyer.rusthub.electricity_unknown_element
 import pl.cuyer.rusthub.electricity_update_app_body
 import pl.cuyer.rusthub.electricity_update_app_title
+import pl.cuyer.rusthub.electricity_wire_mode_end
+import pl.cuyer.rusthub.electricity_wire_mode_start
 import pl.cuyer.rusthub.navigate_up
+import pl.cuyer.rusthub.presentation.features.electricity.editor.EditorSelection
 import pl.cuyer.rusthub.presentation.features.electricity.editor.EditorStatus
 import pl.cuyer.rusthub.presentation.features.electricity.editor.ElectricityEditorAction
 import pl.cuyer.rusthub.presentation.features.electricity.editor.ElectricityEditorState
+import pl.cuyer.rusthub.presentation.features.electricity.editor.PaletteEntry
 import pl.cuyer.rusthub.ui.testing.TestTags
 import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
 import pl.cuyer.rusthub.ui.theme.spacing
+import kotlin.math.min
+
+/** The sheet over the board; an element or wire sheet follows the selection. UI only. */
+enum class EditorSheet { NONE, PALETTE, ELEMENT, WIRE, PROBLEMS }
+
+private enum class EditorDialog { NONE, RENAME, DELETE, START_TIME }
+
+/** What the sheet last showed, kept outside composition so it slides away intact. */
+private class RetainedSheet {
+    var sheet = EditorSheet.NONE
+    var selection: EditorSelection = EditorSelection.None
+}
 
 /**
- * The board editor. A ready plan shows the board; every other status explains why the plan is
- * not on screen.
+ * The board editor. A ready plan shows the board with its bars and sheets; every other status
+ * explains why the plan is not on screen.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ElectricityEditorScreen(
     state: State<ElectricityEditorState>,
@@ -72,6 +113,479 @@ fun ElectricityEditorScreen(
     modifier: Modifier = Modifier,
 ) {
     val current = state.value
+    val plan = current.plan
+    if (current.status == EditorStatus.READY && plan != null) {
+        EditorReady(state = current, plan = plan, onAction = onAction, modifier = modifier)
+    } else {
+        EditorUnavailable(state = current, onAction = onAction, modifier = modifier)
+    }
+}
+
+/**
+ * The editor (spec §4): top bar, the board under a standard bottom sheet, then the message
+ * line, the summary strip and the buttons. The sheet is standard, not modal, so the board
+ * stays usable above it and a palette drag survives the sheet hiding.
+ */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun EditorReady(
+    state: ElectricityEditorState,
+    plan: ElectricityPlan,
+    onAction: (ElectricityEditorAction) -> Unit,
+    modifier: Modifier,
+) {
+    val density = LocalDensity.current
+    val transform = rememberSaveable(stateSaver = BoardTransformSaver) {
+        mutableStateOf(BoardTransform())
+    }
+    val viewport = remember { mutableStateOf(Size.Zero) }
+    val boardBounds = remember { mutableStateOf(Rect.Zero) }
+    val screenOrigin = remember { mutableStateOf(Offset.Zero) }
+    val paletteDrag = remember { PaletteDrag() }
+    var uiSheet by rememberSaveable { mutableStateOf(EditorSheet.NONE) }
+    var dialog by rememberSaveable { mutableStateOf(EditorDialog.NONE) }
+
+    val selection = state.selection
+    val shown = when (selection) {
+        is EditorSelection.Element -> EditorSheet.ELEMENT
+        is EditorSelection.Wire -> EditorSheet.WIRE
+        EditorSelection.None -> uiSheet
+    }
+    val retained = remember { RetainedSheet() }
+    if (shown != EditorSheet.NONE) retained.sheet = shown
+    if (selection != EditorSelection.None) retained.selection = selection
+
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
+    val scaffoldState = rememberBottomSheetScaffoldState(bottomSheetState = sheetState)
+    val latestOnAction = rememberUpdatedState(onAction)
+    val latestSelection = rememberUpdatedState(selection)
+    val latestShown = rememberUpdatedState(shown)
+    val closeSheet: () -> Unit = {
+        uiSheet = EditorSheet.NONE
+        if (latestSelection.value != EditorSelection.None) {
+            latestOnAction.value(ElectricityEditorAction.Select(EditorSelection.None))
+        }
+    }
+    val latestCloseSheet = rememberUpdatedState(closeSheet)
+    val openSheet: (EditorSheet) -> Unit = { sheet ->
+        if (selection != EditorSelection.None) {
+            onAction(ElectricityEditorAction.Select(EditorSelection.None))
+        }
+        uiSheet = if (shown == sheet) EditorSheet.NONE else sheet
+    }
+
+    LaunchedEffect(shown) {
+        if (shown == EditorSheet.NONE) sheetState.hide() else sheetState.expand()
+    }
+    // Back closes the sheet, then leaves wire mode, before it leaves the editor.
+    BackHandler(enabled = shown != EditorSheet.NONE || state.wireMode) {
+        if (shown != EditorSheet.NONE) {
+            closeSheet()
+        } else {
+            onAction(ElectricityEditorAction.ToggleWireMode)
+        }
+    }
+    // A swipe down closes the sheet the way the screen would.
+    LaunchedEffect(sheetState) {
+        var expanded = false
+        snapshotFlow { sheetState.currentValue }.collect { value ->
+            if (value == SheetValue.Expanded) {
+                expanded = true
+            } else if (expanded) {
+                expanded = false
+                if (latestShown.value != EditorSheet.NONE) latestCloseSheet.value()
+            }
+        }
+    }
+
+    val problems = state.readings?.problems.orEmpty()
+    LaunchedEffect(problems.isEmpty()) {
+        if (problems.isEmpty() && uiSheet == EditorSheet.PROBLEMS) uiSheet = EditorSheet.NONE
+    }
+    LaunchedEffect(state.rejection) {
+        if (state.rejection != null) {
+            delay(REJECTION_SHOWN_MS)
+            latestOnAction.value(ElectricityEditorAction.RejectionShown)
+        }
+    }
+
+    // The board above the sheet, in dp: where "the middle of the view" is.
+    val visibleHeightNow: () -> Float = {
+        val height = viewport.value.height
+        val sheetTop = if (sheetState.isVisible) {
+            runCatching { sheetState.requireOffset() / density.density }.getOrNull()
+        } else {
+            null
+        }
+        if (sheetTop == null) height else min(height, sheetTop)
+    }
+    val awaitVisibleHeight: suspend () -> Float = {
+        withFrameNanos { }
+        snapshotFlow { sheetState.isAnimationRunning }.first { !it }
+        visibleHeightNow()
+    }
+    val placeInView: (PaletteEntry) -> Unit = { entry ->
+        val size = viewport.value
+        val at = transform.value.toBoard(Offset(size.width / 2f, visibleHeightNow() / 2f))
+        onAction(ElectricityEditorAction.AddElement(entry.shortName, at.x, at.y))
+    }
+    val drop: () -> Unit = {
+        val entry = paletteDrag.entry
+        val bounds = boardBounds.value
+        if (entry != null && bounds.contains(paletteDrag.position)) {
+            val local = (paletteDrag.position - bounds.topLeft) / density.density
+            val at = transform.value.toBoard(local)
+            latestOnAction.value(ElectricityEditorAction.AddElement(entry.shortName, at.x, at.y))
+        }
+    }
+
+    val rejection = state.rejection
+    val message = when {
+        rejection != null -> stringResource(rejection.message())
+        state.wireMode && state.pendingPort == null ->
+            stringResource(SharedRes.strings.electricity_wire_mode_start)
+        state.wireMode -> stringResource(SharedRes.strings.electricity_wire_mode_end)
+        else -> null
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .onGloballyPositioned { screenOrigin.value = it.positionInRoot() },
+    ) {
+        Scaffold(
+            modifier = Modifier.testTag(TestTags.ELECTRICITY_EDITOR_ROOT),
+            containerColor = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onBackground,
+            topBar = {
+                EditorTopBar(
+                    name = plan.name,
+                    elementCount = plan.elements.size,
+                    canUndo = state.canUndo,
+                    canRedo = state.canRedo,
+                    onAction = onAction,
+                    onRename = { dialog = EditorDialog.RENAME },
+                    onDelete = { dialog = EditorDialog.DELETE },
+                )
+            },
+            bottomBar = {
+                EditorBottomBar(
+                    message = message,
+                    wireMode = state.wireMode,
+                    strip = {
+                        SummaryStrip(
+                            startHour = plan.startHour,
+                            totals = state.readings?.snapshot?.totals,
+                            problemCount = problems.size,
+                            onClockClick = { dialog = EditorDialog.START_TIME },
+                            onProblemsClick = { openSheet(EditorSheet.PROBLEMS) },
+                        )
+                    },
+                    onAddElement = { openSheet(EditorSheet.PALETTE) },
+                    onAction = onAction,
+                )
+            },
+        ) { innerPadding ->
+            BottomSheetScaffold(
+                modifier = Modifier
+                    .padding(innerPadding)
+                    .consumeWindowInsets(innerPadding),
+                scaffoldState = scaffoldState,
+                sheetPeekHeight = 0.dp,
+                containerColor = Color.Transparent,
+                sheetContent = {
+                    Column(modifier = Modifier.testTag(TestTags.ELECTRICITY_SHEET)) {
+                        EditorSheetContent(
+                            sheet = retained.sheet,
+                            selection = retained.selection,
+                            state = state,
+                            plan = plan,
+                            problems = problems,
+                            paletteDrag = paletteDrag,
+                            onPlace = placeInView,
+                            onLift = { uiSheet = EditorSheet.NONE },
+                            onDrop = drop,
+                            onFocusProblem = { problem ->
+                                uiSheet = EditorSheet.NONE
+                                onAction(ElectricityEditorAction.FocusProblem(problem))
+                            },
+                            onAction = onAction,
+                        )
+                    }
+                },
+            ) {
+                EditorBoard(
+                    state = state,
+                    plan = plan,
+                    transform = transform,
+                    viewport = viewport,
+                    boardBounds = boardBounds,
+                    awaitVisibleHeight = awaitVisibleHeight,
+                    onOutcome = { outcome ->
+                        when (outcome) {
+                            BoardOutcome.None -> Unit
+                            is BoardOutcome.Select -> {
+                                uiSheet = EditorSheet.NONE
+                                latestOnAction.value(
+                                    ElectricityEditorAction.Select(outcome.selection),
+                                )
+                            }
+                            is BoardOutcome.Act -> latestOnAction.value(outcome.action)
+                            is BoardOutcome.Refused -> latestOnAction.value(
+                                ElectricityEditorAction.Refused(outcome.reason),
+                            )
+                        }
+                    },
+                    onAction = onAction,
+                )
+            }
+        }
+        PaletteGhost(drag = paletteDrag, origin = screenOrigin)
+    }
+
+    when (dialog) {
+        EditorDialog.NONE -> Unit
+        EditorDialog.RENAME -> RenamePlanDialog(
+            name = plan.name,
+            onRename = { onAction(ElectricityEditorAction.Rename(it)) },
+            onDismiss = { dialog = EditorDialog.NONE },
+        )
+        EditorDialog.DELETE -> DeletePlanDialog(
+            name = plan.name,
+            onDelete = { onAction(ElectricityEditorAction.Delete) },
+            onDismiss = { dialog = EditorDialog.NONE },
+        )
+        EditorDialog.START_TIME -> StartTimeDialog(
+            startHour = plan.startHour,
+            onPick = { onAction(ElectricityEditorAction.SetStartHour(it)) },
+            onDismiss = { dialog = EditorDialog.NONE },
+        )
+    }
+}
+
+@Composable
+private fun EditorSheetContent(
+    sheet: EditorSheet,
+    selection: EditorSelection,
+    state: ElectricityEditorState,
+    plan: ElectricityPlan,
+    problems: List<PlanProblem>,
+    paletteDrag: PaletteDrag,
+    onPlace: (PaletteEntry) -> Unit,
+    onLift: () -> Unit,
+    onDrop: () -> Unit,
+    onFocusProblem: (PlanProblem) -> Unit,
+    onAction: (ElectricityEditorAction) -> Unit,
+) {
+    val unknown = stringResource(SharedRes.strings.electricity_unknown_element)
+    when (sheet) {
+        EditorSheet.NONE -> Spacer(modifier = Modifier.height(1.dp))
+        EditorSheet.PALETTE -> PaletteSheet(
+            palette = state.palette,
+            drag = paletteDrag,
+            onPlace = onPlace,
+            onLift = onLift,
+            onDrop = onDrop,
+        )
+        EditorSheet.ELEMENT -> {
+            val id = (selection as? EditorSelection.Element)?.id
+            val element = plan.elements.firstOrNull { it.id == id } ?: return
+            key(element.id) {
+                ElementSheet(
+                    element = element,
+                    component = state.catalog[element.shortName],
+                    reading = state.readings?.snapshot?.elements?.get(element.id),
+                    problems = problems.filter { it.elementId == element.id },
+                    rules = state.rules,
+                    onAction = onAction,
+                )
+            }
+        }
+        EditorSheet.WIRE -> {
+            val id = (selection as? EditorSelection.Wire)?.id
+            val wire = plan.wires.firstOrNull { it.id == id } ?: return
+            WireSheet(
+                wire = wire,
+                title = wireTitle(wire, plan, state.catalog, unknown),
+                pill = state.readings?.let {
+                    wirePill(wire, it.snapshot.wires[wire.id], it.problems)
+                },
+                onAction = onAction,
+            )
+        }
+        EditorSheet.PROBLEMS -> {
+            val rows = remember(problems, plan, state.catalog, unknown) {
+                problems.map { ProblemRow(it, subjectOf(it, plan, state.catalog, unknown)) }
+            }
+            ProblemsSheet(rows = rows, onFocus = onFocusProblem)
+        }
+    }
+}
+
+/** A part as the board names it: its label, else its catalog name. */
+private fun nameOf(
+    element: PlacedElement?,
+    catalog: Map<String, ElectricityComponent>,
+    unknown: String,
+): String = element?.settings?.label?.takeIf { it.isNotBlank() }
+    ?: element?.let { catalog[it.shortName]?.name }
+    ?: unknown
+
+private fun wireTitle(
+    wire: Wire,
+    plan: ElectricityPlan,
+    catalog: Map<String, ElectricityComponent>,
+    unknown: String,
+): String {
+    val from = plan.elements.firstOrNull { it.id == wire.fromElementId }
+    val to = plan.elements.firstOrNull { it.id == wire.toElementId }
+    return "${nameOf(from, catalog, unknown)} → ${nameOf(to, catalog, unknown)}"
+}
+
+private fun subjectOf(
+    problem: PlanProblem,
+    plan: ElectricityPlan,
+    catalog: Map<String, ElectricityComponent>,
+    unknown: String,
+): String {
+    problem.elementId?.let { id ->
+        return nameOf(plan.elements.firstOrNull { it.id == id }, catalog, unknown)
+    }
+    val wire = plan.wires.firstOrNull { it.id == problem.wireId } ?: return unknown
+    return wireTitle(wire, plan, catalog, unknown)
+}
+
+/** The lifted palette tile under the finger, drawn over everything until the drop. */
+@Composable
+private fun PaletteGhost(drag: PaletteDrag, origin: State<Offset>) {
+    val entry = drag.entry ?: return
+    val half = with(LocalDensity.current) { TileIconBox.toPx() / 2f }
+    PaletteIcon(
+        entry = entry,
+        modifier = Modifier
+            // Read while placing, so the move redraws it without recomposing.
+            .offset { (drag.position - origin.value - Offset(half, half * 2f)).round() }
+            .graphicsLayer {
+                rotationZ = GHOST_TILT
+                shadowElevation = GHOST_ELEVATION.toPx()
+            },
+    )
+}
+
+/**
+ * The board with its gestures. The transform survives rotation and process death; the plan
+ * is fitted to the view once when it first opens and again on each fit request, and a focus
+ * request centres its element in the part of the board the sheet leaves free.
+ */
+@Composable
+private fun EditorBoard(
+    state: ElectricityEditorState,
+    plan: ElectricityPlan,
+    transform: MutableState<BoardTransform>,
+    viewport: MutableState<Size>,
+    boardBounds: MutableState<Rect>,
+    awaitVisibleHeight: suspend () -> Float,
+    onOutcome: (BoardOutcome) -> Unit,
+    onAction: (ElectricityEditorAction) -> Unit,
+) {
+    val fitted = rememberSaveable { mutableStateOf(false) }
+    // Not saved: a VM that survives keeps its count, and a new one starts again at zero.
+    val handledFit = remember { mutableIntStateOf(state.fitRequest) }
+    val overlay = remember { mutableStateOf(BoardOverlay.None) }
+    val density = LocalDensity.current
+    val size = viewport.value
+
+    val interaction = rememberUpdatedState(
+        remember(plan, state.catalog) { BoardInteraction(plan, state.catalog) },
+    )
+    val wireMode = rememberUpdatedState(state.wireMode)
+    val latestOnAction = rememberUpdatedState(onAction)
+    val latestOnOutcome = rememberUpdatedState(onOutcome)
+
+    // The plan has caught up with a drop (or anything else): the overlay is done.
+    LaunchedEffect(plan) { overlay.value = BoardOverlay.None }
+
+    LaunchedEffect(size) {
+        if (!fitted.value && size.width > 0f) {
+            transform.value = fitTransform(plan, size)
+            fitted.value = true
+        }
+    }
+
+    LaunchedEffect(state.fitRequest, size) {
+        if (state.fitRequest == handledFit.intValue || size.width <= 0f) return@LaunchedEffect
+        handledFit.intValue = state.fitRequest
+        val visible = Size(size.width, awaitVisibleHeight())
+        animateTransform(transform, fitTransform(plan, visible))
+    }
+
+    LaunchedEffect(state.focusElementId, size) {
+        val id = state.focusElementId ?: return@LaunchedEffect
+        if (size.width <= 0f) return@LaunchedEffect
+        val visibleHeight = awaitVisibleHeight()
+        plan.elements.firstOrNull { it.id == id }?.let { element ->
+            val current = transform.value
+            val middle = Offset(size.width / 2f, visibleHeight / 2f)
+            val centred = middle - Offset(element.x, element.y) * current.scale
+            animateTransform(transform, current.copy(offset = centred))
+        }
+        latestOnAction.value(ElectricityEditorAction.FocusConsumed)
+    }
+
+    BoardCanvas(
+        state = state,
+        transform = { transform.value },
+        overlay = { overlay.value },
+        modifier = Modifier
+            .fillMaxSize()
+            .onGloballyPositioned { boardBounds.value = it.boundsInRoot() }
+            .onSizeChanged {
+                viewport.value = with(density) {
+                    Size(it.width.toDp().value, it.height.toDp().value)
+                }
+            }
+            .boardGestures(
+                transform = transform,
+                interaction = { interaction.value },
+                wireMode = { wireMode.value },
+                overlay = overlay,
+                onOutcome = { latestOnOutcome.value(it) },
+            ),
+    )
+}
+
+private val BoardTransformSaver = Saver<BoardTransform, List<Float>>(
+    save = { listOf(it.offset.x, it.offset.y, it.scale) },
+    restore = { BoardTransform(offset = Offset(it[0], it[1]), scale = it[2]) },
+)
+
+private suspend fun animateTransform(state: MutableState<BoardTransform>, target: BoardTransform) {
+    val from = state.value
+    animate(0f, 1f, animationSpec = tween(TRANSFORM_ANIMATION_MS, easing = FastOutSlowInEasing)) {
+        fraction, _ ->
+        state.value = BoardTransform(
+            offset = lerp(from.offset, target.offset, fraction),
+            scale = from.scale + (target.scale - from.scale) * fraction,
+        )
+    }
+}
+
+private const val TRANSFORM_ANIMATION_MS = 300
+private const val REJECTION_SHOWN_MS = 3_000L
+private const val GHOST_TILT = -6f
+private val GHOST_ELEVATION = 12.dp
+
+/** Loading, or why the plan cannot be shown: a newer schema, unreadable, or deleted. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun EditorUnavailable(
+    state: ElectricityEditorState,
+    onAction: (ElectricityEditorAction) -> Unit,
+    modifier: Modifier,
+) {
     Scaffold(
         modifier = modifier.testTag(TestTags.ELECTRICITY_EDITOR_ROOT),
         containerColor = Color.Transparent,
@@ -81,7 +595,7 @@ fun ElectricityEditorScreen(
                 colors = appTopAppBarColors(),
                 title = {
                     Text(
-                        text = current.plan?.name.orEmpty(),
+                        text = state.plan?.name.orEmpty(),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -108,11 +622,8 @@ fun ElectricityEditorScreen(
                 .fillMaxSize(),
             contentAlignment = Alignment.Center,
         ) {
-            when (current.status) {
-                EditorStatus.LOADING -> EditorLoading()
-                EditorStatus.READY -> current.plan?.let { plan ->
-                    EditorBoard(state = current, plan = plan, onAction = onAction)
-                }
+            when (state.status) {
+                EditorStatus.LOADING, EditorStatus.READY -> EditorLoading()
                 EditorStatus.NEWER_SCHEMA -> EditorStatusMessage(
                     title = stringResource(SharedRes.strings.electricity_update_app_title),
                     body = stringResource(SharedRes.strings.electricity_update_app_body),
@@ -127,107 +638,6 @@ fun ElectricityEditorScreen(
         }
     }
 }
-
-/**
- * The board with its gestures. The transform survives rotation and process death; the plan
- * is fitted to the screen once when it first opens and again on each fit request, and a
- * focus request centres its element.
- */
-@Composable
-private fun EditorBoard(
-    state: ElectricityEditorState,
-    plan: ElectricityPlan,
-    onAction: (ElectricityEditorAction) -> Unit,
-) {
-    val transform = rememberSaveable(stateSaver = BoardTransformSaver) {
-        mutableStateOf(BoardTransform())
-    }
-    val fitted = rememberSaveable { mutableStateOf(false) }
-    // Not saved: a VM that survives keeps its count, and a new one starts again at zero.
-    val handledFit = remember { mutableIntStateOf(state.fitRequest) }
-    val overlay = remember { mutableStateOf(BoardOverlay.None) }
-    var viewport by remember { mutableStateOf(Size.Zero) }
-    val density = LocalDensity.current
-
-    val interaction = rememberUpdatedState(
-        remember(plan, state.catalog) { BoardInteraction(plan, state.catalog) },
-    )
-    val wireMode = rememberUpdatedState(state.wireMode)
-    val latestOnAction = rememberUpdatedState(onAction)
-
-    // The plan has caught up with a drop (or anything else): the overlay is done.
-    LaunchedEffect(plan) { overlay.value = BoardOverlay.None }
-
-    LaunchedEffect(viewport) {
-        if (!fitted.value && viewport.width > 0f) {
-            transform.value = fitTransform(plan, viewport)
-            fitted.value = true
-        }
-    }
-
-    LaunchedEffect(state.fitRequest, viewport) {
-        if (state.fitRequest == handledFit.intValue || viewport.width <= 0f) return@LaunchedEffect
-        handledFit.intValue = state.fitRequest
-        animateTransform(transform, fitTransform(plan, viewport))
-    }
-
-    LaunchedEffect(state.focusElementId, viewport) {
-        val id = state.focusElementId ?: return@LaunchedEffect
-        if (viewport.width <= 0f) return@LaunchedEffect
-        plan.elements.firstOrNull { it.id == id }?.let { element ->
-            val current = transform.value
-            val middle = Offset(viewport.width / 2f, viewport.height / 2f)
-            val centred = middle - Offset(element.x, element.y) * current.scale
-            val target = current.copy(offset = centred)
-            animateTransform(transform, target)
-        }
-        latestOnAction.value(ElectricityEditorAction.FocusConsumed)
-    }
-
-    BoardCanvas(
-        state = state,
-        transform = { transform.value },
-        overlay = { overlay.value },
-        modifier = Modifier
-            .fillMaxSize()
-            .onSizeChanged { size ->
-                viewport = with(density) { Size(size.width.toDp().value, size.height.toDp().value) }
-            }
-            .boardGestures(
-                transform = transform,
-                interaction = { interaction.value },
-                wireMode = { wireMode.value },
-                overlay = overlay,
-                onOutcome = { outcome ->
-                    val action = when (outcome) {
-                        BoardOutcome.None -> null
-                        is BoardOutcome.Select -> ElectricityEditorAction.Select(outcome.selection)
-                        is BoardOutcome.Act -> outcome.action
-                        is BoardOutcome.Refused -> ElectricityEditorAction.Refused(outcome.reason)
-                    }
-                    action?.let { latestOnAction.value(it) }
-                },
-            ),
-    )
-}
-
-private val BoardTransformSaver = Saver<BoardTransform, List<Float>>(
-    save = { listOf(it.offset.x, it.offset.y, it.scale) },
-    restore = { BoardTransform(offset = Offset(it[0], it[1]), scale = it[2]) },
-)
-
-private suspend fun animateTransform(state: MutableState<BoardTransform>, target: BoardTransform) {
-    val from = state.value
-    animate(0f, 1f, animationSpec = tween(TRANSFORM_ANIMATION_MS, easing = FastOutSlowInEasing)) {
-        fraction, _ ->
-        state.value = BoardTransform(
-            offset = lerp(from.offset, target.offset, fraction),
-            scale = from.scale + (target.scale - from.scale) * fraction,
-        )
-    }
-}
-
-private const val TRANSFORM_ANIMATION_MS = 300
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
