@@ -19,6 +19,9 @@ sealed interface ElectricityEditorAction {
     // Wires
     data class Connect(val a: PortRef, val b: PortRef) : ElectricityEditorAction
     data class TapPort(val port: PortRef) : ElectricityEditorAction
+
+    /** A connection the board refused itself (a drag released on the wrong port). */
+    data class Refused(val reason: ConnectRejection) : ElectricityEditorAction
     data class DeleteWire(val id: String) : ElectricityEditorAction
     data class SetWireColor(val id: String, val color: WireColor?) : ElectricityEditorAction
 

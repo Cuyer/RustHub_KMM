@@ -275,6 +275,18 @@ class ElectricityEditorViewModelTest {
     }
 
     @Test
+    fun `a connection the board refused shows why and changes nothing`() = runTest {
+        val plan = plan(elements = listOf(element("e1", "test.source")))
+        store(plan)
+        val editor = open()
+        editor.act(ElectricityEditorAction.Refused(ConnectRejection.PORT_TAKEN))
+        runCurrent()
+        assertEquals(ConnectRejection.PORT_TAKEN, editor.state.rejection)
+        assertEquals(plan, editor.state.plan)
+        assertFalse(editor.state.canUndo)
+    }
+
+    @Test
     fun `wire mode connects two tapped ports and leaves wire mode armed`() = runTest {
         store(plan(elements = listOf(element("e1", "test.source"), element("e2", "test.consumer"))))
         val editor = open()

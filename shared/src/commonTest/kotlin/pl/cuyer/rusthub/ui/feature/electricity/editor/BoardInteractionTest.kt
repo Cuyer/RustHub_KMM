@@ -1,0 +1,200 @@
+package pl.cuyer.rusthub.ui.feature.electricity.editor
+
+import androidx.compose.ui.geometry.Offset
+import pl.cuyer.rusthub.data.electricity.CatalogFixtures
+import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
+import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
+import pl.cuyer.rusthub.domain.model.electricity.IoKind
+import pl.cuyer.rusthub.domain.model.electricity.PlacedElement
+import pl.cuyer.rusthub.domain.model.electricity.Wire
+import pl.cuyer.rusthub.presentation.features.electricity.editor.ConnectRejection
+import pl.cuyer.rusthub.presentation.features.electricity.editor.EditorSelection
+import pl.cuyer.rusthub.presentation.features.electricity.editor.ElectricityEditorAction
+import pl.cuyer.rusthub.presentation.features.electricity.editor.PortRef
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+
+class BoardInteractionTest {
+
+    private val catalog: Map<String, ElectricityComponent> = CatalogFixtures.all
+
+    private val source = PlacedElement("s", "test.source", 0f, 0f)
+    private val consumer = PlacedElement("c", "test.consumer", 200f, 0f)
+    private val wiredConsumer = PlacedElement("c2", "test.consumer", 200f, 200f)
+    private val barrel = PlacedElement("b", "water.barrel", 400f, 0f)
+
+    private val taken = Wire(
+        id = "w1",
+        fromElementId = "s",
+        fromPort = "Power Out B",
+        toElementId = "c2",
+        toPort = "Power In",
+        kind = IoKind.ELECTRIC,
+    )
+
+    private val plan = ElectricityPlan(
+        id = "p",
+        name = "Plan",
+        createdAtMs = 0,
+        updatedAtMs = 0,
+        elements = listOf(source, consumer, wiredConsumer, barrel),
+        wires = listOf(taken),
+    )
+
+    private val interaction = BoardInteraction(plan, catalog)
+
+    private val outA = PortRef("s", "Power Out A")
+    private val consumerIn = PortRef("c", "Power In")
+
+    private fun at(ref: PortRef): Offset {
+        val element = plan.elements.first { it.id == ref.elementId }
+        val component = catalog.getValue(element.shortName)
+        return portPosition(element, component, component.ports.first { it.name == ref.port })
+    }
+
+    @Test
+    fun `a press on a port starts connecting with the compatible free ports lit`() {
+        val gesture = interaction.press(at(outA), scale = 1f)
+
+        // Not the source's own outputs, not an output, not the taken input, not water.
+        assertEquals(
+            BoardGesture.Connecting(
+                from = outA,
+                at = at(outA),
+                lit = setOf(consumerIn),
+                hover = null,
+            ),
+            gesture,
+        )
+    }
+
+    @Test
+    fun `releasing on a lit port connects, output first`() {
+        val fromInput = interaction.press(at(consumerIn), scale = 1f)
+
+        val outcome = interaction.release(fromInput, at(outA), scale = 1f)
+
+        assertEquals(BoardOutcome.Act(ElectricityEditorAction.Connect(outA, consumerIn)), outcome)
+    }
+
+    @Test
+    fun `releasing on an unlit port is refused with the check's reason`() {
+        val gesture = interaction.press(at(outA), scale = 1f)
+
+        val onTaken = interaction.release(gesture, at(PortRef("c2", "Power In")), scale = 1f)
+        val onWater = interaction.release(gesture, at(PortRef("b", "Water In")), scale = 1f)
+
+        assertEquals(BoardOutcome.Refused(ConnectRejection.PORT_TAKEN), onTaken)
+        assertEquals(BoardOutcome.Refused(ConnectRejection.KIND_MISMATCH), onWater)
+    }
+
+    @Test
+    fun `releasing over empty board cancels without a message`() {
+        val gesture = interaction.press(at(outA), scale = 1f)
+
+        assertEquals(BoardOutcome.None, interaction.release(gesture, Offset(1000f, 1000f), 1f))
+        // Back on the port it started from is no connection either.
+        assertEquals(BoardOutcome.None, interaction.release(gesture, at(outA), 1f))
+    }
+
+    @Test
+    fun `a press on an element body moves it, and release is one MoveElement at the drop`() {
+        val pressed = interaction.press(Offset(200f, 0f), scale = 1f)
+        val dragged = interaction.drag(pressed, Offset(300f, 100f), scale = 1f)
+
+        assertEquals(BoardGesture.Moving("c", grab = Offset.Zero, at = Offset(200f, 0f)), pressed)
+        assertEquals(BoardGesture.Moving("c", grab = Offset.Zero, at = Offset(300f, 100f)), dragged)
+        assertEquals(
+            BoardOutcome.Act(ElectricityEditorAction.MoveElement("c", 300f, 100f)),
+            interaction.release(dragged, Offset(300f, 100f), scale = 1f),
+        )
+    }
+
+    @Test
+    fun `the grab point is kept, so the element does not jump to the finger`() {
+        // 10 from the centre and 23 from the output below it: the centre is nearer.
+        val pressed = interaction.press(Offset(208f, 6f), scale = 1f)
+        val dragged = interaction.drag(pressed, Offset(308f, 106f), scale = 1f)
+
+        assertEquals(BoardGesture.Moving("c", Offset(8f, 6f), Offset(300f, 100f)), dragged)
+        assertEquals(
+            BoardOutcome.Act(ElectricityEditorAction.MoveElement("c", 300f, 100f)),
+            interaction.release(dragged, Offset(308f, 106f), scale = 1f),
+        )
+    }
+
+    @Test
+    fun `inside a node a press nearer a port than the centre connects`() {
+        // 20 below the centre: 8 from the output on the rim, 20 from the centre.
+        val gesture = interaction.press(Offset(200f, 20f), scale = 1f)
+
+        assertIs<BoardGesture.Connecting>(gesture)
+        assertEquals(PortRef("c", "Power Out"), gesture.from)
+    }
+
+    @Test
+    fun `a press on empty board pans`() {
+        assertEquals(BoardGesture.Panning, interaction.press(Offset(-500f, -500f), scale = 1f))
+    }
+
+    @Test
+    fun `a drag over a lit port hovers it`() {
+        val gesture = interaction.press(at(outA), scale = 1f)
+
+        val overLit = interaction.drag(gesture, at(consumerIn), scale = 1f)
+        val overTaken = interaction.drag(gesture, at(PortRef("c2", "Power In")), scale = 1f)
+
+        assertEquals(consumerIn, (overLit as BoardGesture.Connecting).hover)
+        assertEquals(null, (overTaken as BoardGesture.Connecting).hover)
+    }
+
+    @Test
+    fun `a tap selects an element, else a wire, else clears the selection`() {
+        val wireMiddle = wireCurve(plan, catalog, taken)!!.point(0.5f)
+
+        assertEquals(
+            BoardOutcome.Select(EditorSelection.Element("c")),
+            interaction.tap(Offset(200f, 0f), scale = 1f, wireMode = false),
+        )
+        assertEquals(
+            BoardOutcome.Select(EditorSelection.Wire("w1")),
+            interaction.tap(wireMiddle, scale = 1f, wireMode = false),
+        )
+        assertEquals(
+            BoardOutcome.Select(EditorSelection.None),
+            interaction.tap(Offset(-500f, -500f), scale = 1f, wireMode = false),
+        )
+    }
+
+    @Test
+    fun `in wire mode a tap on a port is TapPort`() {
+        assertEquals(
+            BoardOutcome.Act(ElectricityEditorAction.TapPort(outA)),
+            interaction.tap(at(outA), scale = 1f, wireMode = true),
+        )
+        // Outside wire mode the same tap selects the part the port is on.
+        assertEquals(
+            BoardOutcome.Select(EditorSelection.Element("s")),
+            interaction.tap(at(outA), scale = 1f, wireMode = false),
+        )
+    }
+
+    @Test
+    fun `the overlay shows the dragged element or the connection being drawn`() {
+        val moving = BoardGesture.Moving("c", Offset(8f, 6f), Offset(300f, 100f))
+        val connecting = interaction.drag(interaction.press(at(outA), 1f), at(consumerIn), 1f)
+
+        assertEquals(BoardOverlay(moving = "c" to Offset(300f, 100f)), interaction.overlay(moving))
+        assertEquals(
+            BoardOverlay(
+                connectFrom = at(outA),
+                connectTo = at(consumerIn),
+                lit = setOf(consumerIn),
+                hover = consumerIn,
+            ),
+            interaction.overlay(connecting),
+        )
+        assertEquals(BoardOverlay.None, interaction.overlay(BoardGesture.Panning))
+    }
+}

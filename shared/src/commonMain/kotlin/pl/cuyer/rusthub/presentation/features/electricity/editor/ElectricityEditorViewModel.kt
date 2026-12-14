@@ -116,6 +116,8 @@ class ElectricityEditorViewModel(
             }
             is ElectricityEditorAction.Connect -> connect(action.a, action.b)
             is ElectricityEditorAction.TapPort -> tapPort(action.port)
+            is ElectricityEditorAction.Refused ->
+                _state.update { it.copy(rejection = action.reason) }
             is ElectricityEditorAction.DeleteWire -> edit { PlanEdits.deleteWire(it, action.id) }
             is ElectricityEditorAction.SetWireColor -> edit {
                 PlanEdits.setWireColor(it, action.id, action.color)
