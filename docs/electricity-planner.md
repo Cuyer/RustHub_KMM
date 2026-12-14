@@ -1946,9 +1946,17 @@ The planner's data layer (Plan 2). Paths under `shared/...` are in the app; path
   default; unset means no overrides.
 - **Keys** are the `RuleKeys` names or `<shortName>.<field>`. **Values** are numbers only.
 - **Dropped:** text that is not a JSON object, values that are not numbers, unknown keys,
-  values that are not finite, negatives, and zero where the game's value is above zero (zero
-  frames per second would stall the clock). Each dropped value keeps the game's own.
+  values that are not finite, and negatives. Each dropped value keeps the game's own.
   (`shared/.../domain/model/electricity/ElectricityRuleOverrides.kt` and
   `ElectricityRules.withOverrides`.)
+- **Zero** is dropped where the game's value is above zero, because the engine divides by
+  such values, steps its clock by them or repeats on them: zero frames per second stalls the
+  clock, and a zero battery history size or fresh-water ratio breaks a run. The exceptions
+  take zero, since the engine reads each as a flag, a one-off delay, a jitter or a minimum:
+  the six `autofillOutputs` flags, `Engine.rootStartDelaySeconds`,
+  `LiquidContainer.waterTransferStartTime`, `SolarPanel.sunUpdateJitterSeconds`,
+  `WaterCatcher.collectIntervalRandom`, both battery minimum charges and
+  `SolarPanel.dot_minimum` (`ZERO_SAFE_KEYS`). A key joins that list only after the same
+  check.
 - **When they apply:** `GetElectricityRulesUseCase` reads them when a run starts, so a value
   fetched mid-session applies to the next run.

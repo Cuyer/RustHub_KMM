@@ -24,13 +24,43 @@ class ElectricityRulesTest {
     }
 
     @Test
-    fun `override drops zero where the game value is positive`() {
+    fun `override drops zero for a key the engine divides or repeats by`() {
         val rules = ElectricityRules.Default.withOverrides(
-            mapOf(RuleKeys.FRAMES_PER_SECOND to 0.0, RuleKeys.TIMER_ADVANCE_SECONDS to 0.0),
+            mapOf(
+                RuleKeys.FRAMES_PER_SECOND to 0.0,
+                RuleKeys.TIMER_ADVANCE_SECONDS to 0.0,
+                RuleKeys.BATTERY_INPUT_HISTORY_SIZE to 0.0,
+                "water.purifier.freshWaterRatio" to 0.0,
+            ),
         )
 
         assertEquals(60.0, rules.param(RuleKeys.FRAMES_PER_SECOND))
         assertEquals(0.1, rules.param(RuleKeys.TIMER_ADVANCE_SECONDS))
+        assertEquals(5.0, rules.param(RuleKeys.BATTERY_INPUT_HISTORY_SIZE))
+        assertEquals(4.0, rules.param("water.purifier.freshWaterRatio"))
+    }
+
+    @Test
+    fun `override accepts zero for a flag the game sets`() {
+        val rules = ElectricityRules.Default
+            .withOverrides(mapOf("water.barrel.autofillOutputs" to 0.0))
+
+        assertEquals(0.0, rules.param("water.barrel.autofillOutputs"))
+    }
+
+    @Test
+    fun `override accepts zero for a delay, a jitter and a minimum`() {
+        val rules = ElectricityRules.Default.withOverrides(
+            mapOf(
+                RuleKeys.ROOT_START_DELAY_SECONDS to 0.0,
+                RuleKeys.SOLAR_SUN_UPDATE_JITTER_SECONDS to 0.0,
+                RuleKeys.BATTERY_OUTPUT_MINIMUM_CHARGE to 0.0,
+            ),
+        )
+
+        assertEquals(0.0, rules.param(RuleKeys.ROOT_START_DELAY_SECONDS))
+        assertEquals(0.0, rules.param(RuleKeys.SOLAR_SUN_UPDATE_JITTER_SECONDS))
+        assertEquals(0.0, rules.param(RuleKeys.BATTERY_OUTPUT_MINIMUM_CHARGE))
     }
 
     @Test
