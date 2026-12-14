@@ -121,4 +121,17 @@ class WaterCatcherTest {
 
         assertTrue(sim.container("c").isWaterSource)
     }
+
+    @Test
+    fun `a catcher's water rate follows its collect rule`() {
+        val small = catcher()
+        val large = catcher(waterCatcherLarge)
+        val rain = catcher(rain = true)
+
+        listOf(small, large, rain).forEach { it.advanceSeconds(1.0) }
+
+        assertEquals(3.0 / 60, small.waterRate("c"), absoluteTolerance = 1e-9)
+        assertEquals(8.0 / 60, large.waterRate("c"), absoluteTolerance = 1e-9)
+        assertEquals(5003.0 / 60, rain.waterRate("c"), absoluteTolerance = 1e-9)
+    }
 }

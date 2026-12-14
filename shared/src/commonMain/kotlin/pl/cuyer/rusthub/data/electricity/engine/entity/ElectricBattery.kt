@@ -224,6 +224,12 @@ class ElectricBattery(spec: EntitySpec) : IoEntity(spec) {
 
     override fun stored(): Int = floor(charge).toInt()
 
+    /** The charge in rW·s, unrounded, for the plan's total level ([stored] floors it). */
+    val chargeWattSeconds: Double get() = charge
+
+    /** `maxCapactiySeconds`: what a full battery holds, in rW·s. */
+    val capacityWattSeconds: Double get() = capacity
+
     private companion object {
         const val CHECK_DISCHARGE = "CheckDischarge"
         const val TICK_USAGE = "TickUsage"

@@ -65,4 +65,16 @@ class SprinklerTest {
         assertTrue(sim.entity("s2")!!.isOn)
         assertEquals(176, sim.stored("b"))
     }
+
+    @Test
+    fun `an On sprinkler uses 2 ml a second, an Off one none`() {
+        val on = barrelOverSprinklers()
+        val dry = simOf(PlanBuilder().apply { add(electricSprinkler, "s1") }.build())
+
+        on.advanceSeconds(6.5)
+        dry.advanceSeconds(6.5)
+
+        assertEquals(-2.0, on.waterRate("s1"), absoluteTolerance = 1e-9)
+        assertEquals(0.0, dry.waterRate("s1"), absoluteTolerance = 1e-9)
+    }
 }

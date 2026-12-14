@@ -23,6 +23,16 @@ class WaterCatcher(spec: EntitySpec) : LiquidContainer(spec) {
     override val isWaterSource: Boolean get() = true
 
     /** `ServerInit`; the start level stands in for its first 1 ml (`AddResource(1)`). */
+    /**
+     * `CollectWater`'s yield over `collectInterval`, at today's weather and without the
+     * interval's random part; nothing once full (doc §7.36).
+     */
+    override fun waterPerSecond(): Double {
+        if (liquid != null && amount >= maxStackSize) return 0.0
+        val rate = baseRate + if (host.raining) rainRate else 0.0
+        return ceil(maxItemToCreate * rate) / collectInterval
+    }
+
     override fun onStart() {
         super.onStart()
         scheduleCollect()

@@ -14,6 +14,7 @@ class PoweredWaterPurifier(spec: EntitySpec) : WaterPurifier(spec) {
         rule(RuleKeys.item(spec.component.shortName, "ConvertInterval"))
 
     override val hasFurnace: Boolean get() = false
+    override val canProcess: Boolean get() = hasPower
 
     /** Unlike other containers, a consumer of power. */
     override val logsPower: Boolean get() = true

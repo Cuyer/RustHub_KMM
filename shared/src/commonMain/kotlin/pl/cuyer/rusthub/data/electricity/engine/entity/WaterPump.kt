@@ -37,6 +37,14 @@ class WaterPump(spec: EntitySpec) : LiquidContainer(spec) {
     }
 
     /** `GetPassthroughAmount`: the water it holds, up to the output flow. */
+    /** `AmountPerPump` every `PumpInterval` while powered and not full (doc §7.39). */
+    override fun waterPerSecond(): Double =
+        if (!hasPower || (hasLiquidItem() && amount >= maxStackSize)) {
+            0.0
+        } else {
+            amountPerPump / pumpInterval
+        }
+
     override fun getPassthroughAmount(outputSlot: Int): Int = getCurrentEnergy()
 
     /** `UpdateOutputs`: every update is forced. */

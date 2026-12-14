@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.data.electricity.engine
 
+import pl.cuyer.rusthub.data.electricity.engine.entity.ElectricBattery
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityRules
@@ -7,6 +8,7 @@ import pl.cuyer.rusthub.domain.model.electricity.IoKind
 import pl.cuyer.rusthub.domain.model.electricity.LevelSample
 import pl.cuyer.rusthub.domain.model.electricity.PlanProblem
 import pl.cuyer.rusthub.domain.model.electricity.PlanProblemType
+import pl.cuyer.rusthub.domain.model.electricity.PlanTotals
 import pl.cuyer.rusthub.domain.model.electricity.PlayerAction
 import pl.cuyer.rusthub.domain.model.electricity.RuleKeys
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEvent
@@ -16,6 +18,7 @@ import pl.cuyer.rusthub.domain.model.electricity.TimedAction
 import pl.cuyer.rusthub.domain.model.electricity.WireReading
 import kotlin.math.ceil
 import kotlin.math.floor
+import kotlin.math.sign
 import kotlin.random.Random
 
 /**
@@ -153,7 +156,54 @@ class Simulation private constructor(
                 slot.wireId?.let { it to WireReading(slot.lastSent) }
             }
         }.toMap(),
+        totals = totals(),
     )
+
+    /** [PlanTotals] for the editor's summary strip (doc §10.1). */
+    private fun totals(): PlanTotals {
+        var generated = 0
+        var used = 0
+        var waterIn = 0.0
+        var waterOut = 0.0
+        var charge = 0.0
+        var capacity = 0.0
+        var batteryFlow = 0
+        var batteries = 0
+        for (entity in entities) {
+            // Sources only: a battery passes on stored power, and a water root sends water.
+            if (entity.isRootEntity() && entity !is ElectricBattery) {
+                generated += entity.outputs.sumOf {
+                    if (it.kind == IoKind.ELECTRIC) it.lastSent else 0
+                }
+            }
+            if (entity.isConsumer && entity.ioType == IoKind.ELECTRIC &&
+                entity.currentEnergy > 0
+            ) {
+                used += entity.consumptionAmount()
+            }
+            val water = entity.waterPerSecond()
+            if (water > 0) waterIn += water else waterOut -= water
+            if (entity is ElectricBattery) {
+                batteries++
+                charge += entity.chargeWattSeconds
+                capacity += entity.capacityWattSeconds
+                val reading = entity.reading()
+                batteryFlow += reading.input - reading.output
+            }
+        }
+        return PlanTotals(
+            generatedRw = generated,
+            usedRw = used,
+            waterInPerSecond = waterIn,
+            waterOutPerSecond = waterOut,
+            batteryPercent = if (batteries == 0 || capacity <= 0.0) {
+                null
+            } else {
+                floor(charge / capacity * 100).toInt()
+            },
+            batteryTrend = batteryFlow.sign,
+        )
+    }
 
     override fun enqueue(entity: IoEntity) {
         queues[entity.ioType.ordinal].addLast(entity)

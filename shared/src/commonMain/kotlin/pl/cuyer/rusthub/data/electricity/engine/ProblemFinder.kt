@@ -30,8 +30,7 @@ object ProblemFinder {
         parents: Map<IoEntity, IoEntity>,
     ): List<PlanProblemType> = buildList {
         val main = entity.mainPowerInput()
-        // A consumer reports its power and needs some; sources, gates and stores do not.
-        val consumer = entity.logsPower && entity.consumptionAmount() > 0
+        val consumer = entity.isConsumer
         if (consumer && main != null && main.connectedTo == null) {
             add(PlanProblemType.INPUT_UNCONNECTED)
         }

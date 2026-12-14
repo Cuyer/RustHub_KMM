@@ -9,6 +9,25 @@ data class ElementReading(
     val on: Boolean,
     val levelPercent: Int?,
     val stored: Int?,
+    /** Water this element makes (+) or uses (−) now, in ml per game-second (doc §10.1). */
+    val waterPerSecond: Double = 0.0,
+)
+
+/**
+ * What the whole plan makes and uses at one moment: the editor's summary strip (doc §10.1).
+ * Power counts what root sources other than batteries send (a battery passes on stored
+ * power) and the full demand of electric consumers that receive any; water adds makers and
+ * users separately, both as positive ml per game-second.
+ * [batteryPercent] is the charge of all batteries together, null without batteries, and
+ * [batteryTrend] the sign of what they take in minus what they give out.
+ */
+data class PlanTotals(
+    val generatedRw: Int = 0,
+    val usedRw: Int = 0,
+    val waterInPerSecond: Double = 0.0,
+    val waterOutPerSecond: Double = 0.0,
+    val batteryPercent: Int? = null,
+    val batteryTrend: Int = 0,
 )
 
 data class WireReading(val amount: Int)
@@ -19,6 +38,7 @@ data class SimulationSnapshot(
     val raining: Boolean,
     val elements: Map<String, ElementReading>,
     val wires: Map<String, WireReading>,
+    val totals: PlanTotals = PlanTotals(),
 )
 
 enum class SimulationEventType {

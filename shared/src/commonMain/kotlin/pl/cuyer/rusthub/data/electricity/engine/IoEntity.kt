@@ -312,6 +312,13 @@ open class IoEntity(val spec: EntitySpec) {
 
     open fun stored(): Int? = null
 
+    /** Water made (+) or used (−) now, in ml per game-second; zero for power parts. */
+    open fun waterPerSecond(): Double = 0.0
+
+    /** A consumer reports its power and needs some; sources, gates and stores do not. */
+    val isConsumer: Boolean
+        get() = logsPower && consumptionAmount() > 0
+
     fun reading(): ElementReading = ElementReading(
         input = currentEnergy,
         output = (listOf(this) + children).sumOf { part -> part.outputs.sumOf { it.lastSent } },
@@ -320,6 +327,7 @@ open class IoEntity(val spec: EntitySpec) {
         on = isOn,
         levelPercent = levelPercent(),
         stored = stored(),
+        waterPerSecond = waterPerSecond(),
     )
 
     protected fun rule(key: String): Double = spec.rules.param(key)

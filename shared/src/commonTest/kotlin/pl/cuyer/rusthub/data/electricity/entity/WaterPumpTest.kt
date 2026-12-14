@@ -148,4 +148,16 @@ class WaterPumpTest {
 
     private fun simulate(plan: PlanBuilder.() -> Unit): Simulation =
         simOf(PlanBuilder().apply(plan).build(), factory = ::testFactory)
+
+    @Test
+    fun `a powered pump makes 8,5 ml a second, an unpowered one none`() {
+        val powered = pump()
+        val unpowered = simulate { add(waterpump, "p") }
+
+        powered.advanceSeconds(2.0)
+        unpowered.advanceSeconds(2.0)
+
+        assertEquals(8.5, powered.waterRate("p"), absoluteTolerance = 1e-9)
+        assertEquals(0.0, unpowered.waterRate("p"), absoluteTolerance = 1e-9)
+    }
 }

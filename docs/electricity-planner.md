@@ -1968,3 +1968,47 @@ The planner's data layer (Plan 2). Paths under `shared/...` are in the app; path
   check.
 - **When they apply:** `GetElectricityRulesUseCase` reads them when a run starts, so a value
   fetched mid-session applies to the next run.
+
+## 10. Editor
+
+The board editor (Plan 3a) runs the engine in edit mode and keeps the plan saved as it
+changes. This section covers what it reads and how; simulation mode comes with Plan 3b.
+
+### 10.1 Readings
+
+- **What runs:** `ReadElectricityPlanUseCase` builds the plan, advances it
+  `ROOT_START_DELAY_SECONDS` + 1 game-seconds (2 s with the game's rules) and settles it.
+  - Roots start at 1 s (§3.5), and §8.1's healthy circuit reads clean at 2 s, so that is
+    the first moment every powered part shows its power.
+  - It reports the snapshot and `ProblemFinder`'s problems as `PlanReadings`.
+  - The run starts at the plan's start time, so a solar panel planned for midnight reads
+    dark. The clock moves 1.6 game-minutes in those 2 s.
+- **What it cannot show:** water that needs longer stays at its start level until simulation
+  mode. A pump's first pump comes at 20 s and a container's first push at 10 s.
+  - Pumps and catchers are water sources from the start (`isWaterSource`), so edit mode
+    raises no false `NO_FLUID_SOURCE`.
+- **Totals (`PlanTotals`):**
+  - Generated power is what root sources send on their power outputs. Batteries are left
+    out because they pass on stored power, and water roots because they send water.
+  - Used power is the full `consumptionAmount` of every electric consumer (`isConsumer`)
+    that receives any power. A turret getting 8 of its 10 rW counts 10, and an unlit lamp
+    counts 0. This matches the strip's "+40 / −10 rW".
+  - Water in and out add each part's `waterPerSecond` above and below zero, both reported
+    as positive ml per game-second.
+  - The battery level is all batteries' charge over all their capacity, floored to a whole
+    percent, or null without batteries.
+  - The battery trend is the sign of what the batteries take in minus what they give out.
+- **Water rates (`waterPerSecond`):**
+
+  | Part | Rate | Source |
+  |---|---|---|
+  | Water pump | +`AmountPerPump` / `PumpInterval` (170 / 20 = 8.5 ml/s) while powered and not full | §7.39 |
+  | Water catcher | +`CeilToInt(maxItemToCreate × rate)` / `collectInterval`, at today's weather, without the random part; 0 when full | §7.36 |
+  | Sprinkler | −2 ml/s while On | §7.42 |
+  | Water purifier | −`waterToProcessPerMinute` / 60 while it holds salt water and its store does not stop it | §7.40 |
+  | Powered water purifier | the same, only while powered | §7.41 |
+
+  - The small catcher makes 3 ml/min in clear weather and 5 003 in rain; the large one
+    makes 8 in clear weather.
+  - The powered purifier really converts `floor(5 s × 4 000 / 60)` = 333 ml per interval
+    (3 996 ml/min). The strip shows the rate the game states.

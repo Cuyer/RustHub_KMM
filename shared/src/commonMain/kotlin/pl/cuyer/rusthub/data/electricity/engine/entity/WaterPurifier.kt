@@ -36,6 +36,9 @@ open class WaterPurifier(spec: EntitySpec) : LiquidContainer(spec.part(PortDirec
     /** Whether a furnace boils it: the powered purifier has none. */
     protected open val hasFurnace: Boolean get() = true
 
+    /** Whatever else processing needs: the powered purifier's power (doc §7.41). */
+    protected open val canProcess: Boolean get() = true
+
     override val needsWater: Boolean get() = true
 
     override val children: List<IoEntity> get() = listOf(purifiedWaterStorage)
@@ -55,6 +58,21 @@ open class WaterPurifier(spec: EntitySpec) : LiquidContainer(spec.part(PortDirec
     }
 
     /** `Cook`: boils the step's worth while the slot holds water; the flag is not modelled. */
+    /**
+     * Salt water used at `waterToProcessPerMinute` while it processes: it can, holds dirty
+     * water, and its store is not full where that stops it (doc §7.40).
+     */
+    override fun waterPerSecond(): Double {
+        val store = purifiedWaterStorage
+        val outputFull = stopWhenOutputFull && store.hasLiquidItem() &&
+            store.amount >= store.maxStackSize
+        return if (canProcess && hasDirtyWater() && !outputFull) {
+            -waterToProcessPerMinute / 60.0
+        } else {
+            0.0
+        }
+    }
+
     private fun cook(timeCooked: Double) {
         if (hasDirtyWater()) convertWater(timeCooked)
     }

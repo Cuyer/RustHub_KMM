@@ -112,4 +112,16 @@ class PoweredWaterPurifierTest {
 
     private fun simulate(plan: PlanBuilder.() -> Unit): Simulation =
         simOf(PlanBuilder().apply(plan).build())
+
+    @Test
+    fun `a processing purifier uses water at its processing rate`() {
+        val powered = purifier()
+        val unpowered = purifier(power = {})
+
+        powered.advanceSeconds(6.0)
+        unpowered.advanceSeconds(6.0)
+
+        assertEquals(-4000.0 / 60, powered.waterRate("p"), absoluteTolerance = 1e-9)
+        assertEquals(0.0, unpowered.waterRate("p"), absoluteTolerance = 1e-9)
+    }
 }

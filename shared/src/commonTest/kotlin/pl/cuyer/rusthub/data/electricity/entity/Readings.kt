@@ -24,6 +24,9 @@ fun Simulation.eventsOf(elementId: String): List<Pair<SimulationEventType, Doubl
 /** What element [id] stores: water in ml, charge in rW·s. */
 fun Simulation.stored(id: String): Int? = snapshot().elements.getValue(id).stored
 
+/** What element [id] makes (+) or uses (−) in water, in ml per game-second. */
+fun Simulation.waterRate(id: String): Double = snapshot().elements.getValue(id).waterPerSecond
+
 /** How full element [id] is, in percent. */
 fun Simulation.levelOf(id: String): Int? = snapshot().elements.getValue(id).levelPercent
 

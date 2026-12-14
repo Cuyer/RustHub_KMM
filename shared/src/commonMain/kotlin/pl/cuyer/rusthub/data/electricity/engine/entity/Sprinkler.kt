@@ -27,6 +27,9 @@ class Sprinkler(spec: EntitySpec) : IoEntity(spec) {
 
     override fun consumptionAmount(): Int = consumption
 
+    /** `DeductFuel` takes [consumption] ml a second while it is On (doc §7.42). */
+    override fun waterPerSecond(): Double = if (isOn) -consumption.toDouble() else 0.0
+
     /** `DesiredPower`: no main-input or flicker check. */
     override fun desiredPower(inputIndex: Int): Int =
         if (currentEnergy < consumption) 0 else consumption
