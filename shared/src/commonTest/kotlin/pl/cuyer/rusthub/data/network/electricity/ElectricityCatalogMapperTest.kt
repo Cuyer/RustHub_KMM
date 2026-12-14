@@ -15,6 +15,7 @@ import pl.cuyer.rusthub.domain.model.electricity.IoPort
 import pl.cuyer.rusthub.domain.model.electricity.PortDirection
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 
 class ElectricityCatalogMapperTest {
@@ -56,6 +57,22 @@ class ElectricityCatalogMapperTest {
     @Test
     fun `drops an item with an unknown port kind`() {
         assertNull(port(type = "Pneumatic").toComponentOrNull())
+    }
+
+    @Test
+    fun `drops the whole item when one of several ports is unknown`() {
+        // Dropping only the unreadable port would shift the game's slot order (spec §2).
+        val pump = WATER_PUMP.replace(
+            "\"type\":\"Fluidic\",\"direction\":\"Output\"",
+            "\"type\":\"Pneumatic\",\"direction\":\"Output\"",
+        )
+        assertNotEquals(WATER_PUMP, pump)
+
+        assertNull(item(pump).toComponentOrNull())
+        assertEquals(
+            listOf(andSwitch),
+            ElectricityCatalogResponseDto(listOf(item(pump), item(AND_SWITCH))).toComponents(),
+        )
     }
 
     @Test
