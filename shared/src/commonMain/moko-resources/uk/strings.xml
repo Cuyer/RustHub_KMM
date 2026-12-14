@@ -928,4 +928,8 @@
     <string name="console_wipe_alert_prompt_body">Ви відстежуєте %1$s. Дозвольте сповіщення, і RustHub повідомить після виявлення вайпу та перед щомісячним примусовим вайпом.</string>
     <string name="console_recommended">Рекомендовані</string>
     <string name="console_sort_by">Сортувати за</string>
+    <string name="electricity_save_failed">Не вдалося зберегти план. Ваші зміни на місці.</string>
+    <string name="electricity_plan_removed">Цей план було видалено.</string>
+    <string name="electricity_duplicate_failed">Не вдалося скопіювати план.</string>
+    <string name="electricity_copy_name">%s (копія)</string>
 </resources>

@@ -928,4 +928,8 @@
     <string name="console_wipe_alert_prompt_body">Sigues %1$s. Permite las notificaciones y RustHub te avisará cuando detecte un wipe y antes del force wipe mensual.</string>
     <string name="console_recommended">Recomendados</string>
     <string name="console_sort_by">Ordenar por</string>
+    <string name="electricity_save_failed">No se pudo guardar el plan. Tus cambios siguen aquí.</string>
+    <string name="electricity_plan_removed">Este plan se ha eliminado.</string>
+    <string name="electricity_duplicate_failed">No se pudo copiar el plan.</string>
+    <string name="electricity_copy_name">%s (copia)</string>
 </resources>

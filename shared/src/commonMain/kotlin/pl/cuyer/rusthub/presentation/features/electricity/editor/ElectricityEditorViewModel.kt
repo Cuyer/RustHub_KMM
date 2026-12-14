@@ -1,0 +1,381 @@
+package pl.cuyer.rusthub.presentation.features.electricity.editor
+
+import dev.icerock.moko.resources.StringResource
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.electricity_copy_name
+import pl.cuyer.rusthub.electricity_duplicate_failed
+import pl.cuyer.rusthub.electricity_plan_removed
+import pl.cuyer.rusthub.electricity_save_failed
+import pl.cuyer.rusthub.common.BaseViewModel
+import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
+import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
+import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
+import pl.cuyer.rusthub.domain.model.electricity.ElectricityRules
+import pl.cuyer.rusthub.domain.model.electricity.PlanDecodeResult
+import pl.cuyer.rusthub.domain.model.electricity.PlanProblem
+import pl.cuyer.rusthub.domain.model.electricity.PlanWriteResult
+import pl.cuyer.rusthub.domain.usecase.electricity.DeleteElectricityPlanUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.DuplicateElectricityPlanUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.GetElectricityPlanUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.GetElectricityRulesUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityCatalogUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.ReadElectricityPlanUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.RenameElectricityPlanUseCase
+import pl.cuyer.rusthub.presentation.navigation.ElectricityEditor
+import pl.cuyer.rusthub.presentation.navigation.UiEvent
+import pl.cuyer.rusthub.presentation.snackbar.Duration
+import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
+import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
+import pl.cuyer.rusthub.util.AppAnalytics
+import pl.cuyer.rusthub.util.StringProvider
+
+/**
+ * The board editor (docs/electricity-planner.md §10). Every change goes through [edit], which
+ * records an undo step, hands the plan to the [autosaver] and refreshes the readings; saves
+ * go through the autosaver only.
+ */
+class ElectricityEditorViewModel(
+    private val planId: String,
+    private val getPlan: GetElectricityPlanUseCase,
+    private val autosaver: ElectricityPlanAutosaver,
+    private val renamePlan: RenameElectricityPlanUseCase,
+    private val duplicatePlan: DuplicateElectricityPlanUseCase,
+    private val deletePlan: DeleteElectricityPlanUseCase,
+    private val observeCatalog: ObserveElectricityCatalogUseCase,
+    private val getRules: GetElectricityRulesUseCase,
+    private val readPlan: ReadElectricityPlanUseCase,
+    private val analytics: AppAnalytics,
+    private val snackbarController: SnackbarController,
+    private val stringProvider: StringProvider,
+    private val computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
+) : BaseViewModel() {
+
+    private val _uiEvent = Channel<UiEvent>(UNLIMITED)
+    val uiEvent = _uiEvent.receiveAsFlow()
+
+    private val _state = MutableStateFlow(ElectricityEditorState())
+    val state = _state.stateIn(
+        scope = coroutineScope,
+        started = SharingStarted.WhileSubscribed(5_000L),
+        initialValue = _state.value,
+    )
+
+    private var rules = ElectricityRules.Default
+    private var history = EditHistory()
+    private var readingsJob: Job? = null
+
+    /** Set by an autosave failure, so a failing database shows one message, not one per edit. */
+    private var saveFailureShown = false
+
+    /** The player deleted this plan: nothing more happens here but leaving. */
+    private var deleting = false
+
+    init {
+        coroutineScope.launch {
+            autosaver.results
+                .filter { it.planId == planId }
+                .collect { onAutosaved(it.result) }
+        }
+        coroutineScope.launch { load() }
+    }
+
+    fun onAction(action: ElectricityEditorAction) {
+        if (deleting) return
+        if (action == ElectricityEditorAction.NavigateUp) return navigateUp()
+        if (_state.value.status != EditorStatus.READY) return
+        when (action) {
+            is ElectricityEditorAction.AddElement -> addElement(
+                action.shortName,
+                action.x,
+                action.y,
+            )
+            is ElectricityEditorAction.MoveElement -> moveElement(action.id, action.x, action.y)
+            is ElectricityEditorAction.DeleteElement -> edit {
+                PlanEdits.deleteElement(it, action.id)
+            }
+            is ElectricityEditorAction.DuplicateElement -> edit {
+                PlanEdits.duplicateElement(it, action.id)?.first
+            }
+            is ElectricityEditorAction.UpdateSettings -> edit {
+                PlanEdits.updateSettings(it, action.id, action.settings)
+            }
+            is ElectricityEditorAction.Connect -> connect(action.a, action.b)
+            is ElectricityEditorAction.TapPort -> tapPort(action.port)
+            is ElectricityEditorAction.DeleteWire -> edit { PlanEdits.deleteWire(it, action.id) }
+            is ElectricityEditorAction.SetWireColor -> edit {
+                PlanEdits.setWireColor(it, action.id, action.color)
+            }
+            is ElectricityEditorAction.SetStartHour -> setStartHour(action.hour)
+            ElectricityEditorAction.Undo -> restore { history.undo(it) }
+            ElectricityEditorAction.Redo -> restore { history.redo(it) }
+            is ElectricityEditorAction.Rename -> rename(action.name)
+            ElectricityEditorAction.Duplicate -> duplicate()
+            ElectricityEditorAction.Delete -> delete()
+            is ElectricityEditorAction.Select -> _state.update {
+                it.copy(selection = action.selection.within(it.plan))
+            }
+            ElectricityEditorAction.ToggleWireMode -> _state.update {
+                it.copy(wireMode = !it.wireMode, pendingPort = null)
+            }
+            ElectricityEditorAction.FitToView -> _state.update {
+                it.copy(fitRequest = it.fitRequest + 1)
+            }
+            is ElectricityEditorAction.FocusProblem -> focus(action.problem)
+            ElectricityEditorAction.FocusConsumed -> _state.update {
+                it.copy(focusElementId = null)
+            }
+            ElectricityEditorAction.RejectionShown -> _state.update { it.copy(rejection = null) }
+            ElectricityEditorAction.Stop -> autosaver.flushAsync(planId)
+            ElectricityEditorAction.NavigateUp -> Unit
+        }
+    }
+
+    override fun onCleared() {
+        if (!deleting) autosaver.flushAsync(planId)
+        super.onCleared()
+    }
+
+    private suspend fun load() {
+        val plan = when (val result = getPlan(planId)) {
+            is PlanDecodeResult.Decoded -> result.plan
+            is PlanDecodeResult.NewerSchema -> return setStatus(EditorStatus.NEWER_SCHEMA)
+            PlanDecodeResult.Invalid -> return setStatus(EditorStatus.UNREADABLE)
+            null -> return setStatus(EditorStatus.MISSING)
+        }
+        rules = getRules()
+        observeCatalog().collect { components ->
+            val opening = _state.value.status == EditorStatus.LOADING
+            _state.update {
+                it.copy(
+                    status = if (opening) EditorStatus.READY else it.status,
+                    plan = it.plan ?: plan,
+                    catalog = components.associateBy(ElectricityComponent::shortName),
+                    palette = buildPalette(components),
+                )
+            }
+            if (opening) analytics.log(AnalyticsEvent.ElectricityPlanOpened(plan.elements.size))
+            refreshReadings(debounce = !opening)
+        }
+    }
+
+    private fun setStatus(status: EditorStatus) = _state.update { it.copy(status = status) }
+
+    /** A position is all a move changes, and positions never change readings. */
+    private fun moveElement(id: String, x: Float, y: Float) {
+        if (!isFinite(x, y)) return
+        edit(readings = false) { PlanEdits.moveElement(it, id, x, y) }
+    }
+
+    private fun setStartHour(hour: Double) {
+        if (!hour.isFinite() || hour !in 0.0..<HOURS_PER_DAY) return
+        edit { it.copy(startHour = hour) }
+    }
+
+    private fun addElement(shortName: String, x: Float, y: Float) {
+        if (shortName !in _state.value.catalog || !isFinite(x, y)) return
+        val settings = ElementSettingsSpec.defaults(shortName, rules)
+        edit { PlanEdits.addElement(it, shortName, x, y, settings).first }
+    }
+
+    /** Applies [change] as one undo step; a change that changes nothing is no step at all. */
+    private fun edit(
+        readings: Boolean = true,
+        change: (ElectricityPlan) -> ElectricityPlan?,
+    ) {
+        val before = _state.value.plan ?: return
+        val after = change(before)?.takeIf { it != before } ?: return
+        history = history.record(before)
+        show(after, readings)
+    }
+
+    private fun restore(step: (ElectricityPlan) -> Pair<EditHistory, ElectricityPlan>?) {
+        val current = _state.value.plan ?: return
+        val (next, restored) = step(current) ?: return
+        history = next
+        // Rename is no undo step: the plan keeps the name it has now.
+        show(restored.copy(name = current.name), readings = true)
+    }
+
+    private fun show(plan: ElectricityPlan, readings: Boolean) {
+        _state.update {
+            it.copy(
+                plan = plan,
+                selection = it.selection.within(plan),
+                pendingPort = it.pendingPort?.takeIf { port ->
+                    plan.elements.any { element -> element.id == port.elementId }
+                },
+                rejection = null,
+                canUndo = history.canUndo,
+                canRedo = history.canRedo,
+            )
+        }
+        autosaver.schedule(plan)
+        if (readings) refreshReadings()
+    }
+
+    private fun connect(a: PortRef, b: PortRef) {
+        val current = _state.value
+        val plan = current.plan ?: return
+        when (val result = PlanEdits.connect(plan, current.catalog, a, b)) {
+            is ConnectResult.Rejected -> _state.update { it.copy(rejection = result.reason) }
+            is ConnectResult.Connected -> edit { result.plan }
+        }
+    }
+
+    private fun tapPort(port: PortRef) {
+        val current = _state.value
+        val plan = current.plan ?: return
+        if (!current.wireMode) return
+        val pending = current.pendingPort
+        when {
+            pending == port -> _state.update { it.copy(pendingPort = null) }
+            pending != null -> {
+                _state.update { it.copy(pendingPort = null) }
+                connect(pending, port)
+            }
+            else -> {
+                val refusal = PlanEdits.checkPort(plan, current.catalog, port)
+                _state.update {
+                    if (refusal == null) {
+                        it.copy(pendingPort = port, rejection = null)
+                    } else {
+                        it.copy(rejection = refusal)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun focus(problem: PlanProblem) {
+        val plan = _state.value.plan ?: return
+        val elementId = problem.elementId
+        val wireId = problem.wireId
+        val (focused, selection) = when {
+            elementId != null -> elementId to EditorSelection.Element(elementId)
+            wireId != null -> {
+                val wire = plan.wires.firstOrNull { it.id == wireId } ?: return
+                wire.fromElementId to EditorSelection.Wire(wire.id)
+            }
+            else -> return
+        }
+        _state.update { it.copy(focusElementId = focused, selection = selection.within(plan)) }
+    }
+
+    private fun refreshReadings(debounce: Boolean = true) {
+        readingsJob?.cancel()
+        val current = _state.value
+        val plan = current.plan ?: return
+        if (current.status != EditorStatus.READY) return
+        val catalog = current.catalog
+        val rules = rules
+        readingsJob = coroutineScope.launch {
+            if (debounce) delay(READINGS_DEBOUNCE_MS)
+            val readings = withContext(computeDispatcher) { readPlan(plan, catalog, rules) }
+            // A newer edit cancelled this run while it computed: its readings are stale.
+            ensureActive()
+            _state.update { it.copy(readings = readings) }
+        }
+    }
+
+    private fun rename(name: String) {
+        coroutineScope.launch {
+            autosaver.flush(planId)
+            when (renamePlan(planId, name)) {
+                PlanWriteResult.SAVED -> {
+                    val stored = ElectricityPlan.normalizeName(name) ?: return@launch
+                    _state.update { it.copy(plan = it.plan?.copy(name = stored)) }
+                }
+                PlanWriteResult.GONE -> planGone()
+                PlanWriteResult.REFUSED -> Unit
+                PlanWriteResult.FAILED -> showSnackbar(SharedRes.strings.electricity_save_failed)
+            }
+        }
+    }
+
+    private fun duplicate() {
+        val name = _state.value.plan?.name ?: return
+        coroutineScope.launch {
+            autosaver.flush(planId)
+            val copyName = stringProvider.get(SharedRes.strings.electricity_copy_name, name)
+            val copy = duplicatePlan(planId, copyName)
+            if (copy != null) {
+                _uiEvent.send(UiEvent.Navigate(ElectricityEditor(copy.id)))
+            } else {
+                showSnackbar(SharedRes.strings.electricity_duplicate_failed)
+            }
+        }
+    }
+
+    private fun delete() {
+        deleting = true
+        autosaver.discard(planId)
+        readingsJob?.cancel()
+        coroutineScope.launch {
+            deletePlan(planId)
+            _uiEvent.send(UiEvent.NavigateUp)
+        }
+    }
+
+    private fun navigateUp() {
+        autosaver.flushAsync(planId)
+        _uiEvent.trySend(UiEvent.NavigateUp)
+    }
+
+    private suspend fun onAutosaved(result: PlanWriteResult) {
+        if (deleting) return
+        when (result) {
+            PlanWriteResult.SAVED -> saveFailureShown = false
+            PlanWriteResult.GONE -> planGone()
+            PlanWriteResult.FAILED -> if (!saveFailureShown) {
+                saveFailureShown = true
+                showSnackbar(SharedRes.strings.electricity_save_failed)
+            }
+            PlanWriteResult.REFUSED -> Unit
+        }
+    }
+
+    /** The plan was deleted elsewhere: stop editing it and say so, once. */
+    private suspend fun planGone() {
+        if (_state.value.status == EditorStatus.MISSING) return
+        autosaver.discard(planId)
+        readingsJob?.cancel()
+        setStatus(EditorStatus.MISSING)
+        showSnackbar(SharedRes.strings.electricity_plan_removed)
+    }
+
+    private suspend fun showSnackbar(message: StringResource) {
+        snackbarController.sendEvent(
+            SnackbarEvent(message = stringProvider.get(message), duration = Duration.SHORT),
+        )
+    }
+
+    private fun EditorSelection.within(plan: ElectricityPlan?): EditorSelection = when (this) {
+        EditorSelection.None -> this
+        is EditorSelection.Element ->
+            if (plan?.elements?.any { it.id == id } == true) this else EditorSelection.None
+        is EditorSelection.Wire ->
+            if (plan?.wires?.any { it.id == id } == true) this else EditorSelection.None
+    }
+
+    private fun isFinite(x: Float, y: Float) = x.isFinite() && y.isFinite()
+
+    private companion object {
+        const val READINGS_DEBOUNCE_MS = 150L
+        const val HOURS_PER_DAY = 24.0
+    }
+}

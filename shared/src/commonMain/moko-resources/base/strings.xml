@@ -1263,4 +1263,8 @@
     <string name="console_wipe_alert_prompt_body">You\'re following %1$s. Allow notifications and RustHub tells you after it detects a wipe, and before the monthly force wipe.</string>
     <string name="console_recommended">Recommended</string>
     <string name="console_sort_by">Sort by</string>
+    <string name="electricity_save_failed">Couldn\'t save the plan. Your changes are still here.</string>
+    <string name="electricity_plan_removed">This plan was deleted.</string>
+    <string name="electricity_duplicate_failed">Couldn\'t copy the plan.</string>
+    <string name="electricity_copy_name">%s (copy)</string>
 </resources>

@@ -203,6 +203,17 @@ sealed class AnalyticsEvent(
         params = mapOf(PARAM_OUTCOME to outcome),
     )
 
+    // ---- Electricity --------------------------------------------------------
+
+    /**
+     * A saved plan opened in the electricity editor. [elementCount] says how big plans
+     * get: a few parts to check one circuit, or a whole base.
+     */
+    data class ElectricityPlanOpened(val elementCount: Int) : AnalyticsEvent(
+        name = "electricity_plan_opened",
+        params = mapOf(PARAM_ELEMENT_COUNT to elementCount),
+    )
+
     // ---- Retention ----------------------------------------------------------
 
     data class FavouriteAdded(val serverId: Long) : AnalyticsEvent(
@@ -474,6 +485,7 @@ sealed class AnalyticsEvent(
         const val PARAM_FROM_FORMAT = "from_format"
         const val PARAM_TRIGGER = "trigger"
         const val PARAM_COUNT = "count"
+        const val PARAM_ELEMENT_COUNT = "element_count"
         const val PARAM_POOL_SIZE = "pool_size"
         const val PARAM_TARGET = "target"
         const val PARAM_REACHED_TARGET = "reached_target"

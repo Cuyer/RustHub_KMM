@@ -87,6 +87,16 @@ object PlanEdits {
         is Ends.Ordered -> null
     }
 
+    /** Why [port] cannot start a wire: it does not exist or already has one; null when free. */
+    fun checkPort(
+        plan: ElectricityPlan,
+        catalog: Map<String, ElectricityComponent>,
+        port: PortRef,
+    ): ConnectRejection? {
+        val found = portOf(plan, catalog, port) ?: return ConnectRejection.UNKNOWN_PORT
+        return ConnectRejection.PORT_TAKEN.takeIf { isWired(plan, port, found.direction) }
+    }
+
     fun connect(
         plan: ElectricityPlan,
         catalog: Map<String, ElectricityComponent>,
@@ -132,13 +142,21 @@ object PlanEdits {
         }
         if (portA.kind != portB.kind) return Ends.Refused(ConnectRejection.KIND_MISMATCH)
         val (output, input) = if (portA.direction == PortDirection.OUTPUT) a to b else b to a
-        val taken = plan.wires.any { wire ->
-            (wire.fromElementId == output.elementId && wire.fromPort == output.port) ||
-                (wire.toElementId == input.elementId && wire.toPort == input.port)
-        }
+        val taken = isWired(plan, output, PortDirection.OUTPUT) ||
+            isWired(plan, input, PortDirection.INPUT)
         if (taken) return Ends.Refused(ConnectRejection.PORT_TAKEN)
         return Ends.Ordered(output, input, portA.kind)
     }
+
+    /** A port already holding its one wire. */
+    private fun isWired(plan: ElectricityPlan, ref: PortRef, direction: PortDirection) =
+        plan.wires.any { wire ->
+            if (direction == PortDirection.OUTPUT) {
+                wire.fromElementId == ref.elementId && wire.fromPort == ref.port
+            } else {
+                wire.toElementId == ref.elementId && wire.toPort == ref.port
+            }
+        }
 
     private fun portOf(
         plan: ElectricityPlan,

@@ -20,6 +20,9 @@ import kotlin.time.Instant
 class FakePlanDataSource : ElectricityPlanDataSource {
     val plans = LinkedHashMap<String, Pair<PlanDecodeResult, Boolean>>()
 
+    /** Every plan [update] was asked to write, in order, found or not. */
+    val updateCalls = mutableListOf<ElectricityPlan>()
+
     fun stored(id: String): ElectricityPlan? =
         (plans[id]?.first as? PlanDecodeResult.Decoded)?.plan
 
@@ -49,6 +52,7 @@ class FakePlanDataSource : ElectricityPlanDataSource {
     }
 
     override suspend fun update(plan: ElectricityPlan): PlanWriteResult {
+        updateCalls += plan
         val (stored, imported) = plans[plan.id] ?: return PlanWriteResult.GONE
         // The stored name stays: rename is its one writer.
         val name = (stored as? PlanDecodeResult.Decoded)?.plan?.name ?: plan.name
