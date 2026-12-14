@@ -18,6 +18,9 @@ class WaterPump(spec: EntitySpec) : LiquidContainer(spec) {
 
     override val isWaterSource: Boolean get() = true
 
+    /** Unlike other containers, a consumer of power. */
+    override val logsPower: Boolean get() = true
+
     /** `OnFlagsChanged` on the power flag: power starts the pumping, its loss stops it. */
     override fun updateHasPower(inputAmount: Int, inputSlot: Int) {
         val had = hasPower

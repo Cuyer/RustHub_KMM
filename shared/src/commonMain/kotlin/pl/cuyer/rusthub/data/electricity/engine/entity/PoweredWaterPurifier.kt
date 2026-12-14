@@ -15,6 +15,9 @@ class PoweredWaterPurifier(spec: EntitySpec) : WaterPurifier(spec) {
 
     override val hasFurnace: Boolean get() = false
 
+    /** Unlike other containers, a consumer of power. */
+    override val logsPower: Boolean get() = true
+
     /** Electric, so its power flag follows Power In; Water In's signal only changes state. */
     override val ioType: IoKind get() = IoKind.ELECTRIC
 

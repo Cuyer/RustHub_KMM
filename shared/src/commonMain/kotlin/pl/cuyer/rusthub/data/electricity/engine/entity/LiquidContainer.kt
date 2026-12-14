@@ -48,6 +48,9 @@ open class LiquidContainer(spec: EntitySpec) : IoEntity(spec) {
 
     override val isWaterSource: Boolean get() = hasLiquidItem()
 
+    /** A store, not a consumer: no power events, and its input is optional (§3.11). */
+    override val logsPower: Boolean get() = false
+
     override val blockFluidDraining: Boolean get() = true
 
     override fun isRootEntity(): Boolean = true

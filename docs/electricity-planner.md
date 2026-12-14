@@ -331,6 +331,34 @@ second the roots push in frame 60, at 1.0 s.
   The element's readings and events are the parent's; its output reading adds the
   children's.
 
+### 3.11 Problems
+
+`ProblemFinder` lists what the planner marks on the board: the build problems first, then each
+element's in plan order. A child's problems are its parent's (§3.10). It reads the run as it
+stands, so a consumer reads unpowered until the roots start at 1 s (§3.5).
+
+- **Consumers:** an element that reports its power (`logsPower`) and consumes more than 0.
+  Sources, gates, batteries and containers are not consumers; the pump (§7.39) and the powered
+  purifier (§7.41) are.
+- `INPUT_UNCONNECTED`: a consumer whose main power input has no wire.
+- `UNDERPOWERED`: a consumer whose main power input is wired but whose power flag is off
+  (`HasPower`, §3.2).
+- `NON_ROOT_SOURCE`: a Root Combiner input wired from an entity that is not a root (§7.8).
+- `NO_FLUID_SOURCE`: an element that needs water (sprinklers, purifiers) that holds none and has
+  no water source upstream through water inputs. A container is a source while it holds water;
+  a child's parent is upstream of it.
+- `NOT_WORKING`: `loopDetected` of the Root Combiner (§7.8) and the XOR switch (§7.13), and
+  `shortCircuit` of the memory cell (§7.14).
+
+| Test | Expected |
+|---|---|
+| `INPUT_UNCONNECTED is reported` | an element missing from the catalog, an unwired consumer and an unwired barrel: `UNKNOWN_ELEMENT`, then `INPUT_UNCONNECTED` for the consumer |
+| `UNDERPOWERED is reported` | 4 rW into a 5 rW consumer, and a barrel under an empty barrel: `UNDERPOWERED` for the consumer only |
+| `NON_ROOT_SOURCE is reported` | a branch into a Root Combiner |
+| `NO_FLUID_SOURCE is reported` | a sprinkler under an empty barrel; not an unpowered purifier holding salt water, nor a sprinkler under its empty store |
+| `NOT_WORKING is reported` | a memory cell with both outputs wired back into it |
+| `a healthy circuit has no problems` | a source feeding a consumer and a pump, the pump over a 1 % barrel over a sprinkler, at 2 s |
+
 ## 4. Time
 
 ### 4.1 Game clock
@@ -1310,6 +1338,8 @@ consumer that is On while any water reaches it and draws 5 ml a second (`test.ta
     or holds the same liquid, capped by the room left. It stops once empty.
     `server.waterContainersLeaveWaterBehind` (off) would keep the last unit back.
 - **Planner:**
+  - A container is not a consumer: it logs no power events and is never `UNDERPOWERED`
+    or `INPUT_UNCONNECTED` (§3.11).
   - `startLevelPercent`, clamped to 0–100, of `waterSource` (fresh by default) is in the
     container from the start: On, pushing from 10 s, its signal out with the other roots at
     1 s.
@@ -1592,7 +1622,8 @@ Slots: input 0 `Water In` (the purifier); output 0 `Water Out` (the store).
     water, then drops the fraction it carried (`dirtyWaterProcssed = 0`).
   - It copies its power flag onto the store, which changes nothing there.
 - **Planner:** as §7.40, but with no fire: it converts while powered. Its `ioType` is
-  electric, and Power In is its main power input. The ±10 % is not modelled.
+  electric, and Power In is its main power input. Unlike a container, it logs power events.
+  The ±10 % is not modelled.
 - **Rates:** RustHelp gives 5 000 ml, 4 000 ml/min at 2 : 1 and 720 ml/min out. The store's
   size is not published; the planner takes the unpowered purifier's 2 000.
 
