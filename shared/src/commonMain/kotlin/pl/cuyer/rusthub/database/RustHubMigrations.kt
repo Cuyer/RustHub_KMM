@@ -363,3 +363,23 @@ object Room35To36Migration : Migration(35, 36) {
         )
     }
 }
+
+/**
+ * Adds the electricity planner's tables: the offline component catalog and the saved plans.
+ * Pure CREATEs; the SQL is copied verbatim from the exported 37.json, which
+ * Room36To37SchemaParityTest holds it to.
+ */
+object Room36To37Migration : Migration(36, 37) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `electricityComponentEntity` " +
+                "(`short_name` TEXT NOT NULL, `payload` TEXT NOT NULL, PRIMARY KEY(`short_name`))"
+        )
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `electricityPlanEntity` (`id` TEXT NOT NULL, " +
+                "`name` TEXT NOT NULL, `updated_at` INTEGER NOT NULL, " +
+                "`element_count` INTEGER NOT NULL, `imported` INTEGER NOT NULL, " +
+                "`payload` TEXT NOT NULL, PRIMARY KEY(`id`))"
+        )
+    }
+}

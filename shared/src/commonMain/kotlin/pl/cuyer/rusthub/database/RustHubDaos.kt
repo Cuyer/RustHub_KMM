@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.database
 
 import androidx.paging.PagingSource
 import androidx.room3.Dao
+import androidx.room3.Insert
 import androidx.room3.Query
 import androidx.room3.Upsert
 import database.CloneEntity
@@ -9,6 +10,9 @@ import database.ConsoleQueryCacheEntity
 import database.ConsoleResultEntity
 import database.ConsoleSearchQueryEntity
 import database.ConsoleServerEntity
+import database.ElectricityComponentEntity
+import database.ElectricityPlanEntity
+import database.ElectricityPlanRow
 import database.FavouriteSyncEntity
 import database.FiltersEntity
 import database.FiltersOptionsEntity
@@ -695,4 +699,50 @@ interface ConsoleSearchQueryDao {
 
     @Query("DELETE FROM consoleSearchQueryEntity WHERE query = :query")
     suspend fun deleteByQuery(query: String)
+}
+
+@Dao
+interface ElectricityComponentDao {
+    @Query("SELECT * FROM electricityComponentEntity ORDER BY short_name")
+    fun observe(): Flow<List<ElectricityComponentEntity>>
+
+    @Insert
+    suspend fun insertAll(entities: List<ElectricityComponentEntity>)
+
+    @Query("DELETE FROM electricityComponentEntity")
+    suspend fun clear()
+}
+
+@Dao
+interface ElectricityPlanDao {
+    @Query(
+        "SELECT id, name, updated_at, element_count, imported FROM electricityPlanEntity " +
+            "ORDER BY updated_at DESC"
+    )
+    fun observeRows(): Flow<List<ElectricityPlanRow>>
+
+    @Query("SELECT * FROM electricityPlanEntity WHERE id = :id")
+    suspend fun get(id: String): ElectricityPlanEntity?
+
+    @Insert
+    suspend fun insert(entity: ElectricityPlanEntity)
+
+    /**
+     * Rewrites an existing plan and leaves `imported` alone. An UPDATE and not an upsert: an
+     * autosave that lands after the plan was deleted changes nothing (returns 0).
+     */
+    @Query(
+        "UPDATE electricityPlanEntity SET name = :name, updated_at = :updatedAt, " +
+            "element_count = :elementCount, payload = :payload WHERE id = :id"
+    )
+    suspend fun update(
+        id: String,
+        name: String,
+        updatedAt: Long,
+        elementCount: Long,
+        payload: String,
+    ): Int
+
+    @Query("DELETE FROM electricityPlanEntity WHERE id = :id")
+    suspend fun delete(id: String)
 }

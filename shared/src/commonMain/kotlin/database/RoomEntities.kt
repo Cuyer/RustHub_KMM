@@ -364,3 +364,30 @@ data class ConsoleSearchQueryEntity(
     val query: String,
     val timestamp: String,
 )
+
+/** One cached electricity catalog item; [payload] is the catalog data source's JSON record. */
+@Entity(tableName = "electricityComponentEntity")
+data class ElectricityComponentEntity(
+    @PrimaryKey val short_name: String,
+    val payload: String,
+)
+
+/** One saved plan: [payload] is ElectricityPlanCodec's JSON; the rest feeds the plans list. */
+@Entity(tableName = "electricityPlanEntity")
+data class ElectricityPlanEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val updated_at: Long,
+    val element_count: Long,
+    val imported: Boolean,
+    val payload: String,
+)
+
+/** A plans-list row: the list never loads the payloads. */
+data class ElectricityPlanRow(
+    val id: String,
+    val name: String,
+    val updated_at: Long,
+    val element_count: Long,
+    val imported: Boolean,
+)
