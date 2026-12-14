@@ -410,6 +410,23 @@ depends on the scene's latitude).
 
 Task 5 records `ElectricWindmill`'s rule.
 
+### 4.4 Forecast
+
+`ForecastRunner` looks one day-night cycle (`cycleSeconds`) ahead without touching the live
+run: it replays the run's actions into a fresh `Simulation` up to now, then runs on with no
+further actions and the weather as it is.
+
+- **Samples:** every level sample after now (every 10 in-game minutes).
+- **Per storage**, each element with a level: the lowest level from now on, at the first time
+  it is reached (now and every `EMPTY` included), and the first `EMPTY` and `FULL` after now.
+
+| Test | Expected |
+|---|---|
+| `forecast matches running the live simulation forward` | a battery at 50 % behind a switch toggled at 600 s, forecast at 900 s: its samples are the live run's next cycle |
+| `battery that runs out at night reports when` | the `empties at night` circuit (§7.5): `EMPTY` at the live run's first, a minimum of 0 |
+| `full battery reports its minimum and no empty time` | a large battery at 100 % under a 5 rW load: the live run's lowest sample, at its first time; no `EMPTY` or `FULL` |
+| `forecast leaves the live simulation untouched` | its snapshot, events and samples are the same before and after |
+
 ## 5. Fluids
 
 - **Same graph:** water uses the same slots and queue (`IOType.Fluidic`). The amount on a
