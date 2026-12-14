@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.domain.repository.user
 
 import kotlinx.coroutines.flow.Flow
 import pl.cuyer.rusthub.domain.model.AppLimits
+import pl.cuyer.rusthub.domain.model.BaseSegment
 import pl.cuyer.rusthub.domain.model.Theme
 import pl.cuyer.rusthub.domain.model.UserPreferences
 
@@ -44,4 +45,7 @@ interface UserPreferencesRepository {
 
     /** Keeps the Recommended gate for offline and the next launch. */
     suspend fun setConsoleRecommended(available: Boolean)
+
+    /** Remembers which Base segment the tab opens on. */
+    suspend fun setBaseSegment(segment: BaseSegment)
 }

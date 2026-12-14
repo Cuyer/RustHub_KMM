@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import pl.cuyer.rusthub.domain.model.AppLimits
+import pl.cuyer.rusthub.domain.model.BaseSegment
 import pl.cuyer.rusthub.domain.model.Theme
 import pl.cuyer.rusthub.domain.model.UserPreferences
 import pl.cuyer.rusthub.domain.repository.user.UserPreferencesRepository
@@ -27,4 +28,6 @@ internal class FakeUserPreferencesRepository(initial: UserPreferences = UserPref
         state.update { it.copy(consoleWipingSoon = available) }
     override suspend fun setConsoleRecommended(available: Boolean) =
         state.update { it.copy(consoleRecommended = available) }
+    override suspend fun setBaseSegment(segment: BaseSegment) =
+        state.update { it.copy(baseSegment = segment) }
 }

@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.map
 import pl.cuyer.rusthub.ThemeProto
 import pl.cuyer.rusthub.UserPreferencesProto
 import pl.cuyer.rusthub.domain.model.AppLimits
+import pl.cuyer.rusthub.domain.model.BaseSegment
 import pl.cuyer.rusthub.domain.model.FreeTierLimits
 import pl.cuyer.rusthub.domain.model.Theme
 import pl.cuyer.rusthub.domain.model.UserPreferences
@@ -35,6 +36,11 @@ class RustHubPreferencesDataSource(
             widgetPinOffered = it.widgetPinOffered,
             consoleWipingSoon = it.consoleWipingSoon,
             consoleRecommended = it.consoleRecommended,
+            baseSegment = if (it.baseSegmentFarming) {
+                BaseSegment.FARMING
+            } else {
+                BaseSegment.ELECTRICITY
+            },
         )
     }
 
@@ -89,6 +95,12 @@ class RustHubPreferencesDataSource(
     suspend fun setConsoleRecommended(available: Boolean) {
         userPreferences.updateData {
             it.copy(consoleRecommended = available)
+        }
+    }
+
+    suspend fun setBaseSegment(segment: BaseSegment) {
+        userPreferences.updateData {
+            it.copy(baseSegmentFarming = segment == BaseSegment.FARMING)
         }
     }
 

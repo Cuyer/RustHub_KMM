@@ -9,6 +9,8 @@ import pl.cuyer.rusthub.presentation.navigation.About
 import pl.cuyer.rusthub.presentation.navigation.ChangePassword
 import pl.cuyer.rusthub.presentation.navigation.ConfirmEmail
 import pl.cuyer.rusthub.presentation.navigation.ConsoleServerDetails
+import pl.cuyer.rusthub.presentation.navigation.ElectricityEditor
+import pl.cuyer.rusthub.presentation.navigation.ElectricityPlans
 import pl.cuyer.rusthub.presentation.navigation.Credentials
 import pl.cuyer.rusthub.presentation.navigation.DeleteAccount
 import pl.cuyer.rusthub.presentation.navigation.FarmingCalculator
@@ -33,7 +35,7 @@ import pl.cuyer.rusthub.presentation.navigation.UpgradeAccount
  * Back-stack save/restore needs every AppDestination registered for NavKey
  * polymorphism — reflection-free platforms (iOS) throw at startup otherwise,
  * and Android throws in onSaveInstanceState as soon as one is on a stack.
- * All 23 carry @SerialName, so wire format is stable; AppDestinationSavedStateTest
+ * All 25 carry @SerialName, so wire format is stable; AppDestinationSavedStateTest
  * fails when a destination is declared but not registered here.
  */
 val appDestinationSavedStateConfiguration: SavedStateConfiguration =
@@ -58,6 +60,8 @@ val appDestinationSavedStateConfiguration: SavedStateConfiguration =
                 subclass(RaidForm::class)
                 subclass(RaidDetail::class)
                 subclass(FarmingCalculator::class)
+                subclass(ElectricityPlans::class)
+                subclass(ElectricityEditor::class)
                 subclass(PrivacyPolicy::class)
                 subclass(ResetPassword::class)
                 subclass(Terms::class)

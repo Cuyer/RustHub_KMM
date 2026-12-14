@@ -82,6 +82,7 @@ actual class RemoteConfig actual constructor() {
             RemoteConfigKeys.ADS_FARMING_MAX_PER_DAY to FarmingInterstitialPolicy.DEFAULT_MAX_PER_DAY,
             RemoteConfigKeys.ADS_FARMING_FREE_SOLVES to FarmingInterstitialPolicy.DEFAULT_FREE_SOLVES,
             RemoteConfigKeys.CONSOLE_SERVERS_ENABLED to true,
+            RemoteConfigKeys.ELECTRICITY_PLANNER_ENABLED to BuildType.isDebug,
         )
 
         private var bridge: RemoteConfigBridge? = null

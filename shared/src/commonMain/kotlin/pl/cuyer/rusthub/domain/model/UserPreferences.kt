@@ -23,4 +23,6 @@ data class UserPreferences(
     val consoleWipingSoon: Boolean = false,
     /** The backend's last word on whether enough servers support Recommended. */
     val consoleRecommended: Boolean = false,
+    /** The Base segment chosen last, which the tab opens on. */
+    val baseSegment: BaseSegment = BaseSegment.ELECTRICITY,
 )

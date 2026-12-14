@@ -102,4 +102,8 @@ data class UserPreferencesProto(
     @ProtoNumber(16)
     @SerialName("console_recommended")
     val consoleRecommended: Boolean = false,
+    /** Base opens Farming rather than Electricity; left out of portable backup too. */
+    @ProtoNumber(17)
+    @SerialName("base_segment_farming")
+    val baseSegmentFarming: Boolean = false,
 )

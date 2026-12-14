@@ -114,6 +114,17 @@ data class RaidDetail(val raid: Raid) : AppDestination
 @Immutable
 data object FarmingCalculator : AppDestination
 
+/** Base's Electricity segment: the saved plans (docs/electricity-planner.md §10). */
+@Serializable
+@SerialName("ElectricityPlans")
+@Immutable
+data object ElectricityPlans : AppDestination
+
+@Serializable
+@SerialName("ElectricityEditor")
+@Immutable
+data class ElectricityEditor(val planId: String) : AppDestination
+
 @Serializable
 @SerialName("PrivacyPolicy")
 @Immutable
@@ -167,6 +178,8 @@ fun AppDestination.toAnalyticsScreenName(): String = when (this) {
     is RaidForm -> "RaidForm"
     is RaidDetail -> "RaidDetail"
     FarmingCalculator -> "FarmingCalculator"
+    ElectricityPlans -> "ElectricityPlans"
+    is ElectricityEditor -> "ElectricityEditor"
     PrivacyPolicy -> "PrivacyPolicy"
     is ResetPassword -> "ResetPassword"
     Terms -> "Terms"

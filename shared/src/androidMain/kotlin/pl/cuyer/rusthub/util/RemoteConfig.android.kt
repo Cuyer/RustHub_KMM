@@ -32,6 +32,9 @@ actual class RemoteConfig actual constructor() {
                     FarmingInterstitialPolicy.DEFAULT_FREE_SOLVES,
                 RemoteConfigKeys.ADS_REVENUE_EVENTS_ENABLED to true,
                 RemoteConfigKeys.CONSOLE_SERVERS_ENABLED to true,
+                // On in debug builds for device checks, off in release until the console
+                // turns it on.
+                RemoteConfigKeys.ELECTRICITY_PLANNER_ENABLED to (config?.isDebug == true),
             )
         )
         fetchAndActivate().addOnCompleteListener { task ->

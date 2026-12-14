@@ -65,6 +65,12 @@ object RemoteConfigKeys {
      * default: unset reads as "", which means no overrides. See docs/electricity-planner.md §9.5.
      */
     const val ELECTRICITY_RULES = "ELECTRICITY_RULES"
+
+    /**
+     * Turns Farming's tab into Base, with the electricity planner beside Farming. Defaults to
+     * on in debug builds and off in release ones; the shell reads it once per composition.
+     */
+    const val ELECTRICITY_PLANNER_ENABLED = "ELECTRICITY_PLANNER_ENABLED"
 }
 
 // Apple first on iOS by App Store convention; the remote-config gate keeps it

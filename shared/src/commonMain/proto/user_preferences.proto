@@ -35,4 +35,6 @@ message UserPreferencesProto {
     bool console_wiping_soon = 15;
     // Last Recommended gate answer. Server-derived and not portable.
     bool console_recommended = 16;
+    // Base opens Farming instead of Electricity. Not portable.
+    bool base_segment_farming = 17;
 }
