@@ -4,6 +4,8 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -23,8 +25,37 @@ data class ElectricityPlan(
 
     companion object {
         const val CURRENT_SCHEMA = 1
+
+        /** In UTF-16 units, as Kotlin counts; Plan 4's backend caps shared names the same way. */
+        const val NAME_MAX_LENGTH = 60
+
+        /**
+         * The name as stored and shown: whitespace runs, newlines included, folded into one
+         * space and capped at [NAME_MAX_LENGTH] without leaving half a surrogate pair behind.
+         * Null when nothing is left.
+         */
+        fun normalizeName(raw: String): String? {
+            val folded = StringBuilder()
+            var gap = false
+            for (char in raw) {
+                if (char.isWhitespace()) {
+                    gap = folded.isNotEmpty()
+                } else {
+                    if (gap) folded.append(' ')
+                    gap = false
+                    folded.append(char)
+                }
+            }
+            var end = minOf(folded.length, NAME_MAX_LENGTH)
+            if (end < folded.length && folded[end - 1].isHighSurrogate()) end--
+            return folded.substring(0, end).trimEnd().ifEmpty { null }
+        }
     }
 }
+
+/** A fresh id for a plan, an element or a wire. */
+@OptIn(ExperimentalUuidApi::class)
+fun randomElectricityId(): String = Uuid.random().toString()
 
 @Serializable
 data class PlacedElement(
@@ -71,4 +102,7 @@ enum class WireColor {
 val ElectricityPlanJson: Json = Json {
     ignoreUnknownKeys = true
     encodeDefaults = false
+    // An enum value from a newer app (a wire colour, a water source) reads as the field's
+    // default instead of failing the whole plan; a field without a default still fails.
+    coerceInputValues = true
 }
