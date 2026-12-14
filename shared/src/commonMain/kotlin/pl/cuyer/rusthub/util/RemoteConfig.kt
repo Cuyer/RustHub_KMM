@@ -57,6 +57,14 @@ object RemoteConfigKeys {
      * impression counts twice. iOS (classic SDK, link collects) defaults to off.
      */
     const val ADS_REVENUE_EVENTS_ENABLED = "ADS_REVENUE_EVENTS_ENABLED"
+
+    /**
+     * Corrections to the electricity planner's game numbers, so a rule the owner's in-game
+     * check finds wrong is fixed without a release: a JSON object of `RuleKeys` names (or
+     * `<shortName>.<field>`) to numbers, e.g. `{"Engine.framesPerSecond": 60}`. No in-app
+     * default: unset reads as "", which means no overrides. See docs/electricity-planner.md §9.5.
+     */
+    const val ELECTRICITY_RULES = "ELECTRICITY_RULES"
 }
 
 // Apple first on iOS by App Store convention; the remote-config gate keeps it

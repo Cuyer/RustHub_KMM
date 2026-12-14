@@ -16,6 +16,32 @@ class ElectricityRulesTest {
     }
 
     @Test
+    fun `override drops a negative value`() {
+        val rules = ElectricityRules.Default
+            .withOverrides(mapOf(RuleKeys.FRAMES_PER_SECOND to -1.0))
+
+        assertEquals(60.0, rules.param(RuleKeys.FRAMES_PER_SECOND))
+    }
+
+    @Test
+    fun `override drops zero where the game value is positive`() {
+        val rules = ElectricityRules.Default.withOverrides(
+            mapOf(RuleKeys.FRAMES_PER_SECOND to 0.0, RuleKeys.TIMER_ADVANCE_SECONDS to 0.0),
+        )
+
+        assertEquals(60.0, rules.param(RuleKeys.FRAMES_PER_SECOND))
+        assertEquals(0.1, rules.param(RuleKeys.TIMER_ADVANCE_SECONDS))
+    }
+
+    @Test
+    fun `override accepts a positive value where the game value is zero`() {
+        val rules = ElectricityRules.Default
+            .withOverrides(mapOf(RuleKeys.WATER_CONTAINERS_LEAVE_WATER_BEHIND to 1.0))
+
+        assertEquals(1.0, rules.param(RuleKeys.WATER_CONTAINERS_LEAVE_WATER_BEHIND))
+    }
+
+    @Test
     fun `override drops an unknown key`() {
         val rules = ElectricityRules.Default.withOverrides(mapOf("Nope.x" to 1.0))
 

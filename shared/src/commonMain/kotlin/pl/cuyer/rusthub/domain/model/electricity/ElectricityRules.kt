@@ -10,11 +10,18 @@ data class ElectricityRules(val params: Map<String, Double>) {
     fun param(key: String): Double =
         params[key] ?: throw IllegalStateException("Missing electricity rule $key")
 
-    /** Applies overrides for known keys with finite values; anything else is ignored. */
+    /**
+     * The rules with [overrides] applied, keeping only values the engine can run with: a known
+     * key, a finite value that is not negative, and not zero where the game's own value is
+     * above zero (zero frames per second stalls the clock; a zero repeat runs every frame).
+     */
     fun withOverrides(overrides: Map<String, Double>): ElectricityRules =
         copy(
-            params = params +
-                overrides.filter { (key, value) -> key in params && value.isFinite() },
+            params = params + overrides.filter { (key, value) ->
+                val gameValue = params[key]
+                gameValue != null && value.isFinite() && value >= 0.0 &&
+                    (value > 0.0 || gameValue <= 0.0)
+            },
         )
 
     companion object {
