@@ -1267,4 +1267,8 @@
     <string name="electricity_plan_removed">This plan was deleted.</string>
     <string name="electricity_duplicate_failed">Couldn\'t copy the plan.</string>
     <string name="electricity_copy_name">%s (copy)</string>
+    <string name="electricity_new_plan_name">New plan</string>
+    <string name="electricity_new_plan_name_numbered">New plan %1$d</string>
+    <string name="electricity_create_failed">Couldn\'t create a plan.</string>
+    <string name="electricity_catalog_offline">Can\'t load the parts list. Check your connection.</string>
 </resources>

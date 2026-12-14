@@ -314,6 +314,11 @@ class ElectricityEditorViewModel(
             val copyName = stringProvider.get(SharedRes.strings.electricity_copy_name, name)
             val copy = duplicatePlan(planId, copyName)
             if (copy != null) {
+                analytics.log(
+                    AnalyticsEvent.ElectricityPlanCreated(
+                        AnalyticsEvent.ElectricityPlanCreated.SOURCE_DUPLICATE,
+                    ),
+                )
                 _uiEvent.send(UiEvent.Navigate(ElectricityEditor(copy.id)))
             } else {
                 showSnackbar(SharedRes.strings.electricity_duplicate_failed)

@@ -1,7 +1,9 @@
 package pl.cuyer.rusthub.domain.usecase.electricity
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.model.Language
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
@@ -26,9 +28,13 @@ class FakePlanDataSource : ElectricityPlanDataSource {
     fun stored(id: String): ElectricityPlan? =
         (plans[id]?.first as? PlanDecodeResult.Decoded)?.plan
 
-    override fun observePlans(): Flow<List<ElectricityPlanSummary>> = flow {
-        emit(
-            plans.values.mapNotNull { (result, imported) ->
+    /** Bumped by every write, so [observePlans] emits again like Room's flow. */
+    private val changes = MutableStateFlow(0)
+
+    // Newest change first, like the DAO's ORDER BY updated_at DESC.
+    override fun observePlans(): Flow<List<ElectricityPlanSummary>> = changes.map {
+        plans.values
+            .mapNotNull { (result, imported) ->
                 (result as? PlanDecodeResult.Decoded)?.plan?.let { plan ->
                     ElectricityPlanSummary(
                         plan.id,
@@ -38,8 +44,8 @@ class FakePlanDataSource : ElectricityPlanDataSource {
                         imported,
                     )
                 }
-            },
-        )
+            }
+            .sortedByDescending { it.updatedAtMs }
     }
 
     override suspend fun getPlan(id: String): PlanDecodeResult? = plans[id]?.first
@@ -48,6 +54,7 @@ class FakePlanDataSource : ElectricityPlanDataSource {
         // Room's @Insert refuses a repeated id.
         if (plan.id in plans) return false
         plans[plan.id] = PlanDecodeResult.Decoded(plan) to imported
+        changes.value++
         return true
     }
 
@@ -57,6 +64,7 @@ class FakePlanDataSource : ElectricityPlanDataSource {
         // The stored name stays: rename is its one writer.
         val name = (stored as? PlanDecodeResult.Decoded)?.plan?.name ?: plan.name
         plans[plan.id] = PlanDecodeResult.Decoded(plan.copy(name = name)) to imported
+        changes.value++
         return PlanWriteResult.SAVED
     }
 
@@ -65,16 +73,27 @@ class FakePlanDataSource : ElectricityPlanDataSource {
         val plan = (stored as? PlanDecodeResult.Decoded)?.plan ?: return PlanWriteResult.REFUSED
         val renamed = plan.copy(name = name, updatedAtMs = updatedAtMs)
         plans[id] = PlanDecodeResult.Decoded(renamed) to imported
+        changes.value++
         return PlanWriteResult.SAVED
     }
 
     override suspend fun delete(id: String) {
         plans.remove(id)
+        changes.value++
     }
 }
 
-class FakeCatalogDataSource(var cached: List<ElectricityComponent>) : ElectricityCatalogDataSource {
-    override fun observeCatalog(): Flow<List<ElectricityComponent>> = flow { emit(cached) }
+/** The cached catalog; a replace emits again, like Room's flow. */
+class FakeCatalogDataSource(cached: List<ElectricityComponent>) : ElectricityCatalogDataSource {
+    private val state = MutableStateFlow(cached)
+
+    var cached: List<ElectricityComponent>
+        get() = state.value
+        set(value) {
+            state.value = value
+        }
+
+    override fun observeCatalog(): Flow<List<ElectricityComponent>> = state
 
     override suspend fun replaceCatalog(components: List<ElectricityComponent>) {
         cached = components

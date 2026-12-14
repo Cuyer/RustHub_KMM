@@ -932,4 +932,8 @@
     <string name="electricity_plan_removed">Ce plan a été supprimé.</string>
     <string name="electricity_duplicate_failed">Impossible de copier le plan.</string>
     <string name="electricity_copy_name">%s (copie)</string>
+    <string name="electricity_new_plan_name">Nouveau plan</string>
+    <string name="electricity_new_plan_name_numbered">Nouveau plan %1$d</string>
+    <string name="electricity_create_failed">Impossible de créer un plan.</string>
+    <string name="electricity_catalog_offline">Impossible de charger la liste des pièces. Vérifiez votre connexion.</string>
 </resources>

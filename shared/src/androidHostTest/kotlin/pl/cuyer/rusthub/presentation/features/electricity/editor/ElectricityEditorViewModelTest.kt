@@ -417,6 +417,17 @@ class ElectricityEditorViewModelTest {
     }
 
     @Test
+    fun `duplicate logs plan created`() = runTest {
+        store(sourceToConsumer)
+        val editor = open()
+        editor.act(ElectricityEditorAction.Duplicate)
+        runCurrent()
+        verify(exactly = 1) {
+            analytics.log(AnalyticsEvent.ElectricityPlanCreated("duplicate"))
+        }
+    }
+
+    @Test
     fun `a wire problem focuses the wire's source element and selects the wire`() = runTest {
         store(sourceToConsumer)
         val editor = open()

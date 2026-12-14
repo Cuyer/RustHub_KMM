@@ -214,6 +214,20 @@ sealed class AnalyticsEvent(
         params = mapOf(PARAM_ELEMENT_COUNT to elementCount),
     )
 
+    /**
+     * A plan was made. [source] is [SOURCE_NEW] for an empty plan from the plans list, or
+     * [SOURCE_DUPLICATE] for a copy made in the editor.
+     */
+    data class ElectricityPlanCreated(val source: String) : AnalyticsEvent(
+        name = "electricity_plan_created",
+        params = mapOf(PARAM_SOURCE to source),
+    ) {
+        companion object {
+            const val SOURCE_NEW = "new"
+            const val SOURCE_DUPLICATE = "duplicate"
+        }
+    }
+
     // ---- Retention ----------------------------------------------------------
 
     data class FavouriteAdded(val serverId: Long) : AnalyticsEvent(

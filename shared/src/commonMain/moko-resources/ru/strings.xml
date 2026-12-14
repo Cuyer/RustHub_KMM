@@ -932,4 +932,8 @@
     <string name="electricity_plan_removed">Этот план был удалён.</string>
     <string name="electricity_duplicate_failed">Не удалось скопировать план.</string>
     <string name="electricity_copy_name">%s (копия)</string>
+    <string name="electricity_new_plan_name">Новый план</string>
+    <string name="electricity_new_plan_name_numbered">Новый план %1$d</string>
+    <string name="electricity_create_failed">Не удалось создать план.</string>
+    <string name="electricity_catalog_offline">Не удалось загрузить список деталей. Проверьте подключение.</string>
 </resources>
