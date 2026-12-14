@@ -97,8 +97,8 @@ object IoEntityFactory {
         "hitchtroughcombo" to ::LiquidContainer,
         "water.catcher.small" to ::WaterCatcher,
         "water.catcher.large" to ::WaterCatcher,
-        "fluid.splitter" to ::IoEntity,
-        "fluid.combiner" to ::IoEntity,
+        "fluid.splitter" to ::Splitter,
+        "fluid.combiner" to ::ElectricalCombiner,
         "fluid.switch" to ::FluidSwitch,
         // §7.39–§7.42
         "waterpump" to ::WaterPump,

@@ -4,7 +4,6 @@ import pl.cuyer.rusthub.data.electricity.engine.EntitySpec
 import pl.cuyer.rusthub.data.electricity.engine.IoEntity
 import pl.cuyer.rusthub.domain.model.electricity.PlayerAction
 import pl.cuyer.rusthub.domain.model.electricity.RuleKeys
-import kotlin.math.max
 
 /**
  * Port of the game's `TimerSwitch`, as the Timer's `CustomTimerSwitch` uses it
@@ -12,11 +11,12 @@ import kotlin.math.max
  */
 class TimerSwitch(spec: EntitySpec) : IoEntity(spec) {
 
-    /** `timerLength` in frames: the setting from the planner's minimum, else the default. */
+    /**
+     * `timerLength` in frames: the setting unclamped, as the game takes it (0 s or less ends
+     * the timer in its first tick), else the default.
+     */
     private val timerFrames: Double = (
-        spec.element.settings.timerSeconds
-            ?.let { max(it, rule(RuleKeys.TIMER_MINIMUM_SECONDS).toInt()).toDouble() }
-            ?: rule(RuleKeys.TIMER_DEFAULT_SECONDS)
+        spec.element.settings.timerSeconds?.toDouble() ?: rule(RuleKeys.TIMER_DEFAULT_SECONDS)
         ) * rule(RuleKeys.FRAMES_PER_SECOND)
 
     private var startFrame = 0L

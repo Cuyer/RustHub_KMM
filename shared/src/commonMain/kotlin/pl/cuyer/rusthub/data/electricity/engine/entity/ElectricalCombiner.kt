@@ -5,7 +5,8 @@ import pl.cuyer.rusthub.data.electricity.engine.IoEntity
 import pl.cuyer.rusthub.domain.model.electricity.RuleKeys
 
 /**
- * Port of the game's `ElectricalCombiner`, the Root Combiner (docs/electricity-planner.md §7.8).
+ * Port of the game's `ElectricalCombiner`, the Root Combiner and the Fluid Combiner
+ * (docs/electricity-planner.md §7.8, §7.37).
  */
 class ElectricalCombiner(spec: EntitySpec) : IoEntity(spec) {
 
@@ -25,6 +26,11 @@ class ElectricalCombiner(spec: EntitySpec) : IoEntity(spec) {
         inputs.getOrNull(inputSlot)?.kind == ioType
 
     override fun getPassthroughAmount(outputSlot: Int): Int = inputAmounts.sum()
+
+    /** `UpdateHasPower`: only the first two inputs count, so water on input 3 alone is no power. */
+    override fun updateHasPower(inputAmount: Int, inputSlot: Int) {
+        hasPower = inputAmounts.getOrElse(0) { 0 } > 0 || inputAmounts.getOrElse(1) { 0 } > 0
+    }
 
     /**
      * Records the input, cut to 0 when its wire loops back here or when its source is not a root

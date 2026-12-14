@@ -123,8 +123,8 @@ exported 2026-12-13: 113 of 1453 items carry `io`. One row per item: 56 generic,
 | `electrical.combiner` | Root Combiner | E |  |  | in0 Root Power 1★; in1 Root Power 2★; out0 Combined Power Out | `ElectricalCombiner` | own → Task 7 | high | root sources only |
 | `electrical.memorycell` | Memory Cell | E |  |  | in0 Power In★; in1 Set; in2 Reset; in3 Toggle; out0 Output; out1 Inverted Output | `ElectricalDFlipFlop` | own → Task 9 | high | the D flip-flop |
 | `elevator` | Elevator | E | 5 rW |  | in0 Call Elevator; in1 Call Elevator; in2 Power In★ | `Elevator` | generic | high | Call Elevator inputs only call it; ⚠ repeated port name: Call Elevator |
-| `fluid.combiner` | Fluid Combiner | F |  |  | in0 Water In 1★; in1 Water In 2; in2 Water In 3; out0 Water Out | `IOEntity` (fluid) | own → Task 11 | medium | base passthrough on fluid |
-| `fluid.splitter` | Fluid Splitter | F |  |  | in0 Water In★; out0 Water Out 1; out1 Water Out 2; out2 Water Out 3 | `IOEntity` (fluid) | own → Task 11 | medium | base passthrough on fluid |
+| `fluid.combiner` | Fluid Combiner | F |  |  | in0 Water In 1★; in1 Water In 2★; in2 Water In 3★; out0 Water Out | `ElectricalCombiner` (fluid) | own → Task 11 | medium | the Root Combiner's class on fluid (§7.37) |
+| `fluid.splitter` | Fluid Splitter | F |  |  | in0 Water In★; out0 Water Out 1; out1 Water Out 2; out2 Water Out 3 | `Splitter` (fluid) | own → Task 11 | medium | the Splitter's class on fluid (§7.37) |
 | `fluid.switch` | Fluid Switch & Pump | FE |  |  | in0 Fluid Input★; in1 Toggle (E); in2 Pump Power★ (E); out0 Fluid Output | `FluidSwitch` | own → Task 11 | high | an ElectricSwitch on fluid |
 | `fogmachine` | Fogger-3000 | E |  |  | in0 Toggle★; in1 Turn On; in2 Turn Off | `FogMachine` | generic | high | inputs are triggers |
 | `fridge` | Fridge | E | 5 rW |  | in0 Power In★ | `Fridge` | generic | high |  |
@@ -635,7 +635,7 @@ Slots: input 0 `Power In`, output 0 `Power Output`, output 1 `Fully Charged`.
 
 ### 7.6 `Splitter`
 
-`electric.splitter` (Splitter).
+`electric.splitter` (Splitter); the Fluid Splitter uses the same class (§7.37).
 
 - **Rule:** a root entity (§3.5) that consumes nothing. `GetPassthroughAmount(slot)` gives 0
   to an output without a wire. Otherwise it divides `currentEnergy` by the connected outputs
@@ -681,10 +681,11 @@ Slots: input 0 `Power In`; output 0 `Power Out`, output 1 `Branch Out`.
 
 ### 7.8 `ElectricalCombiner`
 
-`electrical.combiner` (Root Combiner).
+`electrical.combiner` (Root Combiner); the Fluid Combiner uses the same class (§7.37).
 
 - **Rule:** a root entity that consumes nothing and passes on the sum of its inputs
-  (`GetPassthroughAmount` ignores the slot). `HasPower` is any input above 0.
+  (`GetPassthroughAmount` ignores the slot). `HasPower` is input 1 or 2 above 0
+  (`UpdateHasPower`); a third input, the Fluid Combiner's, passes on but sets no power.
 - **Loops:** before it records an input above 0, `UpdateFromInput` calls
   `IsConnectedTo(this, slot, backtracking × 2, defaultReturn: true)`. That search follows main
   power inputs upstream; if it reaches the combiner, the input is recorded as 0 and `Reserved7`
@@ -901,15 +902,15 @@ output 0 `Passthrough`.
   changes nothing. Losing power ends a running timer. While on and powered it passes Power In
   on (`IOEntity` rule), otherwise 0.
 - **Length:** `timerLength` starts at 10 s. `SERVER_SetTime` takes any finite length while the
-  timer is off; the planner's `timerSeconds` setting is whole seconds from 1, since 0 or less
-  ends the timer in its first tick.
+  timer is off, and the planner takes the whole-second `timerSeconds` setting the same way,
+  unclamped: 0 s or less ends the timer in its first `AdvanceTime` tick. Whether that leaves a
+  pulse on the output is on the in-game check (§8.10).
 - **Not modelled:** the restart of a timer that was running when the server saved
   (`PostServerLoad`). A planner run starts fresh.
 
 | Key | Value | Source | Confidence |
 |---|---|---|---|
 | `TimerSwitch.timerLength` | 10 | field default | medium |
-| `TimerSwitch.minimumTimerLengthSeconds` | 1 | planner | high |
 | `TimerSwitch.advanceTimeSeconds` | 0.1 | `StartTimer`'s `InvokeRepeating` | high |
 
 Slots: input 0 `Power In`, input 1 `Toggle On`; output 0 `Power Out`.
@@ -920,7 +921,7 @@ Slots: input 0 `Power In`, input 1 `Toggle On`; output 0 `Power Out`.
 | `a timer ignores a trigger while it runs` | pressed again at 5 s: 0 at 7.1 s |
 | `a timer starts from its toggle input` | a lever turned on at 2 s: 100 at 6.9 s, 0 at 7.1 s |
 | `a timer runs for ten seconds by default` | 100 at 11.9 s, 0 at 12.1 s |
-| `clamps out of range timer length` | 0 s: 100 at 2.5 s, 0 at 3.1 s |
+| `a timer of 0 s or less ends in its first tick` | 0 s and −5 s, pressed at 2 s: 0 and off at 2.3 s |
 | `a timer without power ignores a press` | pressed unpowered, powered 1 s later: 0, off |
 
 ### 7.17 `RANDSwitch`
@@ -1465,20 +1466,32 @@ Slots: input 0 `Water In`; output 0 `Water Out`.
 
 `fluid.splitter` (Fluid Splitter) and `fluid.combiner` (Fluid Combiner).
 
-- **Rule:** no class of their own; the prefabs are `IOEntity` on `Fluidic` (§3). The latest
-  input becomes `currentEnergy`, `ConsumptionAmount` is 1, and each connected output gets
-  `(currentEnergy − 1) / connected outputs`. They are never On, so a container's drain walk
-  passes through them without counting them (§7.35).
-- **Planner:** as the game; both build as `IoEntity`.
+- **Rule:** no class of their own: the Fluid Splitter is the game's `Splitter` (§7.6) and the
+  Fluid Combiner its `ElectricalCombiner` (§7.8), on `Fluidic` slots. Only `LiquidContainer`,
+  `Sprinkler`, `Splitter` and `ElectricalCombiner` override `BlockFluidDraining`, which matters
+  only on fluid slots, and `ElectricalCombiner` keeps a third input (`input3Amount`) that the
+  two-input Root Combiner never uses; the Fluid Combiner is the only such item with three. So
+  both consume 0: the splitter gives each connected output an even share, the remainder one each
+  to the first, and the combiner passes on the sum of its inputs, cuts an input whose wire loops
+  back to it, and sets its power flag from inputs 1 and 2 only. Neither counts in a container's
+  drain walk (§7.35).
+- **Planner:** as the game; they build as `Splitter` and `ElectricalCombiner` (medium: which
+  class a prefab carries is prefab data). The combiner keeps the Root Combiner's root-only
+  inputs: whether the Fluid Combiner's prefab sets `rootConnectionsOnly` is prefab data too, so a
+  fluid switch or a sprinkler feeding it reads 0 and is marked, until the in-game check says
+  otherwise (§8.10). Containers, pumps, purifiers and splitters are root entities.
 
 Slots: splitter input 0 `Water In`, outputs 0–2 `Water Out 1`–`Water Out 3`; combiner inputs
 0–2 `Water In 1`–`Water In 3`, output 0 `Water Out`.
 
 | Test | Expected |
 |---|---|
-| `a fluid splitter divides the water signal between its connected outputs` | a barrel's 12: 5 and 5 on two taps; 3, 3 and 3 on three |
+| `a fluid splitter divides the water signal between its connected outputs` | a barrel's 12: 6 and 6 on two taps; 4, 4 and 4 on three |
 | `a container drains through a fluid splitter` | 200 ml, `test.tap` behind a splitter: 170 ml at 6.5 s |
-| `a fluid combiner passes water from any input` | a barrel into `Water In 2`: the tap behind gets 11 |
+| `one barrel through a fluid splitter feeds six sprinklers` | a barrel at 50 % into a splitter, a sprinkler on each output and a second behind each: all six on at 3 s |
+| `a fluid combiner passes water from any input` | a barrel into `Water In 2`: the tap behind gets 12 |
+| `a fluid combiner adds up its three inputs` | barrels into inputs 1 and 3: 24; into all three: 36 |
+| `a fluid combiner fed only on its third input has no power flag` | 12 passes on with the flag off; on input 2 the flag is on |
 
 ### 7.38 `FluidSwitch`
 
@@ -1819,6 +1832,10 @@ Rules of medium or low confidence that the circuits above do not read:
 - Sunrise at 6:00 and sunset at 18:00 (§4.1, low).
 - The cable tunnel's quirk (§7.10).
 - A button's 2 rW for 0.5 s and its 5 s down (§7.21).
+- The Fluid Splitter and Fluid Combiner as the game's `Splitter` and `ElectricalCombiner`
+  (§7.37, medium): a barrel's 12 split 4, 4 and 4, so §7.37's six sprinklers all spray; two
+  barrels into a combiner pass 24; and whether a fluid switch can feed a combiner.
+- A timer set to 0 s (§7.16): whether it sends any pulse.
 - That catchers, pumps and purifier stores push water on by themselves
   (`autofillOutputs`), and the stores' 2 000 ml (§7.36, §7.39–§7.41, low).
 
@@ -1835,4 +1852,10 @@ feeding a barrel and 10 sprinklers.
   tree (§7.35), and the throttle keeps something queued.
 - The engine re-checks only the elements whose power or level changed, keeps pending invokes
   in due order, and marks root walks on the entities. None of this changes a reading.
+- A forecast replays the run from frame 0 up to now before it looks a cycle ahead
+  (`ForecastRunner`), so its cost grows with the run: about (cycles run + 1) times the figures
+  above, some 1.5 s on this machine ten cycles in. Plan 3 must not wire it as it is. It needs a
+  copy of the live run (entities, scheduler, watches, and a random generator whose state can
+  be copied, which `kotlin.random.Random` cannot) or a shadow run with checkpoints, proved by
+  the replay-equality harness, plus a speed test five cycles in.
 - Plan 3 measures on a phone.

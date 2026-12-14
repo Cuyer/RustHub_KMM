@@ -3,7 +3,10 @@ package pl.cuyer.rusthub.data.electricity.engine.entity
 import pl.cuyer.rusthub.data.electricity.engine.EntitySpec
 import pl.cuyer.rusthub.data.electricity.engine.IoEntity
 
-/** Port of the game's `Splitter` (docs/electricity-planner.md §7.6). */
+/**
+ * Port of the game's `Splitter`, the Splitter and the Fluid Splitter
+ * (docs/electricity-planner.md §7.6, §7.37).
+ */
 class Splitter(spec: EntitySpec) : IoEntity(spec) {
 
     override fun isRootEntity(): Boolean = true

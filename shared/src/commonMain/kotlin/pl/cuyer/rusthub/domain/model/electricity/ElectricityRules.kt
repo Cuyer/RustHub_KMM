@@ -71,7 +71,6 @@ data class ElectricityRules(val params: Map<String, Double>) {
                 RuleKeys.COUNTER_RESET_TARGET to 0.0,
                 // §7.16
                 RuleKeys.TIMER_DEFAULT_SECONDS to 10.0,
-                RuleKeys.TIMER_MINIMUM_SECONDS to 1.0,
                 RuleKeys.TIMER_ADVANCE_SECONDS to 0.1,
                 // §7.21
                 RuleKeys.BUTTON_PRESS_DURATION_SECONDS to 5.0,
@@ -202,7 +201,6 @@ object RuleKeys {
     const val COUNTER_MAXIMUM = "PowerCounter.MAX_VALUE"
     const val COUNTER_RESET_TARGET = "PowerCounter.resetTargetNumber"
     const val TIMER_DEFAULT_SECONDS = "TimerSwitch.timerLength"
-    const val TIMER_MINIMUM_SECONDS = "TimerSwitch.minimumTimerLengthSeconds"
     const val TIMER_ADVANCE_SECONDS = "TimerSwitch.advanceTimeSeconds"
     const val BUTTON_PRESS_DURATION_SECONDS = "PressButton.pressDuration"
     const val BUTTON_PRESS_POWER_SECONDS = "PressButton.pressPowerTime"

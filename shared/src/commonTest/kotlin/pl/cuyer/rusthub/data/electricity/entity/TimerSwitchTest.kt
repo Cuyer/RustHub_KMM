@@ -84,13 +84,15 @@ class TimerSwitchTest {
     }
 
     @Test
-    fun `clamps out of range timer length`() {
-        val sim = timer(seconds = 0)
+    fun `a timer of 0 s or less ends in its first tick`() {
+        listOf(0, -5).forEach { seconds ->
+            val sim = timer(seconds = seconds)
 
-        sim.act(PlayerAction.Press("t"))
+            sim.act(PlayerAction.Press("t"))
 
-        assertEquals(100, sim.after(0.5))
-        assertEquals(0, sim.after(0.6))
+            assertEquals(0, sim.after(0.3), "$seconds s")
+            assertFalse(sim.entity("t")!!.isOn, "$seconds s")
+        }
     }
 
     @Test
