@@ -48,4 +48,10 @@
         <item quantity="many">Force wipe w Rust za %s godzin</item>
         <item quantity="other">Force wipe w Rust za %s godziny</item>
     </plural>
+    <plural name="electricity_element_count">
+        <item quantity="one">%s element</item>
+        <item quantity="few">%s elementy</item>
+        <item quantity="many">%s elementów</item>
+        <item quantity="other">%s elementu</item>
+    </plural>
 </resources>

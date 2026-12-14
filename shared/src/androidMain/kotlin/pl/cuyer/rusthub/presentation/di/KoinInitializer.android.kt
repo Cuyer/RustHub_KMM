@@ -37,6 +37,8 @@ import pl.cuyer.rusthub.presentation.features.auth.delete.DeleteAccountViewModel
 import pl.cuyer.rusthub.presentation.features.auth.password.ChangePasswordViewModel
 import pl.cuyer.rusthub.presentation.features.auth.password.ResetPasswordViewModel
 import pl.cuyer.rusthub.presentation.features.auth.upgrade.UpgradeViewModel
+import pl.cuyer.rusthub.presentation.features.electricity.editor.ElectricityEditorViewModel
+import pl.cuyer.rusthub.presentation.features.electricity.plans.ElectricityPlansViewModel
 import pl.cuyer.rusthub.presentation.features.farming.FarmingViewModel
 import pl.cuyer.rusthub.presentation.features.item.ItemDetailsViewModel
 import pl.cuyer.rusthub.presentation.features.item.ItemViewModel
@@ -86,6 +88,7 @@ import pl.cuyer.rusthub.util.ShareHandler
 import pl.cuyer.rusthub.util.StoreNavigator
 import pl.cuyer.rusthub.util.StoreReviewRequester
 import pl.cuyer.rusthub.util.StringProvider
+import pl.cuyer.rusthub.util.getCurrentAppLanguage
 import pl.cuyer.rusthub.util.SubscriptionSyncScheduler
 import pl.cuyer.rusthub.util.SyncScheduler
 import pl.cuyer.rusthub.util.SystemDarkThemeObserver
@@ -95,6 +98,44 @@ import pl.cuyer.rusthub.util.UserSyncScheduler
 import pl.cuyer.rusthub.util.VkAuthClient
 
 @Suppress("UNUSED_PARAMETER")
+/**
+ * The electricity planner's view models, kept apart from [platformModule] so the dependency
+ * graph test can load them without the rest of the platform graph.
+ */
+internal val electricityViewModelModule: Module = module {
+    viewModel {
+        ElectricityPlansViewModel(
+            observePlans = get(),
+            observeCatalog = get(),
+            refreshCatalog = get(),
+            createPlan = get(),
+            savePlan = get(),
+            analytics = get(),
+            snackbarController = get(),
+            stringProvider = get(),
+            currentLanguage = { getCurrentAppLanguage() },
+            // Null only in host tests, which never start the app.
+            isDebug = AndroidEnvironmentConfigHolder.getConfigOrNull()?.isDebug == true,
+        )
+    }
+    viewModel { (planId: String) ->
+        ElectricityEditorViewModel(
+            planId = planId,
+            getPlan = get(),
+            autosaver = get(),
+            renamePlan = get(),
+            duplicatePlan = get(),
+            deletePlan = get(),
+            observeCatalog = get(),
+            getRules = get(),
+            readPlan = get(),
+            analytics = get(),
+            snackbarController = get(),
+            stringProvider = get(),
+        )
+    }
+}
+
 actual fun platformModule(passphrase: String): Module {
     // `passphrase` jest tu nadal akceptowany dla zachowania ABI z poziomu
     // Swift/iOS, ale Android nie używa go już od czasu wyłączenia SQLCipher
@@ -103,6 +144,7 @@ actual fun platformModule(passphrase: String): Module {
     AndroidEnvironmentConfigHolder.requireConfig()
 
     return module {
+        includes(electricityViewModelModule)
         single<RustHubDatabase>(createdAtStart = true) {
             DatabaseDriverFactory(androidContext()).create()
         }

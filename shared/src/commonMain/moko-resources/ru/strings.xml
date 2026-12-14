@@ -936,4 +936,15 @@
     <string name="electricity_new_plan_name_numbered">Новый план %1$d</string>
     <string name="electricity_create_failed">Не удалось создать план.</string>
     <string name="electricity_catalog_offline">Не удалось загрузить список деталей. Проверьте подключение.</string>
+    <string name="base_tab">База</string>
+    <string name="base_segment_electricity">Электричество</string>
+    <string name="electricity_your_plans">Ваши планы</string>
+    <string name="electricity_new_plan">Новый план</string>
+    <string name="electricity_empty_title">Спланируйте свою первую схему</string>
+    <string name="electricity_empty_body">Разместите генераторы, батареи и лампы, соедините их и посмотрите, что останется под питанием.</string>
+    <string name="electricity_from_link">по ссылке</string>
+    <string name="electricity_just_now">только что</string>
+    <string name="electricity_update_app_title">Для этого плана нужна более новая версия приложения</string>
+    <string name="electricity_update_app_body">Обновите RustHub, чтобы открыть его.</string>
+    <string name="electricity_cant_open">Этот план нельзя открыть.</string>
 </resources>

@@ -55,6 +55,10 @@ internal object Journeys {
         const val NAV_FARMING = "nav_farming"
         const val NAV_SETTINGS = "nav_settings"
 
+        // Base: Farming's slot while ELECTRICITY_PLANNER_ENABLED is on
+        const val NAV_BASE = "nav_base"
+        const val BASE_SEGMENT_FARMING = "base_segment_farming"
+
         // Server
         const val SERVER_LIST = "server_list"
         const val SERVER_LIST_ITEM = "server_list_item"

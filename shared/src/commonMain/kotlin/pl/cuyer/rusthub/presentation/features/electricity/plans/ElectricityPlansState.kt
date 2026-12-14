@@ -24,4 +24,6 @@ data class ElectricityPlansState(
     /** False until the stored plans first arrive, so the empty state never flashes. */
     val plansLoaded: Boolean = false,
     val creating: Boolean = false,
+    /** Debug builds: the overflow offers the 100-element test plan (Ruling 13). */
+    val stressPlanAvailable: Boolean = false,
 )

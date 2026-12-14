@@ -32,4 +32,8 @@
         <item quantity="one">Rust force wipes in %s hour</item>
         <item quantity="other">Rust force wipes in %s hours</item>
     </plural>
+    <plural name="electricity_element_count">
+        <item quantity="one">%s element</item>
+        <item quantity="other">%s elements</item>
+    </plural>
 </resources>

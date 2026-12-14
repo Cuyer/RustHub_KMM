@@ -1260,4 +1260,15 @@
     <string name="electricity_new_plan_name_numbered">Nowy plan %1$d</string>
     <string name="electricity_create_failed">Nie udało się utworzyć planu.</string>
     <string name="electricity_catalog_offline">Nie można wczytać listy części. Sprawdź połączenie.</string>
+    <string name="base_tab">Baza</string>
+    <string name="base_segment_electricity">Elektryka</string>
+    <string name="electricity_your_plans">Twoje plany</string>
+    <string name="electricity_new_plan">Nowy plan</string>
+    <string name="electricity_empty_title">Zaplanuj swój pierwszy obwód</string>
+    <string name="electricity_empty_body">Postaw generatory, baterie i lampy, połącz je i zobacz, co ma zasilanie.</string>
+    <string name="electricity_from_link">z linku</string>
+    <string name="electricity_just_now">przed chwilą</string>
+    <string name="electricity_update_app_title">Ten plan wymaga nowszej wersji aplikacji</string>
+    <string name="electricity_update_app_body">Zaktualizuj RustHub, aby go otworzyć.</string>
+    <string name="electricity_cant_open">Nie można otworzyć tego planu.</string>
 </resources>

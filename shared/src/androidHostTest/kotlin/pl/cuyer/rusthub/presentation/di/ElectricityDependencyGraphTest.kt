@@ -13,6 +13,7 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
+import org.koin.core.parameter.parametersOf
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
@@ -32,11 +33,17 @@ import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityPlansUseCas
 import pl.cuyer.rusthub.domain.usecase.electricity.RefreshElectricityCatalogUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.RenameElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.SaveElectricityPlanUseCase
+import pl.cuyer.rusthub.presentation.features.electricity.editor.ElectricityEditorViewModel
+import pl.cuyer.rusthub.presentation.features.electricity.editor.ElectricityPlanAutosaver
+import pl.cuyer.rusthub.presentation.features.electricity.plans.ElectricityPlansViewModel
+import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.RemoteConfig
+import pl.cuyer.rusthub.util.StringProvider
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertSame
 
 // Robolectric because any error the data sources swallow reaches CrashReporter, which cannot
 // start Firebase here and throws: a broken binding or query fails the test.
@@ -44,25 +51,25 @@ import kotlin.test.assertNotNull
 @Config(sdk = [35], manifest = Config.NONE)
 class ElectricityDependencyGraphTest {
 
+    private val db = Room.inMemoryDatabaseBuilder(
+        factory = { RustHubDatabaseConstructor.initialize() },
+    )
+        .setDriver(BundledSQLiteDriver())
+        .setQueryCoroutineContext(Dispatchers.IO)
+        .build()
+
+    // The platform bindings the electricity graph needs, faked.
+    private val platformFakes = module {
+        single<RustHubDatabase> { db }
+        single { HttpClient(MockEngine { respondError(HttpStatusCode.ServiceUnavailable) }) }
+        single<RemoteConfig> { mockk { every { getString(any()) } returns "" } }
+        single<AppAnalytics> { mockk(relaxed = true) }
+        single<StringProvider> { mockk(relaxed = true) }
+    }
+
     @Test
     fun appModuleResolvesTheElectricityUseCasesAgainstOneDatabase() = runBlocking<Unit> {
-        val db = Room.inMemoryDatabaseBuilder(factory = { RustHubDatabaseConstructor.initialize() })
-            .setDriver(BundledSQLiteDriver())
-            .setQueryCoroutineContext(Dispatchers.IO)
-            .build()
-        // The three platform bindings the electricity graph needs, faked.
-        val application = koinApplication {
-            modules(
-                appModule,
-                module {
-                    single<RustHubDatabase> { db }
-                    single {
-                        HttpClient(MockEngine { respondError(HttpStatusCode.ServiceUnavailable) })
-                    }
-                    single<RemoteConfig> { mockk { every { getString(any()) } returns "" } }
-                },
-            )
-        }
+        val application = koinApplication { modules(appModule, platformFakes) }
         try {
             val koin = application.koin
 
@@ -79,6 +86,26 @@ class ElectricityDependencyGraphTest {
             koin.get<RenameElectricityPlanUseCase>()
             koin.get<DuplicateElectricityPlanUseCase>()
             koin.get<DeleteElectricityPlanUseCase>()
+        } finally {
+            application.close()
+            db.close()
+        }
+    }
+
+    @Test
+    fun plannerViewModelsResolve() {
+        val application = koinApplication {
+            modules(appModule, electricityViewModelModule, platformFakes)
+        }
+        try {
+            val koin = application.koin
+            assertNotNull(koin.get<ElectricityPlansViewModel>())
+            assertNotNull(koin.get<ElectricityEditorViewModel> { parametersOf("p") })
+            // One autosaver for the app, so a write outlives the editor that scheduled it.
+            assertSame(
+                koin.get<ElectricityPlanAutosaver>(),
+                koin.get<ElectricityPlanAutosaver>(),
+            )
         } finally {
             application.close()
             db.close()

@@ -211,6 +211,7 @@ class ElectricityPlansViewModelTest {
     @Test
     fun `AddStressPlan is ignored outside debug builds`() = runTest {
         val screen = open(isDebug = false)
+        assertFalse(screen.state.stressPlanAvailable)
         screen.act(ElectricityPlansAction.AddStressPlan)
         advanceUntilIdle()
         assertEquals(emptyList(), plans.plans.keys.toList())
@@ -220,6 +221,7 @@ class ElectricityPlansViewModelTest {
     @Test
     fun `AddStressPlan in a debug build stores the test plan and opens it`() = runTest {
         val screen = open(isDebug = true)
+        assertTrue(screen.state.stressPlanAvailable)
         screen.act(ElectricityPlansAction.AddStressPlan)
         advanceUntilIdle()
         val stored = plans.stored("new-1")!!

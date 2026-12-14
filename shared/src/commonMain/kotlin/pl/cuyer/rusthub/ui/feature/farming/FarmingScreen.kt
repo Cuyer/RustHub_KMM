@@ -223,6 +223,9 @@ fun FarmingScreen(
     state: State<FarmingState>,
     onAction: (FarmingAction) -> Unit,
     modifier: Modifier = Modifier,
+    // Inside Base the bar says "Base" and Base's switch leads the column; alone, neither.
+    title: String = stringResource(SharedRes.strings.farming_calculator),
+    header: (@Composable () -> Unit)? = null,
 ) {
     val scrollBehavior = appExitUntilCollapsedScrollBehavior()
     Scaffold(
@@ -238,9 +241,7 @@ fun FarmingScreen(
             AppAdaptiveTopAppBar(
                 scrollBehavior = scrollBehavior,
                 colors = appTopAppBarColors(),
-                title = {
-                    Text(text = stringResource(SharedRes.strings.farming_calculator))
-                },
+                title = { Text(text = title) },
                 actions = { SettingsIconButton() },
             )
         }
@@ -256,6 +257,11 @@ fun FarmingScreen(
             verticalArrangement = Arrangement.spacedBy(spacing.xmedium),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            if (header != null) {
+                item(key = "base-header", contentType = "base-header") {
+                    Box(modifier = Modifier.farmingContentWidth()) { header() }
+                }
+            }
             item(key = "gene-entry", contentType = "gene-entry") {
                 GeneEntrySection(
                     draft = current.draft,

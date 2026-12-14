@@ -36,6 +36,9 @@ object TestTags {
     const val NAV_RAIDS = "nav_raids"
     const val NAV_FARMING = "nav_farming"
 
+    /** Farming's slot while ELECTRICITY_PLANNER_ENABLED is on. */
+    const val NAV_BASE = "nav_base"
+
     /**
      * Settings is no longer a bar item — this only identifies the nav key.
      * Automation reaches Settings through [SETTINGS_GEAR] instead.
@@ -68,6 +71,15 @@ object TestTags {
     // Farming ------------------------------------------------------------------
     const val FARMING_ROOT = "farming_root"
     const val FARMING_CLONE_LIST = "farming_clone_list"
+
+    // Base / Electricity ---------------------------------------------------------
+    const val BASE_SEGMENT_ELECTRICITY = "base_segment_electricity"
+    const val BASE_SEGMENT_FARMING = "base_segment_farming"
+    const val ELECTRICITY_PLANS_ROOT = "electricity_plans_root"
+    const val ELECTRICITY_PLAN_LIST = "electricity_plan_list"
+    const val ELECTRICITY_PLAN_ROW = "electricity_plan_row"
+    const val ELECTRICITY_NEW_PLAN = "electricity_new_plan"
+    const val ELECTRICITY_EDITOR_ROOT = "electricity_editor_root"
 
     /**
      * The banner slot, present only once a creative has actually been handed

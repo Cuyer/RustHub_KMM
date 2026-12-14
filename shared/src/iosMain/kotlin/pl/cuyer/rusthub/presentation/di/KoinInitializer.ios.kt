@@ -1,5 +1,8 @@
 package pl.cuyer.rusthub.presentation.di
 
+import pl.cuyer.rusthub.presentation.features.electricity.editor.ElectricityEditorViewModel
+import pl.cuyer.rusthub.presentation.features.electricity.plans.ElectricityPlansViewModel
+import pl.cuyer.rusthub.util.getCurrentAppLanguage
 import pl.cuyer.rusthub.presentation.features.console.ConsoleServerViewModel
 import pl.cuyer.rusthub.presentation.features.console.ConsoleServerDetailsViewModel
 import dev.icerock.moko.permissions.PermissionsController
@@ -212,6 +215,35 @@ actual fun platformModule(passphrase: String): Module = module {
             deleteCloneUseCase = get(),
             clearClonesUseCase = get(),
             solveBreedingPlanUseCase = get(),
+            analytics = get(),
+            snackbarController = get(),
+            stringProvider = get(),
+        )
+    }
+    factory {
+        ElectricityPlansViewModel(
+            observePlans = get(),
+            observeCatalog = get(),
+            refreshCatalog = get(),
+            createPlan = get(),
+            savePlan = get(),
+            analytics = get(),
+            snackbarController = get(),
+            stringProvider = get(),
+            currentLanguage = { getCurrentAppLanguage() },
+        )
+    }
+    factory { (planId: String) ->
+        ElectricityEditorViewModel(
+            planId = planId,
+            getPlan = get(),
+            autosaver = get(),
+            renamePlan = get(),
+            duplicatePlan = get(),
+            deletePlan = get(),
+            observeCatalog = get(),
+            getRules = get(),
+            readPlan = get(),
             analytics = get(),
             snackbarController = get(),
             stringProvider = get(),

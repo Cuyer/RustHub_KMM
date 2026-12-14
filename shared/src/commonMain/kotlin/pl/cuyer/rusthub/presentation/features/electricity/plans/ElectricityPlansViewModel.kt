@@ -50,7 +50,7 @@ class ElectricityPlansViewModel(
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
     val uiEvent = _uiEvent.receiveAsFlow()
 
-    private val _state = MutableStateFlow(ElectricityPlansState())
+    private val _state = MutableStateFlow(ElectricityPlansState(stressPlanAvailable = isDebug))
     val state = _state.stateIn(
         scope = coroutineScope,
         started = SharingStarted.WhileSubscribed(5_000L),

@@ -232,6 +232,20 @@ class Navigator(val state: NavigationState) {
     }
 
     /**
+     * Shows Base's other segment in place of the current one, so Back leaves Base rather
+     * than stepping back through the segments. Does nothing when [to] is already shown.
+     */
+    fun switchSegment(to: NavKey) {
+        if (to == state.currentTopLevelKey) return
+        state.topLevelStack.apply {
+            // A stack restored across a flag change can hold [to] deeper down, and a key
+            // shown twice crashes the display.
+            remove(to)
+            set(lastIndex, to)
+        }
+    }
+
+    /**
      * Go to a non top level key.
      */
     private fun goToKey(key: NavKey) {

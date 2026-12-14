@@ -48,4 +48,10 @@
         <item quantity="many">Форс-вайп у Rust через %s годин</item>
         <item quantity="other">Форс-вайп у Rust через %s години</item>
     </plural>
+    <plural name="electricity_element_count">
+        <item quantity="one">%s елемент</item>
+        <item quantity="few">%s елементи</item>
+        <item quantity="many">%s елементів</item>
+        <item quantity="other">%s елемента</item>
+    </plural>
 </resources>

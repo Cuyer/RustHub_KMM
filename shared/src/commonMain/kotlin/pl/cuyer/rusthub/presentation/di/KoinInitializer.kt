@@ -1,5 +1,8 @@
 package pl.cuyer.rusthub.presentation.di
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.Dispatchers
 import pl.cuyer.rusthub.data.network.console.ConsoleServerClientImpl
 import pl.cuyer.rusthub.domain.repository.console.ConsoleQuerySyncCoordinator
 import pl.cuyer.rusthub.domain.repository.console.ConsoleServerCacheDataSource
@@ -187,16 +190,20 @@ import pl.cuyer.rusthub.domain.usecase.electricity.DuplicateElectricityPlanUseCa
 import pl.cuyer.rusthub.domain.usecase.electricity.GetElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.GetElectricityRulesUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityCatalogUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.ObserveBaseSegmentUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityPlansUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.ReadElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.RefreshElectricityCatalogUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.RenameElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.SaveElectricityPlanUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.SetBaseSegmentUseCase
 import pl.cuyer.rusthub.domain.usecase.farming.ClearClonesUseCase
 import pl.cuyer.rusthub.domain.usecase.farming.DeleteCloneUseCase
 import pl.cuyer.rusthub.domain.usecase.farming.ObserveClonesUseCase
 import pl.cuyer.rusthub.domain.usecase.farming.SolveBreedingPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.farming.UpsertCloneUseCase
 import pl.cuyer.rusthub.presentation.features.console.ConsoleFollowCoordinator
+import pl.cuyer.rusthub.presentation.features.electricity.editor.ElectricityPlanAutosaver
 import pl.cuyer.rusthub.presentation.features.server.FollowServerCoordinator
 import pl.cuyer.rusthub.presentation.features.server.ForceWipeReminderCoordinator
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
@@ -333,6 +340,16 @@ val appModule = module {
     single { RenameElectricityPlanUseCase(get()) }
     single { DuplicateElectricityPlanUseCase(get()) }
     single { DeleteElectricityPlanUseCase(get()) }
+    single { ReadElectricityPlanUseCase() }
+    single { ObserveBaseSegmentUseCase(get()) }
+    single { SetBaseSegmentUseCase(get()) }
+    // One for the app, in a scope of its own: a write outlives the editor that scheduled it.
+    single {
+        ElectricityPlanAutosaver(
+            save = get(),
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+        )
+    }
     single { GetFiltersUseCase(get()) }
     single { SaveFiltersUseCase(get()) }
     single { SaveSearchQueryUseCase(get()) }

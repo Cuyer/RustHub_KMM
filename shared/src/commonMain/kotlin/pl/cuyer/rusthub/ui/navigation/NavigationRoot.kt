@@ -81,28 +81,26 @@ import pl.cuyer.rusthub.ui.navigation.BottomNavKey
 import pl.cuyer.rusthub.ui.navigation.NavigationState
 import pl.cuyer.rusthub.ui.navigation.Navigator
 import pl.cuyer.rusthub.ui.navigation.ObserveAsEvents
-import pl.cuyer.rusthub.ui.navigation.bottomNavItems
 import pl.cuyer.rusthub.ui.navigation.toEntries
 import pl.cuyer.rusthub.ui.designsystem.GlobalBottomBannerAdSlot
 import pl.cuyer.rusthub.ui.theme.LocalOpenSettings
 import pl.cuyer.rusthub.ui.util.rememberIsShortWindow
 import pl.cuyer.rusthub.common.user.UserEvent
 import pl.cuyer.rusthub.common.user.UserEventController
+import pl.cuyer.rusthub.domain.model.BaseSegment
 import pl.cuyer.rusthub.domain.model.NotificationDeepLink
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.domain.usecase.GetRaidByIdUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.ObserveBaseSegmentUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.SetBaseSegmentUseCase
 import pl.cuyer.rusthub.presentation.navigation.About
 import pl.cuyer.rusthub.presentation.navigation.ChangePassword
 import pl.cuyer.rusthub.presentation.navigation.DeleteAccount
+import pl.cuyer.rusthub.presentation.navigation.ElectricityEditor
 import pl.cuyer.rusthub.presentation.navigation.FarmingCalculator
-import pl.cuyer.rusthub.presentation.navigation.ItemDetails
-import pl.cuyer.rusthub.presentation.navigation.ItemList
-import pl.cuyer.rusthub.presentation.navigation.MonumentDetails
-import pl.cuyer.rusthub.presentation.navigation.MonumentList
 import pl.cuyer.rusthub.presentation.navigation.Onboarding
 import pl.cuyer.rusthub.presentation.navigation.PrivacyPolicy
 import pl.cuyer.rusthub.presentation.navigation.RaidDetail
-import pl.cuyer.rusthub.presentation.navigation.RaidForm
 import pl.cuyer.rusthub.presentation.navigation.RaidScheduler
 import pl.cuyer.rusthub.presentation.navigation.ConsoleServerDetails
 import pl.cuyer.rusthub.presentation.navigation.ServerDetails
@@ -142,6 +140,10 @@ fun NavigationRoot(
     // a console notification can select it before pushing the console details.
     val consoleSelected = rememberSaveable { mutableStateOf(false) }
     val remoteConfig: RemoteConfig = koinInject()
+    // Read once: a Remote Config fetch mid-session never swaps the bar under the reader.
+    val plannerEnabled = remember(remoteConfig) {
+        remoteConfig.getBoolean(RemoteConfigKeys.ELECTRICITY_PLANNER_ENABLED)
+    }
     val analytics: AppAnalytics = koinInject()
     // A ViewModel of the host rather than state of this root: see ScreenViewTracker.
     val screenViewTracker = viewModel { ScreenViewTracker() }
@@ -261,7 +263,8 @@ fun NavigationRoot(
                 withFrameNanos { }
                 farmingInterstitial.onLeftFarming(
                     activity = latestActivity,
-                    towardsTab = key.toBottomNavKey() != null,
+                    // Base's Electricity segment counts as a tab (spec §7).
+                    towardsTab = key.toBottomNavKey(plannerEnabled) != null,
                 )
             }
     }
@@ -327,13 +330,13 @@ fun NavigationRoot(
     val selectedBottomNav by remember(navigationState) {
         derivedStateOf {
             navigationState.topLevelStack
-                .lastOrNull { it.toBottomNavKey() != null }
-                ?.toBottomNavKey()
+                .lastOrNull { it.toBottomNavKey(plannerEnabled) != null }
+                ?.toBottomNavKey(plannerEnabled)
         }
     }
     val hidesNavigationBar by remember(navigationState) {
         derivedStateOf {
-            navigationState.currentTopLevelKey.toBottomNavKey() == null ||
+            navigationState.currentTopLevelKey.toBottomNavKey(plannerEnabled) == null ||
                 navigationState.currentKey.hidesNavigationBar()
         }
     }
@@ -347,6 +350,20 @@ fun NavigationRoot(
     // published here rather than threaded through every screen signature.
     val openSettings: () -> Unit = remember(navigationState) {
         { navigator.navigate(Settings) }
+    }
+
+    // Base: the bar opens the segment shown last, and the switch remembers each choice.
+    // The write runs in this root's scope, which outlives the segment being left.
+    val observeBaseSegment: ObserveBaseSegmentUseCase = koinInject()
+    val setBaseSegment: SetBaseSegmentUseCase = koinInject()
+    val lastBaseSegment by remember(observeBaseSegment) { observeBaseSegment() }
+        .collectAsStateWithLifecycle(initialValue = BaseSegment.ELECTRICITY)
+    val rootScope = rememberCoroutineScope()
+    val onSelectBaseSegment: (BaseSegment) -> Unit = remember(navigator, setBaseSegment) {
+        { segment ->
+            navigator.switchSegment(segment.rootKey())
+            rootScope.launch { setBaseSegment(segment) }
+        }
     }
 
     CompositionLocalProvider(LocalOpenSettings provides openSettings) {
@@ -405,8 +422,19 @@ fun NavigationRoot(
                 state = navigationSuiteState,
                 navigationSuiteType = navigationSuiteType,
                 navigationItems = {
-                    BottomBarItems(selectedBottomNav) { item ->
-                        navigator.navigate(item.root)
+                    BottomBarItems(
+                        items = bottomNavItems(plannerEnabled),
+                        current = selectedBottomNav,
+                    ) { item ->
+                        val current = navigationState.currentTopLevelKey
+                        val destination = when {
+                            item != BottomNavKey.Base -> item.root
+                            // Over Base, like any tab: back to the shown segment's root.
+                            current.toBottomNavKey(plannerEnabled) == BottomNavKey.Base ->
+                                current
+                            else -> lastBaseSegment.rootKey()
+                        }
+                        navigator.navigate(destination)
                     }
                 },
                 content = {
@@ -417,6 +445,8 @@ fun NavigationRoot(
                         entryDecorators = entryDecorators,
                         navigator = navigator,
                         consoleSelected = consoleSelected,
+                        plannerEnabled = plannerEnabled,
+                        onSelectBaseSegment = onSelectBaseSegment,
                         hasBottomNav = !hidesNavigationBar,
                         navigationBarBelow = navigationSuiteType.isNavigationBar(),
                     )
@@ -430,6 +460,8 @@ fun NavigationRoot(
                 entryDecorators = entryDecorators,
                 navigator = navigator,
                 consoleSelected = consoleSelected,
+                plannerEnabled = plannerEnabled,
+                onSelectBaseSegment = onSelectBaseSegment,
                 hasBottomNav = false,
             )
         }
@@ -445,11 +477,18 @@ private fun AppScaffold(
     entryDecorators: NavEntryDecorators,
     navigator: Navigator,
     consoleSelected: MutableState<Boolean>,
+    plannerEnabled: Boolean,
+    onSelectBaseSegment: (BaseSegment) -> Unit,
     modifier: Modifier = Modifier,
     hasBottomNav: Boolean,
     navigationBarBelow: Boolean = false,
 ) {
-    val entryProvider = rememberNavigationEntryProvider(navigator, consoleSelected)
+    val entryProvider = rememberNavigationEntryProvider(
+        navigator = navigator,
+        consoleSelected = consoleSelected,
+        plannerEnabled = plannerEnabled,
+        onSelectBaseSegment = onSelectBaseSegment,
+    )
     val entries = navigationState.toEntries(entryProvider, entryDecorators)
     // One pane in a short window, by directive rather than by swapping scene
     // strategies: the directive keeps a phone's scene stable across rotation (see
@@ -612,6 +651,7 @@ private fun rememberSinglePaneOnCompactHeightDirective(): PaneScaffoldDirective 
 
 @Composable
 private fun BottomBarItems(
+    items: List<BottomNavKey>,
     current: BottomNavKey?,
     onNavigate: (BottomNavKey) -> Unit
 ) {
@@ -621,7 +661,7 @@ private fun BottomBarItems(
         onNavigate(item)
     }
 
-    bottomNavItems.forEach { item ->
+    items.forEach { item ->
         NavigationSuiteItem(
             // Test tags drive macrobenchmark journeys via `By.res(...)` —
             // localized content descriptions can't be relied on across the
@@ -647,20 +687,6 @@ private fun BottomBarItems(
 }
 
 /**
- * The bar item to highlight, or null when nothing should be selected. Settings
- * is absent on purpose: it left the bar to make room for Farming, so it lights
- * up no item even though it is still a top-level stack.
- */
-private fun NavKey?.toBottomNavKey(): BottomNavKey? = when (this) {
-    ServerList, is ServerDetails -> BottomNavKey.Servers
-    ItemList, is ItemDetails -> BottomNavKey.Items
-    MonumentList, is MonumentDetails -> BottomNavKey.Monuments
-    RaidScheduler, is RaidForm -> BottomNavKey.Raids
-    FarmingCalculator -> BottomNavKey.Farming
-    else -> null
-}
-
-/**
  * Whether this key takes over the whole display while it is on top of its sub
  * stack. Subscription is the paywall: it is pushed from Settings, from a
  * server's alerts toggle and from the raid limit, so on every route but the
@@ -672,9 +698,12 @@ private fun NavKey?.toBottomNavKey(): BottomNavKey? = when (this) {
  * otherwise only reachable from Settings, where the bar is already gone, so
  * listing them costs nothing and stops the bar from sliding back in when the
  * user opens the terms and then returns to the offer.
+ *
+ * The electricity editor takes the whole display for its board, and the banner
+ * goes with the bar (spec §7).
  */
-private fun NavKey.hidesNavigationBar(): Boolean = when (this) {
-    is Subscription, PrivacyPolicy, Terms -> true
+internal fun NavKey.hidesNavigationBar(): Boolean = when (this) {
+    is Subscription, PrivacyPolicy, Terms, is ElectricityEditor -> true
     else -> false
 }
 
@@ -696,5 +725,6 @@ private fun NavigationSuiteType.isNavigationBar(): Boolean =
  */
 private fun NavKey?.isAuthenticatedShellKey(): Boolean = when (this) {
     Settings, ChangePassword, DeleteAccount, is UpgradeAccount, About, is Subscription -> true
-    else -> toBottomNavKey() != null
+    // Either flag value: every bar root maps to an item, Base's segments included.
+    else -> toBottomNavKey(plannerEnabled = false) != null
 }

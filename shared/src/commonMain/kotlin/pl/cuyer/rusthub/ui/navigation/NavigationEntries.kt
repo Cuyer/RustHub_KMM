@@ -26,6 +26,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import dev.icerock.moko.resources.compose.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
@@ -47,6 +49,16 @@ import pl.cuyer.rusthub.ui.feature.auth.ConfirmEmailScreen
 import pl.cuyer.rusthub.ui.feature.auth.CredentialsScreen
 import pl.cuyer.rusthub.ui.feature.auth.ResetPasswordScreen
 import pl.cuyer.rusthub.ui.feature.auth.UpgradeAccountScreen
+import pl.cuyer.rusthub.base_tab
+import pl.cuyer.rusthub.domain.model.BaseSegment
+import pl.cuyer.rusthub.presentation.features.electricity.editor.ElectricityEditorAction
+import pl.cuyer.rusthub.presentation.features.electricity.editor.ElectricityEditorViewModel
+import pl.cuyer.rusthub.presentation.features.electricity.plans.ElectricityPlansViewModel
+import pl.cuyer.rusthub.presentation.navigation.ElectricityEditor
+import pl.cuyer.rusthub.presentation.navigation.ElectricityPlans
+import pl.cuyer.rusthub.ui.feature.electricity.BaseHeader
+import pl.cuyer.rusthub.ui.feature.electricity.ElectricityPlansScreen
+import pl.cuyer.rusthub.ui.feature.electricity.editor.ElectricityEditorScreen
 import pl.cuyer.rusthub.ui.feature.farming.FarmingScreen
 import pl.cuyer.rusthub.ui.feature.item.ItemDetailsScreen
 import pl.cuyer.rusthub.ui.feature.item.ItemScreen
@@ -438,6 +450,8 @@ internal fun EntryProviderScope<NavKey>.registerRaidEntries(
 
 internal fun EntryProviderScope<NavKey>.registerFarmingEntry(
     navigator: Navigator,
+    plannerEnabled: Boolean,
+    onSelectBaseSegment: (BaseSegment) -> Unit,
 ) {
     entry<FarmingCalculator> {
         val viewModel = koinViewModel<FarmingViewModel>()
@@ -465,10 +479,65 @@ internal fun EntryProviderScope<NavKey>.registerFarmingEntry(
             }
         }
 
-        FarmingScreen(
+        if (plannerEnabled) {
+            FarmingScreen(
+                state = state,
+                onAction = viewModel::onAction,
+                title = stringResource(SharedRes.strings.base_tab),
+                header = {
+                    BaseHeader(selected = BaseSegment.FARMING, onSelect = onSelectBaseSegment)
+                },
+            )
+        } else {
+            FarmingScreen(
+                state = state,
+                onAction = viewModel::onAction,
+            )
+        }
+    }
+}
+
+/**
+ * Base's Electricity segment and the editor it opens. Neither carries list/detail metadata:
+ * the editor is always a single pane, never beside the list (plan Ruling 12).
+ */
+internal fun EntryProviderScope<NavKey>.registerElectricityEntries(
+    navigator: Navigator,
+    onSelectBaseSegment: (BaseSegment) -> Unit,
+) {
+    entry<ElectricityPlans> {
+        val viewModel = koinViewModel<ElectricityPlansViewModel>()
+        val state = viewModel.state.collectAsStateWithLifecycle()
+        ObserveAsEvents(viewModel.uiEvent) { event ->
+            if (event is UiEvent.Navigate) navigator.navigate(event.destination)
+        }
+        ElectricityPlansScreen(
             state = state,
             onAction = viewModel::onAction,
+            header = {
+                BaseHeader(selected = BaseSegment.ELECTRICITY, onSelect = onSelectBaseSegment)
+            },
         )
+    }
+
+    entry<ElectricityEditor> { key ->
+        val viewModel: ElectricityEditorViewModel = koinViewModel(key = key.planId) {
+            parametersOf(key.planId)
+        }
+        val state = viewModel.state.collectAsStateWithLifecycle()
+        ObserveAsEvents(viewModel.uiEvent) { event ->
+            when (event) {
+                is UiEvent.Navigate -> navigator.navigate(event.destination)
+                is UiEvent.NavigateUp -> navigator.goBack()
+                else -> Unit
+            }
+        }
+        // Leaving the app writes the last edit now rather than after its quiet time, which a
+        // killed process would never reach.
+        LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+            viewModel.onAction(ElectricityEditorAction.Stop)
+        }
+        ElectricityEditorScreen(state = state, onAction = viewModel::onAction)
     }
 }
 
@@ -557,6 +626,8 @@ internal fun EntryProviderScope<NavKey>.registerSubscriptionEntry(
 internal fun rememberNavigationEntryProvider(
     navigator: Navigator,
     consoleSelected: MutableState<Boolean>,
+    plannerEnabled: Boolean,
+    onSelectBaseSegment: (BaseSegment) -> Unit,
 ): (NavKey) -> androidx.navigation3.runtime.NavEntry<NavKey> {
     return entryProvider {
         registerAuthEntries(navigator)
@@ -564,7 +635,8 @@ internal fun rememberNavigationEntryProvider(
         registerItemEntries(navigator)
         registerMonumentEntries(navigator)
         registerRaidEntries(navigator)
-        registerFarmingEntry(navigator)
+        registerFarmingEntry(navigator, plannerEnabled, onSelectBaseSegment)
+        registerElectricityEntries(navigator, onSelectBaseSegment)
         registerSettingsEntries(navigator)
         registerLegalEntries(navigator)
         registerSubscriptionEntry(navigator)

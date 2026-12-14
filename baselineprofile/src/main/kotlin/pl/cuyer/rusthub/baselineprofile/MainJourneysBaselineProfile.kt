@@ -136,7 +136,13 @@ class MainJourneysBaselineProfile {
             }
 
             safeJourney("cuj_farming_calculator") {
-                navigateToTab(Tag.NAV_FARMING)
+                // With the planner flag on, Farming is a segment of the Base tab.
+                if (hasTag(Tag.NAV_BASE)) {
+                    navigateToTab(Tag.NAV_BASE)
+                    step("base.segment_farming") { clickTag(Tag.BASE_SEGMENT_FARMING) }
+                } else {
+                    navigateToTab(Tag.NAV_FARMING)
+                }
                 waitForTag(Tag.FARMING_ROOT)
                 SystemClock.sleep(500)
             }
