@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.ui.feature.electricity.editor
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -64,11 +65,18 @@ internal fun ProblemsSheet(
     rows: List<ProblemRow>,
     onFocus: (PlanProblem) -> Unit,
     modifier: Modifier = Modifier,
+    fillHeight: Boolean = false,
 ) {
     LazyColumn(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(max = ProblemsMaxHeight),
+            .then(
+                if (fillHeight) {
+                    Modifier.fillMaxHeight()
+                } else {
+                    Modifier.heightIn(max = ProblemsMaxHeight)
+                },
+            ),
         contentPadding = PaddingValues(bottom = spacing.medium),
     ) {
         items(rows) { row ->

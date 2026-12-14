@@ -92,6 +92,7 @@ internal fun PaletteSheet(
     onLift: () -> Unit,
     onDrop: () -> Unit,
     modifier: Modifier = Modifier,
+    fillHeight: Boolean = false,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf(PaletteCategory.POWER) }
@@ -157,9 +158,16 @@ internal fun PaletteSheet(
         }
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = TileMinWidth),
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = GridMaxHeight),
+            // In the side panel the grid takes the panel's height; in the sheet it is capped.
+            modifier = if (fillHeight) {
+                Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            } else {
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = GridMaxHeight)
+            },
             contentPadding = PaddingValues(
                 horizontal = spacing.medium,
                 vertical = spacing.xmedium,

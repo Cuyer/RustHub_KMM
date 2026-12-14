@@ -22,6 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.compose.pluralStringResource
 import pl.cuyer.rusthub.SharedRes
@@ -75,7 +78,10 @@ internal fun SummaryStrip(
                 containerColor = MaterialTheme.colorScheme.errorContainer,
                 contentColor = MaterialTheme.colorScheme.onErrorContainer,
                 onClick = onProblemsClick,
-                modifier = Modifier.testTag(TestTags.ELECTRICITY_PROBLEMS),
+                // A change in the count is read out without moving focus.
+                modifier = Modifier
+                    .testTag(TestTags.ELECTRICITY_PROBLEMS)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
     }

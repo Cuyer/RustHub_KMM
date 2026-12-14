@@ -1006,4 +1006,10 @@
     <string name="electricity_colour_light_blue">Голубой</string>
     <string name="electricity_decrease">Уменьшить</string>
     <string name="electricity_increase">Увеличить</string>
+    <string name="electricity_a11y_element">%1$s, %2$s</string>
+    <string name="electricity_a11y_port">%1$s, %2$s, %3$s, %4$s</string>
+    <string name="electricity_a11y_port_free">свободен</string>
+    <string name="electricity_a11y_port_taken">подключён</string>
+    <string name="electricity_a11y_input">вход</string>
+    <string name="electricity_a11y_output">выход</string>
 </resources>

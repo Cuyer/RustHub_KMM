@@ -1006,4 +1006,10 @@
     <string name="electricity_colour_light_blue">Hellblau</string>
     <string name="electricity_decrease">Verringern</string>
     <string name="electricity_increase">Erhöhen</string>
+    <string name="electricity_a11y_element">%1$s, %2$s</string>
+    <string name="electricity_a11y_port">%1$s, %2$s, %3$s, %4$s</string>
+    <string name="electricity_a11y_port_free">frei</string>
+    <string name="electricity_a11y_port_taken">verkabelt</string>
+    <string name="electricity_a11y_input">Eingang</string>
+    <string name="electricity_a11y_output">Ausgang</string>
 </resources>

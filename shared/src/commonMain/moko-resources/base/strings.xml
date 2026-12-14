@@ -1341,4 +1341,10 @@
     <string name="electricity_colour_light_blue">Light blue</string>
     <string name="electricity_decrease">Decrease</string>
     <string name="electricity_increase">Increase</string>
+    <string name="electricity_a11y_element">%1$s, %2$s</string>
+    <string name="electricity_a11y_port">%1$s, %2$s, %3$s, %4$s</string>
+    <string name="electricity_a11y_port_free">free</string>
+    <string name="electricity_a11y_port_taken">wired</string>
+    <string name="electricity_a11y_input">input</string>
+    <string name="electricity_a11y_output">output</string>
 </resources>
