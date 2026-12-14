@@ -21,6 +21,8 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -42,8 +44,8 @@ import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
 import pl.cuyer.rusthub.ui.theme.spacing
 
 /**
- * The board editor. Until the board lands (plan Tasks 9–12) a ready plan shows an empty
- * board; every other status explains why the plan is not on screen.
+ * The board editor. A ready plan shows the board; every other status explains why the plan is
+ * not on screen.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,6 +55,8 @@ fun ElectricityEditorScreen(
     modifier: Modifier = Modifier,
 ) {
     val current = state.value
+    // Where the board sits; only drawing reads it (gestures and fitting arrive in plan Task 10).
+    val transform = remember { mutableStateOf(BoardTransform()) }
     Scaffold(
         modifier = modifier.testTag(TestTags.ELECTRICITY_EDITOR_ROOT),
         containerColor = Color.Transparent,
@@ -91,7 +95,12 @@ fun ElectricityEditorScreen(
         ) {
             when (current.status) {
                 EditorStatus.LOADING -> EditorLoading()
-                EditorStatus.READY -> Unit
+                EditorStatus.READY -> BoardCanvas(
+                    state = current,
+                    transform = { transform.value },
+                    overlay = { BoardOverlay.None },
+                    modifier = Modifier.fillMaxSize(),
+                )
                 EditorStatus.NEWER_SCHEMA -> EditorStatusMessage(
                     title = stringResource(SharedRes.strings.electricity_update_app_title),
                     body = stringResource(SharedRes.strings.electricity_update_app_body),

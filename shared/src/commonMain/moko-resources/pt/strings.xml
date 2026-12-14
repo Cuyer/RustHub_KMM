@@ -946,4 +946,8 @@
     <string name="electricity_update_app_title">Este plano precisa de uma versão mais recente do app</string>
     <string name="electricity_update_app_body">Atualize o RustHub para abri-lo.</string>
     <string name="electricity_cant_open">Não é possível abrir este plano.</string>
+    <string name="electricity_charging">carregando</string>
+    <string name="electricity_draining">descarregando</string>
+    <string name="electricity_unknown_element">Elemento desconhecido</string>
+    <string name="electricity_board_empty">Toque em + Elemento para colocar sua primeira peça</string>
 </resources>
