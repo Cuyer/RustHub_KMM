@@ -1859,3 +1859,96 @@ feeding a barrel and 10 sprinklers.
   be copied, which `kotlin.random.Random` cannot) or a shadow run with checkpoints, proved by
   the replay-equality harness, plus a speed test five cycles in.
 - Plan 3 measures on a phone.
+
+## 9. Catalog and storage
+
+The planner's data layer (Plan 2). Paths under `shared/...` are in the app; paths under
+`thedome/...` are in the backend repository (`src/main/kotlin/pl/cuyer/thedome/`).
+
+### 9.1 Source
+
+- **Endpoint:** `GET api.rusthub.me/items/io?language=…`, served by `getIoItems` in
+  `thedome/.../services/ItemsService.kt` and routed in `routes/ItemsEndpoint.kt`.
+- **What it lists:** every item document with `schema_version` 2 whose `io` is a non-empty
+  object, sorted by short name and then id. Each row carries the id, short name, image,
+  categories and the raw `io` field.
+- **Names:** the name for the requested language, with the English name as the fallback.
+- **Cost:**
+  - Each language's response is cached in memory for an hour (`IO_CACHE_TTL_MS`).
+  - A cache miss reads the partial index `items_io_short_name` (`di/KoinModules.kt`), so it
+    touches only the ~110 items that have ports instead of scanning the collection.
+  - The route sets the same reference-data cache headers as the other item reads, and
+    `utils/RateLimiting.kt` lists it with the public read paths.
+- **Polish asks for English** (`RefreshElectricityCatalogUseCase`), as the item list does: the
+  API has no Polish catalog.
+
+### 9.2 Mapping
+
+`shared/.../data/network/electricity/mapper/ElectricityCatalogMapper.kt` turns each row into an
+`ElectricityComponent`:
+
+- **Kinds**, case ignored: `Electric`, `Fluidic`, `Kinetic`, `Industrial` and `Generic`.
+  **Directions:** `Input` and `Output`.
+- **An item drops out** when the app cannot represent it: a blank short name, no `io`, no
+  connections, a blank port name, or a direction or kind (in a port or in `types`) this
+  version does not know. The rest of the catalog still loads, and a saved element of a dropped
+  item shows as the engine's unknown element.
+- **Port names** are kept exactly as the catalog spells them, since saved wires address ports
+  by name. The elevator's two inputs both named "Call Elevator" stay as they are (§7).
+- **Kinds fallback:** the item's declared `types`; when it declares none, the kinds of its
+  ports.
+- **Rates:** consumption and generation are rounded to whole units; a value that is not finite
+  means none.
+- **The rest:** the name falls back to the short name, and a blank image means no icon.
+- **A repeated short name:** the first row wins, since plans address components by short name.
+
+### 9.3 Cache
+
+- `electricityComponentEntity` holds one row per short name. Its payload is the cache's own
+  JSON record (`shared/.../data/local/electricity/ComponentRecord.kt`), kept apart from the
+  domain type so a change to one does not silently change the other. A row that no longer
+  decodes is skipped.
+- **A refresh replaces the whole cache in one transaction**
+  (`ElectricityCatalogDataSourceImpl.replaceCatalog`), so an open editor sees the old list and
+  then the new one, never an empty one.
+- **An empty download keeps the old cache** and is reported as an error: an empty catalog
+  would turn every saved element into an unknown one. A failed download keeps it too.
+- **The table is empty until the first download succeeds.** That is Plan 3's empty state.
+
+### 9.4 Plans
+
+- **Table:** `electricityPlanEntity` has `id`, `name`, `updated_at`, `element_count`,
+  `imported` (the plan came from a link, Plan 4) and `payload`, the plan's JSON from
+  `ElectricityPlanCodec`. The plans list reads the other columns only, newest change first.
+- **Decoding** (`shared/.../domain/model/electricity/ElectricityPlanCodec.kt`) gives one of
+  three results:
+  - `Decoded`: the plan.
+  - `NewerSchema`: the plan was saved by a newer app. Plan 3 asks the player to update the app.
+  - `Invalid`: not a plan object, a `schemaVersion` that is missing, not a whole number or
+    below 1, or fields that do not decode.
+- **Unknown enum values** (a wire colour or water source from a newer app) read as the
+  field's default instead of failing the plan (`coerceInputValues` in `ElectricityPlanJson`).
+- **A save is an SQL `UPDATE`, never an upsert.** An autosave that lands after the player
+  deleted the plan changes nothing and reports false, so a deleted plan stays deleted.
+- **Rename and duplicate** read the stored plan first and refuse one this app cannot decode,
+  so a newer app's plan is never rewritten. A duplicate gets a new id and is the player's own,
+  even when the original came from a link.
+- **Names** (`ElectricityPlan.normalizeName`): runs of whitespace, newlines included, fold into
+  one space; the name is capped at 60 UTF-16 units (`NAME_MAX_LENGTH`) and never cut through
+  an emoji; a name with nothing left is refused. Plan 4's backend caps shared names the same
+  way.
+- **Ids** are random UUIDs (`randomElectricityId`).
+
+### 9.5 Rule overrides
+
+- **Key:** Remote Config `ELECTRICITY_RULES`, a JSON object of numbers, for example
+  `{"Engine.framesPerSecond": 60, "water.barrel.maxStackSize": 20000}`. It has no in-app
+  default; unset means no overrides.
+- **Keys** are the `RuleKeys` names or `<shortName>.<field>`. **Values** are numbers only.
+- **Dropped:** text that is not a JSON object, values that are not numbers, unknown keys,
+  values that are not finite, negatives, and zero where the game's value is above zero (zero
+  frames per second would stall the clock). Each dropped value keeps the game's own.
+  (`shared/.../domain/model/electricity/ElectricityRuleOverrides.kt` and
+  `ElectricityRules.withOverrides`.)
+- **When they apply:** `GetElectricityRulesUseCase` reads them when a run starts, so a value
+  fetched mid-session applies to the next run.

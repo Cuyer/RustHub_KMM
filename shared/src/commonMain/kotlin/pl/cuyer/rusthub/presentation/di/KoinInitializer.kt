@@ -22,6 +22,8 @@ import pl.cuyer.rusthub.data.farming.CrossbreedSolver
 import pl.cuyer.rusthub.data.local.auth.AuthDataSourceImpl
 import pl.cuyer.rusthub.data.local.cache.ConsoleServerCacheDataSourceImpl
 import pl.cuyer.rusthub.data.local.cache.ServerQueryCacheDataSourceImpl
+import pl.cuyer.rusthub.data.local.electricity.ElectricityCatalogDataSourceImpl
+import pl.cuyer.rusthub.data.local.electricity.ElectricityPlanDataSourceImpl
 import pl.cuyer.rusthub.data.local.farming.CloneDataSourceImpl
 import pl.cuyer.rusthub.data.local.favourite.FavouriteSyncDataSourceImpl
 import pl.cuyer.rusthub.data.local.filter.FiltersDataSourceImpl
@@ -46,6 +48,7 @@ import pl.cuyer.rusthub.data.network.auth.RestoreCredentialsRepositoryImpl
 import pl.cuyer.rusthub.domain.usecase.RestoreCredentialsUseCase
 import pl.cuyer.rusthub.data.network.auth.AuthRepositoryImpl
 import pl.cuyer.rusthub.data.network.config.AppLimitsClientImpl
+import pl.cuyer.rusthub.data.network.electricity.ElectricityCatalogClientImpl
 import pl.cuyer.rusthub.data.network.favourite.FavouriteClientImpl
 import pl.cuyer.rusthub.data.network.filtersOptions.FiltersOptionsClientImpl
 import pl.cuyer.rusthub.data.network.item.ItemsClientImpl
@@ -64,6 +67,9 @@ import pl.cuyer.rusthub.domain.model.farming.GeneticsRules
 import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
 import pl.cuyer.rusthub.domain.repository.auth.AuthRepository
 import pl.cuyer.rusthub.domain.repository.config.AppLimitsRepository
+import pl.cuyer.rusthub.domain.repository.electricity.ElectricityCatalogRepository
+import pl.cuyer.rusthub.domain.repository.electricity.local.ElectricityCatalogDataSource
+import pl.cuyer.rusthub.domain.repository.electricity.local.ElectricityPlanDataSource
 import pl.cuyer.rusthub.domain.repository.farming.local.CloneDataSource
 import pl.cuyer.rusthub.domain.repository.favourite.FavouriteSyncDataSource
 import pl.cuyer.rusthub.domain.repository.favourite.network.FavouriteRepository
@@ -175,6 +181,16 @@ import pl.cuyer.rusthub.domain.usecase.UpgradeAccountUseCase
 import pl.cuyer.rusthub.domain.usecase.UpgradeWithAppleUseCase
 import pl.cuyer.rusthub.domain.usecase.UpgradeWithGoogleUseCase
 import pl.cuyer.rusthub.domain.usecase.UpgradeWithVkUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.CreateElectricityPlanUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.DeleteElectricityPlanUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.DuplicateElectricityPlanUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.GetElectricityPlanUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.GetElectricityRulesUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityCatalogUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityPlansUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.RefreshElectricityCatalogUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.RenameElectricityPlanUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.SaveElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.farming.ClearClonesUseCase
 import pl.cuyer.rusthub.domain.usecase.farming.DeleteCloneUseCase
 import pl.cuyer.rusthub.domain.usecase.farming.ObserveClonesUseCase
@@ -272,6 +288,9 @@ val appModule = module {
     singleOf(::CloneDataSourceImpl) bind CloneDataSource::class
     single { GeneticsRules.Default }
     single { CrossbreedSolver(get()) }
+    singleOf(::ElectricityCatalogClientImpl) bind ElectricityCatalogRepository::class
+    singleOf(::ElectricityCatalogDataSourceImpl) bind ElectricityCatalogDataSource::class
+    singleOf(::ElectricityPlanDataSourceImpl) bind ElectricityPlanDataSource::class
     // Thresholds stay at their defaults rather than being resolved from the graph.
     // The glyph classifier is platform-provided; only Android binds one today.
     single { EmailValidator(get()) }
@@ -304,6 +323,16 @@ val appModule = module {
     single { DeleteCloneUseCase(get()) }
     single { ClearClonesUseCase(get()) }
     single { SolveBreedingPlanUseCase(get()) }
+    single { ObserveElectricityCatalogUseCase(get()) }
+    single { RefreshElectricityCatalogUseCase(get(), get()) }
+    single { GetElectricityRulesUseCase(get()) }
+    single { ObserveElectricityPlansUseCase(get()) }
+    single { GetElectricityPlanUseCase(get()) }
+    single { CreateElectricityPlanUseCase(get()) }
+    single { SaveElectricityPlanUseCase(get()) }
+    single { RenameElectricityPlanUseCase(get()) }
+    single { DuplicateElectricityPlanUseCase(get()) }
+    single { DeleteElectricityPlanUseCase(get()) }
     single { GetFiltersUseCase(get()) }
     single { SaveFiltersUseCase(get()) }
     single { SaveSearchQueryUseCase(get()) }
