@@ -66,9 +66,9 @@ actual class RemoteConfig actual constructor() {
         /**
          * What iOS read before Remote Config was wired, so nothing changes
          * until the console says so. The two keys pinned in [getBoolean] never
-         * reach Firebase. Not Android's map: ADS_FARMING_RESULT_ENABLED is on
-         * here and off there. The farming interstitial's pacing numbers came
-         * later and are the same on both platforms.
+         * reach Firebase. The farming interstitial is on by default here and on
+         * Android (owner, 2026-12-15), and its pacing numbers are the same on
+         * both platforms.
          */
         private val IN_APP_DEFAULTS = mapOf(
             RemoteConfigKeys.GOOGLE_AUTH_ENABLED to true,

@@ -22,8 +22,8 @@ actual class RemoteConfig actual constructor() {
                 RemoteConfigKeys.FEATURE_SUBSCRIPTION_ENABLED to true,
                 RemoteConfigKeys.FEATURE_ADS_ENABLED to true,
                 RemoteConfigKeys.ADS_BANNER_ENABLED to true,
-                // Unset before, which reads false; now explicit. iOS keeps its old true.
-                RemoteConfigKeys.ADS_FARMING_RESULT_ENABLED to false,
+                // On by default on both platforms (owner, 2026-12-15); the console decides.
+                RemoteConfigKeys.ADS_FARMING_RESULT_ENABLED to true,
                 RemoteConfigKeys.ADS_FARMING_MIN_INTERVAL_MINUTES to
                     FarmingInterstitialPolicy.DEFAULT_MIN_INTERVAL_MINUTES,
                 RemoteConfigKeys.ADS_FARMING_MAX_PER_DAY to
