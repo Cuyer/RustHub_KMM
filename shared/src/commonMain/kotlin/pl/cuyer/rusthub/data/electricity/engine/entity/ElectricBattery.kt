@@ -3,6 +3,7 @@ package pl.cuyer.rusthub.data.electricity.engine.entity
 import pl.cuyer.rusthub.data.electricity.engine.EntitySpec
 import pl.cuyer.rusthub.data.electricity.engine.IoEntity
 import pl.cuyer.rusthub.data.electricity.engine.IoSlot
+import pl.cuyer.rusthub.data.electricity.engine.PartMap
 import pl.cuyer.rusthub.domain.model.electricity.IoKind
 import pl.cuyer.rusthub.domain.model.electricity.RuleKeys
 import kotlin.math.floor
@@ -33,6 +34,17 @@ class ElectricBattery(spec: EntitySpec) : IoEntity(spec) {
             host.onWatchedChange(this)
         }
     private val inputHistory = ArrayDeque<Int>()
+
+    override fun copyStateFrom(source: IoEntity, parts: PartMap) {
+        super.copyStateFrom(source, parts)
+        source as ElectricBattery
+        charge = source.charge
+        activeDrain = source.activeDrain
+        lastChargeIn = source.lastChargeIn
+        fullyCharged = source.fullyCharged
+        inputHistory.clear()
+        inputHistory.addAll(source.inputHistory)
+    }
 
     override val logsPower: Boolean get() = false
 

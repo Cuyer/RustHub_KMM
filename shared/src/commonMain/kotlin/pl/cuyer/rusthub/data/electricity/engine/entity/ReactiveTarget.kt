@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.data.electricity.engine.entity
 
 import pl.cuyer.rusthub.data.electricity.engine.EntitySpec
 import pl.cuyer.rusthub.data.electricity.engine.IoEntity
+import pl.cuyer.rusthub.data.electricity.engine.PartMap
 import pl.cuyer.rusthub.domain.model.electricity.PlayerAction
 import pl.cuyer.rusthub.domain.model.electricity.RuleKeys
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType.RELEASED
@@ -22,6 +23,15 @@ class ReactiveTarget(spec: EntitySpec) : IoEntity(spec) {
     private var lastToggleFrame = Long.MIN_VALUE / 2
     private var inputAmountReset = 0
     private var inputAmountLower = 0
+
+    override fun copyStateFrom(source: IoEntity, parts: PartMap) {
+        super.copyStateFrom(source, parts)
+        source as ReactiveTarget
+        knockedDown = source.knockedDown
+        lastToggleFrame = source.lastToggleFrame
+        inputAmountReset = source.inputAmountReset
+        inputAmountLower = source.inputAmountLower
+    }
 
     private val isLowered: Boolean get() = !isOn
     private val isKnockedDown: Boolean get() = isLowered && knockedDown

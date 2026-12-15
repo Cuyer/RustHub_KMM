@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.data.electricity.engine.entity
 
 import pl.cuyer.rusthub.data.electricity.engine.EntitySpec
 import pl.cuyer.rusthub.data.electricity.engine.IoEntity
+import pl.cuyer.rusthub.data.electricity.engine.PartMap
 import pl.cuyer.rusthub.domain.model.electricity.PlayerAction
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType.RELEASED
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType.TRIGGERED
@@ -15,6 +16,13 @@ class SamSite(spec: EntitySpec) : IoEntity(spec) {
 
     private var targetInRange = false
     private var hasTarget = false
+
+    override fun copyStateFrom(source: IoEntity, parts: PartMap) {
+        super.copyStateFrom(source, parts)
+        source as SamSite
+        targetInRange = source.targetInRange
+        hasTarget = source.hasTarget
+    }
 
     /** Has Target while it has one; the ammo outputs never; Passthrough the rest. */
     override fun getPassthroughAmount(outputSlot: Int): Int = when (outputSlot) {

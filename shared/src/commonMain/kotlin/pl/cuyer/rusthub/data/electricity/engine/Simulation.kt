@@ -27,6 +27,8 @@ import kotlin.math.sign
 class Simulation private constructor(
     val plan: ElectricityPlan,
     override val rules: ElectricityRules,
+    private val catalog: Map<String, ElectricityComponent>,
+    private val factory: (EntitySpec) -> IoEntity?,
 ) : IoHost {
 
     private val fps = rules.param(RuleKeys.FRAMES_PER_SECOND)
@@ -71,8 +73,10 @@ class Simulation private constructor(
     /** Frames actually processed; idle frames are jumped over. */
     internal var framesStepped: Long = 0
         private set
-    override val random: CopyableRandom = CopyableRandom(0)
-    override val rf: RfRegistry = RfRegistry()
+    override var random: CopyableRandom = CopyableRandom(0)
+        private set
+    override var rf: RfRegistry = RfRegistry()
+        private set
     override val gameSeconds: Double get() = frame / fps
     override val hourOfDay: Double get() = clock.hourOfDay(gameSeconds)
     override var raining: Boolean = false
@@ -144,6 +148,65 @@ class Simulation private constructor(
     }
 
     internal fun queuedCount(): Int = queuedTotal
+
+    /** `ServerInit` and `Init` for every part, then the first look at the watched ones. */
+    private fun start() {
+        parts.forEach { it.onStart() }
+        parts.forEach { it.init() }
+        watchOf = entities
+            .filter { it.logsPower || it.levelPercent() != null }
+            .mapIndexed { order, entity -> entity to Watch(entity, order) }
+            .toMap()
+        observe()
+    }
+
+    /**
+     * A twin of this run as it is now, which runs on exactly as this one would (doc §8.11):
+     * the same frame, state, queues, invokes, watches, weather and random draws. Its event,
+     * sample and action logs start empty. Running either leaves the other untouched.
+     */
+    fun copy(): Simulation {
+        val twin = build(plan, catalog, rules, factory)
+        val partMap = PartMap(parts.zip(twin.parts).toMap())
+        // The twin's watches are made last, so copying a part's state logs no change.
+        parts.forEachIndexed { index, part -> twin.parts[index].copyStateFrom(part, partMap) }
+        twin.frame = frame
+        twin.framesStepped = framesStepped
+        twin.frameCarry = frameCarry
+        twin.nextSample = nextSample
+        twin.nextSampleFrame = nextSampleFrame
+        twin.raining = raining
+        twin.rootWalks = rootWalks
+        twin.queuedTotal = queuedTotal
+        twin.invokeSequence = invokeSequence
+        twin.random = random.copy()
+        twin.rf = rf.copy { partMap[it as IoEntity] as RfObject }
+        queues.forEachIndexed { kind, queue -> queue.mapTo(twin.queues[kind]) { partMap[it] } }
+        val invokes = HashMap<ScheduledInvoke, ScheduledInvoke>()
+        fun twinOf(invoke: ScheduledInvoke) = invokes.getOrPut(invoke) {
+            ScheduledInvoke(
+                entity = partMap[invoke.entity],
+                method = invoke.method,
+                dueAt = invoke.dueAt,
+                repeatFrames = invoke.repeatFrames,
+                sequence = invoke.sequence,
+            ).also { it.cancelled = invoke.cancelled }
+        }
+        scheduled.mapTo(twin.scheduled, ::twinOf)
+        pending.forEach { (entity, byMethod) ->
+            twin.pending[partMap[entity]] = byMethod.mapValuesTo(HashMap()) { twinOf(it.value) }
+        }
+        val watches = HashMap<Watch, Watch>()
+        twin.watchOf = watchOf.entries.associate { (entity, watch) ->
+            val copied = partMap[entity]
+            copied to twin.Watch(copied, watch.order).also {
+                it.copyFrom(watch)
+                watches[watch] = it
+            }
+        }
+        changedWatches.mapTo(twin.changedWatches) { watches.getValue(it) }
+        return twin
+    }
 
     fun snapshot(): SimulationSnapshot = SimulationSnapshot(
         gameSeconds = gameSeconds,
@@ -251,7 +314,7 @@ class Simulation private constructor(
      * Steps [count] frames. A frame with nothing queued and no invoke due changes nothing, so
      * idle stretches are jumped, stopping only where a sample is due.
      */
-    private fun advanceFrames(count: Long) {
+    internal fun advanceFrames(count: Long) {
         val target = frame + count
         while (frame < target) {
             if (isQuiet()) {
@@ -324,6 +387,14 @@ class Simulation private constructor(
         private var powered = entity.hasPower
         private var lostPower = false
         private var level = entity.levelPercent()
+
+        /** Takes what [source], this watch's twin in the run being copied, last showed. */
+        fun copyFrom(source: Watch) {
+            changed = source.changed
+            powered = source.powered
+            lostPower = source.lostPower
+            level = source.level
+        }
 
         fun check() {
             if (logsPower) {
@@ -442,8 +513,16 @@ class Simulation private constructor(
             catalog: Map<String, ElectricityComponent>,
             rules: ElectricityRules,
             factory: (EntitySpec) -> IoEntity? = IoEntityFactory::create,
+        ): Simulation = build(plan, catalog, rules, factory).also { it.start() }
+
+        /** The parts and wires of [plan], not yet started. */
+        private fun build(
+            plan: ElectricityPlan,
+            catalog: Map<String, ElectricityComponent>,
+            rules: ElectricityRules,
+            factory: (EntitySpec) -> IoEntity?,
         ): Simulation {
-            val sim = Simulation(plan, rules)
+            val sim = Simulation(plan, rules, catalog, factory)
             val problems = mutableListOf<PlanProblem>()
             val built = mutableListOf<IoEntity>()
             for (element in plan.elements) {
@@ -504,13 +583,6 @@ class Simulation private constructor(
             sim.entities = built
             sim.parts = parts
             sim.buildProblems = problems
-            parts.forEach { it.onStart() }
-            parts.forEach { it.init() }
-            sim.watchOf = built
-                .filter { it.logsPower || it.levelPercent() != null }
-                .mapIndexed { order, entity -> entity to sim.Watch(entity, order) }
-                .toMap()
-            sim.observe()
             return sim
         }
 

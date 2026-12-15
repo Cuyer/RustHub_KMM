@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.data.electricity.engine.entity
 
 import pl.cuyer.rusthub.data.electricity.engine.EntitySpec
 import pl.cuyer.rusthub.data.electricity.engine.IoEntity
+import pl.cuyer.rusthub.data.electricity.engine.PartMap
 import pl.cuyer.rusthub.domain.model.electricity.RuleKeys
 import kotlin.math.max
 
@@ -19,6 +20,15 @@ class ElectricalDFlipFlop(spec: EntitySpec) : IoEntity(spec) {
     /** `Reserved7`: both outputs lead back here, so every input counts as 0. */
     var shortCircuit: Boolean = false
         private set
+
+    override fun copyStateFrom(source: IoEntity, parts: PartMap) {
+        super.copyStateFrom(source, parts)
+        source as ElectricalDFlipFlop
+        setAmount = source.setAmount
+        resetAmount = source.resetAmount
+        toggleAmount = source.toggleAmount
+        shortCircuit = source.shortCircuit
+    }
 
     override val logsPower: Boolean get() = false
 

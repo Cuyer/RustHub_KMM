@@ -1,6 +1,8 @@
 package pl.cuyer.rusthub.data.electricity.engine.entity
 
 import pl.cuyer.rusthub.data.electricity.engine.EntitySpec
+import pl.cuyer.rusthub.data.electricity.engine.IoEntity
+import pl.cuyer.rusthub.data.electricity.engine.PartMap
 import pl.cuyer.rusthub.domain.model.electricity.RuleKeys
 
 /** Port of the game's `LaserDetector` (docs/electricity-planner.md §7.24). */
@@ -10,6 +12,12 @@ class LaserDetector(spec: EntitySpec) : BaseDetector(spec) {
 
     /** `Flag_Triggered`: the beam sees something. */
     private var seesSomething = false
+
+    override fun copyStateFrom(source: IoEntity, parts: PartMap) {
+        super.copyStateFrom(source, parts)
+        source as LaserDetector
+        seesSomething = source.seesSomething
+    }
 
     /** The whole input, consumption included. */
     override fun getPassthroughAmount(outputSlot: Int): Int =

@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.data.electricity.engine.entity
 
 import pl.cuyer.rusthub.data.electricity.engine.EntitySpec
 import pl.cuyer.rusthub.data.electricity.engine.IoEntity
+import pl.cuyer.rusthub.data.electricity.engine.PartMap
 import pl.cuyer.rusthub.domain.model.electricity.PlayerAction
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType.RELEASED
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType.TRIGGERED
@@ -14,6 +15,12 @@ class Telephone(spec: EntitySpec) : IoEntity(spec) {
 
     /** Whether a call rings or runs (`CallState.Ringing` or `InProcess`). */
     private var inCall = false
+
+    override fun copyStateFrom(source: IoEntity, parts: PartMap) {
+        super.copyStateFrom(source, parts)
+        source as Telephone
+        inCall = source.inCall
+    }
 
     override fun getPassthroughAmount(outputSlot: Int): Int =
         if (inCall) super.getPassthroughAmount(outputSlot) else 0

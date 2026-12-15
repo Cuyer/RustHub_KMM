@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.data.electricity.engine.entity
 
 import pl.cuyer.rusthub.data.electricity.engine.EntitySpec
 import pl.cuyer.rusthub.data.electricity.engine.IoEntity
+import pl.cuyer.rusthub.data.electricity.engine.PartMap
 import pl.cuyer.rusthub.domain.model.electricity.PlayerAction
 import pl.cuyer.rusthub.domain.model.electricity.RuleKeys
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType.RELEASED
@@ -17,6 +18,13 @@ class SeismicSensor(spec: EntitySpec) : IoEntity(spec) {
     private val levelOnTap = rule(RuleKeys.SEISMIC_LEVEL_ON_TAP).toInt()
     private var vibrationLevel = 0
     private var shaking = false
+
+    override fun copyStateFrom(source: IoEntity, parts: PartMap) {
+        super.copyStateFrom(source, parts)
+        source as SeismicSensor
+        vibrationLevel = source.vibrationLevel
+        shaking = source.shaking
+    }
 
     /** The level, which can exceed the input. */
     override fun getPassthroughAmount(outputSlot: Int): Int = if (hasPower) vibrationLevel else 0

@@ -1,6 +1,8 @@
 package pl.cuyer.rusthub.data.electricity.engine.entity
 
 import pl.cuyer.rusthub.data.electricity.engine.EntitySpec
+import pl.cuyer.rusthub.data.electricity.engine.IoEntity
+import pl.cuyer.rusthub.data.electricity.engine.PartMap
 import pl.cuyer.rusthub.domain.model.electricity.RuleKeys
 import kotlin.math.max
 
@@ -12,6 +14,12 @@ class PressurePad(spec: EntitySpec) : BaseDetector(spec) {
 
     /** `Flag_EmittingPower`. */
     private var emitting = false
+
+    override fun copyStateFrom(source: IoEntity, parts: PartMap) {
+        super.copyStateFrom(source, parts)
+        source as PressurePad
+        emitting = source.emitting
+    }
 
     override fun consumptionAmount(): Int = 0
 

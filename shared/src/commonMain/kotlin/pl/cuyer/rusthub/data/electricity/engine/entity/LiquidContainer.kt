@@ -3,6 +3,7 @@ package pl.cuyer.rusthub.data.electricity.engine.entity
 import pl.cuyer.rusthub.data.electricity.engine.EntitySpec
 import pl.cuyer.rusthub.data.electricity.engine.IoEntity
 import pl.cuyer.rusthub.data.electricity.engine.IoSlot
+import pl.cuyer.rusthub.data.electricity.engine.PartMap
 import pl.cuyer.rusthub.domain.model.electricity.IoKind
 import pl.cuyer.rusthub.domain.model.electricity.RuleKeys
 import pl.cuyer.rusthub.domain.model.electricity.WaterSource
@@ -49,6 +50,21 @@ open class LiquidContainer(spec: EntitySpec) : IoEntity(spec) {
     private var waterTransferStartFrame = Double.NEGATIVE_INFINITY
     private var lastOutputDrainUpdate = Long.MIN_VALUE / 2
     private var consideredConnectedTo: IoEntity? = null
+
+    override fun copyStateFrom(source: IoEntity, parts: PartMap) {
+        super.copyStateFrom(source, parts)
+        source as LiquidContainer
+        liquid = source.liquid
+        amount = source.amount
+        currentDrainAmount = source.currentDrainAmount
+        connectedList.clear()
+        source.connectedList.mapTo(connectedList) { parts[it] }
+        pushTargets.clear()
+        source.pushTargets.mapTo(pushTargets) { parts[it] }
+        waterTransferStartFrame = source.waterTransferStartFrame
+        lastOutputDrainUpdate = source.lastOutputDrainUpdate
+        consideredConnectedTo = source.consideredConnectedTo?.let { parts[it] }
+    }
 
     override val isWaterSource: Boolean get() = hasLiquidItem()
 

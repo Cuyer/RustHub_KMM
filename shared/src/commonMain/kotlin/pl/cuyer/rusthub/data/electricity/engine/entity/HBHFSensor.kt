@@ -1,6 +1,8 @@
 package pl.cuyer.rusthub.data.electricity.engine.entity
 
 import pl.cuyer.rusthub.data.electricity.engine.EntitySpec
+import pl.cuyer.rusthub.data.electricity.engine.IoEntity
+import pl.cuyer.rusthub.data.electricity.engine.PartMap
 import pl.cuyer.rusthub.domain.model.electricity.RuleKeys
 import kotlin.math.min
 
@@ -13,6 +15,12 @@ class HBHFSensor(spec: EntitySpec) : BaseDetector(spec) {
     private val recountSeconds = rule(RuleKeys.HBHF_RECOUNT_SECONDS)
     private val playersOnTap = rule(RuleKeys.HBHF_PLAYERS_ON_TAP).toInt()
     private var detectedPlayers = 0
+
+    override fun copyStateFrom(source: IoEntity, parts: PartMap) {
+        super.copyStateFrom(source, parts)
+        source as HBHFSensor
+        detectedPlayers = source.detectedPlayers
+    }
 
     /** One rW per detected player. */
     override fun getPassthroughAmount(outputSlot: Int): Int =

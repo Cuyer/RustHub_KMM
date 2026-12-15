@@ -81,6 +81,28 @@ open class IoEntity(val spec: EntitySpec) {
     /** `ServerInit`: read settings and start invokes. */
     open fun onStart() {}
 
+    /**
+     * Takes the state of [source], this part's twin in the simulation being copied, in place of
+     * [onStart] and [init]; [parts] gives the copy of any part that state refers to. A class with
+     * state of its own overrides this and calls super first.
+     */
+    open fun copyStateFrom(source: IoEntity, parts: PartMap) {
+        currentEnergy = source.currentEnergy
+        lastPassthroughEnergy = source.lastPassthroughEnergy
+        hasPower = source.hasPower
+        isOn = source.isOn
+        ensureOutputsUpdated = source.ensureOutputsUpdated
+        lastEnergy = source.lastEnergy
+        cachedOutputsUsed = source.cachedOutputsUsed
+        lastUpdateFrame = source.lastUpdateFrame
+        lastUpdateBlockedFrame = source.lastUpdateBlockedFrame
+        changedCount = source.changedCount
+        lastChangeFrame = source.lastChangeFrame
+        rootWalk = source.rootWalk
+        inputs.forEachIndexed { index, slot -> slot.lastSent = source.inputs[index].lastSent }
+        outputs.forEachIndexed { index, slot -> slot.lastSent = source.outputs[index].lastSent }
+    }
+
     /** `Init`: count connected outputs; a root pushes one second later (§3.5). */
     fun init() {
         updateUsedOutputs()

@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.data.electricity.engine.entity
 
 import pl.cuyer.rusthub.data.electricity.engine.EntitySpec
 import pl.cuyer.rusthub.data.electricity.engine.IoEntity
+import pl.cuyer.rusthub.data.electricity.engine.PartMap
 import pl.cuyer.rusthub.domain.model.electricity.PlayerAction
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType.RELEASED
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType.TRIGGERED
@@ -14,6 +15,12 @@ class BiofuelGenerator(spec: EntitySpec) : IoEntity(spec) {
 
     /** `Flag_NeedsStir`: food in and not stirred, so not cooking. */
     private var needsStirring = false
+
+    override fun copyStateFrom(source: IoEntity, parts: PartMap) {
+        super.copyStateFrom(source, parts)
+        source as BiofuelGenerator
+        needsStirring = source.needsStirring
+    }
 
     override fun getPassthroughAmount(outputSlot: Int): Int =
         if (outputSlot == 0 && hasPower && needsStirring) 1 else 0

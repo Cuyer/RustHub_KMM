@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.data.electricity.engine.entity
 
 import pl.cuyer.rusthub.data.electricity.engine.EntitySpec
 import pl.cuyer.rusthub.data.electricity.engine.IoEntity
+import pl.cuyer.rusthub.data.electricity.engine.PartMap
 
 /** Port of the game's `ElectricalBlocker` (docs/electricity-planner.md §7.9). */
 open class ElectricalBlocker(spec: EntitySpec) : IoEntity(spec) {
@@ -11,6 +12,13 @@ open class ElectricalBlocker(spec: EntitySpec) : IoEntity(spec) {
 
     /** `input2Amount`: what reaches Power In (slot 0). */
     protected var powerAmount: Int = 0
+
+    override fun copyStateFrom(source: IoEntity, parts: PartMap) {
+        super.copyStateFrom(source, parts)
+        source as ElectricalBlocker
+        blockAmount = source.blockAmount
+        powerAmount = source.powerAmount
+    }
 
     override fun consumptionAmount(): Int = 0
 

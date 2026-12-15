@@ -1,11 +1,19 @@
 package pl.cuyer.rusthub.data.electricity.engine.entity
 
 import pl.cuyer.rusthub.data.electricity.engine.EntitySpec
+import pl.cuyer.rusthub.data.electricity.engine.IoEntity
+import pl.cuyer.rusthub.data.electricity.engine.PartMap
 
 /** Port of the game's `RANDSwitch` (docs/electricity-planner.md §7.17). */
 class RANDSwitch(spec: EntitySpec) : ElectricalBlocker(spec) {
 
     private var rand = false
+
+    override fun copyStateFrom(source: IoEntity, parts: PartMap) {
+        super.copyStateFrom(source, parts)
+        source as RANDSwitch
+        rand = source.rand
+    }
 
     override val logsPower: Boolean get() = false
 

@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.data.electricity.engine.entity
 
 import pl.cuyer.rusthub.data.electricity.engine.EntitySpec
 import pl.cuyer.rusthub.data.electricity.engine.IoEntity
+import pl.cuyer.rusthub.data.electricity.engine.PartMap
 import pl.cuyer.rusthub.domain.model.electricity.PlayerAction
 import pl.cuyer.rusthub.domain.model.electricity.RuleKeys
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType.RELEASED
@@ -20,6 +21,14 @@ class AutoTurret(spec: EntitySpec) : IoEntity(spec) {
 
     /** `HasTarget`. */
     private var hasTarget = false
+
+    override fun copyStateFrom(source: IoEntity, parts: PartMap) {
+        super.copyStateFrom(source, parts)
+        source as AutoTurret
+        booting = source.booting
+        targetInRange = source.targetInRange
+        hasTarget = source.hasTarget
+    }
 
     /** Has Target while it has one; Low Ammo and No Ammo never, as it is loaded. */
     override fun getPassthroughAmount(outputSlot: Int): Int =

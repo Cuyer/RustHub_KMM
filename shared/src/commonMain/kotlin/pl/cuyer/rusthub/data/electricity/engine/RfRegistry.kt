@@ -49,6 +49,20 @@ class RfRegistry {
         }
     }
 
+    /**
+     * This registry for a copied simulation: the same frequencies, in the same order, with
+     * each object replaced by [copyOf] it.
+     */
+    fun copy(copyOf: (RfObject) -> RfObject): RfRegistry = RfRegistry().also { twin ->
+        listeners.forEach { (frequency, set) ->
+            twin.listeners[frequency] = set.mapTo(mutableSetOf(), copyOf)
+        }
+        broadcasters.forEach { (frequency, set) ->
+            twin.broadcasters[frequency] = set.mapTo(mutableSetOf(), copyOf)
+        }
+        twin.broadcasting += broadcasting
+    }
+
     /** `UpdateListenersForFrequency`. */
     private fun updateListeners(frequency: Int, on: Boolean) {
         listeners[frequency]?.forEach { it.rfSignalUpdate(on) }

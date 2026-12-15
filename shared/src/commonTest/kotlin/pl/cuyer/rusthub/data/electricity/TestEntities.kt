@@ -3,6 +3,7 @@ package pl.cuyer.rusthub.data.electricity
 import pl.cuyer.rusthub.data.electricity.engine.EntitySpec
 import pl.cuyer.rusthub.data.electricity.engine.IoEntity
 import pl.cuyer.rusthub.data.electricity.engine.IoEntityFactory
+import pl.cuyer.rusthub.data.electricity.engine.PartMap
 import pl.cuyer.rusthub.data.electricity.engine.Simulation
 import pl.cuyer.rusthub.data.electricity.engine.entity.GenericSource
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
@@ -13,11 +14,22 @@ import pl.cuyer.rusthub.domain.model.electricity.PortDirection
 import pl.cuyer.rusthub.domain.model.electricity.WaterSource
 import kotlin.math.floor
 
-/** A root source of 10 rW whose output turns off and on every [PERIOD_SECONDS]. */
-class TestPulseSource(spec: EntitySpec) : GenericSource(spec) {
+/**
+ * A root source of 10 rW whose output turns off and on every [periodSeconds] ([PERIOD_SECONDS]
+ * unless built from [component3], [component37] or [component53]).
+ */
+class TestPulseSource(
+    spec: EntitySpec,
+    private val periodSeconds: Double = PERIOD_SECONDS,
+) : GenericSource(spec) {
     private var outputOn = true
 
-    override fun onStart() = host.invokeRepeating(this, PULSE, PERIOD_SECONDS, PERIOD_SECONDS)
+    override fun onStart() = host.invokeRepeating(this, PULSE, periodSeconds, periodSeconds)
+
+    override fun copyStateFrom(source: IoEntity, parts: PartMap) {
+        super.copyStateFrom(source, parts)
+        outputOn = (source as TestPulseSource).outputOn
+    }
 
     override fun getCurrentEnergy(): Int = if (outputOn) maximalPowerOutput() else 0
 
@@ -33,7 +45,7 @@ class TestPulseSource(spec: EntitySpec) : GenericSource(spec) {
         if (host.isInvoking(this, PULSE)) {
             host.cancelInvoke(this, PULSE)
         } else {
-            host.invokeRepeating(this, PULSE, PERIOD_SECONDS, PERIOD_SECONDS)
+            host.invokeRepeating(this, PULSE, periodSeconds, periodSeconds)
         }
     }
 
@@ -50,6 +62,9 @@ class TestPulseSource(spec: EntitySpec) : GenericSource(spec) {
             generation = 10,
             ports = listOf(IoPort("Power Out", PortDirection.OUTPUT, IoKind.ELECTRIC)),
         )
+        val component3 = component.copy(shortName = "test.pulse.3", name = "Test Pulse 3 s")
+        val component37 = component.copy(shortName = "test.pulse.37", name = "Test Pulse 37 s")
+        val component53 = component.copy(shortName = "test.pulse.53", name = "Test Pulse 53 s")
     }
 }
 
@@ -78,6 +93,11 @@ class TestLever(spec: EntitySpec) : GenericSource(spec) {
     private var outputOn = false
 
     override fun getCurrentEnergy(): Int = if (outputOn) maximalPowerOutput() else 0
+
+    override fun copyStateFrom(source: IoEntity, parts: PartMap) {
+        super.copyStateFrom(source, parts)
+        outputOn = (source as TestLever).outputOn
+    }
 
     override fun onPlayerAction(action: PlayerAction) {
         if (action !is PlayerAction.Toggle) return
@@ -117,6 +137,11 @@ class TestTap(spec: EntitySpec) : IoEntity(spec) {
         drawing = liquid
     }
 
+    override fun copyStateFrom(source: IoEntity, parts: PartMap) {
+        super.copyStateFrom(source, parts)
+        drawing = (source as TestTap).drawing
+    }
+
     companion object {
         val component = ElectricityComponent(
             shortName = "test.tap",
@@ -143,6 +168,9 @@ fun Simulation.pulse(leverId: String) {
 /** Builds the test entities, and anything else as the app does. */
 fun testFactory(spec: EntitySpec): IoEntity? = when (spec.component.shortName) {
     TestPulseSource.component.shortName -> TestPulseSource(spec)
+    TestPulseSource.component3.shortName -> TestPulseSource(spec, periodSeconds = 3.0)
+    TestPulseSource.component37.shortName -> TestPulseSource(spec, periodSeconds = 37.0)
+    TestPulseSource.component53.shortName -> TestPulseSource(spec, periodSeconds = 53.0)
     TestTank.component.shortName -> TestTank(spec)
     TestLever.component.shortName -> TestLever(spec)
     TestTap.component.shortName, TestTap.big.shortName -> TestTap(spec)

@@ -1,6 +1,8 @@
 package pl.cuyer.rusthub.data.electricity.engine.entity
 
 import pl.cuyer.rusthub.data.electricity.engine.EntitySpec
+import pl.cuyer.rusthub.data.electricity.engine.IoEntity
+import pl.cuyer.rusthub.data.electricity.engine.PartMap
 import pl.cuyer.rusthub.domain.model.electricity.RuleKeys
 import kotlin.math.max
 
@@ -14,6 +16,13 @@ class XORSwitch(spec: EntitySpec) : TwoInputGate(spec) {
     /** `Reserved7`: the last input was cut because its wire leads back here. */
     var loopDetected: Boolean = false
         private set
+
+    override fun copyStateFrom(source: IoEntity, parts: PartMap) {
+        super.copyStateFrom(source, parts)
+        source as XORSwitch
+        firstRun = source.firstRun
+        loopDetected = source.loopDetected
+    }
 
     override fun wantsPower(inputIndex: Int): Boolean = (input1Amount > 0) != (input2Amount > 0)
 

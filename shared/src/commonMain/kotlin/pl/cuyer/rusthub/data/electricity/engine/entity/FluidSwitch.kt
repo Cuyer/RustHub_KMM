@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.data.electricity.engine.entity
 
 import pl.cuyer.rusthub.data.electricity.engine.EntitySpec
 import pl.cuyer.rusthub.data.electricity.engine.IoEntity
+import pl.cuyer.rusthub.data.electricity.engine.PartMap
 import pl.cuyer.rusthub.domain.model.electricity.RuleKeys
 
 /**
@@ -15,6 +16,13 @@ class FluidSwitch(spec: EntitySpec) : ElectricSwitch(spec) {
         rule(RuleKeys.FLUID_SWITCH_SEND_CHANGED_RESPONSE_TIMES)
     private var pumpEnabled = false
     private var lastToggleInput = 0
+
+    override fun copyStateFrom(source: IoEntity, parts: PartMap) {
+        super.copyStateFrom(source, parts)
+        source as FluidSwitch
+        pumpEnabled = source.pumpEnabled
+        lastToggleInput = source.lastToggleInput
+    }
 
     /** Replaces the base's, so the switch counts no flicker. */
     override fun ioStateChanged(inputAmount: Int, inputSlot: Int) {

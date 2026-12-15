@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.data.electricity.engine.entity
 
 import pl.cuyer.rusthub.data.electricity.engine.EntitySpec
 import pl.cuyer.rusthub.data.electricity.engine.IoEntity
+import pl.cuyer.rusthub.data.electricity.engine.PartMap
 
 /**
  * What the game's `ANDSwitch`, `ORSwitch` and `XORSwitch` each repeat: two stored inputs, no
@@ -14,6 +15,13 @@ abstract class TwoInputGate(spec: EntitySpec) : IoEntity(spec) {
 
     /** `input2Amount`: Input B. */
     protected var input2Amount: Int = 0
+
+    override fun copyStateFrom(source: IoEntity, parts: PartMap) {
+        super.copyStateFrom(source, parts)
+        source as TwoInputGate
+        input1Amount = source.input1Amount
+        input2Amount = source.input2Amount
+    }
 
     override val logsPower: Boolean get() = false
 

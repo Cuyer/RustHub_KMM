@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.data.electricity.engine.entity
 
 import pl.cuyer.rusthub.data.electricity.engine.EntitySpec
 import pl.cuyer.rusthub.data.electricity.engine.IoEntity
+import pl.cuyer.rusthub.data.electricity.engine.PartMap
 import pl.cuyer.rusthub.domain.model.electricity.PlayerAction
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType.RELEASED
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType.TRIGGERED
@@ -15,6 +16,12 @@ abstract class BaseDetector(spec: EntitySpec) : IoEntity(spec) {
     /** `Flag_HasContents`. */
     protected var hasContents: Boolean = false
         private set
+
+    override fun copyStateFrom(source: IoEntity, parts: PartMap) {
+        super.copyStateFrom(source, parts)
+        source as BaseDetector
+        hasContents = source.hasContents
+    }
 
     /** `ShouldTrigger`. */
     protected open fun shouldTrigger(): Boolean = hasPower

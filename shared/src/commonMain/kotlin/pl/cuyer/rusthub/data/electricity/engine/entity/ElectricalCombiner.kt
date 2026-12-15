@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.data.electricity.engine.entity
 
 import pl.cuyer.rusthub.data.electricity.engine.EntitySpec
 import pl.cuyer.rusthub.data.electricity.engine.IoEntity
+import pl.cuyer.rusthub.data.electricity.engine.PartMap
 import pl.cuyer.rusthub.domain.model.electricity.RuleKeys
 
 /**
@@ -16,6 +17,13 @@ class ElectricalCombiner(spec: EntitySpec) : IoEntity(spec) {
     /** `Reserved7`: the last input was cut because its wire leads back here. */
     var loopDetected: Boolean = false
         private set
+
+    override fun copyStateFrom(source: IoEntity, parts: PartMap) {
+        super.copyStateFrom(source, parts)
+        source as ElectricalCombiner
+        source.inputAmounts.copyInto(inputAmounts)
+        loopDetected = source.loopDetected
+    }
 
     override fun isRootEntity(): Boolean = true
 

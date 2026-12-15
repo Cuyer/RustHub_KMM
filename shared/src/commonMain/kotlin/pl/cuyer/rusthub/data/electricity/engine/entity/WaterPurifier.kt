@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.data.electricity.engine.entity
 
 import pl.cuyer.rusthub.data.electricity.engine.EntitySpec
 import pl.cuyer.rusthub.data.electricity.engine.IoEntity
+import pl.cuyer.rusthub.data.electricity.engine.PartMap
 import pl.cuyer.rusthub.domain.model.electricity.ElementSettings
 import pl.cuyer.rusthub.domain.model.electricity.PortDirection
 import pl.cuyer.rusthub.domain.model.electricity.RuleKeys
@@ -32,6 +33,13 @@ open class WaterPurifier(spec: EntitySpec) : LiquidContainer(spec.part(PortDirec
 
     protected var dirtyWaterProcssed = 0.0
     private var pendingFreshWater = 0.0
+
+    override fun copyStateFrom(source: IoEntity, parts: PartMap) {
+        super.copyStateFrom(source, parts)
+        source as WaterPurifier
+        dirtyWaterProcssed = source.dirtyWaterProcssed
+        pendingFreshWater = source.pendingFreshWater
+    }
 
     /** Whether a furnace boils it: the powered purifier has none. */
     protected open val hasFurnace: Boolean get() = true

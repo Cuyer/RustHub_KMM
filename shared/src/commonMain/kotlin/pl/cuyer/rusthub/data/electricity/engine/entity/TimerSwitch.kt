@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.data.electricity.engine.entity
 
 import pl.cuyer.rusthub.data.electricity.engine.EntitySpec
 import pl.cuyer.rusthub.data.electricity.engine.IoEntity
+import pl.cuyer.rusthub.data.electricity.engine.PartMap
 import pl.cuyer.rusthub.domain.model.electricity.PlayerAction
 import pl.cuyer.rusthub.domain.model.electricity.RuleKeys
 
@@ -21,6 +22,13 @@ class TimerSwitch(spec: EntitySpec) : IoEntity(spec) {
 
     private var startFrame = 0L
     private var input1Amount = 0
+
+    override fun copyStateFrom(source: IoEntity, parts: PartMap) {
+        super.copyStateFrom(source, parts)
+        source as TimerSwitch
+        startFrame = source.startFrame
+        input1Amount = source.input1Amount
+    }
 
     override val logsPower: Boolean get() = false
 

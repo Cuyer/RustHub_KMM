@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.data.electricity.engine.entity
 
 import pl.cuyer.rusthub.data.electricity.engine.EntitySpec
 import pl.cuyer.rusthub.data.electricity.engine.IoEntity
+import pl.cuyer.rusthub.data.electricity.engine.PartMap
 import pl.cuyer.rusthub.domain.model.electricity.RuleKeys
 import pl.cuyer.rusthub.domain.model.electricity.WaterSource
 
@@ -19,6 +20,14 @@ class Sprinkler(spec: EntitySpec) : IoEntity(spec) {
     private var currentFuelType: WaterSource? = null
     private var currentFuelSource: IoEntity? = null
     private var lastFuelRequestFrame = Long.MIN_VALUE / 2
+
+    override fun copyStateFrom(source: IoEntity, parts: PartMap) {
+        super.copyStateFrom(source, parts)
+        source as Sprinkler
+        currentFuelType = source.currentFuelType
+        currentFuelSource = source.currentFuelSource?.let { parts[it] }
+        lastFuelRequestFrame = source.lastFuelRequestFrame
+    }
 
     override val needsWater: Boolean get() = true
 
