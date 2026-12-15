@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -50,6 +51,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -61,6 +63,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -188,6 +191,13 @@ private fun EditorReady(
 
     LaunchedEffect(shown, wide) {
         if (shown == EditorSheet.NONE || wide) sheetState.hide() else sheetState.expand()
+    }
+    // The phone sheet stays composed while hidden, so its fields would keep focus: closing it
+    // any way takes focus away, which saves a typed label or number and puts the keyboard away.
+    val focusManager = LocalFocusManager.current
+    val closed = shown == EditorSheet.NONE
+    LaunchedEffect(closed) {
+        if (closed) focusManager.clearFocus()
     }
     // Back closes the sheet, then leaves wire mode, before it leaves the editor.
     NavigationBackHandler(
@@ -326,9 +336,12 @@ private fun EditorReady(
             },
         ) { innerPadding ->
             BottomSheetScaffold(
+                // A hidden sheet waits just below the board, over the bottom bar, which has no
+                // background of its own: clipping keeps it out of sight until it slides up.
                 modifier = Modifier
                     .padding(innerPadding)
-                    .consumeWindowInsets(innerPadding),
+                    .consumeWindowInsets(innerPadding)
+                    .clipToBounds(),
                 scaffoldState = scaffoldState,
                 sheetPeekHeight = 0.dp,
                 containerColor = Color.Transparent,
@@ -336,7 +349,13 @@ private fun EditorReady(
                     if (wide) {
                         Spacer(modifier = Modifier.height(1.dp))
                     } else {
-                        Column(modifier = Modifier.testTag(TestTags.ELECTRICITY_SHEET)) {
+                        // The window doesn't shrink for the keyboard (edge-to-edge), so the
+                        // sheet lifts its fields above it; the bars' insets are consumed.
+                        Column(
+                            modifier = Modifier
+                                .testTag(TestTags.ELECTRICITY_SHEET)
+                                .imePadding(),
+                        ) {
                             sheetBody(false)
                         }
                     }

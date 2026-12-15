@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -24,7 +25,8 @@ import pl.cuyer.rusthub.ui.testing.TestTags
 
 /**
  * The open sheet's content beside the board, from Medium width at any height (plan Ruling
- * 19): a bottom sheet on a phone on its side would cover most of the board.
+ * 19): a bottom sheet on a phone on its side would cover most of the board. There the panel
+ * gets little height, so every body it shows scrolls as a whole.
  */
 @Composable
 internal fun EditorSidePanel(
@@ -38,7 +40,11 @@ internal fun EditorSidePanel(
             .fillMaxHeight(),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
-        Column(modifier = Modifier.testTag(TestTags.ELECTRICITY_SHEET)) {
+        Column(
+            modifier = Modifier
+                .testTag(TestTags.ELECTRICITY_SHEET)
+                .imePadding(),
+        ) {
             Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
                 IconButton(onClick = onClose, shapes = IconButtonDefaults.shapes()) {
                     Icon(

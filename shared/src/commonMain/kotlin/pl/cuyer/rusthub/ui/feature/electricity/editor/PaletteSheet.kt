@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
@@ -48,6 +49,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
 import dev.icerock.moko.resources.compose.stringResource
@@ -82,7 +84,9 @@ internal class PaletteDrag {
 /**
  * The palette (water.html): search, the four categories, a grid of tiles. A tap places the
  * part in the middle of the view; a long press lifts it, the sheet hides, and the drop puts
- * it on the board. While a search is typed, it spans every category.
+ * it on the board. While a search is typed, it spans every category. In the side panel
+ * ([fillHeight]) the search and categories scroll away with the grid, because a phone on
+ * its side leaves the panel too little height to keep them fixed.
  */
 @Composable
 internal fun PaletteSheet(
@@ -96,66 +100,21 @@ internal fun PaletteSheet(
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf(PaletteCategory.POWER) }
-    val searching = query.isNotBlank()
     val entries = remember(palette, query, category) {
         if (query.isBlank()) palette.filter { it.category == category } else palette.search(query)
     }
-    Column(modifier = modifier.fillMaxWidth()) {
-        OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
-            placeholder = {
-                Text(text = stringResource(SharedRes.strings.electricity_search_parts))
-            },
-            leadingIcon = { Icon(imageVector = Icons.Filled.Search, contentDescription = null) },
-            trailingIcon = {
-                if (searching) {
-                    IconButton(onClick = { query = "" }) {
-                        Icon(
-                            imageVector = Icons.Filled.Clear,
-                            contentDescription = stringResource(SharedRes.strings.clear),
-                        )
-                    }
-                }
-            },
-            singleLine = true,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = spacing.medium)
-                .testTag(TestTags.ELECTRICITY_PALETTE_SEARCH),
+    val header: @Composable (inset: Dp) -> Unit = { inset ->
+        PaletteHeader(
+            query = query,
+            onQuery = { query = it },
+            category = category,
+            onCategory = { category = it },
+            nothingFound = query.isNotBlank() && entries.isEmpty(),
+            inset = inset,
         )
-        AnimatedVisibility(visible = !searching) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = spacing.medium)
-                    .padding(top = spacing.xmedium),
-                horizontalArrangement = Arrangement.spacedBy(SegmentGap),
-            ) {
-                PaletteCategory.entries.forEachIndexed { index, each ->
-                    AppSegment(
-                        checked = each == category,
-                        onClick = { category = each },
-                        position = segmentPosition(index, PaletteCategory.entries.size),
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Text(
-                            text = stringResource(each.label()),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            }
-        }
-        if (searching && entries.isEmpty()) {
-            Text(
-                text = stringResource(SharedRes.strings.electricity_no_parts_found, query.trim()),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(spacing.medium),
-            )
-        }
+    }
+    Column(modifier = modifier.fillMaxWidth()) {
+        if (!fillHeight) header(spacing.medium)
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = TileMinWidth),
             // In the side panel the grid takes the panel's height; in the sheet it is capped.
@@ -175,6 +134,10 @@ internal fun PaletteSheet(
             verticalArrangement = Arrangement.spacedBy(spacing.small),
             horizontalArrangement = Arrangement.spacedBy(spacing.xsmall),
         ) {
+            if (fillHeight) {
+                // The grid's own padding already insets the header.
+                item(key = HEADER_KEY, span = { GridItemSpan(maxLineSpan) }) { header(0.dp) }
+            }
             items(entries, key = { it.shortName }) { entry ->
                 PaletteTile(
                     entry = entry,
@@ -184,6 +147,76 @@ internal fun PaletteSheet(
                     onDrop = onDrop,
                 )
             }
+        }
+    }
+}
+
+/** The search field, the category tabs (hidden while searching) and an empty search's line. */
+@Composable
+private fun PaletteHeader(
+    query: String,
+    onQuery: (String) -> Unit,
+    category: PaletteCategory,
+    onCategory: (PaletteCategory) -> Unit,
+    nothingFound: Boolean,
+    inset: Dp,
+) {
+    val searching = query.isNotBlank()
+    Column(modifier = Modifier.fillMaxWidth()) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQuery,
+            placeholder = {
+                Text(text = stringResource(SharedRes.strings.electricity_search_parts))
+            },
+            leadingIcon = { Icon(imageVector = Icons.Filled.Search, contentDescription = null) },
+            trailingIcon = {
+                if (searching) {
+                    IconButton(onClick = { onQuery("") }) {
+                        Icon(
+                            imageVector = Icons.Filled.Clear,
+                            contentDescription = stringResource(SharedRes.strings.clear),
+                        )
+                    }
+                }
+            },
+            singleLine = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = inset)
+                .testTag(TestTags.ELECTRICITY_PALETTE_SEARCH),
+        )
+        AnimatedVisibility(visible = !searching) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = inset)
+                    .padding(top = spacing.xmedium),
+                horizontalArrangement = Arrangement.spacedBy(SegmentGap),
+            ) {
+                PaletteCategory.entries.forEachIndexed { index, each ->
+                    AppSegment(
+                        checked = each == category,
+                        onClick = { onCategory(each) },
+                        position = segmentPosition(index, PaletteCategory.entries.size),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(
+                            text = stringResource(each.label()),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+        if (nothingFound) {
+            Text(
+                text = stringResource(SharedRes.strings.electricity_no_parts_found, query.trim()),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = inset, vertical = spacing.medium),
+            )
         }
     }
 }
@@ -301,6 +334,7 @@ private fun PaletteCategory.label(): StringResource = when (this) {
     PaletteCategory.WATER -> SharedRes.strings.electricity_category_water
 }
 
+private const val HEADER_KEY = "palette_header"
 private val TileMinWidth = 84.dp
 private val GridMaxHeight = 320.dp
 internal val TileIconBox = 56.dp
