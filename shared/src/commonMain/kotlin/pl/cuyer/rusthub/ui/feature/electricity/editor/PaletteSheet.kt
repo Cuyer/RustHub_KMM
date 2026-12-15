@@ -145,6 +145,8 @@ internal fun PaletteSheet(
                     onPlace = { onPlace(entry) },
                     onLift = onLift,
                     onDrop = onDrop,
+                    // Searching and switching tabs fade tiles in and out and slide the rest.
+                    modifier = Modifier.animateItem(),
                 )
             }
         }
@@ -210,7 +212,7 @@ private fun PaletteHeader(
                 }
             }
         }
-        if (nothingFound) {
+        AnimatedVisibility(visible = nothingFound) {
             Text(
                 text = stringResource(SharedRes.strings.electricity_no_parts_found, query.trim()),
                 style = MaterialTheme.typography.bodyMedium,
@@ -236,10 +238,11 @@ private fun PaletteTile(
     onPlace: () -> Unit,
     onLift: () -> Unit,
     onDrop: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val gesture = remember { TileGesture() }
     Column(
-        modifier = Modifier
+        modifier = modifier
             .onGloballyPositioned { gesture.coordinates = it }
             .pointerInput(entry.shortName) {
                 awaitEachGesture {

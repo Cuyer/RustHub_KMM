@@ -968,6 +968,7 @@
     <string name="electricity_category_water">Eau</string>
     <string name="electricity_no_parts_found">Aucune pièce ne correspond à « %s ».</string>
     <string name="electricity_setting_label">Étiquette</string>
+    <string name="electricity_add_label">+ Étiquette</string>
     <string name="electricity_setting_branch_amount">Dérivation</string>
     <string name="electricity_setting_timer_seconds">Minuteur (secondes)</string>
     <string name="electricity_setting_counter_target">Objectif</string>

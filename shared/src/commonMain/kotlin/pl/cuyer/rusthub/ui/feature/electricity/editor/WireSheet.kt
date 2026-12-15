@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -15,7 +16,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,15 +43,14 @@ import pl.cuyer.rusthub.electricity_colour_purple
 import pl.cuyer.rusthub.electricity_colour_red
 import pl.cuyer.rusthub.electricity_colour_white
 import pl.cuyer.rusthub.electricity_colour_yellow
-import pl.cuyer.rusthub.electricity_delete
 import pl.cuyer.rusthub.electricity_wire_colour
 import pl.cuyer.rusthub.presentation.features.electricity.editor.ElectricityEditorAction
-import pl.cuyer.rusthub.ui.designsystem.AppOutlinedButton
 import pl.cuyer.rusthub.ui.theme.spacing
 
 /**
- * A tapped wire: what joins what, what it carries, its colour (power wires only: pipes have
- * none, spec §2) and Delete. Default and gray are one colour, as in the game's wire tool.
+ * A tapped wire: what joins what and what it carries, with Delete beside them, then its
+ * colour (power wires only: pipes have none, spec §2). Default and gray are one colour, as in
+ * the game's wire tool.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -70,24 +69,30 @@ internal fun WireSheet(
             .padding(bottom = spacing.medium),
         verticalArrangement = Arrangement.spacedBy(spacing.xmedium),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(spacing.xxsmall)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (pill != null) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(spacing.xxsmall),
+            ) {
                 Text(
-                    text = pill.text,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (pill.state == PillState.ERROR) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
+                if (pill != null) {
+                    Text(
+                        text = pill.text,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (pill.state == PillState.ERROR) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                    )
+                }
             }
+            DeleteIconButton(onClick = { onAction(ElectricityEditorAction.DeleteWire(wire.id)) })
         }
         if (wire.kind == IoKind.ELECTRIC) {
             Text(
@@ -107,14 +112,6 @@ internal fun WireSheet(
                     )
                 }
             }
-        }
-        AppOutlinedButton(
-            onClick = { onAction(ElectricityEditorAction.DeleteWire(wire.id)) },
-            colors = ButtonDefaults.outlinedButtonColors(
-                contentColor = MaterialTheme.colorScheme.error,
-            ),
-        ) {
-            Text(text = stringResource(SharedRes.strings.electricity_delete))
         }
     }
 }

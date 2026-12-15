@@ -6,28 +6,36 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -40,7 +48,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -48,9 +59,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.compose.stringResource
+import kotlin.math.roundToInt
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityRules
@@ -60,6 +73,7 @@ import pl.cuyer.rusthub.domain.model.electricity.PlacedElement
 import pl.cuyer.rusthub.domain.model.electricity.PlanProblem
 import pl.cuyer.rusthub.domain.model.electricity.PlanProblemType
 import pl.cuyer.rusthub.domain.model.electricity.WaterSource
+import pl.cuyer.rusthub.electricity_add_label
 import pl.cuyer.rusthub.electricity_charging
 import pl.cuyer.rusthub.electricity_decrease
 import pl.cuyer.rusthub.electricity_delete
@@ -83,18 +97,16 @@ import pl.cuyer.rusthub.presentation.features.electricity.editor.ElectricityEdit
 import pl.cuyer.rusthub.presentation.features.electricity.editor.ElementSettingsSpec
 import pl.cuyer.rusthub.presentation.features.electricity.editor.SettingKind
 import pl.cuyer.rusthub.ui.designsystem.AppAsyncImage
-import pl.cuyer.rusthub.ui.designsystem.AppOutlinedButton
 import pl.cuyer.rusthub.ui.designsystem.AppSegment
 import pl.cuyer.rusthub.ui.designsystem.SegmentGap
 import pl.cuyer.rusthub.ui.designsystem.SegmentPosition
 import pl.cuyer.rusthub.ui.theme.spacing
-import kotlin.math.roundToInt
 
 /**
- * A tapped element: its name and live value, its problems, one control per setting the
- * engine reads (ElementSettingsSpec), then Duplicate and Delete. An element the catalog no
- * longer lists says so and offers Delete only. Typed values are kept on screen and saved
- * when the field is left or done, so a word is one undo step, not one per letter.
+ * A tapped element: its name and live value with Duplicate and Delete beside them, its
+ * problems, then one control per setting the engine reads (ElementSettingsSpec). An element
+ * the catalog no longer lists says so and offers Delete only. Typed values are kept on screen
+ * and saved when the field is left or done, so a word is one undo step, not one per letter.
  */
 @Composable
 internal fun ElementSheet(
@@ -114,7 +126,16 @@ internal fun ElementSheet(
             .padding(bottom = spacing.medium),
         verticalArrangement = Arrangement.spacedBy(spacing.xmedium),
     ) {
-        ElementHeader(component = component, reading = reading)
+        ElementHeader(
+            component = component,
+            reading = reading,
+            onDuplicate = if (component != null) {
+                { onAction(ElectricityEditorAction.DuplicateElement(element.id)) }
+            } else {
+                null
+            },
+            onDelete = { onAction(ElectricityEditorAction.DeleteElement(element.id)) },
+        )
         problems.forEach { problem -> ProblemLine(problem.type) }
         if (component == null) {
             if (problems.none { it.type == PlanProblemType.UNKNOWN_ELEMENT }) {
@@ -139,30 +160,16 @@ internal fun ElementSheet(
                 )
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(spacing.small)) {
-            if (component != null) {
-                AppOutlinedButton(
-                    onClick = { onAction(ElectricityEditorAction.DuplicateElement(element.id)) },
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Text(text = stringResource(SharedRes.strings.electricity_duplicate))
-                }
-            }
-            AppOutlinedButton(
-                onClick = { onAction(ElectricityEditorAction.DeleteElement(element.id)) },
-                modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = MaterialTheme.colorScheme.error,
-                ),
-            ) {
-                Text(text = stringResource(SharedRes.strings.electricity_delete))
-            }
-        }
     }
 }
 
 @Composable
-private fun ElementHeader(component: ElectricityComponent?, reading: ElementReading?) {
+private fun ElementHeader(
+    component: ElectricityComponent?,
+    reading: ElementReading?,
+    onDuplicate: (() -> Unit)?,
+    onDelete: () -> Unit,
+) {
     val value = nodeValue(component, reading).text(
         charging = stringResource(SharedRes.strings.electricity_charging),
         draining = stringResource(SharedRes.strings.electricity_draining),
@@ -199,6 +206,32 @@ private fun ElementHeader(component: ElectricityComponent?, reading: ElementRead
                 )
             }
         }
+        if (onDuplicate != null) {
+            IconButton(onClick = onDuplicate, shapes = IconButtonDefaults.shapes()) {
+                Icon(
+                    imageVector = Icons.Filled.ContentCopy,
+                    contentDescription = stringResource(SharedRes.strings.electricity_duplicate),
+                )
+            }
+        }
+        DeleteIconButton(onClick = onDelete)
+    }
+}
+
+/** The sheets' Delete: a bin in the header. Undo brings back what it removes. */
+@Composable
+internal fun DeleteIconButton(onClick: () -> Unit) {
+    IconButton(
+        onClick = onClick,
+        shapes = IconButtonDefaults.shapes(),
+        colors = IconButtonDefaults.iconButtonColors(
+            contentColor = MaterialTheme.colorScheme.error,
+        ),
+    ) {
+        Icon(
+            imageVector = Icons.Filled.Delete,
+            contentDescription = stringResource(SharedRes.strings.electricity_delete),
+        )
     }
 }
 
@@ -282,15 +315,31 @@ private fun SettingControl(
     }
 }
 
-/** Saved when left, on Done, or when the sheet goes; blank clears the label. */
+/**
+ * A part without a label offers "+ Label"; a tap opens the field, focused. Saved when left,
+ * on Done, or when the sheet goes; blank clears the label and brings the button back.
+ */
 @Composable
 private fun LabelSetting(label: String?, onCommit: (String?) -> Unit) {
+    var editing by rememberSaveable { mutableStateOf(false) }
+    if (!showsLabelField(label, editing)) {
+        TextButton(onClick = { editing = true }, shapes = ButtonDefaults.shapes()) {
+            Text(text = stringResource(SharedRes.strings.electricity_add_label))
+        }
+        return
+    }
     var text by rememberSaveable(label) { mutableStateOf(label.orEmpty()) }
     val focusManager = LocalFocusManager.current
+    val focusRequester = remember { FocusRequester() }
+    // A field reports "not focused" as it appears; only leaving it after focus saves.
+    var hadFocus by remember { mutableStateOf(false) }
     val commit by rememberUpdatedState {
         if (text != label.orEmpty()) onCommit(text.trim().ifEmpty { null })
     }
     DisposableEffect(Unit) { onDispose { commit() } }
+    LaunchedEffect(Unit) {
+        if (label.isNullOrBlank()) focusRequester.requestFocus()
+    }
     OutlinedTextField(
         value = text,
         onValueChange = { if (it.length <= LABEL_MAX_LENGTH) text = it },
@@ -303,11 +352,28 @@ private fun LabelSetting(label: String?, onCommit: (String?) -> Unit) {
         keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
         modifier = Modifier
             .fillMaxWidth()
-            .onFocusChanged { if (!it.isFocused) commit() },
+            .focusRequester(focusRequester)
+            .onFocusChanged {
+                if (it.isFocused) {
+                    hadFocus = true
+                } else if (hadFocus) {
+                    hadFocus = false
+                    commit()
+                    editing = false
+                }
+            },
     )
 }
 
-/** − and + step by one; a typed value is clamped to [range] when it is saved. */
+/** Whether the label shows its field: when the part has one, or the player asked to add one. */
+internal fun showsLabelField(label: String?, editing: Boolean): Boolean =
+    editing || !label.isNullOrBlank()
+
+/**
+ * Farming's connected stepper: − | the value | +, with the label above. The value can be
+ * typed too (timers go to a day); − and + step by one, and a typed value is clamped to
+ * [range] when it is saved.
+ */
 @Composable
 private fun NumberSetting(label: String, value: Int, range: IntRange, onValue: (Int) -> Unit) {
     var text by rememberSaveable(value) { mutableStateOf(value.toString()) }
@@ -323,43 +389,77 @@ private fun NumberSetting(label: String, value: Int, range: IntRange, onValue: (
         if (next != value) onValue(next)
     }
     val shown = text.toIntOrNull()?.coerceIn(range) ?: value
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(spacing.xsmall),
-    ) {
-        IconButton(
-            onClick = { stepBy(-1) },
-            enabled = shown > range.first,
-            shapes = IconButtonDefaults.shapes(),
+    val leading = ButtonGroupDefaults.connectedLeadingButtonShapes()
+    val middle = ButtonGroupDefaults.connectedMiddleButtonShapes()
+    val trailing = ButtonGroupDefaults.connectedTrailingButtonShapes()
+    val plateColor = MaterialTheme.colorScheme.onSecondaryContainer
+    Column(verticalArrangement = Arrangement.spacedBy(spacing.xsmall)) {
+        Text(text = label, style = MaterialTheme.typography.labelLarge)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
         ) {
-            Icon(
-                imageVector = Icons.Filled.Remove,
-                contentDescription = stringResource(SharedRes.strings.electricity_decrease),
-            )
-        }
-        OutlinedTextField(
-            value = text,
-            onValueChange = { typed -> text = typed.filter(Char::isDigit).take(MAX_DIGITS) },
-            label = { Text(text = label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Number,
-                imeAction = ImeAction.Done,
-            ),
-            keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-            modifier = Modifier
-                .weight(1f)
-                .onFocusChanged { if (!it.isFocused) commit() },
-        )
-        IconButton(
-            onClick = { stepBy(1) },
-            enabled = shown < range.last,
-            shapes = IconButtonDefaults.shapes(),
-        ) {
-            Icon(
-                imageVector = Icons.Filled.Add,
-                contentDescription = stringResource(SharedRes.strings.electricity_increase),
-            )
+            FilledTonalIconButton(
+                onClick = { stepBy(-1) },
+                enabled = shown > range.first,
+                shapes = IconButtonDefaults.shapes(
+                    shape = leading.shape,
+                    pressedShape = leading.pressedShape,
+                ),
+                modifier = Modifier.size(StepperHeight),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Remove,
+                    contentDescription = stringResource(SharedRes.strings.electricity_decrease),
+                )
+            }
+            Surface(
+                shape = middle.shape,
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = plateColor,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(StepperHeight),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    BasicTextField(
+                        value = text,
+                        onValueChange = { typed ->
+                            text = typed.filter(Char::isDigit).take(MAX_DIGITS)
+                        },
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.titleMedium.copy(
+                            color = plateColor,
+                            textAlign = TextAlign.Center,
+                        ),
+                        cursorBrush = SolidColor(plateColor),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Number,
+                            imeAction = ImeAction.Done,
+                        ),
+                        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = spacing.small)
+                            .semantics { contentDescription = label }
+                            .onFocusChanged { if (!it.isFocused) commit() },
+                    )
+                }
+            }
+            FilledTonalIconButton(
+                onClick = { stepBy(1) },
+                enabled = shown < range.last,
+                shapes = IconButtonDefaults.shapes(
+                    shape = trailing.shape,
+                    pressedShape = trailing.pressedShape,
+                ),
+                modifier = Modifier.size(StepperHeight),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Add,
+                    contentDescription = stringResource(SharedRes.strings.electricity_increase),
+                )
+            }
         }
     }
 }
@@ -460,3 +560,4 @@ private val TimerRange = 1..86_400
 private val HeaderIconBox = 48.dp
 private val HeaderIcon = 36.dp
 private val MinRowHeight = 48.dp
+private val StepperHeight = 48.dp

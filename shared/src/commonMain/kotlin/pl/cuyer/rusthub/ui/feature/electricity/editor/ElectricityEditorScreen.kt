@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.ui.feature.electricity.editor
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
@@ -351,10 +352,13 @@ private fun EditorReady(
                     } else {
                         // The window doesn't shrink for the keyboard (edge-to-edge), so the
                         // sheet lifts its fields above it; the bars' insets are consumed.
+                        // The sheet's height follows its content smoothly, as a search narrows
+                        // the palette; the keyboard's lift is outside the animation.
                         Column(
                             modifier = Modifier
                                 .testTag(TestTags.ELECTRICITY_SHEET)
-                                .imePadding(),
+                                .imePadding()
+                                .animateContentSize(),
                         ) {
                             sheetBody(false)
                         }

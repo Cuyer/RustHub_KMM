@@ -968,6 +968,7 @@
     <string name="electricity_category_water">Wasser</string>
     <string name="electricity_no_parts_found">Keine Teile passen zu „%s“.</string>
     <string name="electricity_setting_label">Beschriftung</string>
+    <string name="electricity_add_label">+ Beschriftung</string>
     <string name="electricity_setting_branch_amount">Abzweigung</string>
     <string name="electricity_setting_timer_seconds">Timer (Sekunden)</string>
     <string name="electricity_setting_counter_target">Zielwert</string>

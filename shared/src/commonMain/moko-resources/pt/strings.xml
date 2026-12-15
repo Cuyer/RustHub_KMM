@@ -967,6 +967,7 @@
     <string name="electricity_category_water">Água</string>
     <string name="electricity_no_parts_found">Nenhuma peça corresponde a “%s”.</string>
     <string name="electricity_setting_label">Rótulo</string>
+    <string name="electricity_add_label">+ Rótulo</string>
     <string name="electricity_setting_branch_amount">Derivação</string>
     <string name="electricity_setting_timer_seconds">Temporizador (segundos)</string>
     <string name="electricity_setting_counter_target">Alvo</string>
