@@ -51,6 +51,27 @@ what is open and in what order, and lists every decision taken on the owner's be
 - **Still open:** the iOS pass, TalkBack, the items marked "not checked" in section 2a, the
   owner's decisions listed there, and Plan 3b.
 
+## Update, 2026-12-15 (third session): phone feedback
+
+The owner used the editor on the Samsung and asked for seven changes. Design:
+`docs/superpowers/specs/2026-12-15-electricity-editor-phone-feedback-design.md`; plan:
+`docs/superpowers/plans/2026-12-15-electricity-editor-phone-feedback.md`. The owner picked the
+floating-button layout (approach A). All seven are on `main`, not pushed:
+
+- **Solar panels read in edit mode** (`ec8bfbb1`). A bug: a solar panel first reads the sun at
+  9 game-seconds, and readings stopped at 2, so it always showed 0 rW. A plan with a solar
+  panel now runs 10 s. Test first: `a solar panel reads its output at noon`.
+- **Port names** (`d7e0d36c`). Holding a port shows its name; while a wire is dragged the
+  bubble names the lit port under the finger.
+- **Floating buttons** (`9e096e7c`). A small Wire toggle above a "+" that turns into "X"; on a
+  phone they ride on the sheet. The "+ Element" and "Wire" buttons under the board are gone.
+- **Sheets** (`2332d67c`). Farming's connected stepper; Duplicate and Delete as header icons;
+  "+ Label" before a label field; palette tiles and the sheet height animate.
+- **Checks:** `./gradlew :shared:testAndroidHostTest` gave 1076 tests, 0 failures, 1 skipped;
+  `./gradlew :shared:compileKotlinIosSimulatorArm64` passed.
+- **On the phone:** every change above was seen working, upright and sideways.
+- **Not checked:** TalkBack on the new controls, and iOS.
+
 ## Read first
 
 - **The spec, which is the binding authority:**

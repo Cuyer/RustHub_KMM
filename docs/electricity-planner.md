@@ -2103,6 +2103,17 @@ changes. This section covers what it reads and how; simulation mode comes with P
   - A release on a lit port connects, output first. A release on a refused port shows why;
     on the board or the start port it does nothing.
   - Two fingers pan and zoom around their centroid.
+- **Port names** (`PortBubble.kt`): a finger held still on a port for the long-press timeout
+  gives a haptic tick and a bubble with the socket's name, as the catalog has it ("Switch
+  On"). Letting go then does nothing; moving on draws a wire from that port.
+  - While a wire is dragged, the bubble names the lit port under the finger.
+  - In wire mode it names the port waiting for its other end.
+  - A hold on a node's body names nothing, and its release selects the node as a tap does.
+- **Floating buttons** (`EditorFabs.kt`): a small Wire toggle above a "+" in the board's
+  bottom end corner. The "+" opens the palette and turns into an "X" that closes it.
+  - On a phone they ride on the sheet's top edge, never past the board's top; beside the side
+    panel they stay in the board's corner.
+  - Under the board are only the line for hints and refusals and the summary strip.
 - **Wire mode:** tapping two ports connects them, with no drag. The line under the board
   says "Tap a socket to start a wire", then "Now tap where it goes".
 - **Palette** (`PaletteSheet.kt`):
@@ -2111,6 +2122,13 @@ changes. This section covers what it reads and how; simulation mode comes with P
     board adds the part there; a drop anywhere else does nothing.
   - In the side panel the panel stays open, since the board is beside it.
 - **Back** closes an open sheet, then leaves wire mode, before it leaves the editor.
+- **Sheets** (`ElementSheet.kt`, `WireSheet.kt`): Duplicate and Delete are icons in the
+  header, with no confirmation since Undo brings a part back; a wire has only Delete.
+  - Numbers use Farming's connected stepper, − | value | +, and the value can be typed.
+  - A part without a label shows "+ Label"; its field opens only on that tap. Clearing the
+    label brings the button back.
+  - Palette tiles fade and slide as a search or a tab changes them, and the phone sheet
+    animates its height.
 
 ### 10.6 Palette
 
@@ -2143,6 +2161,8 @@ changes. This section covers what it reads and how; simulation mode comes with P
   live regions.
 - **Controls:** every icon button has a label, colour swatches name their colour, and the
   steppers say "Decrease" and "Increase".
+- **The port bubble** is visual only: screen readers hear port names from the board's port
+  nodes.
 
 ### 10.8 Base and the flag
 
