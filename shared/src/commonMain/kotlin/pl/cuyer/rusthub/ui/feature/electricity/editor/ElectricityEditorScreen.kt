@@ -323,7 +323,6 @@ private fun EditorReady(
             bottomBar = {
                 EditorBottomBar(
                     message = message,
-                    wireMode = state.wireMode,
                     strip = {
                         SummaryStrip(
                             startHour = plan.startHour,
@@ -333,8 +332,6 @@ private fun EditorReady(
                             onProblemsClick = { openSheet(EditorSheet.PROBLEMS) },
                         )
                     },
-                    onAddElement = { openSheet(EditorSheet.PALETTE) },
-                    onAction = onAction,
                 )
             },
         ) { innerPadding ->
@@ -394,6 +391,26 @@ private fun EditorReady(
                     },
                     onAction = onAction,
                         )
+                        EditorFabsLayer(
+                            sheetTop = {
+                                if (!wide && sheetState.isVisible) {
+                                    runCatching { sheetState.requireOffset() }.getOrNull()
+                                } else {
+                                    null
+                                }
+                            },
+                            margin = spacing.medium,
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
+                            EditorFabs(
+                                paletteOpen = shown == EditorSheet.PALETTE,
+                                wireMode = state.wireMode,
+                                onPalette = { openSheet(EditorSheet.PALETTE) },
+                                onWire = {
+                                    latestOnAction.value(ElectricityEditorAction.ToggleWireMode)
+                                },
+                            )
+                        }
                     }
                     if (wide) {
                         AnimatedVisibility(visible = shown != EditorSheet.NONE) {

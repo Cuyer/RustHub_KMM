@@ -1,10 +1,8 @@
 package pl.cuyer.rusthub.ui.feature.electricity.editor
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,7 +24,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -42,7 +39,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import dev.icerock.moko.resources.compose.pluralStringResource
 import dev.icerock.moko.resources.compose.stringResource
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.electricity_add_element
 import pl.cuyer.rusthub.electricity_delete
 import pl.cuyer.rusthub.electricity_duplicate
 import pl.cuyer.rusthub.electricity_element_count
@@ -50,11 +46,9 @@ import pl.cuyer.rusthub.electricity_fit_to_view
 import pl.cuyer.rusthub.electricity_redo
 import pl.cuyer.rusthub.electricity_rename
 import pl.cuyer.rusthub.electricity_undo
-import pl.cuyer.rusthub.electricity_wire
 import pl.cuyer.rusthub.navigate_up
 import pl.cuyer.rusthub.other_options
 import pl.cuyer.rusthub.presentation.features.electricity.editor.ElectricityEditorAction
-import pl.cuyer.rusthub.ui.designsystem.AppOutlinedButton
 import pl.cuyer.rusthub.ui.testing.TestTags
 import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
 import pl.cuyer.rusthub.ui.theme.spacing
@@ -191,10 +185,7 @@ private fun PlanMenu(
 @Composable
 internal fun EditorBottomBar(
     message: String?,
-    wireMode: Boolean,
     strip: @Composable () -> Unit,
-    onAddElement: () -> Unit,
-    onAction: (ElectricityEditorAction) -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -220,30 +211,5 @@ internal fun EditorBottomBar(
             )
         }
         strip()
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = spacing.medium)
-                .padding(top = spacing.xsmall, bottom = spacing.xmedium),
-            horizontalArrangement = Arrangement.spacedBy(spacing.small),
-        ) {
-            AppOutlinedButton(
-                onClick = onAddElement,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag(TestTags.ELECTRICITY_ADD_ELEMENT),
-            ) {
-                Text(text = stringResource(SharedRes.strings.electricity_add_element))
-            }
-            ToggleButton(
-                checked = wireMode,
-                onCheckedChange = { onAction(ElectricityEditorAction.ToggleWireMode) },
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag(TestTags.ELECTRICITY_WIRE_MODE),
-            ) {
-                Text(text = stringResource(SharedRes.strings.electricity_wire))
-            }
-        }
     }
 }
