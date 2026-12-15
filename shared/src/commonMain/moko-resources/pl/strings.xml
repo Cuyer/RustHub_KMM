@@ -1340,4 +1340,14 @@
     <string name="electricity_a11y_port_taken">podłączone</string>
     <string name="electricity_a11y_input">wejście</string>
     <string name="electricity_a11y_output">wyjście</string>
+    <string name="electricity_event_power_lost">stracił zasilanie</string>
+    <string name="electricity_event_power_restored">znów ma zasilanie</string>
+    <string name="electricity_event_empty">jest pusty</string>
+    <string name="electricity_event_full">jest pełny</string>
+    <string name="electricity_event_triggered">wykrył gracza</string>
+    <string name="electricity_event_released">zwolniony</string>
+    <string name="electricity_event_switched_on">włączony</string>
+    <string name="electricity_event_switched_off">wyłączony</string>
+    <string name="electricity_event_rain_started">Zaczęło padać</string>
+    <string name="electricity_event_rain_stopped">Przestało padać</string>
 </resources>

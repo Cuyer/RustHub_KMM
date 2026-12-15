@@ -1015,4 +1015,14 @@
     <string name="electricity_a11y_port_taken">conectado</string>
     <string name="electricity_a11y_input">entrada</string>
     <string name="electricity_a11y_output">saída</string>
+    <string name="electricity_event_power_lost">perdeu energia</string>
+    <string name="electricity_event_power_restored">voltou a ter energia</string>
+    <string name="electricity_event_empty">está vazio</string>
+    <string name="electricity_event_full">está cheio</string>
+    <string name="electricity_event_triggered">acionado</string>
+    <string name="electricity_event_released">liberado</string>
+    <string name="electricity_event_switched_on">ligado</string>
+    <string name="electricity_event_switched_off">desligado</string>
+    <string name="electricity_event_rain_started">Começou a chover</string>
+    <string name="electricity_event_rain_stopped">Parou de chover</string>
 </resources>

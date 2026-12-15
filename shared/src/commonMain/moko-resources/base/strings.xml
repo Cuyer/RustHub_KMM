@@ -1351,4 +1351,14 @@
     <string name="electricity_a11y_port_taken">wired</string>
     <string name="electricity_a11y_input">input</string>
     <string name="electricity_a11y_output">output</string>
+    <string name="electricity_event_power_lost">lost power</string>
+    <string name="electricity_event_power_restored">has power again</string>
+    <string name="electricity_event_empty">is empty</string>
+    <string name="electricity_event_full">is full</string>
+    <string name="electricity_event_triggered">triggered</string>
+    <string name="electricity_event_released">released</string>
+    <string name="electricity_event_switched_on">switched on</string>
+    <string name="electricity_event_switched_off">switched off</string>
+    <string name="electricity_event_rain_started">Rain started</string>
+    <string name="electricity_event_rain_stopped">Rain stopped</string>
 </resources>

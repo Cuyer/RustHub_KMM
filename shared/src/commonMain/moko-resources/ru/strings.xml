@@ -1016,4 +1016,14 @@
     <string name="electricity_a11y_port_taken">подключён</string>
     <string name="electricity_a11y_input">вход</string>
     <string name="electricity_a11y_output">выход</string>
+    <string name="electricity_event_power_lost">потерял питание</string>
+    <string name="electricity_event_power_restored">снова под питанием</string>
+    <string name="electricity_event_empty">пуст</string>
+    <string name="electricity_event_full">заполнен</string>
+    <string name="electricity_event_triggered">сработал</string>
+    <string name="electricity_event_released">отпущен</string>
+    <string name="electricity_event_switched_on">включён</string>
+    <string name="electricity_event_switched_off">выключен</string>
+    <string name="electricity_event_rain_started">Начался дождь</string>
+    <string name="electricity_event_rain_stopped">Дождь закончился</string>
 </resources>
