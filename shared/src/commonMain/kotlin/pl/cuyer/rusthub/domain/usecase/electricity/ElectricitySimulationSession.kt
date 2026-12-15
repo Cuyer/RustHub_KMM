@@ -31,6 +31,12 @@ class ElectricitySimulationSession(
     val actionKinds: Map<String, PlayerActionKind> = simulation.actionKinds()
 
     /**
+     * In-game hours since the start for game seconds since the start. The plan's clock never
+     * changes, so this works on any thread.
+     */
+    val elapsedHours: (Double) -> Double = simulation.clock::elapsedHours
+
+    /**
      * Runs [realSeconds] of real time at [speed]. A tick never counts more than
      * [MAX_TICK_REAL_SECONDS], so a run coming back from the background does not jump.
      */

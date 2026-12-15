@@ -215,6 +215,16 @@ sealed class AnalyticsEvent(
     )
 
     /**
+     * The player started simulation mode. [speed] is the speed it starts at, by its analytics
+     * name ("1x", "10x", "60x", "1h_per_s"); [elementCount] as in [ElectricityPlanOpened].
+     */
+    data class ElectricitySimulationStarted(val speed: String, val elementCount: Int) :
+        AnalyticsEvent(
+            name = "electricity_simulation_started",
+            params = mapOf(PARAM_SPEED to speed, PARAM_ELEMENT_COUNT to elementCount),
+        )
+
+    /**
      * A plan was made. [source] is [SOURCE_NEW] for an empty plan from the plans list, or
      * [SOURCE_DUPLICATE] for a copy made in the editor.
      */
@@ -500,6 +510,7 @@ sealed class AnalyticsEvent(
         const val PARAM_TRIGGER = "trigger"
         const val PARAM_COUNT = "count"
         const val PARAM_ELEMENT_COUNT = "element_count"
+        const val PARAM_SPEED = "speed"
         const val PARAM_POOL_SIZE = "pool_size"
         const val PARAM_TARGET = "target"
         const val PARAM_REACHED_TARGET = "reached_target"

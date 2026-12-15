@@ -1,0 +1,302 @@
+package pl.cuyer.rusthub.presentation.features.electricity.editor
+
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
+import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
+import pl.cuyer.rusthub.domain.model.electricity.ElectricityRules
+import pl.cuyer.rusthub.domain.model.electricity.LevelSample
+import pl.cuyer.rusthub.domain.model.electricity.PlayerAction
+import pl.cuyer.rusthub.domain.model.electricity.PlayerActionKind
+import pl.cuyer.rusthub.domain.model.electricity.SimulationEvent
+import pl.cuyer.rusthub.domain.model.electricity.SimulationFrame
+import pl.cuyer.rusthub.domain.model.electricity.SimulationSpeed
+import pl.cuyer.rusthub.domain.usecase.electricity.ElectricitySimulationSession
+import pl.cuyer.rusthub.domain.usecase.electricity.StartElectricitySimulationUseCase
+import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.CHART_WINDOW_HOURS
+import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.ForecastSchedule
+import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.SimulationChart
+import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.StoreKind
+import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.forecastVerdict
+import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.simulationChart
+import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.storeKinds
+
+/**
+ * The editor's simulation mode (doc §10.9; plan 3b rulings 3, 6, 7 and 9): one live run,
+ * touched only on [engine], driven by the UI's frame ticks, and its forecasts. It writes the
+ * editor's [state]: the run's readings and [ElectricityEditorState.simulation]. Every member
+ * is called on the main thread.
+ */
+internal class EditorSimulation(
+    private val scope: CoroutineScope,
+    private val state: MutableStateFlow<ElectricityEditorState>,
+    private val startSimulation: StartElectricitySimulationUseCase,
+    private val computeDispatcher: CoroutineDispatcher,
+    private val elapsedMs: () -> Long,
+) {
+    /** The live run is touched by one thread at a time. */
+    private val engine = computeDispatcher.limitedParallelism(1)
+    private val schedule = ForecastSchedule(FORECAST_DEBOUNCE_MS)
+
+    private var session: ElectricitySimulationSession? = null
+    private var kinds: Map<String, StoreKind> = emptyMap()
+
+    /** The run's samples from the last [CHART_WINDOW_HOURS], oldest first. */
+    private val past = ArrayDeque<LevelSample>()
+    private var forecastSamples: List<LevelSample> = emptyList()
+    private var lastForecastFrom: Double? = null
+    private var dirtySinceMs: Long? = null
+
+    /** Real seconds ticked while a tick ran, for the next one (ruling 7). */
+    private var pendingRealSeconds = 0.0
+
+    private var startJob: Job? = null
+    private var tickJob: Job? = null
+    private var forecastJob: Job? = null
+    private var debounceJob: Job? = null
+
+    /** Bumped by start, restart and end, so work for an older run is dropped. */
+    private var run = 0
+
+    /** Simulation mode is on, or turning on. */
+    val active: Boolean get() = state.value.simulation != null || startJob?.isActive == true
+
+    fun start(
+        plan: ElectricityPlan,
+        catalog: Map<String, ElectricityComponent>,
+        rules: ElectricityRules,
+    ) {
+        if (active) return
+        val generation = ++run
+        startJob = scope.launch {
+            val (started, frame) = withContext(engine) {
+                val created = startSimulation(plan, catalog, rules)
+                created to created.frame()
+            }
+            if (generation != run) return@launch
+            session = started
+            kinds = storeKinds(plan, catalog)
+            past.clear()
+            past.addAll(frame.samples)
+            forecastSamples = emptyList()
+            lastForecastFrom = null
+            dirtySinceMs = null
+            pendingRealSeconds = 0.0
+            state.update {
+                it.copy(
+                    readings = frame.readings,
+                    simulation = SimulationUiState(
+                        speed = START_SPEED,
+                        raining = frame.raining,
+                        clock = frame.clock,
+                        actionKinds = started.actionKinds,
+                        log = newestFirst(frame.events, emptyList()),
+                    ),
+                )
+            }
+            maybeForecast()
+        }
+    }
+
+    fun end() {
+        run++
+        listOf(startJob, tickJob, forecastJob, debounceJob).forEach { it?.cancel() }
+        session = null
+        past.clear()
+        forecastSamples = emptyList()
+        pendingRealSeconds = 0.0
+        state.update { it.copy(simulation = null) }
+    }
+
+    fun onAction(action: ElectricityEditorAction) {
+        val current = state.value.simulation ?: return
+        when (action) {
+            is ElectricityEditorAction.SimulationTick -> tick(action.realSeconds, current)
+            is ElectricityEditorAction.SetSpeed -> updateUi { it.copy(speed = action.speed) }
+            ElectricityEditorAction.TogglePause -> {
+                if (!current.paused) pendingRealSeconds = 0.0
+                updateUi { it.copy(paused = !it.paused) }
+            }
+            ElectricityEditorAction.StepSimulation ->
+                if (current.paused) onEngine(dirty = false) { it.step() }
+            ElectricityEditorAction.RestartSimulation -> restart()
+            is ElectricityEditorAction.SetRain ->
+                onEngine(dirty = true) { it.act(PlayerAction.SetRain(action.raining)) }
+            is ElectricityEditorAction.PlayerTap -> {
+                val id = action.elementId
+                val playerAction = when (current.actionKinds[id]) {
+                    PlayerActionKind.TOGGLE -> PlayerAction.Toggle(id)
+                    PlayerActionKind.PRESS -> PlayerAction.Press(id)
+                    null -> return
+                }
+                onEngine(dirty = true) { it.act(playerAction) }
+            }
+            ElectricityEditorAction.ToggleSimulationPanel ->
+                updateUi { it.copy(panelExpanded = !it.panelExpanded) }
+            else -> Unit
+        }
+    }
+
+    private fun tick(realSeconds: Double, current: SimulationUiState) {
+        if (current.paused || !realSeconds.isFinite() || realSeconds <= 0.0) return
+        pendingRealSeconds = (pendingRealSeconds + realSeconds).coerceAtMost(MAX_TICK_SECONDS)
+        if (tickJob?.isActive == true) return
+        val generation = run
+        tickJob = scope.launch {
+            while (pendingRealSeconds > 0.0) {
+                val real = pendingRealSeconds
+                pendingRealSeconds = 0.0
+                val live = session ?: return@launch
+                val speed = state.value.simulation?.speed ?: return@launch
+                val frame = withContext(engine) {
+                    live.advance(real, speed)
+                    live.frame()
+                }
+                if (generation != run) return@launch
+                show(frame)
+            }
+        }
+    }
+
+    /** Runs [change] on the live run, then shows the frame after it. */
+    private fun onEngine(dirty: Boolean, change: (ElectricitySimulationSession) -> Unit) {
+        val live = session ?: return
+        val generation = run
+        scope.launch {
+            val frame = withContext(engine) {
+                change(live)
+                live.frame()
+            }
+            if (generation != run) return@launch
+            if (dirty) markDirty()
+            show(frame)
+        }
+    }
+
+    private fun restart() {
+        val live = session ?: return
+        val generation = ++run
+        listOf(tickJob, forecastJob, debounceJob).forEach { it?.cancel() }
+        pendingRealSeconds = 0.0
+        scope.launch {
+            val frame = withContext(engine) {
+                live.restart()
+                live.frame()
+            }
+            if (generation != run) return@launch
+            past.clear()
+            past.addAll(frame.samples)
+            forecastSamples = emptyList()
+            lastForecastFrom = null
+            dirtySinceMs = null
+            state.update {
+                it.copy(
+                    readings = frame.readings,
+                    simulation = it.simulation?.copy(
+                        clock = frame.clock,
+                        raining = frame.raining,
+                        chart = null,
+                        verdict = null,
+                        forecasting = false,
+                        log = newestFirst(frame.events, emptyList()),
+                    ),
+                )
+            }
+            maybeForecast()
+        }
+    }
+
+    private fun show(frame: SimulationFrame) {
+        val live = session ?: return
+        past.addAll(frame.samples)
+        val now = live.elapsedHours(frame.clock.gameSeconds)
+        while (past.isNotEmpty() &&
+            now - live.elapsedHours(past.first().gameSeconds) > CHART_WINDOW_HOURS
+        ) {
+            past.removeFirst()
+        }
+        val chart = chartAt(frame.clock.gameSeconds)
+        state.update {
+            val simulation = it.simulation ?: return@update it
+            it.copy(
+                readings = frame.readings,
+                simulation = simulation.copy(
+                    clock = frame.clock,
+                    raining = frame.raining,
+                    chart = chart,
+                    log = newestFirst(frame.events, simulation.log),
+                ),
+            )
+        }
+        maybeForecast()
+    }
+
+    private fun chartAt(nowSeconds: Double): SimulationChart? {
+        val live = session ?: return null
+        if (kinds.isEmpty()) return null
+        return simulationChart(past, forecastSamples, nowSeconds, live.elapsedHours)
+    }
+
+    /** A player action or rain change: the forecast is stale once the debounce has passed. */
+    private fun markDirty() {
+        if (kinds.isEmpty()) return
+        dirtySinceMs = elapsedMs()
+        debounceJob?.cancel()
+        debounceJob = scope.launch {
+            delay(FORECAST_DEBOUNCE_MS)
+            maybeForecast()
+        }
+    }
+
+    private fun maybeForecast() {
+        val live = session ?: return
+        val now = state.value.simulation?.clock?.gameSeconds ?: return
+        if (kinds.isEmpty()) return
+        // A running forecast stays unless a newer action made it stale (newest wins).
+        if (forecastJob?.isActive == true && dirtySinceMs == null) return
+        if (!schedule.due(lastForecastFrom, now, dirtySinceMs, elapsedMs(), live.elapsedHours)) {
+            return
+        }
+        forecastJob?.cancel()
+        dirtySinceMs = null
+        lastForecastFrom = now
+        val generation = run
+        updateUi { it.copy(forecasting = true) }
+        forecastJob = scope.launch {
+            val job = withContext(engine) { live.forecastJob() }
+            lastForecastFrom = job.fromGameSeconds
+            val result = withContext(computeDispatcher) { job.run() }
+            ensureActive()
+            if (generation != run) return@launch
+            forecastSamples = result.samples
+            val verdict = forecastVerdict(result, kinds)
+            val chart = chartAt(state.value.simulation?.clock?.gameSeconds ?: now)
+            updateUi { it.copy(verdict = verdict, chart = chart, forecasting = false) }
+        }
+    }
+
+    private fun updateUi(change: (SimulationUiState) -> SimulationUiState) = state.update {
+        it.copy(simulation = it.simulation?.let(change))
+    }
+
+    private fun newestFirst(
+        events: List<SimulationEvent>,
+        log: List<SimulationEvent>,
+    ): List<SimulationEvent> =
+        if (events.isEmpty()) log else (events.asReversed() + log).take(SIMULATION_LOG_LIMIT)
+
+    private companion object {
+        val START_SPEED = SimulationSpeed.X10
+
+        /** A tick never counts more than this much real time (ruling 6). */
+        const val MAX_TICK_SECONDS = 0.5
+        const val FORECAST_DEBOUNCE_MS = 300L
+    }
+}

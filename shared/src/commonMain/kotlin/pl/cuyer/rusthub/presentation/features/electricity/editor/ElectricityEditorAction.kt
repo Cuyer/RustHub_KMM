@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.presentation.features.electricity.editor
 
 import pl.cuyer.rusthub.domain.model.electricity.ElementSettings
 import pl.cuyer.rusthub.domain.model.electricity.PlanProblem
+import pl.cuyer.rusthub.domain.model.electricity.SimulationSpeed
 import pl.cuyer.rusthub.domain.model.electricity.WireColor
 
 sealed interface ElectricityEditorAction {
@@ -40,6 +41,24 @@ sealed interface ElectricityEditorAction {
     data class FocusProblem(val problem: PlanProblem) : ElectricityEditorAction
     data object FocusConsumed : ElectricityEditorAction
     data object RejectionShown : ElectricityEditorAction
+
+    // Simulation mode (doc §10.9)
+    data object StartSimulation : ElectricityEditorAction
+    data object EndSimulation : ElectricityEditorAction
+
+    /** A frame tick of [realSeconds] real time; a tick never counts more than half a second. */
+    data class SimulationTick(val realSeconds: Double) : ElectricityEditorAction
+    data class SetSpeed(val speed: SimulationSpeed) : ElectricityEditorAction
+    data object TogglePause : ElectricityEditorAction
+
+    /** One game second, while paused. */
+    data object StepSimulation : ElectricityEditorAction
+    data object RestartSimulation : ElectricityEditorAction
+    data class SetRain(val raining: Boolean) : ElectricityEditorAction
+
+    /** A tap on an element in simulation mode: a toggle or a press, as the part takes. */
+    data class PlayerTap(val elementId: String) : ElectricityEditorAction
+    data object ToggleSimulationPanel : ElectricityEditorAction
 
     // Lifecycle
     /** The app went to the background: save now rather than in 600 ms. */

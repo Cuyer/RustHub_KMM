@@ -42,6 +42,7 @@ import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityCatalogUseC
 import pl.cuyer.rusthub.domain.usecase.electricity.ReadElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.RenameElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.SaveElectricityPlanUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.StartElectricitySimulationUseCase
 import pl.cuyer.rusthub.presentation.navigation.ElectricityEditor
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
@@ -119,6 +120,7 @@ class ElectricityEditorViewModelTest {
             observeCatalog = ObserveElectricityCatalogUseCase(catalog),
             getRules = getRules,
             readPlan = ReadElectricityPlanUseCase(),
+            startSimulation = StartElectricitySimulationUseCase(),
             analytics = analytics,
             snackbarController = SnackbarController,
             stringProvider = strings,

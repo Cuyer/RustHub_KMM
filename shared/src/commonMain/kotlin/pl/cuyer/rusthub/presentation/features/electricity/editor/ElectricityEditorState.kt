@@ -5,6 +5,12 @@ import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityRules
 import pl.cuyer.rusthub.domain.model.electricity.PlanReadings
+import pl.cuyer.rusthub.domain.model.electricity.PlayerActionKind
+import pl.cuyer.rusthub.domain.model.electricity.SimulationClock
+import pl.cuyer.rusthub.domain.model.electricity.SimulationEvent
+import pl.cuyer.rusthub.domain.model.electricity.SimulationSpeed
+import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.ForecastVerdict
+import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.SimulationChart
 
 /** Whether the plan could be opened, and if not, why (docs/electricity-planner.md §10). */
 enum class EditorStatus { LOADING, READY, NEWER_SCHEMA, UNREADABLE, MISSING }
@@ -44,4 +50,29 @@ data class ElectricityEditorState(
     val fitRequest: Int = 0,
     /** The rules the readings use, with their overrides: the element sheet's ranges. */
     val rules: ElectricityRules = ElectricityRules.Default,
+    /** Simulation mode's run, null in edit mode. */
+    val simulation: SimulationUiState? = null,
+    /** The player changed the plan or ran a simulation since the editor opened. */
+    val engaged: Boolean = false,
 )
+
+/** Simulation mode (doc §10.9): the live run's controls, clock, forecast and log. */
+@Immutable
+data class SimulationUiState(
+    val speed: SimulationSpeed = SimulationSpeed.X10,
+    val paused: Boolean = false,
+    val raining: Boolean = false,
+    val clock: SimulationClock,
+    val panelExpanded: Boolean = true,
+    /** What a tap does on each part that takes a player action. */
+    val actionKinds: Map<String, PlayerActionKind>,
+    /** Null for a plan without batteries or water containers. */
+    val chart: SimulationChart? = null,
+    val verdict: ForecastVerdict? = null,
+    /** A forecast is being made; never set for a plan without a store. */
+    val forecasting: Boolean = false,
+    /** Newest first, at most [SIMULATION_LOG_LIMIT]. */
+    val log: List<SimulationEvent> = emptyList(),
+)
+
+const val SIMULATION_LOG_LIMIT = 200

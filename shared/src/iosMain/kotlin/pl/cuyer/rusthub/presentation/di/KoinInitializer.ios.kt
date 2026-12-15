@@ -244,6 +244,7 @@ actual fun platformModule(passphrase: String): Module = module {
             observeCatalog = get(),
             getRules = get(),
             readPlan = get(),
+            startSimulation = get(),
             analytics = get(),
             snackbarController = get(),
             stringProvider = get(),

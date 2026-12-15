@@ -29,6 +29,7 @@ import pl.cuyer.rusthub.domain.model.electricity.ElectricityRules
 import pl.cuyer.rusthub.domain.model.electricity.PlanDecodeResult
 import pl.cuyer.rusthub.domain.model.electricity.PlanProblem
 import pl.cuyer.rusthub.domain.model.electricity.PlanWriteResult
+import pl.cuyer.rusthub.domain.model.electricity.SimulationSpeed
 import pl.cuyer.rusthub.domain.usecase.electricity.DeleteElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.DuplicateElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.GetElectricityPlanUseCase
@@ -36,6 +37,7 @@ import pl.cuyer.rusthub.domain.usecase.electricity.GetElectricityRulesUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityCatalogUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ReadElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.RenameElectricityPlanUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.StartElectricitySimulationUseCase
 import pl.cuyer.rusthub.presentation.navigation.ElectricityEditor
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.presentation.snackbar.Duration
@@ -43,11 +45,13 @@ import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.StringProvider
+import kotlin.time.TimeSource
 
 /**
  * The board editor (docs/electricity-planner.md §10). Every change goes through [edit], which
  * records an undo step, hands the plan to the [autosaver] and refreshes the readings; saves
- * go through the autosaver only.
+ * go through the autosaver only. Simulation mode (§10.9) runs in [simulation]; while it is
+ * on, the plan takes moves only.
  */
 class ElectricityEditorViewModel(
     private val planId: String,
@@ -59,10 +63,13 @@ class ElectricityEditorViewModel(
     private val observeCatalog: ObserveElectricityCatalogUseCase,
     private val getRules: GetElectricityRulesUseCase,
     private val readPlan: ReadElectricityPlanUseCase,
+    startSimulation: StartElectricitySimulationUseCase,
     private val analytics: AppAnalytics,
     private val snackbarController: SnackbarController,
     private val stringProvider: StringProvider,
     private val computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    /** Milliseconds on a monotonic clock, for the forecast's debounce. */
+    elapsedMs: () -> Long = monotonicMs(),
 ) : BaseViewModel() {
 
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
@@ -73,6 +80,14 @@ class ElectricityEditorViewModel(
         scope = coroutineScope,
         started = SharingStarted.WhileSubscribed(5_000L),
         initialValue = _state.value,
+    )
+
+    private val simulation = EditorSimulation(
+        scope = coroutineScope,
+        state = _state,
+        startSimulation = startSimulation,
+        computeDispatcher = computeDispatcher,
+        elapsedMs = elapsedMs,
     )
 
     private var rules = ElectricityRules.Default
@@ -98,6 +113,7 @@ class ElectricityEditorViewModel(
         if (deleting) return
         if (action == ElectricityEditorAction.NavigateUp) return navigateUp()
         if (_state.value.status != EditorStatus.READY) return
+        if (simulation.active && action.isEdit()) return
         when (action) {
             is ElectricityEditorAction.AddElement -> addElement(
                 action.shortName,
@@ -142,9 +158,72 @@ class ElectricityEditorViewModel(
                 it.copy(focusElementId = null)
             }
             ElectricityEditorAction.RejectionShown -> _state.update { it.copy(rejection = null) }
+            ElectricityEditorAction.StartSimulation -> beginSimulation()
+            ElectricityEditorAction.EndSimulation -> endSimulation()
+            is ElectricityEditorAction.SimulationTick,
+            is ElectricityEditorAction.SetSpeed,
+            ElectricityEditorAction.TogglePause,
+            ElectricityEditorAction.StepSimulation,
+            ElectricityEditorAction.RestartSimulation,
+            is ElectricityEditorAction.SetRain,
+            is ElectricityEditorAction.PlayerTap,
+            ElectricityEditorAction.ToggleSimulationPanel -> simulation.onAction(action)
             ElectricityEditorAction.Stop -> autosaver.flushAsync(planId)
             ElectricityEditorAction.NavigateUp -> Unit
         }
+    }
+
+    /**
+     * What simulation mode does not offer (plan 3b ruling 4): adding, deleting, rewiring,
+     * settings, the start time, undo and redo, and selecting, which opens the sheets. A move
+     * stays allowed: it changes nothing in the run.
+     */
+    private fun ElectricityEditorAction.isEdit(): Boolean = when (this) {
+        is ElectricityEditorAction.AddElement,
+        is ElectricityEditorAction.DeleteElement,
+        is ElectricityEditorAction.DuplicateElement,
+        is ElectricityEditorAction.UpdateSettings,
+        is ElectricityEditorAction.Connect,
+        is ElectricityEditorAction.TapPort,
+        is ElectricityEditorAction.Refused,
+        is ElectricityEditorAction.DeleteWire,
+        is ElectricityEditorAction.SetWireColor,
+        is ElectricityEditorAction.SetStartHour,
+        ElectricityEditorAction.Undo,
+        ElectricityEditorAction.Redo,
+        is ElectricityEditorAction.Select,
+        ElectricityEditorAction.ToggleWireMode,
+        is ElectricityEditorAction.FocusProblem,
+        ElectricityEditorAction.StartSimulation -> true
+        else -> false
+    }
+
+    private fun beginSimulation() {
+        val current = _state.value
+        val plan = current.plan ?: return
+        readingsJob?.cancel()
+        _state.update {
+            it.copy(
+                engaged = true,
+                selection = EditorSelection.None,
+                wireMode = false,
+                pendingPort = null,
+                rejection = null,
+            )
+        }
+        analytics.log(
+            AnalyticsEvent.ElectricitySimulationStarted(
+                speed = SimulationSpeed.X10.analyticsName,
+                elementCount = plan.elements.size,
+            ),
+        )
+        simulation.start(plan, current.catalog, rules)
+    }
+
+    /** Back to edit mode, with edit readings for the plan as it is now. */
+    private fun endSimulation() {
+        simulation.end()
+        refreshReadings(debounce = false)
     }
 
     override fun onCleared() {
@@ -225,6 +304,7 @@ class ElectricityEditorViewModel(
                 rejection = null,
                 canUndo = history.canUndo,
                 canRedo = history.canRedo,
+                engaged = true,
             )
         }
         autosaver.schedule(plan)
@@ -284,6 +364,8 @@ class ElectricityEditorViewModel(
         val current = _state.value
         val plan = current.plan ?: return
         if (current.status != EditorStatus.READY) return
+        // The live run owns the readings while simulation mode is on.
+        if (simulation.active) return
         val catalog = current.catalog
         val rules = rules
         readingsJob = coroutineScope.launch {
@@ -333,6 +415,7 @@ class ElectricityEditorViewModel(
         deleting = true
         autosaver.discard(planId)
         readingsJob?.cancel()
+        simulation.end()
         coroutineScope.launch {
             deletePlan(planId)
             _uiEvent.send(UiEvent.NavigateUp)
@@ -362,6 +445,7 @@ class ElectricityEditorViewModel(
         if (_state.value.status == EditorStatus.MISSING) return
         autosaver.discard(planId)
         readingsJob?.cancel()
+        simulation.end()
         setStatus(EditorStatus.MISSING)
         showSnackbar(SharedRes.strings.electricity_plan_removed)
     }
@@ -386,4 +470,10 @@ class ElectricityEditorViewModel(
         const val READINGS_DEBOUNCE_MS = 150L
         const val HOURS_PER_DAY = 24.0
     }
+}
+
+/** Milliseconds since this call, on a monotonic clock. */
+private fun monotonicMs(): () -> Long {
+    val start = TimeSource.Monotonic.markNow()
+    return { start.elapsedNow().inWholeMilliseconds }
 }
