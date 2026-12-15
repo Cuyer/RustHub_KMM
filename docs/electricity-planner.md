@@ -1981,8 +1981,11 @@ changes. This section covers what it reads and how; simulation mode comes with P
   - Roots start at 1 s (§3.5), and §8.1's healthy circuit reads clean at 2 s, so that is
     the first moment every powered part shows its power.
   - It reports the snapshot and `ProblemFinder`'s problems as `PlanReadings`.
+  - A plan with a solar panel runs `SOLAR_FIRST_SUN_UPDATE_SECONDS` + 1 game-seconds
+    (10 s) instead: the panel first reads the sun at 9 s (§7.1), so a 2 s run left it
+    reading 0 rW even at noon.
   - The run starts at the plan's start time, so a solar panel planned for midnight reads
-    dark. The clock moves 1.6 game-minutes in those 2 s.
+    dark. The clock moves 1.6 game-minutes in 2 s, 8 in 10 s.
 - **What it cannot show:** water that needs longer stays at its start level until simulation
   mode. A pump's first pump comes at 20 s and a container's first push at 10 s.
   - Pumps and catchers are water sources from the start (`isWaterSource`), so edit mode

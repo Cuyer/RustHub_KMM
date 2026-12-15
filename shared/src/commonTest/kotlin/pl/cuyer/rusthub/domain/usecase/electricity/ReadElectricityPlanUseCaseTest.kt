@@ -45,9 +45,20 @@ class ReadElectricityPlanUseCaseTest {
 
         val readings = read(plan, CatalogFixtures.all, rules)
 
-        // 2 game-seconds is 1.6 game-minutes on the game's 30-minute day: midnight, not noon.
-        assertTrue(readings.snapshot.hourOfDay < 0.05, "${readings.snapshot.hourOfDay}")
+        // 10 game-seconds (a solar panel's first sun reading) is 8 game-minutes: midnight, not
+        // noon.
+        assertTrue(readings.snapshot.hourOfDay < 0.2, "${readings.snapshot.hourOfDay}")
         assertEquals(PlanProblemType.UNDERPOWERED, readings.problems.single().type)
+    }
+
+    @Test
+    fun `a solar panel reads its output at noon`() {
+        val plan = sourceToConsumer(CatalogFixtures.electricSolarpanelLarge, startHour = 12.0)
+
+        val readings = read(plan, CatalogFixtures.all, rules)
+
+        assertEquals(20, readings.snapshot.elements.getValue("s").output)
+        assertTrue(readings.snapshot.elements.getValue("c").powered)
     }
 
     @Test
