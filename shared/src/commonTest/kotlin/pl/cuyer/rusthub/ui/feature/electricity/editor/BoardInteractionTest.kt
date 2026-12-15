@@ -13,6 +13,7 @@ import pl.cuyer.rusthub.presentation.features.electricity.editor.ElectricityEdit
 import pl.cuyer.rusthub.presentation.features.electricity.editor.PortRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertIs
 
 class BoardInteractionTest {
@@ -192,9 +193,43 @@ class BoardInteractionTest {
                 connectTo = at(consumerIn),
                 lit = setOf(consumerIn),
                 hover = consumerIn,
+                named = consumerIn,
             ),
             interaction.overlay(connecting),
         )
         assertEquals(BoardOverlay.None, interaction.overlay(BoardGesture.Panning))
+    }
+
+    @Test
+    fun `a hold on a port names it`() {
+        assertEquals(outA, interaction.hold(at(outA), scale = 1f))
+    }
+
+    @Test
+    fun `a hold on a node's body names nothing`() {
+        assertNull(interaction.hold(Offset(source.x, source.y), scale = 1f))
+    }
+
+    @Test
+    fun `a hold on empty board names nothing`() {
+        assertNull(interaction.hold(Offset(-500f, -500f), scale = 1f))
+    }
+
+    @Test
+    fun `while wiring, the lit port under the finger is named`() {
+        val dragged = interaction.drag(interaction.press(at(outA), 1f), at(consumerIn), 1f)
+
+        assertEquals(consumerIn, interaction.overlay(dragged).named)
+    }
+
+    @Test
+    fun `a hold in wire mode names the port and releases to nothing`() {
+        assertEquals(outA, interaction.hold(at(outA), scale = 1f))
+        assertEquals(BoardOutcome.None, interaction.release(BoardGesture.Idle, at(outA), 1f))
+    }
+
+    @Test
+    fun `a port's position is where the board draws it`() {
+        assertEquals(at(consumerIn), interaction.position(consumerIn))
     }
 }

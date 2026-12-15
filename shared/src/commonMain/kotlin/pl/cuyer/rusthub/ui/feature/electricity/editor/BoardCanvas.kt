@@ -81,6 +81,8 @@ data class BoardOverlay(
     /** The ports a connection in progress may end on. */
     val lit: Set<PortRef> = emptySet(),
     val hover: PortRef? = null,
+    /** The port whose name the bubble shows: one held, or the lit one under a wire's end. */
+    val named: PortRef? = null,
 ) {
     companion object {
         val None = BoardOverlay()

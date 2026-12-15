@@ -67,6 +67,13 @@ class BoardInteraction(
         return BoardGesture.Panning
     }
 
+    /**
+     * The port a long press names: the one a press there would start a wire from, so a hold
+     * on a node's body (nearer its centre than any port) or on empty board names nothing.
+     */
+    fun hold(at: Offset, scale: Float): PortRef? =
+        (press(at, scale) as? BoardGesture.Connecting)?.from
+
     fun drag(gesture: BoardGesture, at: Offset, scale: Float): BoardGesture = when (gesture) {
         is BoardGesture.Moving -> gesture.copy(at = at - gesture.grab)
         is BoardGesture.Connecting -> gesture.copy(
@@ -110,6 +117,7 @@ class BoardInteraction(
             connectTo = gesture.at,
             lit = gesture.lit,
             hover = gesture.hover,
+            named = gesture.hover,
         )
         BoardGesture.Idle, BoardGesture.Panning -> BoardOverlay.None
     }
@@ -136,7 +144,8 @@ class BoardInteraction(
 
     private fun elementById(id: String): PlacedElement? = plan.elements.firstOrNull { it.id == id }
 
-    private fun position(ref: PortRef): Offset? {
+    /** Where [ref] sits on the board, or null for a port the plan or catalog lacks. */
+    fun position(ref: PortRef): Offset? {
         val element = elementById(ref.elementId) ?: return null
         val component = catalog[element.shortName] ?: return null
         val port = component.ports.firstOrNull { it.name == ref.port } ?: return null

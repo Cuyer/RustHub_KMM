@@ -38,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -58,11 +59,13 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
@@ -555,7 +558,11 @@ private fun EditorBoard(
     val handledFit = remember { mutableIntStateOf(state.fitRequest) }
     val overlay = remember { mutableStateOf(BoardOverlay.None) }
     val density = LocalDensity.current
+    val haptics = LocalHapticFeedback.current
     val size = viewport.value
+    // The overlay changes every frame of a drag; the named port only now and then.
+    val pendingPort = rememberUpdatedState(state.pendingPort)
+    val named = remember { derivedStateOf { overlay.value.named ?: pendingPort.value } }
 
     val interaction = rememberUpdatedState(
         remember(plan, state.catalog) { BoardInteraction(plan, state.catalog) },
@@ -612,9 +619,20 @@ private fun EditorBoard(
                     interaction = { interaction.value },
                     wireMode = { wireMode.value },
                     overlay = overlay,
+                    onHold = { haptics.performHapticFeedback(HapticFeedbackType.LongPress) },
                     onOutcome = { latestOnOutcome.value(it) },
                 ),
         )
+        named.value?.let { port ->
+            PortBubble(
+                name = port.port,
+                anchor = {
+                    val at = interaction.value.position(port) ?: Offset.Zero
+                    transform.value.toScreen(at)
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
         BoardSemanticsLayer(
             state = state,
             transform = transform,
