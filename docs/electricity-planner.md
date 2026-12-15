@@ -1984,10 +1984,13 @@ changes. This section covers what it reads and how; simulation mode comes with P
   - A plan with a solar panel runs `SOLAR_FIRST_SUN_UPDATE_SECONDS` + 1 game-seconds
     (10 s) instead: the panel first reads the sun at 9 s (§7.1), so a 2 s run left it
     reading 0 rW even at noon.
+  - The longer run reads the whole plan at 10 s, not only the panel: a timer of 8 s or less
+    started by the roots has already run out, and a container's first push (10 s) may show.
   - The run starts at the plan's start time, so a solar panel planned for midnight reads
     dark. The clock moves 1.6 game-minutes in 2 s, 8 in 10 s.
 - **What it cannot show:** water that needs longer stays at its start level until simulation
-  mode. A pump's first pump comes at 20 s and a container's first push at 10 s.
+  mode. A pump's first pump comes at 20 s and a container's first push at 10 s (seen only
+  in a plan with a solar panel, whose run is 10 s).
   - Pumps and catchers are water sources from the start (`isWaterSource`), so edit mode
     raises no false `NO_FLUID_SOURCE`.
 - **Totals (`PlanTotals`):**

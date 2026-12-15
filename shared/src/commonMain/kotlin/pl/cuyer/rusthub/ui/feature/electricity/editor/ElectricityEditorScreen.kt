@@ -396,8 +396,10 @@ private fun EditorReady(
                     onAction = onAction,
                         )
                         EditorFabsLayer(
+                            // Hidden, the sheet's top is the board's bottom, so the buttons
+                            // follow it the whole way up and down, never popping at halfway.
                             sheetTop = {
-                                if (!wide && sheetState.isVisible) {
+                                if (!wide) {
                                     runCatching { sheetState.requireOffset() }.getOrNull()
                                 } else {
                                     null

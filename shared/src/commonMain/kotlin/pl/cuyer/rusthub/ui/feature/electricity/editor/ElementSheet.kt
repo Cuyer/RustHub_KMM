@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -421,30 +422,34 @@ private fun NumberSetting(label: String, value: Int, range: IntRange, onValue: (
                     .weight(1f)
                     .height(StepperHeight),
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    BasicTextField(
-                        value = text,
-                        onValueChange = { typed ->
-                            text = typed.filter(Char::isDigit).take(MAX_DIGITS)
-                        },
-                        singleLine = true,
-                        textStyle = MaterialTheme.typography.titleMedium.copy(
-                            color = plateColor,
-                            textAlign = TextAlign.Center,
-                        ),
-                        cursorBrush = SolidColor(plateColor),
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Number,
-                            imeAction = ImeAction.Done,
-                        ),
-                        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = spacing.small)
-                            .semantics { contentDescription = label }
-                            .onFocusChanged { if (!it.isFocused) commit() },
-                    )
-                }
+                BasicTextField(
+                    value = text,
+                    onValueChange = { typed ->
+                        text = typed.filter(Char::isDigit).take(MAX_DIGITS)
+                    },
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.titleMedium.copy(
+                        color = plateColor,
+                        textAlign = TextAlign.Center,
+                    ),
+                    cursorBrush = SolidColor(plateColor),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Done,
+                    ),
+                    keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+                    // The whole plate is the field, so a tap anywhere on it types.
+                    decorationBox = { field ->
+                        Box(
+                            modifier = Modifier.padding(horizontal = spacing.small),
+                            contentAlignment = Alignment.Center,
+                        ) { field() }
+                    },
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .semantics { contentDescription = label }
+                        .onFocusChanged { if (!it.isFocused) commit() },
+                )
             }
             FilledTonalIconButton(
                 onClick = { stepBy(1) },

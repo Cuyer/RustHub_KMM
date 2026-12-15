@@ -1274,7 +1274,7 @@
     <string name="electricity_charging">ładuje się</string>
     <string name="electricity_draining">rozładowuje się</string>
     <string name="electricity_unknown_element">Nieznany element</string>
-    <string name="electricity_board_empty">Dotknij + Element, aby postawić pierwszą część</string>
+    <string name="electricity_board_empty">Dotknij +, aby postawić pierwszą część</string>
     <string name="electricity_add_element">+ Element</string>
     <string name="electricity_wire">Kabel</string>
     <string name="electricity_undo">Cofnij</string>

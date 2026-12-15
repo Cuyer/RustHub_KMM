@@ -1285,7 +1285,7 @@
     <string name="electricity_charging">charging</string>
     <string name="electricity_draining">draining</string>
     <string name="electricity_unknown_element">Unknown element</string>
-    <string name="electricity_board_empty">Tap + Element to place your first part</string>
+    <string name="electricity_board_empty">Tap + to place your first part</string>
     <string name="electricity_add_element">+ Element</string>
     <string name="electricity_wire">Wire</string>
     <string name="electricity_undo">Undo</string>

@@ -52,7 +52,7 @@ fun Modifier.boardGestures(
                 }
                 if (waited == null) {
                     holdChecked = true
-                    held = interaction().hold(board(start), transform.value.scale)
+                    held = interaction().hold(board(start), transform.value.scale, wireMode())
                     if (held != null) {
                         overlay.value = BoardOverlay(named = held)
                         onHold()

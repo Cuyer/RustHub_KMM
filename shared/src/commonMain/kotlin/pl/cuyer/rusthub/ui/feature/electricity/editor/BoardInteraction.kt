@@ -68,11 +68,15 @@ class BoardInteraction(
     }
 
     /**
-     * The port a long press names: the one a press there would start a wire from, so a hold
-     * on a node's body (nearer its centre than any port) or on empty board names nothing.
+     * The port a long press names: the one its release would otherwise act on. In wire mode
+     * that is the port a tap there would tap; else the one a press would start a wire from,
+     * so a hold on a node's body (nearer its centre than any port) or empty board names none.
      */
-    fun hold(at: Offset, scale: Float): PortRef? =
+    fun hold(at: Offset, scale: Float, wireMode: Boolean): PortRef? = if (wireMode) {
+        hitPort(plan, catalog, at, scale)
+    } else {
         (press(at, scale) as? BoardGesture.Connecting)?.from
+    }
 
     fun drag(gesture: BoardGesture, at: Offset, scale: Float): BoardGesture = when (gesture) {
         is BoardGesture.Moving -> gesture.copy(at = at - gesture.grab)

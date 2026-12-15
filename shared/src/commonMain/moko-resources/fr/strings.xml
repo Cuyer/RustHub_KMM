@@ -950,7 +950,7 @@
     <string name="electricity_charging">en charge</string>
     <string name="electricity_draining">se décharge</string>
     <string name="electricity_unknown_element">Élément inconnu</string>
-    <string name="electricity_board_empty">Touchez + Élément pour placer votre première pièce</string>
+    <string name="electricity_board_empty">Touchez + pour placer votre première pièce</string>
     <string name="electricity_add_element">+ Élément</string>
     <string name="electricity_wire">Câble</string>
     <string name="electricity_undo">Annuler</string>

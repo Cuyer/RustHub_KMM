@@ -1,9 +1,9 @@
 package pl.cuyer.rusthub.ui.feature.electricity.editor
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -17,7 +17,8 @@ import kotlin.math.roundToInt
  * A port's name over the board, like a plain tooltip: placed above [anchor] (the port's
  * screen position in dp) and kept inside the board. [anchor] is read while placing, so
  * panning moves the bubble without recomposing. Visual only: screen readers name ports
- * through the board's semantics layer.
+ * through the board's semantics layer. It takes no pointer input (no Surface, which would
+ * swallow touches), so a tap on a port under the bubble still reaches the board.
  */
 @Composable
 internal fun PortBubble(
@@ -25,10 +26,10 @@ internal fun PortBubble(
     anchor: () -> Offset,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        shape = RoundedCornerShape(4.dp),
-        color = MaterialTheme.colorScheme.inverseSurface,
-        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+    Text(
+        text = name,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.inverseOnSurface,
         modifier = modifier
             .clearAndSetSemantics { }
             .layout { measurable, constraints ->
@@ -45,14 +46,10 @@ internal fun PortBubble(
                     val y = if (above >= 0) above else (port.y + gap).roundToInt()
                     bubble.place(x, y.coerceIn(0, (height - bubble.height).coerceAtLeast(0)))
                 }
-            },
-    ) {
-        Text(
-            text = name,
-            style = MaterialTheme.typography.labelLarge,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-        )
-    }
+            }
+            .background(MaterialTheme.colorScheme.inverseSurface, RoundedCornerShape(4.dp))
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+    )
 }
 
 private val BUBBLE_GAP = 32.dp

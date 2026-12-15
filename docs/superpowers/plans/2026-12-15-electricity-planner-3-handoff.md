@@ -61,15 +61,27 @@ floating-button layout (approach A). All seven are on `main`, not pushed:
 - **Solar panels read in edit mode** (`ec8bfbb1`). A bug: a solar panel first reads the sun at
   9 game-seconds, and readings stopped at 2, so it always showed 0 rW. A plan with a solar
   panel now runs 10 s. Test first: `a solar panel reads its output at noon`.
-- **Port names** (`d7e0d36c`). Holding a port shows its name; while a wire is dragged the
+- **Port names** (`d7e0d366`). Holding a port shows its name; while a wire is dragged the
   bubble names the lit port under the finger.
-- **Floating buttons** (`9e096e7c`). A small Wire toggle above a "+" that turns into "X"; on a
+- **Floating buttons** (`9e096e76`). A small Wire toggle above a "+" that turns into "X"; on a
   phone they ride on the sheet. The "+ Element" and "Wire" buttons under the board are gone.
-- **Sheets** (`2332d67c`). Farming's connected stepper; Duplicate and Delete as header icons;
+- **Sheets** (`2332d677`). Farming's connected stepper; Duplicate and Delete as header icons;
   "+ Label" before a label field; palette tiles and the sheet height animate.
 - **Checks:** `./gradlew :shared:testAndroidHostTest` gave 1076 tests, 0 failures, 1 skipped;
   `./gradlew :shared:compileKotlinIosSimulatorArm64` passed.
 - **On the phone:** every change above was seen working, upright and sideways.
+- **A fresh review (Opus) found nothing critical.** Its fixes are in the follow-up commit:
+  - the Wire-mode bubble no longer swallows taps (it is not a `Surface` any more);
+  - in Wire mode a hold names the port a tap there would tap (test first);
+  - the empty-board hint names the "+" button in all eight locales (Appendix A's Task 11
+    note about `electricity_board_empty` no longer holds);
+  - the floating buttons follow the sheet the whole way, and the whole stepper plate types.
+  - Left for later: the X morph recomposes for its 300 ms; the buttons are not mirrored for
+    right-to-left; the hold-then-release rule lives in gesture code with no host test; a
+    sheet taller than the board would hide the X (Back still closes it).
+- **The 10 s run for solar plans reads the whole plan at 10 s,** so a timer of 8 s or less
+  has run out and a container's first push may show. The spec asked for this run length;
+  the owner may want to confirm it.
 - **Not checked:** TalkBack on the new controls, and iOS.
 
 ## Read first

@@ -202,17 +202,17 @@ class BoardInteractionTest {
 
     @Test
     fun `a hold on a port names it`() {
-        assertEquals(outA, interaction.hold(at(outA), scale = 1f))
+        assertEquals(outA, interaction.hold(at(outA), scale = 1f, wireMode = false))
     }
 
     @Test
     fun `a hold on a node's body names nothing`() {
-        assertNull(interaction.hold(Offset(source.x, source.y), scale = 1f))
+        assertNull(interaction.hold(Offset(source.x, source.y), scale = 1f, wireMode = false))
     }
 
     @Test
     fun `a hold on empty board names nothing`() {
-        assertNull(interaction.hold(Offset(-500f, -500f), scale = 1f))
+        assertNull(interaction.hold(Offset(-500f, -500f), scale = 1f, wireMode = false))
     }
 
     @Test
@@ -224,8 +224,23 @@ class BoardInteractionTest {
 
     @Test
     fun `a hold in wire mode names the port and releases to nothing`() {
-        assertEquals(outA, interaction.hold(at(outA), scale = 1f))
+        assertEquals(outA, interaction.hold(at(outA), scale = 1f, wireMode = true))
         assertEquals(BoardOutcome.None, interaction.release(BoardGesture.Idle, at(outA), 1f))
+    }
+
+    @Test
+    fun `in wire mode a hold names the port a tap there would tap`() {
+        // Zoomed out, a port's 24 dp reach covers its node: nearer the centre, a press moves
+        // the node, but a wire-mode tap still taps the port.
+        val centre = Offset(consumer.x, consumer.y)
+        val inside = centre + (at(consumerIn) - centre) * 0.3f
+
+        assertEquals(
+            BoardOutcome.Act(ElectricityEditorAction.TapPort(consumerIn)),
+            interaction.tap(inside, scale = 0.5f, wireMode = true),
+        )
+        assertEquals(consumerIn, interaction.hold(inside, scale = 0.5f, wireMode = true))
+        assertNull(interaction.hold(inside, scale = 0.5f, wireMode = false))
     }
 
     @Test

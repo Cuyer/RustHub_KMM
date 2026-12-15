@@ -18,7 +18,6 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -178,10 +177,10 @@ private fun PlanMenu(
 }
 
 /**
- * The one-line message, the summary strip, then "+ Element" and the Wire toggle. There is no
- * Simulate button until simulation mode exists (plan Ruling 15).
+ * The one-line message and the summary strip; the palette and Wire buttons float over the
+ * board (EditorFabs). There is no Simulate button until simulation mode exists (plan
+ * Ruling 15).
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun EditorBottomBar(
     message: String?,

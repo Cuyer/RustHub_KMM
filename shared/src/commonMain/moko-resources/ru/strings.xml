@@ -950,7 +950,7 @@
     <string name="electricity_charging">заряжается</string>
     <string name="electricity_draining">разряжается</string>
     <string name="electricity_unknown_element">Неизвестный элемент</string>
-    <string name="electricity_board_empty">Нажмите + Элемент, чтобы поставить первую деталь</string>
+    <string name="electricity_board_empty">Нажмите +, чтобы поставить первую деталь</string>
     <string name="electricity_add_element">+ Элемент</string>
     <string name="electricity_wire">Провод</string>
     <string name="electricity_undo">Отменить</string>
