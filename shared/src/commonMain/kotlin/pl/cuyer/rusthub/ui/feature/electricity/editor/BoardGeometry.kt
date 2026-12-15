@@ -171,6 +171,35 @@ fun isVisible(curve: WireCurve, rect: Rect): Boolean = Rect(
     bottom = max(curve.start.y, max(curve.control.y, curve.end.y)) + WIRE_CULL_MARGIN,
 ).overlaps(rect)
 
+/** Room kept between a revealed node and the edge of the view, in dp. */
+private const val REVEAL_MARGIN = 16f
+
+/**
+ * The transform that brings the node at [node] (board units), with its ports above and its
+ * label below, into the view's band from [viewTop] to [viewBottom] (dp, less a margin), moving
+ * the board up or down as little as it can. A band too short for the node centres it. Null
+ * when the node is in the band already.
+ */
+fun revealTransform(
+    transform: BoardTransform,
+    node: Offset,
+    viewTop: Float,
+    viewBottom: Float,
+): BoardTransform? {
+    val centre = transform.toScreen(node).y
+    val top = centre - (NODE_RADIUS + PORT_SIZE) * transform.scale
+    val bottom = centre + (NODE_RADIUS + LABEL_MARGIN) * transform.scale
+    val bandTop = viewTop + REVEAL_MARGIN
+    val bandBottom = viewBottom - REVEAL_MARGIN
+    val shift = when {
+        bottom - top > bandBottom - bandTop -> (bandTop + bandBottom) / 2f - centre
+        bottom > bandBottom -> bandBottom - bottom
+        top < bandTop -> bandTop - top
+        else -> return null
+    }
+    return transform.panned(Offset(0f, shift))
+}
+
 /**
  * Shows every element, with its label room, inside [viewport] less [padding], centred and at
  * the largest scale allowed; the default transform for an empty plan or an empty viewport.

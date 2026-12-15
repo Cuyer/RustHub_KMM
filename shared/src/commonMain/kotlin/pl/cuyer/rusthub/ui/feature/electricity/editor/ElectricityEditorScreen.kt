@@ -113,7 +113,23 @@ private enum class EditorDialog { NONE, RENAME, DELETE, START_TIME }
 private class RetainedSheet {
     var sheet = EditorSheet.NONE
     var selection: EditorSelection = EditorSelection.None
+    var element: PlacedElement? = null
+    var wire: Wire? = null
 }
+
+/**
+ * The element an element sheet shows for [id]: the plan's, else the one it showed [last], so a
+ * deleted element's sheet still shows it while it slides away, rather than going blank.
+ */
+internal fun sheetElement(
+    plan: ElectricityPlan,
+    id: String?,
+    last: PlacedElement?,
+): PlacedElement? = plan.elements.firstOrNull { it.id == id } ?: last?.takeIf { it.id == id }
+
+/** The wire a wire sheet shows for [id], kept the way [sheetElement] keeps an element. */
+internal fun sheetWire(plan: ElectricityPlan, id: String?, last: Wire?): Wire? =
+    plan.wires.firstOrNull { it.id == id } ?: last?.takeIf { it.id == id }
 
 /**
  * The board editor. A ready plan shows the board with its bars and sheets; every other status
@@ -275,6 +291,7 @@ private fun EditorReady(
         EditorSheetContent(
             sheet = retained.sheet,
             selection = retained.selection,
+            retained = retained,
             state = state,
             plan = plan,
             problems = problems,
@@ -345,6 +362,11 @@ private fun EditorReady(
                     .clipToBounds(),
                 scaffoldState = scaffoldState,
                 sheetPeekHeight = 0.dp,
+                // A part lifted off the palette keeps its finger on the grid inside the sheet:
+                // the grid's scroll and fling would reach the sheet, which takes a fling as a
+                // swipe and slides back up while the screen thinks it closed. While a part is
+                // lifted the sheet takes no swipes, so only the screen moves it.
+                sheetSwipeEnabled = paletteDrag.entry == null,
                 containerColor = Color.Transparent,
                 sheetContent = {
                     if (wide) {
@@ -453,6 +475,8 @@ private fun EditorReady(
 private fun EditorSheetContent(
     sheet: EditorSheet,
     selection: EditorSelection,
+    // Only a cache of what the sheet showed: passed as values, sheet and selection recompose.
+    retained: RetainedSheet,
     state: ElectricityEditorState,
     plan: ElectricityPlan,
     problems: List<PlanProblem>,
@@ -477,7 +501,8 @@ private fun EditorSheetContent(
         )
         EditorSheet.ELEMENT -> {
             val id = (selection as? EditorSelection.Element)?.id
-            val element = plan.elements.firstOrNull { it.id == id } ?: return
+            val element = sheetElement(plan, id, retained.element) ?: return
+            retained.element = element
             key(element.id) {
                 ElementSheet(
                     element = element,
@@ -491,7 +516,8 @@ private fun EditorSheetContent(
         }
         EditorSheet.WIRE -> {
             val id = (selection as? EditorSelection.Wire)?.id
-            val wire = plan.wires.firstOrNull { it.id == id } ?: return
+            val wire = sheetWire(plan, id, retained.wire) ?: return
+            retained.wire = wire
             WireSheet(
                 wire = wire,
                 title = wireTitle(wire, plan, state.catalog, unknown),
@@ -562,8 +588,9 @@ private fun PaletteGhost(drag: PaletteDrag, origin: State<Offset>) {
 
 /**
  * The board with its gestures. The transform survives rotation and process death; the plan
- * is fitted to the view once when it first opens and again on each fit request, and a focus
- * request centres its element in the part of the board the sheet leaves free.
+ * is fitted to the view once when it first opens and again on each fit request, a focus
+ * request centres its element in the part of the board the sheet leaves free, and a selected
+ * element the sheet would cover moves up into that part.
  */
 @Composable
 private fun EditorBoard(
@@ -622,6 +649,22 @@ private fun EditorBoard(
             animateTransform(transform, current.copy(offset = centred))
         }
         latestOnAction.value(ElectricityEditorAction.FocusConsumed)
+    }
+
+    // A tapped element the sheet would cover rises above it once the sheet is up. A focus
+    // request centres its element instead, so it is left to that.
+    val selectedId = (state.selection as? EditorSelection.Element)?.id
+    val latestPlan = rememberUpdatedState(plan)
+    val focusing = rememberUpdatedState(state.focusElementId)
+    LaunchedEffect(selectedId, size) {
+        val id = selectedId ?: return@LaunchedEffect
+        if (size.width <= 0f || focusing.value != null) return@LaunchedEffect
+        val visibleHeight = awaitVisibleHeight()
+        val element = latestPlan.value.elements.firstOrNull { it.id == id }
+            ?: return@LaunchedEffect
+        val node = Offset(element.x, element.y)
+        revealTransform(transform.value, node, viewTop = 0f, viewBottom = visibleHeight)
+            ?.let { animateTransform(transform, it) }
     }
 
     Box(modifier = Modifier.fillMaxSize()) {

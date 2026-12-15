@@ -227,4 +227,39 @@ class BoardGeometryTest {
         assertTrue(isVisible(wireCurve(Offset(-50f, 10f), Offset(500f, 10f)), view))
         assertFalse(isVisible(wireCurve(Offset(-50f, 400f), Offset(500f, 400f)), view))
     }
+
+    // The view runs 0..600 dp and keeps a 16 dp margin, so a node must sit within 16..584.
+    @Test
+    fun `a node under the sheet rises just above it`() = assertEquals(
+        BoardTransform(offset = Offset(0f, -184f)),
+        revealTransform(BoardTransform(), Offset(100f, 700f), viewTop = 0f, viewBottom = 600f),
+    )
+
+    @Test
+    fun `a node in view stays where it is`() = assertNull(
+        revealTransform(BoardTransform(), Offset(100f, 300f), viewTop = 0f, viewBottom = 600f),
+    )
+
+    @Test
+    fun `a node above the view comes down into it`() = assertEquals(
+        BoardTransform(offset = Offset(0f, 54f)),
+        revealTransform(BoardTransform(), Offset(100f, 0f), viewTop = 0f, viewBottom = 600f),
+    )
+
+    @Test
+    fun `the board's scale sizes the node`() = assertEquals(
+        BoardTransform(offset = Offset(0f, -112f), scale = 2f),
+        revealTransform(
+            BoardTransform(scale = 2f),
+            Offset(100f, 280f),
+            viewTop = 0f,
+            viewBottom = 600f,
+        ),
+    )
+
+    @Test
+    fun `a view too short for the node centres it`() = assertEquals(
+        BoardTransform(offset = Offset(0f, -250f)),
+        revealTransform(BoardTransform(), Offset(100f, 300f), viewTop = 0f, viewBottom = 100f),
+    )
 }

@@ -2106,9 +2106,13 @@ changes. This section covers what it reads and how; simulation mode comes with P
   - A release on a lit port connects, output first. A release on a refused port shows why;
     on the board or the start port it does nothing.
   - Two fingers pan and zoom around their centroid.
-- **Port names** (`PortBubble.kt`): a finger held still on a port for the long-press timeout
-  gives a haptic tick and a bubble with the socket's name, as the catalog has it ("Switch
-  On"). Letting go then does nothing; moving on draws a wire from that port.
+- **Port names** (`PortBubble.kt`): a finger held on a port, within the touch slop, for the
+  long-press timeout gives a haptic tick and a bubble with the socket's name, as the catalog
+  has it ("Switch On"). Letting go then does nothing; moving on draws a wire from that port.
+  - A finger is never still on glass: it sends small moves all the time. The hold is judged
+    by the time on each of those moves as well as by a wait no move cuts short
+    (`BoardPress.kt`); waiting for the moves to stop never fired on a phone.
+  - Letting go past the timeout, before any move told the time, is a hold too.
   - While a wire is dragged, the bubble names the lit port under the finger.
   - In wire mode it names the port waiting for its other end.
   - A hold on a node's body names nothing, and its release selects the node as a tap does.
@@ -2123,6 +2127,10 @@ changes. This section covers what it reads and how; simulation mode comes with P
   - A tap places the part in the middle of the board above the sheet.
   - A long press lifts it: the sheet hides and a ghost follows the finger. A drop on the
     board adds the part there; a drop anywhere else does nothing.
+  - While a part is lifted the sheet takes no swipes. The finger still belongs to the
+    palette grid inside the sheet, and the grid sends the sheet a scroll and a fling of
+    nothing; Material 3 takes a fling as a swipe and slid the hidden sheet back up while the
+    screen thought it closed, and a tap on the board could not close it.
   - In the side panel the panel stays open, since the board is beside it.
 - **Back** closes an open sheet, then leaves wire mode, before it leaves the editor.
 - **Sheets** (`ElementSheet.kt`, `WireSheet.kt`): Duplicate and Delete are icons in the
@@ -2132,6 +2140,11 @@ changes. This section covers what it reads and how; simulation mode comes with P
     label brings the button back.
   - Palette tiles fade and slide as a search or a tab changes them, and the phone sheet
     animates its height.
+  - A sheet keeps showing its element or wire while it slides away after a delete, instead
+    of going blank (`sheetElement`, `sheetWire`).
+  - On a phone, a selected element the sheet would cover moves up, once the sheet is up,
+    just far enough that the element and its label sit above the sheet with a 16 dp margin
+    (`revealTransform`). A focused problem centres its element instead.
 
 ### 10.6 Palette
 

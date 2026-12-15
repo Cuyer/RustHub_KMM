@@ -84,6 +84,25 @@ floating-button layout (approach A). All seven are on `main`, not pushed:
   the owner may want to confirm it.
 - **Not checked:** TalkBack on the new controls, and iOS.
 
+### Second round on the phone
+
+The owner tried the new build and reported five more things. Four are fixed in one commit;
+the fifth is a design question still open.
+
+- **Holding a port showed nothing.** A finger always sends small moves, and the hold waited
+  for the moves to stop. `BoardPress` now judges the hold by the time on each move (test
+  first, `BoardPressTest`).
+- **A sheet went blank before it closed after a delete.** It looked its element up in the
+  plan, which no longer had it. It keeps the last one now (test first, `SheetSubjectTest`).
+- **A part dragged off the palette brought the palette back, and no tap could close it.**
+  Debug logs on the phone showed the palette grid sending the sheet a scroll and a fling of
+  nothing, which Material 3 settles as a swipe up. The sheet takes no swipes while a part
+  is lifted. No host test (no Compose UI tests); the owner checked it on the phone.
+- **A tapped element could end up under its sheet.** It now moves up just above the sheet
+  (test first, `revealTransform` in `BoardGeometryTest`).
+- **Open: a menu on a long press** of an element (Duplicate, Delete, Label), asked by the
+  owner as a faster way than tap-then-icon. Needs a design before code.
+
 ## Read first
 
 - **The spec, which is the binding authority:**

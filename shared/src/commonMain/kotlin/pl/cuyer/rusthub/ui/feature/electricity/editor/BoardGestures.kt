@@ -8,18 +8,18 @@ import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.runtime.MutableState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import pl.cuyer.rusthub.presentation.features.electricity.editor.PortRef
 
 /**
  * The board's pointer handling: under the touch slop a tap, past it a press then drags, and a
- * second finger a pinch that cancels a move or connection. A finger held still on a port for
- * the long-press timeout names it in [overlay] and calls [onHold]; letting go then does
- * nothing, and moving on draws a wire from that port as usual. Screen positions become board
- * units with the transform current at each event. [interaction], [wireMode] and [onOutcome]
- * are called at each event, so pass lambdas that read state rather than captured values.
+ * second finger a pinch that cancels a move or connection. A finger held on a port, within the
+ * slop, for the long-press timeout names it in [overlay] and calls [onHold] (see [BoardPress]);
+ * letting go then does nothing, and moving on draws a wire from that port as usual. Screen
+ * positions become board units with the transform current at each event. [interaction],
+ * [wireMode] and [onOutcome] are called at each event, so pass lambdas that read state rather
+ * than captured values.
  *
  * A dropped element stays drawn at its drop until the plan moves it there: the caller clears
  * [overlay] when the plan changes, so the drop never flickers back for a frame.
@@ -35,38 +35,47 @@ fun Modifier.boardGestures(
     awaitEachGesture {
         val down = awaitFirstDown()
         val start = down.position
-        val holdAt = down.uptimeMillis + viewConfiguration.longPressTimeoutMillis
+        val press = BoardPress(
+            start = start,
+            downAt = down.uptimeMillis,
+            timeout = viewConfiguration.longPressTimeoutMillis,
+            slop = viewConfiguration.touchSlop,
+        )
         var lastUptime = down.uptimeMillis
         var gesture: BoardGesture = BoardGesture.Idle
         var tapping = true
-        var holdChecked = false
         var held: PortRef? = null
 
         fun board(position: Offset): Offset = transform.value.toBoard(position / density)
 
-        while (true) {
-            val event: PointerEvent
-            if (tapping && !holdChecked) {
-                val waited = withTimeoutOrNull((holdAt - lastUptime).coerceAtLeast(0L)) {
-                    awaitPointerEvent()
-                }
-                if (waited == null) {
-                    holdChecked = true
-                    held = interaction().hold(board(start), transform.value.scale, wireMode())
-                    if (held != null) {
-                        overlay.value = BoardOverlay(named = held)
-                        onHold()
-                    }
-                    continue
-                }
-                event = waited
-                lastUptime = event.changes.first().uptimeMillis
-            } else {
-                event = awaitPointerEvent()
+        fun hold() {
+            held = interaction().hold(board(start), transform.value.scale, wireMode())
+            held?.let {
+                overlay.value = BoardOverlay(named = it)
+                onHold()
             }
+        }
+
+        while (true) {
+            val wait = press.wait(lastUptime)
+            val event = if (wait == null) {
+                awaitPointerEvent()
+            } else {
+                withTimeoutOrNull(wait) { awaitPointerEvent() }
+            }
+            if (event == null) {
+                if (press.timedOut()) hold()
+                continue
+            }
+            val first = event.changes.first()
+            lastUptime = first.uptimeMillis
             val pressed = event.changes.filter { it.pressed }
             if (pressed.isEmpty()) {
-                val at = board(event.changes.first().position)
+                // Let go at or past the timeout before any move told the time: still a hold.
+                if (press.due(lastUptime)) {
+                    held = interaction().hold(board(start), transform.value.scale, wireMode())
+                }
+                val at = board(first.position)
                 val scale = transform.value.scale
                 val model = interaction()
                 val outcome = if (tapping && held != null) {
@@ -85,6 +94,7 @@ fun Modifier.boardGestures(
                 break
             }
             if (pressed.size > 1) {
+                press.cancel()
                 tapping = false
                 held = null
                 gesture = BoardGesture.Panning
@@ -98,7 +108,8 @@ fun Modifier.boardGestures(
             }
             val change = pressed.first()
             if (tapping) {
-                if ((change.position - start).getDistance() <= viewConfiguration.touchSlop) continue
+                if (press.moved(change.position, lastUptime)) hold()
+                if (press.tapping) continue
                 tapping = false
                 gesture = interaction().press(board(start), transform.value.scale)
                 overlay.value = BoardOverlay.None
