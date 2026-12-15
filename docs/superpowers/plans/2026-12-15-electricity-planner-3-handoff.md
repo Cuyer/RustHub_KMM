@@ -30,6 +30,27 @@ what is open and in what order, and lists every decision taken on the owner's be
   - The reference circuits in `docs/electricity-planner.md` §8–§8.10 must also be checked in
     game first.
 
+## Update, 2026-12-15 (second session)
+
+- **All five findings in section 1 are fixed** in `2c61124b`, `42e2e5ef` and `57cc1031`.
+  - Findings 4 and 5 have tests that failed first: `NumberStepTest` and `BoardPaletteTest`.
+  - Findings 1 to 3 have no Compose UI tests; they were checked on a phone instead.
+  - Finding 5's look still needs the owner's yes: a wire carrying nothing is dashed in its own
+    colour pulled 45 % towards `#958A75`; the default colour keeps `#958A75`.
+- **A sixth bug was found on the phone and fixed** in `57cc1031`. The hidden phone sheet waits
+  just below the board, and the bottom bar has no background, so the sheet showed through it:
+  its drag handle next to the strip, then the palette's search field after a palette drag.
+  The sheet area is now clipped.
+- **Checks:** `./gradlew :shared:testAndroidHostTest` gave 1061 tests, 0 failures, 1 skipped;
+  `./gradlew :shared:compileKotlinIosSimulatorArm64` passed.
+- **The Android part of the device pass ran** on the owner's Samsung S942B: `productionDebug`,
+  384 × 832 dp, 120 Hz. The results are in section 2a.
+  - Its App Check debug token is registered as "Samsung S942B debug". `firebase-tools`
+    15.18.0 has no `appcheck` commands, so it was added through the App Check REST API with
+    the owner's `gcloud` login.
+- **Still open:** the iOS pass, TalkBack, the items marked "not checked" in section 2a, the
+  owner's decisions listed there, and Plan 3b.
+
 ## Read first
 
 - **The spec, which is the binding authority:**
@@ -165,6 +186,56 @@ Add these from the review:
 - stutter while the tablet side panel opens and closes.
 
 Task 13 stays open in the execution ledger until this pass is done.
+
+## 2a. Android device pass results (2026-12-15)
+
+Samsung S942B, gesture navigation, `productionDebug`. Debug-build frame times overstate a
+release build's.
+
+Task 13, Step 3:
+1. Base shows in Farming's place and opens on Electricity. Not checked: Farming's own content
+   and the `farming_interstitial_opportunity` exit event.
+2. The chosen segment survived a force stop.
+3. Palette tap, palette drag and a Wire-mode connection work; undo becomes available. Not
+   checked: connect by drag, a wrong drop's line, redo, rename, duplicate, delete, and an
+   offline first open.
+4. An edit made just before Home survived a kill after the activity stopped. A kill 0.3 s
+   after Home, before `onStop`, lost it; the system does not normally kill a visible app.
+5. The 100-element plan, panned for about 10 s (adb cannot pinch, so no zoom):
+   - nothing flowing: 894 frames, 8.2 % janky, p50 13 ms, p90 18 ms, p99 40 ms;
+   - 9 generators on, flow animating, no touch: 270 frames in 10 s (the designed 27 a second),
+     each 20–25 ms;
+   - the same while panning: 998 frames, 5.1 % janky, p50 12 ms, p90 15 ms, p99 21 ms.
+6. No tablet was used. On the phone held sideways, the side panel's palette and wire sheet now
+   work, but the board is only about 160 dp tall and the panel about 110 dp under its close
+   row.
+7. TalkBack: not checked. It needs the phone's accessibility settings changed.
+8. Light and dark themes both look right; the board stays dark.
+9. The baseline-profile journey: not run.
+
+From the review's list:
+- The keyboard no longer covers sheet fields, and closing the sheet after typing keeps the
+  label and hides the keyboard. The palette search's keyboard also closes with the sheet.
+- Sideways, a wire can be deleted and the palette used.
+- **A pan that starts at the screen's left edge triggers system Back and leaves the editor.**
+  Autosave keeps the plan.
+- Not checked: TalkBack on the message line and problems chip, and stutter while the tablet
+  side panel opens and closes.
+
+Seen in passing, not fixed:
+- The strip reads "+0 / -0 rW" with nothing placed: a minus sign on zero.
+- Selecting a part that sits under the opening sheet doesn't move the board, so the selected
+  part can be hidden by its own sheet.
+- Wires are drawn over node labels.
+- Outside the planner, some Polish onboarding strings lack diacritics ("Przegladaj serwery",
+  "Konto mozesz zalozyc", "miedzy urzadzeniami").
+
+Decisions for the owner:
+- Finding 5's off-wire colour (see the update at the top).
+- Whether the board excludes system gestures at its edges. Android allows at most 200 dp of
+  exclusion per edge, so it can't cover a tall board.
+- Whether a phone held sideways keeps the scrolling panel or gets a full-height panel beside a
+  shorter bottom bar.
 
 ## 3. Plan 3b
 
