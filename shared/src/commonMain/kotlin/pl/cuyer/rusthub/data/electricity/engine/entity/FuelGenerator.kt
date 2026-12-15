@@ -3,6 +3,7 @@ package pl.cuyer.rusthub.data.electricity.engine.entity
 import pl.cuyer.rusthub.data.electricity.engine.EntitySpec
 import pl.cuyer.rusthub.data.electricity.engine.IoEntity
 import pl.cuyer.rusthub.domain.model.electricity.PlayerAction
+import pl.cuyer.rusthub.domain.model.electricity.PlayerActionKind
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType
 
 /** Port of `FuelGenerator` (§7.3), never short of fuel. */
@@ -39,6 +40,8 @@ class FuelGenerator(spec: EntitySpec) : IoEntity(spec) {
     override fun allowDrainFrom(outputSlot: Int): Boolean = false
 
     /** `RPC_EngineSwitch`. */
+    override val playerAction: PlayerActionKind get() = PlayerActionKind.TOGGLE
+
     override fun onPlayerAction(action: PlayerAction) {
         if (action !is PlayerAction.Toggle) return
         if (isOn) turnOff() else turnOn()

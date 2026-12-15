@@ -4,6 +4,7 @@ import pl.cuyer.rusthub.data.electricity.engine.EntitySpec
 import pl.cuyer.rusthub.data.electricity.engine.IoEntity
 import pl.cuyer.rusthub.data.electricity.engine.PartMap
 import pl.cuyer.rusthub.domain.model.electricity.PlayerAction
+import pl.cuyer.rusthub.domain.model.electricity.PlayerActionKind
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType.RELEASED
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType.TRIGGERED
 
@@ -30,6 +31,8 @@ class Telephone(spec: EntitySpec) : IoEntity(spec) {
         super.updateHasPower(inputAmount, inputSlot)
         if (!hasPower && inCall) setInCall(false)
     }
+
+    override val playerAction: PlayerActionKind get() = PlayerActionKind.TOGGLE
 
     override fun onPlayerAction(action: PlayerAction) {
         if (action !is PlayerAction.Toggle) return

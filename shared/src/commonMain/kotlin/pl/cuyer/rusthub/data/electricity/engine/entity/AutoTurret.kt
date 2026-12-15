@@ -4,6 +4,7 @@ import pl.cuyer.rusthub.data.electricity.engine.EntitySpec
 import pl.cuyer.rusthub.data.electricity.engine.IoEntity
 import pl.cuyer.rusthub.data.electricity.engine.PartMap
 import pl.cuyer.rusthub.domain.model.electricity.PlayerAction
+import pl.cuyer.rusthub.domain.model.electricity.PlayerActionKind
 import pl.cuyer.rusthub.domain.model.electricity.RuleKeys
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType.RELEASED
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType.TRIGGERED
@@ -44,6 +45,8 @@ class AutoTurret(spec: EntitySpec) : IoEntity(spec) {
     }
 
     /** The game's scan runs every 0.2 s while online; the planner sees the change at once. */
+    override val playerAction: PlayerActionKind get() = PlayerActionKind.TOGGLE
+
     override fun onPlayerAction(action: PlayerAction) {
         if (action !is PlayerAction.Toggle) return
         targetInRange = !targetInRange

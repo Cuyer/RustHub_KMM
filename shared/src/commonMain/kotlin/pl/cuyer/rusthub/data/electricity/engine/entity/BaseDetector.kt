@@ -4,6 +4,7 @@ import pl.cuyer.rusthub.data.electricity.engine.EntitySpec
 import pl.cuyer.rusthub.data.electricity.engine.IoEntity
 import pl.cuyer.rusthub.data.electricity.engine.PartMap
 import pl.cuyer.rusthub.domain.model.electricity.PlayerAction
+import pl.cuyer.rusthub.domain.model.electricity.PlayerActionKind
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType.RELEASED
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType.TRIGGERED
 
@@ -52,6 +53,8 @@ abstract class BaseDetector(spec: EntitySpec) : IoEntity(spec) {
 
     override fun getPassthroughAmount(outputSlot: Int): Int =
         if (hasContents) super.getPassthroughAmount(0) else 0
+
+    override val playerAction: PlayerActionKind get() = PlayerActionKind.TOGGLE
 
     override fun onPlayerAction(action: PlayerAction) {
         if (action !is PlayerAction.Toggle) return

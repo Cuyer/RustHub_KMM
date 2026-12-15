@@ -3,6 +3,7 @@ package pl.cuyer.rusthub.data.electricity.engine.entity
 import pl.cuyer.rusthub.data.electricity.engine.EntitySpec
 import pl.cuyer.rusthub.data.electricity.engine.IoEntity
 import pl.cuyer.rusthub.domain.model.electricity.PlayerAction
+import pl.cuyer.rusthub.domain.model.electricity.PlayerActionKind
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType.SWITCHED_OFF
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType.SWITCHED_ON
 
@@ -33,6 +34,8 @@ open class ElectricSwitch(spec: EntitySpec) : IoEntity(spec) {
     }
 
     /** `Flip`: a player's press. */
+    override val playerAction: PlayerActionKind get() = PlayerActionKind.TOGGLE
+
     override fun onPlayerAction(action: PlayerAction) {
         if (action is PlayerAction.Toggle) setSwitch(!isOn)
     }

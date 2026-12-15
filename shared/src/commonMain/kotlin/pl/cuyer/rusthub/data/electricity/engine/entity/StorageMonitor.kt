@@ -3,6 +3,7 @@ package pl.cuyer.rusthub.data.electricity.engine.entity
 import pl.cuyer.rusthub.data.electricity.engine.EntitySpec
 import pl.cuyer.rusthub.data.electricity.engine.IoEntity
 import pl.cuyer.rusthub.domain.model.electricity.PlayerAction
+import pl.cuyer.rusthub.domain.model.electricity.PlayerActionKind
 import pl.cuyer.rusthub.domain.model.electricity.RuleKeys
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType.RELEASED
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType.TRIGGERED
@@ -21,6 +22,8 @@ class StorageMonitor(spec: EntitySpec) : IoEntity(spec) {
     }
 
     /** A `Press` is a change in the watched container (`OnContainerChanged`). */
+    override val playerAction: PlayerActionKind get() = PlayerActionKind.PRESS
+
     override fun onPlayerAction(action: PlayerAction) {
         if (action !is PlayerAction.Press || !hasPower) return
         host.invoke(this, RESET_SWITCH, resetSeconds)

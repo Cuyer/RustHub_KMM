@@ -1,16 +1,15 @@
 package pl.cuyer.rusthub.data.electricity.engine
 
-import pl.cuyer.rusthub.data.electricity.CatalogFixtures
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures.electricBatteryRechargableLarge
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures.electricBatteryRechargableSmall
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures.electricSolarpanelLarge
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures.electricSwitch
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures.genericConsumer
 import pl.cuyer.rusthub.data.electricity.PlanBuilder
+import pl.cuyer.rusthub.data.electricity.hundredElementsPlan
 import pl.cuyer.rusthub.data.electricity.simOf
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
-import pl.cuyer.rusthub.domain.model.electricity.ElectricityRules
 import pl.cuyer.rusthub.domain.model.electricity.ElementSettings
 import pl.cuyer.rusthub.domain.model.electricity.PlayerAction
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType.EMPTY
@@ -19,11 +18,11 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration
+import kotlin.time.measureTime
 
 /** Doc §4.4. */
 class ForecastRunnerTest {
-
-    private val runner = ForecastRunner(ElectricityRules.Default, CatalogFixtures.all)
 
     /**
      * Battery "b" at [startLevel] %, charged by large solar panel "s" when [solar], feeding a
@@ -59,7 +58,7 @@ class ForecastRunnerTest {
         live.act(PlayerAction.Toggle("sw"))
         live.advanceSeconds(300.0)
 
-        val forecast = runner.forecast(plan, live.actions, live.frame)
+        val forecast = ForecastRunner.forecast(live)
         val seen = live.samples.size
         live.advanceSeconds(live.clock.cycleSeconds)
 
@@ -78,7 +77,7 @@ class ForecastRunnerTest {
         live.advanceSeconds(live.clock.cycleSeconds - dusk)
         val liveEmpty = live.events.first { it.elementId == "b" && it.type == EMPTY }.gameSeconds
 
-        val battery = runner.forecast(plan, emptyList(), 0).storages.single { it.elementId == "b" }
+        val battery = ForecastRunner.forecast(simOf(plan)).storages.single { it.elementId == "b" }
 
         assertEquals(liveEmpty, battery.emptyAtSeconds)
         val expected = dusk + (atDusk - 5) / 5.0
@@ -99,7 +98,7 @@ class ForecastRunnerTest {
         val levels = live.samples.drop(1).map { it.gameSeconds to it.levels.getValue("b") }
         val lowest = levels.minOf { it.second }
 
-        val battery = runner.forecast(plan, emptyList(), 0).storages.single()
+        val battery = ForecastRunner.forecast(simOf(plan)).storages.single()
 
         assertEquals("b", battery.elementId)
         assertTrue(lowest in 1..99, "lowest $lowest")
@@ -120,10 +119,32 @@ class ForecastRunnerTest {
         val events = live.events.toList()
         val samples = live.samples.toList()
 
-        runner.forecast(plan, live.actions, live.frame)
+        ForecastRunner.forecast(live)
 
         assertEquals(before, live.snapshot())
         assertEquals(events, live.events)
         assertEquals(samples, live.samples)
     }
+
+    @Test
+    fun `forecast five cycles into a run costs what one at the start does`() {
+        val start = simOf(hundredElementsPlan())
+        val later = simOf(hundredElementsPlan())
+        later.advanceSeconds(5 * later.clock.cycleSeconds)
+        // A fresh JVM keeps compiling through the first runs: the engine is timed once settled.
+        repeat(3) {
+            ForecastRunner.forecast(start)
+            ForecastRunner.forecast(later)
+        }
+
+        val atStart = fastest { ForecastRunner.forecast(start) }
+        val fiveCyclesIn = fastest { ForecastRunner.forecast(later) }
+
+        assertTrue(
+            fiveCyclesIn < atStart * 1.5,
+            "five cycles in: $fiveCyclesIn, at the start: $atStart",
+        )
+    }
+
+    private fun fastest(run: () -> Unit): Duration = List(3) { measureTime(run) }.min()
 }

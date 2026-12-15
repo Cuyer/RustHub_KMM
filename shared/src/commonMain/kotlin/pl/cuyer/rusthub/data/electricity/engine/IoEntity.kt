@@ -3,6 +3,7 @@ package pl.cuyer.rusthub.data.electricity.engine
 import pl.cuyer.rusthub.domain.model.electricity.ElementReading
 import pl.cuyer.rusthub.domain.model.electricity.IoKind
 import pl.cuyer.rusthub.domain.model.electricity.PlayerAction
+import pl.cuyer.rusthub.domain.model.electricity.PlayerActionKind
 import pl.cuyer.rusthub.domain.model.electricity.RuleKeys
 import pl.cuyer.rusthub.domain.model.electricity.WaterSource
 import kotlin.jvm.JvmName
@@ -53,6 +54,9 @@ open class IoEntity(val spec: EntitySpec) {
     private val flickerChanges = rule(RuleKeys.FLICKER_CHANGES).toInt()
     private var changedCount = 0
     private var lastChangeFrame = NEVER
+
+    /** What a tap on this part does in simulation mode; null when it takes no action. */
+    open val playerAction: PlayerActionKind? get() = null
 
     /** Whether the event log reports this entity losing and regaining power. */
     open val logsPower: Boolean get() = true

@@ -4,6 +4,7 @@ import pl.cuyer.rusthub.data.electricity.engine.EntitySpec
 import pl.cuyer.rusthub.data.electricity.engine.IoEntity
 import pl.cuyer.rusthub.data.electricity.engine.PartMap
 import pl.cuyer.rusthub.domain.model.electricity.PlayerAction
+import pl.cuyer.rusthub.domain.model.electricity.PlayerActionKind
 import pl.cuyer.rusthub.domain.model.electricity.RuleKeys
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType.RELEASED
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType.TRIGGERED
@@ -30,6 +31,8 @@ class PressButton(spec: EntitySpec) : IoEntity(spec) {
     /** A deployed button has a `sourceItem`, so it passes power only while emitting. */
     override fun getPassthroughAmount(outputSlot: Int): Int =
         if (isOn && emitting) max(pressPowerAmount, super.getPassthroughAmount(0)) else 0
+
+    override val playerAction: PlayerActionKind get() = PlayerActionKind.PRESS
 
     override fun onPlayerAction(action: PlayerAction) {
         if (action is PlayerAction.Press) press()

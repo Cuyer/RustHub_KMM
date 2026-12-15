@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.data.electricity.engine
 
 import pl.cuyer.rusthub.data.electricity.engine.entity.ElectricBattery
+import pl.cuyer.rusthub.data.electricity.engine.entity.LiquidContainer
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityRules
@@ -10,6 +11,7 @@ import pl.cuyer.rusthub.domain.model.electricity.PlanProblem
 import pl.cuyer.rusthub.domain.model.electricity.PlanProblemType
 import pl.cuyer.rusthub.domain.model.electricity.PlanTotals
 import pl.cuyer.rusthub.domain.model.electricity.PlayerAction
+import pl.cuyer.rusthub.domain.model.electricity.PlayerActionKind
 import pl.cuyer.rusthub.domain.model.electricity.RuleKeys
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEvent
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType
@@ -22,7 +24,7 @@ import kotlin.math.sign
 
 /**
  * One run of a plan, frame by frame, the way a server runs it (docs/electricity-planner.md
- * §3). Single-threaded; a forecast builds its own.
+ * §3). Single-threaded; a forecast runs a [copy].
  */
 class Simulation private constructor(
     val plan: ElectricityPlan,
@@ -85,11 +87,24 @@ class Simulation private constructor(
     /** Every player action, at the frame it was taken; [replay] reproduces a run from it. */
     val actions: List<TimedAction> get() = actionLog
 
-    /** In time order. */
+    /** In time order, since the start or the last [takeEvents]. */
     val events: List<SimulationEvent> get() = eventLog
 
-    /** Storage levels from the start, every [SAMPLE_GAME_MINUTES] in-game minutes. */
+    /**
+     * Storage levels every [SAMPLE_GAME_MINUTES] in-game minutes, since the start or the last
+     * [takeSamples].
+     */
     val samples: List<LevelSample> get() = sampleLog
+
+    /** The events logged since the last call, which this run then forgets. */
+    fun takeEvents(): List<SimulationEvent> = eventLog.toList().also { eventLog.clear() }
+
+    /** The samples taken since the last call, which this run then forgets. */
+    fun takeSamples(): List<LevelSample> = sampleLog.toList().also { sampleLog.clear() }
+
+    /** What a tap does on each placed part that takes a player action (doc §10.9). */
+    fun actionKinds(): Map<String, PlayerActionKind> =
+        entities.mapNotNull { entity -> entity.playerAction?.let { entity.id to it } }.toMap()
 
     fun entity(elementId: String): IoEntity? = byId[elementId]
 
@@ -227,10 +242,7 @@ class Simulation private constructor(
         var used = 0
         var waterIn = 0.0
         var waterOut = 0.0
-        var charge = 0.0
-        var capacity = 0.0
         var batteryFlow = 0
-        var batteries = 0
         for (entity in entities) {
             // Sources only: a battery passes on stored power, and a water root sends water.
             if (entity.isRootEntity() && entity !is ElectricBattery) {
@@ -246,9 +258,6 @@ class Simulation private constructor(
             val water = entity.waterPerSecond()
             if (water > 0) waterIn += water else waterOut -= water
             if (entity is ElectricBattery) {
-                batteries++
-                charge += entity.chargeWattSeconds
-                capacity += entity.capacityWattSeconds
                 val reading = entity.reading()
                 batteryFlow += reading.input - reading.output
             }
@@ -258,14 +267,41 @@ class Simulation private constructor(
             usedRw = used,
             waterInPerSecond = waterIn,
             waterOutPerSecond = waterOut,
-            batteryPercent = if (batteries == 0 || capacity <= 0.0) {
-                null
-            } else {
-                floor(charge / capacity * 100).toInt()
-            },
+            batteryPercent = batteryPercent(),
             batteryTrend = batteryFlow.sign,
         )
     }
+
+    /** All batteries' charge over their capacity, floored; null without one. */
+    private fun batteryPercent(): Int? {
+        var charge = 0.0
+        var capacity = 0.0
+        var batteries = 0
+        for (entity in entities) {
+            if (entity !is ElectricBattery) continue
+            batteries++
+            charge += entity.chargeWattSeconds
+            capacity += entity.capacityWattSeconds
+        }
+        return percentOf(charge, capacity, batteries)
+    }
+
+    /** All water containers' content over their capacity, floored; null without one. */
+    private fun waterPercent(): Int? {
+        var amount = 0.0
+        var capacity = 0.0
+        var containers = 0
+        for (entity in entities) {
+            if (entity !is LiquidContainer) continue
+            containers++
+            amount += entity.amount
+            capacity += entity.maxStackSize
+        }
+        return percentOf(amount, capacity, containers)
+    }
+
+    private fun percentOf(part: Double, whole: Double, count: Int): Int? =
+        if (count == 0 || whole <= 0.0) null else floor(part / whole * 100).toInt()
 
     override fun enqueue(entity: IoEntity) {
         queues[entity.ioType.ordinal].addLast(entity)
@@ -358,10 +394,12 @@ class Simulation private constructor(
         }
         if (frame < nextSampleFrame) return
         sampleLog += LevelSample(
-            gameSeconds,
-            entities.mapNotNull { entity ->
+            gameSeconds = gameSeconds,
+            levels = entities.mapNotNull { entity ->
                 entity.levelPercent()?.let { entity.id to it }
             }.toMap(),
+            batteryPercent = batteryPercent(),
+            waterPercent = waterPercent(),
         )
         do {
             nextSample++

@@ -4,6 +4,7 @@ import pl.cuyer.rusthub.data.electricity.engine.EntitySpec
 import pl.cuyer.rusthub.data.electricity.engine.IoEntity
 import pl.cuyer.rusthub.data.electricity.engine.PartMap
 import pl.cuyer.rusthub.domain.model.electricity.PlayerAction
+import pl.cuyer.rusthub.domain.model.electricity.PlayerActionKind
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType.RELEASED
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType.TRIGGERED
 
@@ -28,6 +29,8 @@ class BiofuelGenerator(spec: EntitySpec) : IoEntity(spec) {
     /** `DesiredPower`: nothing unless cooking (`Flag_Cooking`). */
     override fun desiredPower(inputIndex: Int): Int =
         if (needsStirring) 0 else super.desiredPower(inputIndex)
+
+    override val playerAction: PlayerActionKind get() = PlayerActionKind.TOGGLE
 
     override fun onPlayerAction(action: PlayerAction) {
         if (action !is PlayerAction.Toggle) return

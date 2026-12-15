@@ -69,9 +69,21 @@ sealed interface PlayerAction {
     data class SetRain(val raining: Boolean) : PlayerAction
 }
 
+/** What a tap on a part does in simulation mode: the [PlayerAction] it takes. */
+enum class PlayerActionKind { TOGGLE, PRESS }
+
 data class TimedAction(val frame: Long, val action: PlayerAction)
 
-data class LevelSample(val gameSeconds: Double, val levels: Map<String, Int>)
+/**
+ * Storage levels at [gameSeconds]: each store's percent, and the totals of all batteries'
+ * charge and all water containers' content over their capacity, null without one.
+ */
+data class LevelSample(
+    val gameSeconds: Double,
+    val levels: Map<String, Int>,
+    val batteryPercent: Int? = null,
+    val waterPercent: Int? = null,
+)
 
 data class StorageForecast(
     val elementId: String,

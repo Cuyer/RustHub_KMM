@@ -4,6 +4,7 @@ import pl.cuyer.rusthub.data.electricity.engine.EntitySpec
 import pl.cuyer.rusthub.data.electricity.engine.IoEntity
 import pl.cuyer.rusthub.data.electricity.engine.PartMap
 import pl.cuyer.rusthub.domain.model.electricity.PlayerAction
+import pl.cuyer.rusthub.domain.model.electricity.PlayerActionKind
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType.RELEASED
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType.TRIGGERED
 import kotlin.math.min
@@ -37,6 +38,8 @@ class SamSite(spec: EntitySpec) : IoEntity(spec) {
         super.updateFromInput(inputAmount, inputSlot)
         scan()
     }
+
+    override val playerAction: PlayerActionKind get() = PlayerActionKind.TOGGLE
 
     override fun onPlayerAction(action: PlayerAction) {
         if (action !is PlayerAction.Toggle) return
