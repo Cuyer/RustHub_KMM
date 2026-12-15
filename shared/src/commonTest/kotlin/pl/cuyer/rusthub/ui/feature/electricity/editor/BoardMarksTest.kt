@@ -1,0 +1,113 @@
+package pl.cuyer.rusthub.ui.feature.electricity.editor
+
+import pl.cuyer.rusthub.domain.model.electricity.ElementReading
+import pl.cuyer.rusthub.domain.model.electricity.ElementSettings
+import pl.cuyer.rusthub.domain.model.electricity.IoKind
+import pl.cuyer.rusthub.domain.model.electricity.IoPort
+import pl.cuyer.rusthub.domain.model.electricity.PlacedElement
+import pl.cuyer.rusthub.domain.model.electricity.PortDirection.INPUT
+import pl.cuyer.rusthub.domain.model.electricity.PortDirection.OUTPUT
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+class BoardMarksTest {
+
+    private fun reading(powered: Boolean, input: Int, on: Boolean = false) = ElementReading(
+        input = input,
+        output = 0,
+        needed = 1,
+        powered = powered,
+        on = on,
+        levelPercent = null,
+        stored = null,
+    )
+
+    @Test
+    fun `a socket that commands its part is a trigger`() {
+        assertEquals(PortRole.TRIGGER, portRole(IoPort("Switch On", INPUT, IoKind.ELECTRIC)))
+        assertEquals(PortRole.TRIGGER, portRole(IoPort("Frame 3", INPUT, IoKind.ELECTRIC)))
+        assertEquals(PortRole.TRIGGER, portRole(IoPort("Toggle", INPUT, IoKind.ELECTRIC)))
+    }
+
+    @Test
+    fun `a socket that reports its part's state is a status`() {
+        assertEquals(PortRole.STATUS, portRole(IoPort("Fully Charged", OUTPUT, IoKind.ELECTRIC)))
+        assertEquals(PortRole.STATUS, portRole(IoPort("Has Target", OUTPUT, IoKind.ELECTRIC)))
+    }
+
+    @Test
+    fun `a role name on the other side is power`() {
+        assertEquals(PortRole.POWER, portRole(IoPort("Switch On", OUTPUT, IoKind.ELECTRIC)))
+        assertEquals(PortRole.POWER, portRole(IoPort("Fully Charged", INPUT, IoKind.ELECTRIC)))
+    }
+
+    @Test
+    fun `power sockets and unknown names are power`() {
+        assertEquals(PortRole.POWER, portRole(IoPort("Power In", INPUT, IoKind.ELECTRIC)))
+        assertEquals(PortRole.POWER, portRole(IoPort("Passthrough", OUTPUT, IoKind.ELECTRIC)))
+        assertEquals(PortRole.POWER, portRole(IoPort("Input B", INPUT, IoKind.ELECTRIC)))
+    }
+
+    @Test
+    fun `a fluid socket is water whatever its name`() {
+        assertEquals(PortRole.WATER, portRole(IoPort("Toggle", INPUT, IoKind.FLUID)))
+        assertEquals(PortRole.WATER, portRole(IoPort("Water In", INPUT, IoKind.FLUID)))
+    }
+
+    private val switch = PlacedElement("s", "electric.switch", 0f, 0f)
+
+    @Test
+    fun `a switch's light follows the reading`() {
+        assertEquals(true, switchLight(switch, reading(powered = false, input = 0, on = true)))
+        assertEquals(false, switchLight(switch, reading(powered = true, input = 10, on = false)))
+    }
+
+    @Test
+    fun `before a reading the switch light shows the start setting`() {
+        val on = switch.copy(settings = ElementSettings(switchedOn = true))
+
+        assertEquals(true, switchLight(on, null))
+        assertEquals(false, switchLight(switch, null))
+    }
+
+    @Test
+    fun `the small generator has a switch light, a consumer none`() {
+        val generator = PlacedElement("g", "electric.fuelgenerator.small", 0f, 0f)
+        val lamp = PlacedElement("l", "ceilinglight", 0f, 0f)
+
+        assertEquals(true, switchLight(generator, reading(powered = true, input = 0, on = true)))
+        assertNull(switchLight(lamp, reading(powered = true, input = 2, on = true)))
+    }
+
+    @Test
+    fun `a lamp with power glows warm and steady`() {
+        assertEquals(
+            LampGlow(GlowTint.WARM, blinks = false),
+            lampGlow("ceilinglight", reading(powered = true, input = 2)),
+        )
+    }
+
+    @Test
+    fun `a lamp without power, or before a reading, does not glow`() {
+        assertNull(lampGlow("ceilinglight", reading(powered = false, input = 1)))
+        assertNull(lampGlow("ceilinglight", reading(powered = true, input = 0)))
+        assertNull(lampGlow("ceilinglight", null))
+    }
+
+    @Test
+    fun `coloured lamps glow in their colour and warning lamps blink`() {
+        val lit = reading(powered = true, input = 1)
+
+        assertEquals(LampGlow(GlowTint.RED, false), lampGlow("industrial.wall.light.red", lit))
+        assertEquals(LampGlow(GlowTint.AMBER, true), lampGlow("electric.flasherlight", lit))
+        assertEquals(LampGlow(GlowTint.RED, true), lampGlow("electric.sirenlight", lit))
+        assertEquals(LampGlow(GlowTint.COOL, false), lampGlow("electric.fluorescentlight", lit))
+    }
+
+    @Test
+    fun `a powered part that is not a lamp does not glow`() {
+        assertNull(lampGlow("electric.igniter", reading(powered = true, input = 2)))
+        assertNull(lampGlow("electric.teslacoil", reading(powered = true, input = 25)))
+    }
+}

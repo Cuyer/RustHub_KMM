@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
@@ -32,6 +33,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.painter.Painter
@@ -260,7 +262,7 @@ private class BoardTexts(private val measurer: TextMeasurer, fontScale: Float) {
     }
 }
 
-private class PortDraw(val ref: PortRef, val offset: Offset, val water: Boolean)
+private class PortDraw(val ref: PortRef, val offset: Offset, val role: PortRole)
 
 private class NodeDraw(
     val element: PlacedElement,
@@ -275,6 +277,10 @@ private class NodeDraw(
     val dimmed: Boolean,
     /** Port positions relative to the centre, so a dragged node carries them along. */
     val ports: List<PortDraw>,
+    /** Whether a part with its own switch is on; null without one. */
+    val switchLight: Boolean?,
+    /** A lit lamp's glow, else null. */
+    val glow: LampGlow?,
 )
 
 private class WireDraw(
@@ -336,10 +342,12 @@ private fun buildScene(
                     PortDraw(
                         ref = PortRef(element.id, port.name),
                         offset = portPosition(element, known, port) - center,
-                        water = port.kind == IoKind.FLUID,
+                        role = portRole(port),
                     )
                 }
             }.orEmpty(),
+            switchLight = component?.let { switchLight(element, reading) },
+            glow = component?.let { lampGlow(element.shortName, reading) },
         )
     }
     val centres = plan.elements.associate { it.id to Offset(it.x, it.y) }
@@ -399,6 +407,20 @@ private class BoardStrokes {
     val problemRing = Stroke(width = BoardPalette.PROBLEM_RING_WIDTH)
     val selection = Stroke(width = BoardPalette.SELECTION_WIDTH)
     val portRim = Stroke(width = BoardPalette.PORT_RIM)
+
+    /** One soft glow per tint, centred on the origin: a lamp's is drawn translated. */
+    private val glows: Array<Brush> = Array(GlowTint.entries.size) { index ->
+        val color = BoardPalette.glow(GlowTint.entries[index])
+        Brush.radialGradient(
+            0f to color.copy(alpha = GLOW_CORE_ALPHA),
+            0.5f to color.copy(alpha = GLOW_EDGE_ALPHA),
+            1f to color.copy(alpha = 0f),
+            center = Offset.Zero,
+            radius = BoardPalette.GLOW_RADIUS,
+        )
+    }
+
+    fun glow(tint: GlowTint): Brush = glows[tint.ordinal]
     val pill = Stroke(width = BoardPalette.PILL_STROKE)
     val connect = Stroke(
         width = BoardPalette.WIRE_STROKE,
@@ -502,6 +524,7 @@ private fun DrawScope.drawScene(
                 center = center ?: Offset(node.element.x, node.element.y),
                 scene = scene,
                 strokes = strokes,
+                phase = phase,
                 selected = selection.isElement(node.element.id),
                 overlay = overlay,
                 pendingPort = pendingPort,
@@ -599,12 +622,21 @@ private fun DrawScope.drawNode(
     center: Offset,
     scene: BoardScene,
     strokes: BoardStrokes,
+    phase: Int,
     selected: Boolean,
     overlay: BoardOverlay,
     pendingPort: PortRef?,
     showLabels: Boolean,
 ) {
     val alpha = if (node.dimmed) BoardPalette.DIMMED_ALPHA else 1f
+    // A warning lamp shows its glow for half of each flow period.
+    node.glow?.let { glow ->
+        if (!glow.blinks || phase < BoardPalette.FLOW_PHASES / 2) {
+            translate(center.x, center.y) {
+                drawCircle(strokes.glow(glow.tint), BoardPalette.GLOW_RADIUS, Offset.Zero)
+            }
+        }
+    }
     if (node.known) {
         drawCircle(BoardPalette.NodeFill, NODE_RADIUS, center, alpha)
         drawCircle(BoardPalette.NodeStroke, NODE_RADIUS, center, alpha, strokes.nodeOutline)
@@ -642,10 +674,29 @@ private fun DrawScope.drawNode(
         drawCentered(scene.problemMark, badge, BoardPalette.OnError, scale = BADGE_TEXT_SCALE)
     }
     drawPorts(node, center, strokes, overlay, pendingPort)
+    node.switchLight?.let { on -> drawSwitchLight(center, on, strokes) }
     if (showLabels) drawLabels(node, center, alpha)
 }
 
+/** At the node's 3 o'clock, which no socket takes: green with a halo when on, else grey. */
+private fun DrawScope.drawSwitchLight(center: Offset, on: Boolean, strokes: BoardStrokes) {
+    val at = center + Offset(NODE_RADIUS, 0f)
+    val radius = BoardPalette.SWITCH_LIGHT_RADIUS
+    if (on) {
+        drawCircle(BoardPalette.SwitchOn, radius * SWITCH_HALO_SHARE, at, SWITCH_HALO_ALPHA)
+    }
+    drawCircle(if (on) BoardPalette.SwitchOn else BoardPalette.SwitchOff, radius, at)
+    drawCircle(BoardPalette.PortRim, radius, at, style = strokes.portRim)
+}
+
+private const val SWITCH_HALO_SHARE = 1.8f
+private const val SWITCH_HALO_ALPHA = 0.35f
+private const val GLOW_CORE_ALPHA = 0.55f
+private const val GLOW_EDGE_ALPHA = 0.35f
+
 private const val BADGE_SHARE = 0.8f
+private const val DIAMOND_DEGREES = 45f
+private const val DIAMOND_SHARE = 0.9f
 private const val BADGE_TEXT_SCALE = 0.75f
 
 private fun DrawScope.drawLevelRing(
@@ -694,14 +745,24 @@ private fun DrawScope.drawPorts(
                 style = strokes.selection,
             )
         }
-        if (port.water) {
-            drawCircle(BoardPalette.WaterPort, half, at)
-            drawCircle(BoardPalette.PortRim, half, at, style = strokes.portRim)
-        } else {
-            val topLeft = Offset(at.x - half, at.y - half)
-            val portSize = Size(PORT_SIZE, PORT_SIZE)
-            drawRect(BoardPalette.PowerPort, topLeft, portSize)
-            drawRect(BoardPalette.PortRim, topLeft, portSize, style = strokes.portRim)
+        when (port.role) {
+            PortRole.WATER -> {
+                drawCircle(BoardPalette.WaterPort, half, at)
+                drawCircle(BoardPalette.PortRim, half, at, style = strokes.portRim)
+            }
+            PortRole.POWER -> {
+                val topLeft = Offset(at.x - half, at.y - half)
+                val portSize = Size(PORT_SIZE, PORT_SIZE)
+                drawRect(BoardPalette.PowerPort, topLeft, portSize)
+                drawRect(BoardPalette.PortRim, topLeft, portSize, style = strokes.portRim)
+            }
+            // A trigger or a status: a diamond, so the shape tells it as well as the colour.
+            PortRole.TRIGGER, PortRole.STATUS -> rotate(DIAMOND_DEGREES, pivot = at) {
+                val side = PORT_SIZE * DIAMOND_SHARE
+                val topLeft = Offset(at.x - side / 2f, at.y - side / 2f)
+                drawRect(BoardPalette.SignalPort, topLeft, Size(side, side))
+                drawRect(BoardPalette.PortRim, topLeft, Size(side, side), style = strokes.portRim)
+            }
         }
     }
 }

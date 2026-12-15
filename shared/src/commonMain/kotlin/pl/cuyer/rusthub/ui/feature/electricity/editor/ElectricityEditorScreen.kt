@@ -87,6 +87,8 @@ import pl.cuyer.rusthub.domain.model.electricity.PlanProblem
 import pl.cuyer.rusthub.domain.model.electricity.Wire
 import pl.cuyer.rusthub.electricity_cant_open
 import pl.cuyer.rusthub.electricity_plan_removed
+import pl.cuyer.rusthub.electricity_port_status
+import pl.cuyer.rusthub.electricity_port_trigger
 import pl.cuyer.rusthub.electricity_unknown_element
 import pl.cuyer.rusthub.electricity_update_app_body
 import pl.cuyer.rusthub.electricity_update_app_title
@@ -98,6 +100,7 @@ import pl.cuyer.rusthub.presentation.features.electricity.editor.EditorStatus
 import pl.cuyer.rusthub.presentation.features.electricity.editor.ElectricityEditorAction
 import pl.cuyer.rusthub.presentation.features.electricity.editor.ElectricityEditorState
 import pl.cuyer.rusthub.presentation.features.electricity.editor.PaletteEntry
+import pl.cuyer.rusthub.presentation.features.electricity.editor.PortRef
 import pl.cuyer.rusthub.ui.testing.TestTags
 import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
 import pl.cuyer.rusthub.ui.theme.spacing
@@ -719,8 +722,14 @@ private fun EditorBoard(
                 ),
         )
         named.value?.let { port ->
+            val role = remember(port, plan, state.catalog) { roleOf(port, plan, state.catalog) }
             PortBubble(
                 name = port.port,
+                role = when (role) {
+                    PortRole.TRIGGER -> stringResource(SharedRes.strings.electricity_port_trigger)
+                    PortRole.STATUS -> stringResource(SharedRes.strings.electricity_port_status)
+                    else -> null
+                },
                 anchor = {
                     val at = interaction.value.position(port) ?: Offset.Zero
                     transform.value.toScreen(at)
@@ -749,6 +758,16 @@ private fun EditorBoard(
             onDismiss = { menu = null },
         )
     }
+}
+
+/** What [port] does for its part, or null for a port the plan or catalog lacks. */
+private fun roleOf(
+    port: PortRef,
+    plan: ElectricityPlan,
+    catalog: Map<String, ElectricityComponent>,
+): PortRole? {
+    val element = plan.elements.firstOrNull { it.id == port.elementId } ?: return null
+    return catalog[element.shortName]?.ports?.firstOrNull { it.name == port.port }?.let(::portRole)
 }
 
 private val BoardTransformSaver = Saver<BoardTransform, List<Float>>(

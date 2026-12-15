@@ -1305,6 +1305,8 @@
     <string name="electricity_setting_label">Label</string>
     <string name="electricity_add_label">+ Label</string>
     <string name="electricity_edit_label">Edit label</string>
+    <string name="electricity_port_trigger">Trigger</string>
+    <string name="electricity_port_status">Status signal</string>
     <string name="electricity_setting_branch_amount">Branch out</string>
     <string name="electricity_setting_timer_seconds">Timer (seconds)</string>
     <string name="electricity_setting_counter_target">Target</string>

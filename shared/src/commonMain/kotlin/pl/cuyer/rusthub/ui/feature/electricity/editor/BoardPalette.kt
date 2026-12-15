@@ -40,7 +40,12 @@ internal object BoardPalette {
 
     val PowerPort = Color(0xFFE8C547)
     val WaterPort = Pipe
+    /** Triggers and statuses: violet, away from power's yellow and water's blue. */
+    val SignalPort = Color(0xFFB89CF0)
     val PortRim = Color(0xFF12100D)
+
+    val SwitchOn = Color(0xFF6EE07A)
+    val SwitchOff = Color(0xFF6B6353)
 
     /** Selection, the pending port and the lit ports of a connection in progress. */
     val Accent = Color(0xFFF2C14B)
@@ -89,6 +94,18 @@ internal object BoardPalette {
 
     const val PORT_RIM = 1.5f
     const val PORT_LIT_RADIUS = 9f
+    const val SWITCH_LIGHT_RADIUS = 4.5f
+    const val GLOW_RADIUS = 54f
+
+    fun glow(tint: GlowTint): Color = when (tint) {
+        GlowTint.WARM -> Color(0xFFFFD27A)
+        GlowTint.COOL -> Color(0xFFCFE6FF)
+        GlowTint.RED -> Color(0xFFFF5A4E)
+        GlowTint.GREEN -> Color(0xFF6EE07A)
+        GlowTint.BLUE -> Color(0xFF5AA0FF)
+        GlowTint.AMBER -> Color(0xFFFFA63D)
+        GlowTint.NEON -> Color(0xFFFF6FD8)
+    }
 
     fun wire(color: WireColor?): Color = when (color) {
         WireColor.RED -> Color(0xFFE5534B)

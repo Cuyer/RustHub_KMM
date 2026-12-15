@@ -970,6 +970,8 @@
     <string name="electricity_setting_label">Étiquette</string>
     <string name="electricity_add_label">+ Étiquette</string>
     <string name="electricity_edit_label">Modifier l\'étiquette</string>
+    <string name="electricity_port_trigger">Déclencheur</string>
+    <string name="electricity_port_status">Signal d\'état</string>
     <string name="electricity_setting_branch_amount">Dérivation</string>
     <string name="electricity_setting_timer_seconds">Minuteur (secondes)</string>
     <string name="electricity_setting_counter_target">Objectif</string>

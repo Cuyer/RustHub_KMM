@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.ui.feature.electricity.editor
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -14,7 +15,8 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
 /**
- * A port's name over the board, like a plain tooltip: placed above [anchor] (the port's
+ * A port's name over the board, like a plain tooltip, with its [role] ("Trigger", "Status
+ * signal") on a second line when it has one: placed above [anchor] (the port's
  * screen position in dp) and kept inside the board. [anchor] is read while placing, so
  * panning moves the bubble without recomposing. Visual only: screen readers name ports
  * through the board's semantics layer. It takes no pointer input (no Surface, which would
@@ -23,13 +25,12 @@ import kotlin.math.roundToInt
 @Composable
 internal fun PortBubble(
     name: String,
+    role: String?,
     anchor: () -> Offset,
     modifier: Modifier = Modifier,
 ) {
-    Text(
-        text = name,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.inverseOnSurface,
+    val color = MaterialTheme.colorScheme.inverseOnSurface
+    Column(
         modifier = modifier
             .clearAndSetSemantics { }
             .layout { measurable, constraints ->
@@ -49,7 +50,18 @@ internal fun PortBubble(
             }
             .background(MaterialTheme.colorScheme.inverseSurface, RoundedCornerShape(4.dp))
             .padding(horizontal = 8.dp, vertical = 4.dp),
-    )
+    ) {
+        Text(text = name, style = MaterialTheme.typography.labelLarge, color = color)
+        if (role != null) {
+            Text(
+                text = role,
+                style = MaterialTheme.typography.labelSmall,
+                color = color.copy(alpha = ROLE_ALPHA),
+            )
+        }
+    }
 }
+
+private const val ROLE_ALPHA = 0.8f
 
 private val BUBBLE_GAP = 32.dp

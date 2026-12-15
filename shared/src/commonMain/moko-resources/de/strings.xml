@@ -970,6 +970,8 @@
     <string name="electricity_setting_label">Beschriftung</string>
     <string name="electricity_add_label">+ Beschriftung</string>
     <string name="electricity_edit_label">Beschriftung bearbeiten</string>
+    <string name="electricity_port_trigger">Auslöser</string>
+    <string name="electricity_port_status">Statussignal</string>
     <string name="electricity_setting_branch_amount">Abzweigung</string>
     <string name="electricity_setting_timer_seconds">Timer (Sekunden)</string>
     <string name="electricity_setting_counter_target">Zielwert</string>

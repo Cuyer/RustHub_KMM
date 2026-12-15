@@ -969,6 +969,8 @@
     <string name="electricity_setting_label">Rótulo</string>
     <string name="electricity_add_label">+ Rótulo</string>
     <string name="electricity_edit_label">Editar rótulo</string>
+    <string name="electricity_port_trigger">Gatilho</string>
+    <string name="electricity_port_status">Sinal de estado</string>
     <string name="electricity_setting_branch_amount">Derivação</string>
     <string name="electricity_setting_timer_seconds">Temporizador (segundos)</string>
     <string name="electricity_setting_counter_target">Alvo</string>
