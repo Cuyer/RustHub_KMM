@@ -367,6 +367,11 @@ private fun LabelSetting(
         if (text != label.orEmpty()) onCommit(text.trim().ifEmpty { null })
     }
     DisposableEffect(Unit) { onDispose { commit() } }
+    // A blank field is open because the player asked for it: back after a rotation, it asks
+    // for focus again.
+    LaunchedEffect(Unit) {
+        if (label.isNullOrBlank()) focusWanted = true
+    }
     LaunchedEffect(focusWanted) {
         if (focusWanted) {
             focusRequester.requestFocus()

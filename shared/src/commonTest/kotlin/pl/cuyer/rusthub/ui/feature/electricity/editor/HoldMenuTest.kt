@@ -122,22 +122,39 @@ class HoldMenuTest {
     fun `a part's menu hangs from the node as drawn`() {
         val transform = BoardTransform(offset = Offset(10f, 20f), scale = 2f)
 
-        val menu = boardMenu(BoardHold.Element("b"), Offset(999f, 999f), plan, catalog, transform)
+        val press = Offset(999f, 999f)
+        val menu = boardMenu(BoardHold.Element("b"), press, plan, catalog, transform)!!
 
         // "b" sits at (100, 0): on screen (210, 20), its node 28 units round, so 56 dp at 2x.
-        assertEquals(Rect(center = Offset(210f, 20f), radius = 56f), menu?.anchor)
+        val node = Rect(center = Offset(210f, 20f), radius = 56f)
+        assertEquals(node, menuAnchor(menu, plan, transform))
         assertEquals(
             listOf(HoldMenuItem.DUPLICATE, HoldMenuItem.EDIT_LABEL, HoldMenuItem.DELETE),
-            menu?.items,
+            menu.items,
         )
     }
 
     @Test
-    fun `a wire's menu hangs from the press`() {
-        val press = Offset(50f, 60f)
-        val menu = boardMenu(BoardHold.Wire("w1"), press, plan, catalog, BoardTransform())
+    fun `a part's menu follows the board, and stays put once the part is gone`() {
+        val held = BoardHold.Element("b")
+        val menu = boardMenu(held, Offset.Zero, plan, catalog, BoardTransform())!!
+        val moved = BoardTransform(offset = Offset(0f, -50f), scale = 1f)
+        val deleted = plan.copy(elements = plan.elements.filterNot { it.id == "b" })
 
-        assertEquals(Rect(center = press, radius = 0f), menu?.anchor)
+        val node = Rect(center = Offset(100f, -50f), radius = 28f)
+        assertEquals(node, menuAnchor(menu, plan, moved))
+        assertEquals(node, menuAnchor(menu, deleted, moved))
+    }
+
+    @Test
+    fun `a wire's menu hangs from the press and follows the board`() {
+        val transform = BoardTransform(offset = Offset(10f, 20f), scale = 2f)
+        val press = Offset(50f, 60f)
+        val menu = boardMenu(BoardHold.Wire("w1"), press, plan, catalog, transform)!!
+        val moved = transform.copy(offset = Offset(15f, 20f))
+
+        assertEquals(Rect(center = press, radius = 0f), menuAnchor(menu, plan, transform))
+        assertEquals(Rect(center = Offset(55f, 60f), radius = 0f), menuAnchor(menu, plan, moved))
     }
 
     @Test

@@ -21,8 +21,8 @@ import androidx.compose.ui.input.pointer.positionChange
  * and goes on as a press would: a wire from the port, the element follows, or the board pans.
  *
  * Screen positions become board units with the transform current at each event.
- * [interaction], [wireMode] and [onOutcome] are called at each event, so pass lambdas that
- * read state rather than captured values.
+ * [interaction], [wireMode], [onHold], [onHoldMoved] and [onOutcome] are called at each event
+ * but kept from the first, so pass lambdas that read state rather than captured values.
  *
  * A dropped element stays drawn at its drop until the plan moves it there: the caller clears
  * [overlay] when the plan changes, so the drop never flickers back for a frame.
@@ -52,11 +52,15 @@ fun Modifier.boardGestures(
 
         fun board(position: Offset): Offset = transform.value.toBoard(position / density)
 
-        fun hold() {
+        fun hold(released: Boolean = false) {
             val hold = interaction().hold(board(start), transform.value.scale, wireMode())
                 ?: return
             held = hold
-            if (hold is BoardHold.Port) overlay.value = BoardOverlay(named = hold.ref)
+            if (hold is BoardHold.Port) {
+                // Once the finger is gone a port's bubble has nothing to show, nor a tick.
+                if (released) return
+                overlay.value = BoardOverlay(named = hold.ref)
+            }
             onHold(hold, start / density)
         }
 
@@ -76,7 +80,7 @@ fun Modifier.boardGestures(
             val pressed = event.changes.filter { it.pressed }
             if (pressed.isEmpty()) {
                 // Let go at or past the timeout before any move told the time: still a hold.
-                if (press.due(lastUptime)) hold()
+                if (press.due(lastUptime)) hold(released = true)
                 val at = board(first.position)
                 val scale = transform.value.scale
                 val model = interaction()

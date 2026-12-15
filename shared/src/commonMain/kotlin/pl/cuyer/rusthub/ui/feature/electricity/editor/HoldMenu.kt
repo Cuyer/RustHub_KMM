@@ -1,8 +1,7 @@
 package pl.cuyer.rusthub.ui.feature.electricity.editor
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.filled.ContentCopy
@@ -20,6 +19,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -84,16 +85,21 @@ fun holdMenuAction(hold: BoardHold, item: HoldMenuItem): ElectricityEditorAction
         }
     }
 
-/** A menu a long press opened: what it holds, its items, and the board's spot it hangs from. */
-data class BoardMenu(val hold: BoardHold, val items: List<HoldMenuItem>, val anchor: Rect)
-
 /**
- * The menu for [hold] pressed at [at] (screen dp), or null when it has none. It hangs from the
- * node a part is drawn as, or from the press on a wire.
+ * A menu a long press opened: what it holds, its items, and where it hangs on the board, in
+ * board units: the held part's centre and node radius, or the press on a wire and 0.
  */
+data class BoardMenu(
+    val hold: BoardHold,
+    val items: List<HoldMenuItem>,
+    val at: Offset,
+    val radius: Float,
+)
+
+/** The menu for [hold] pressed at [press] (screen dp), or null when it has none. */
 fun boardMenu(
     hold: BoardHold,
-    at: Offset,
+    press: Offset,
     plan: ElectricityPlan,
     catalog: Map<String, ElectricityComponent>,
     transform: BoardTransform,
@@ -103,24 +109,33 @@ fun boardMenu(
     val element = (hold as? BoardHold.Element)?.let { held ->
         plan.elements.firstOrNull { it.id == held.id }
     }
-    val anchor = if (element != null) {
-        Rect(
-            center = transform.toScreen(Offset(element.x, element.y)),
-            radius = NODE_RADIUS * transform.scale,
-        )
+    return if (element != null) {
+        BoardMenu(hold, items, Offset(element.x, element.y), NODE_RADIUS)
     } else {
-        Rect(center = at, radius = 0f)
+        BoardMenu(hold, items, transform.toBoard(press), 0f)
     }
-    return BoardMenu(hold, items, anchor)
 }
 
 /**
- * The open [menu], below its anchor or above it when the board has no room below. It stays
- * composed with the last menu while it closes, so it fades out with the items it had.
+ * Where [menu] hangs on screen now, in dp: the held part's node as [plan] and [transform] draw
+ * it, so it follows a board still moving; where the part was once [plan] has lost it.
+ */
+fun menuAnchor(menu: BoardMenu, plan: ElectricityPlan, transform: BoardTransform): Rect {
+    val held = (menu.hold as? BoardHold.Element)?.id
+    val element = held?.let { id -> plan.elements.firstOrNull { it.id == id } }
+    val at = element?.let { Offset(it.x, it.y) } ?: menu.at
+    return Rect(center = transform.toScreen(at), radius = menu.radius * transform.scale)
+}
+
+/**
+ * The open [menu], hanging from [anchor] (screen dp, read while placing): below it, or above
+ * when the window has no room below. It stays composed with the last menu while it closes,
+ * so it fades out with the items it had.
  */
 @Composable
 fun HoldMenu(
     menu: BoardMenu?,
+    anchor: (BoardMenu) -> Rect,
     onPick: (BoardHold, HoldMenuItem) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -128,14 +143,19 @@ fun HoldMenu(
     if (menu != null) retained.menu = menu
     val shown = retained.menu ?: return
     Box(
+        // Absolute: board positions do not mirror in a right-to-left layout.
         modifier = Modifier
-            .offset {
-                IntOffset(
-                    (shown.anchor.left * density).roundToInt(),
-                    (shown.anchor.top * density).roundToInt(),
-                )
+            .absoluteOffset {
+                val rect = anchor(shown)
+                IntOffset((rect.left * density).roundToInt(), (rect.top * density).roundToInt())
             }
-            .size(shown.anchor.width.dp, shown.anchor.height.dp),
+            .layout { measurable, _ ->
+                val rect = anchor(shown)
+                val width = (rect.width * density).roundToInt()
+                val height = (rect.height * density).roundToInt()
+                val placeable = measurable.measure(Constraints.fixed(width, height))
+                layout(width, height) { placeable.place(0, 0) }
+            },
     ) {
         DropdownMenu(
             expanded = menu != null,

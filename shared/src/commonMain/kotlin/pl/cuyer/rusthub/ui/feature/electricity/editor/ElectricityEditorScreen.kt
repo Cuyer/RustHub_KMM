@@ -188,7 +188,12 @@ private fun EditorReady(
     val retained = remember { RetainedSheet() }
     if (shown != EditorSheet.NONE) retained.sheet = shown
     // A part whose label a hold menu asked for: its sheet opens the label field, then clears it.
+    // Any other selection drops it, so it never opens the field later, unasked.
     var labelRequest by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(selection) {
+        val request = labelRequest
+        if (request != null && selection != EditorSelection.Element(request)) labelRequest = null
+    }
     if (selection != EditorSelection.None) retained.selection = selection
 
     val sheetState = rememberBottomSheetState(
@@ -677,6 +682,8 @@ private fun EditorBoard(
     // request centres its element instead, so it is left to that.
     val selectedId = (state.selection as? EditorSelection.Element)?.id
     val latestPlan = rememberUpdatedState(plan)
+    // The gestures keep the lambdas they started with: they read the catalog through this.
+    val latestCatalog = rememberUpdatedState(state.catalog)
     val focusing = rememberUpdatedState(state.focusElementId)
     LaunchedEffect(selectedId, size) {
         val id = selectedId ?: return@LaunchedEffect
@@ -711,9 +718,9 @@ private fun EditorBoard(
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         menu = boardMenu(
                             hold = hold,
-                            at = at,
+                            press = at,
                             plan = latestPlan.value,
-                            catalog = state.catalog,
+                            catalog = latestCatalog.value,
                             transform = transform.value,
                         )
                     },
@@ -746,7 +753,10 @@ private fun EditorBoard(
         )
         HoldMenu(
             menu = menu,
+            anchor = { menuAnchor(it, latestPlan.value, transform.value) },
             onPick = { hold, item ->
+                // The closing menu still takes taps: a second one must not act again.
+                if (menu == null) return@HoldMenu
                 menu = null
                 val action = holdMenuAction(hold, item)
                 if (action != null) {
