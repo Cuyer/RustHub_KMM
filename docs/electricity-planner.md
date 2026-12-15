@@ -2115,7 +2115,18 @@ changes. This section covers what it reads and how; simulation mode comes with P
   - Letting go past the timeout, before any move told the time, is a hold too.
   - While a wire is dragged, the bubble names the lit port under the finger.
   - In wire mode it names the port waiting for its other end.
-  - A hold on a node's body names nothing, and its release selects the node as a tap does.
+- **Hold menu** (`HoldMenu.kt`): a hold on a node's body, or on a wire, gives the same tick and
+  a menu hanging from the node (from the press, for a wire), below it or above when there is
+  no room.
+  - A part offers Duplicate, Label (Edit label when it has one) and Delete; a part whose item
+    left the catalog only Delete; a wire only Delete (`holdMenuItems`).
+  - A hold does not select. Letting go keeps the menu open; a pick acts as the sheet's icons
+    do, and a tap outside or Back closes it.
+  - A label pick selects the part and opens its sheet with the label field open and focused.
+  - Moving on past the slop closes the menu and goes on as a press would: the part follows
+    the finger, or the board pans.
+  - In wire mode a hold names the port a tap there would tap; elsewhere on a part or a wire it
+    opens the menu.
 - **Floating buttons** (`EditorFabs.kt`): a small Wire toggle above a "+" in the board's
   bottom end corner. The "+" opens the palette and turns into an "X" that closes it.
   - On a phone they ride on the sheet's top edge, never past the board's top; beside the side
