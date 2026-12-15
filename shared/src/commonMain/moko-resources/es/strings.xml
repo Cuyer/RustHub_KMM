@@ -969,6 +969,7 @@
     <string name="electricity_no_parts_found">Ninguna pieza coincide con «%s».</string>
     <string name="electricity_setting_label">Etiqueta</string>
     <string name="electricity_add_label">+ Etiqueta</string>
+    <string name="electricity_edit_label">Editar etiqueta</string>
     <string name="electricity_setting_branch_amount">Derivación</string>
     <string name="electricity_setting_timer_seconds">Temporizador (segundos)</string>
     <string name="electricity_setting_counter_target">Objetivo</string>

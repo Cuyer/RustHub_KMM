@@ -29,6 +29,15 @@ sealed interface BoardGesture {
     ) : BoardGesture
 }
 
+/** What a long press holds: a port it names, or an element or a wire whose menu it opens. */
+sealed interface BoardHold {
+    data class Port(val ref: PortRef) : BoardHold
+
+    data class Element(val id: String) : BoardHold
+
+    data class Wire(val id: String) : BoardHold
+}
+
 /** What a finished gesture asks of the editor. */
 sealed interface BoardOutcome {
     data object None : BoardOutcome
@@ -68,14 +77,22 @@ class BoardInteraction(
     }
 
     /**
-     * The port a long press names: the one its release would otherwise act on. In wire mode
-     * that is the port a tap there would tap; else the one a press would start a wire from,
-     * so a hold on a node's body (nearer its centre than any port) or empty board names none.
+     * What a long press holds. In wire mode the port a tap there would tap, else the element or
+     * the wire under the finger. Otherwise what a press there would take: the port a wire would
+     * start from, the element that would move, or on bare board the wire under the finger.
      */
-    fun hold(at: Offset, scale: Float, wireMode: Boolean): PortRef? = if (wireMode) {
-        hitPort(plan, catalog, at, scale)
-    } else {
-        (press(at, scale) as? BoardGesture.Connecting)?.from
+    fun hold(at: Offset, scale: Float, wireMode: Boolean): BoardHold? {
+        if (wireMode) {
+            hitPort(plan, catalog, at, scale)?.let { return BoardHold.Port(it) }
+            hitElement(plan, at)?.let { return BoardHold.Element(it) }
+        } else {
+            when (val gesture = press(at, scale)) {
+                is BoardGesture.Connecting -> return BoardHold.Port(gesture.from)
+                is BoardGesture.Moving -> return BoardHold.Element(gesture.id)
+                BoardGesture.Idle, BoardGesture.Panning -> Unit
+            }
+        }
+        return hitWire(plan, catalog, at, scale)?.let { BoardHold.Wire(it) }
     }
 
     fun drag(gesture: BoardGesture, at: Offset, scale: Float): BoardGesture = when (gesture) {

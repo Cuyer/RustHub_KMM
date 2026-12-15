@@ -118,6 +118,8 @@ internal fun ElementSheet(
     rules: ElectricityRules,
     onAction: (ElectricityEditorAction) -> Unit,
     modifier: Modifier = Modifier,
+    editLabel: Boolean = false,
+    onLabelOpened: () -> Unit = {},
 ) {
     Column(
         modifier = modifier
@@ -158,6 +160,8 @@ internal fun ElementSheet(
                     defaults = defaults,
                     rules = rules,
                     update = update,
+                    editLabel = editLabel,
+                    onLabelOpened = onLabelOpened,
                 )
             }
         }
@@ -262,12 +266,16 @@ private fun SettingControl(
     defaults: ElementSettings,
     rules: ElectricityRules,
     update: (ElementSettings) -> Unit,
+    editLabel: Boolean,
+    onLabelOpened: () -> Unit,
 ) {
     val settings = element.settings
     val range = ElementSettingsSpec.range(kind, element.shortName, rules) ?: TimerRange
     when (kind) {
         SettingKind.LABEL -> LabelSetting(
             label = settings.label,
+            editRequest = editLabel,
+            onEditStarted = onLabelOpened,
             onCommit = { update(settings.copy(label = it)) },
         )
         SettingKind.BRANCH_AMOUNT -> NumberSetting(
@@ -319,12 +327,33 @@ private fun SettingControl(
 /**
  * A part without a label offers "+ Label"; a tap opens the field, focused. Saved when left,
  * on Done, or when the sheet goes; blank clears the label and brings the button back.
+ * [editRequest] (a hold menu's label pick) opens and focuses the field the same way, labelled
+ * or not, and [onEditStarted] reports it taken.
  */
 @Composable
-private fun LabelSetting(label: String?, onCommit: (String?) -> Unit) {
+private fun LabelSetting(
+    label: String?,
+    editRequest: Boolean,
+    onEditStarted: () -> Unit,
+    onCommit: (String?) -> Unit,
+) {
     var editing by rememberSaveable { mutableStateOf(false) }
+    var focusWanted by remember { mutableStateOf(false) }
+    LaunchedEffect(editRequest) {
+        if (editRequest) {
+            editing = true
+            focusWanted = true
+            onEditStarted()
+        }
+    }
     if (!showsLabelField(label, editing)) {
-        TextButton(onClick = { editing = true }, shapes = ButtonDefaults.shapes()) {
+        TextButton(
+            onClick = {
+                editing = true
+                focusWanted = true
+            },
+            shapes = ButtonDefaults.shapes(),
+        ) {
             Text(text = stringResource(SharedRes.strings.electricity_add_label))
         }
         return
@@ -338,8 +367,11 @@ private fun LabelSetting(label: String?, onCommit: (String?) -> Unit) {
         if (text != label.orEmpty()) onCommit(text.trim().ifEmpty { null })
     }
     DisposableEffect(Unit) { onDispose { commit() } }
-    LaunchedEffect(Unit) {
-        if (label.isNullOrBlank()) focusRequester.requestFocus()
+    LaunchedEffect(focusWanted) {
+        if (focusWanted) {
+            focusRequester.requestFocus()
+            focusWanted = false
+        }
     }
     OutlinedTextField(
         value = text,

@@ -202,12 +202,32 @@ class BoardInteractionTest {
 
     @Test
     fun `a hold on a port names it`() {
-        assertEquals(outA, interaction.hold(at(outA), scale = 1f, wireMode = false))
+        assertEquals(
+            BoardHold.Port(outA),
+            interaction.hold(at(outA), scale = 1f, wireMode = false),
+        )
     }
 
     @Test
-    fun `a hold on a node's body names nothing`() {
-        assertNull(interaction.hold(Offset(source.x, source.y), scale = 1f, wireMode = false))
+    fun `a hold on a node's body holds the element`() {
+        assertEquals(
+            BoardHold.Element("s"),
+            interaction.hold(Offset(source.x, source.y), scale = 1f, wireMode = false),
+        )
+    }
+
+    @Test
+    fun `a hold on a wire holds the wire, in wire mode too`() {
+        val wireMiddle = wireCurve(plan, catalog, taken)!!.point(0.5f)
+
+        assertEquals(
+            BoardHold.Wire("w1"),
+            interaction.hold(wireMiddle, scale = 1f, wireMode = false),
+        )
+        assertEquals(
+            BoardHold.Wire("w1"),
+            interaction.hold(wireMiddle, scale = 1f, wireMode = true),
+        )
     }
 
     @Test
@@ -224,7 +244,10 @@ class BoardInteractionTest {
 
     @Test
     fun `a hold in wire mode names the port and releases to nothing`() {
-        assertEquals(outA, interaction.hold(at(outA), scale = 1f, wireMode = true))
+        assertEquals(
+            BoardHold.Port(outA),
+            interaction.hold(at(outA), scale = 1f, wireMode = true),
+        )
         assertEquals(BoardOutcome.None, interaction.release(BoardGesture.Idle, at(outA), 1f))
     }
 
@@ -239,8 +262,22 @@ class BoardInteractionTest {
             BoardOutcome.Act(ElectricityEditorAction.TapPort(consumerIn)),
             interaction.tap(inside, scale = 0.5f, wireMode = true),
         )
-        assertEquals(consumerIn, interaction.hold(inside, scale = 0.5f, wireMode = true))
-        assertNull(interaction.hold(inside, scale = 0.5f, wireMode = false))
+        assertEquals(
+            BoardHold.Port(consumerIn),
+            interaction.hold(inside, scale = 0.5f, wireMode = true),
+        )
+        assertEquals(
+            BoardHold.Element("c"),
+            interaction.hold(inside, scale = 0.5f, wireMode = false),
+        )
+    }
+
+    @Test
+    fun `in wire mode a hold off every port's reach holds the element`() {
+        assertEquals(
+            BoardHold.Element("s"),
+            interaction.hold(Offset(source.x, source.y), scale = 1f, wireMode = true),
+        )
     }
 
     @Test

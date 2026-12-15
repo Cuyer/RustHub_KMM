@@ -184,6 +184,8 @@ private fun EditorReady(
     }
     val retained = remember { RetainedSheet() }
     if (shown != EditorSheet.NONE) retained.sheet = shown
+    // A part whose label a hold menu asked for: its sheet opens the label field, then clears it.
+    var labelRequest by remember { mutableStateOf<String?>(null) }
     if (selection != EditorSelection.None) retained.selection = selection
 
     val sheetState = rememberBottomSheetState(
@@ -297,6 +299,8 @@ private fun EditorReady(
             problems = problems,
             panel = panel,
             paletteDrag = paletteDrag,
+            labelRequest = labelRequest,
+            onLabelOpened = { labelRequest = null },
             onPlace = placeInView,
             // Beside the board the panel can stay: the drop target is in view.
             onLift = { if (!panel) uiSheet = EditorSheet.NONE },
@@ -415,6 +419,13 @@ private fun EditorReady(
                             )
                         }
                     },
+                    onLabel = { id ->
+                        labelRequest = id
+                        uiSheet = EditorSheet.NONE
+                        latestOnAction.value(
+                            ElectricityEditorAction.Select(EditorSelection.Element(id)),
+                        )
+                    },
                     onAction = onAction,
                         )
                         EditorFabsLayer(
@@ -482,6 +493,8 @@ private fun EditorSheetContent(
     problems: List<PlanProblem>,
     panel: Boolean,
     paletteDrag: PaletteDrag,
+    labelRequest: String?,
+    onLabelOpened: () -> Unit,
     onPlace: (PaletteEntry) -> Unit,
     onLift: () -> Unit,
     onDrop: () -> Unit,
@@ -510,6 +523,8 @@ private fun EditorSheetContent(
                     reading = state.readings?.snapshot?.elements?.get(element.id),
                     problems = problems.filter { it.elementId == element.id },
                     rules = state.rules,
+                    editLabel = labelRequest == element.id,
+                    onLabelOpened = onLabelOpened,
                     onAction = onAction,
                 )
             }
@@ -601,9 +616,13 @@ private fun EditorBoard(
     boardBounds: MutableState<Rect>,
     awaitVisibleHeight: suspend () -> Float,
     onOutcome: (BoardOutcome) -> Unit,
+    onLabel: (String) -> Unit,
     onAction: (ElectricityEditorAction) -> Unit,
 ) {
     val fitted = rememberSaveable { mutableStateOf(false) }
+    // The menu a long press opened. The popup takes every touch while it is open, so the board
+    // cannot move under it; not saved, as a menu does not outlive its screen.
+    var menu by remember { mutableStateOf<BoardMenu?>(null) }
     // Not saved: a VM that survives keeps its count, and a new one starts again at zero.
     val handledFit = remember { mutableIntStateOf(state.fitRequest) }
     val overlay = remember { mutableStateOf(BoardOverlay.None) }
@@ -685,7 +704,17 @@ private fun EditorBoard(
                     interaction = { interaction.value },
                     wireMode = { wireMode.value },
                     overlay = overlay,
-                    onHold = { haptics.performHapticFeedback(HapticFeedbackType.LongPress) },
+                    onHold = { hold, at ->
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        menu = boardMenu(
+                            hold = hold,
+                            at = at,
+                            plan = latestPlan.value,
+                            catalog = state.catalog,
+                            transform = transform.value,
+                        )
+                    },
+                    onHoldMoved = { menu = null },
                     onOutcome = { latestOnOutcome.value(it) },
                 ),
         )
@@ -705,6 +734,19 @@ private fun EditorBoard(
             viewport = viewport,
             onOutcome = { latestOnOutcome.value(it) },
             modifier = Modifier.fillMaxSize(),
+        )
+        HoldMenu(
+            menu = menu,
+            onPick = { hold, item ->
+                menu = null
+                val action = holdMenuAction(hold, item)
+                if (action != null) {
+                    latestOnAction.value(action)
+                } else if (hold is BoardHold.Element) {
+                    onLabel(hold.id)
+                }
+            },
+            onDismiss = { menu = null },
         )
     }
 }

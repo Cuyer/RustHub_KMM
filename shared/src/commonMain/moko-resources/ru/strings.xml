@@ -969,6 +969,7 @@
     <string name="electricity_no_parts_found">Нет деталей по запросу «%s».</string>
     <string name="electricity_setting_label">Подпись</string>
     <string name="electricity_add_label">+ Подпись</string>
+    <string name="electricity_edit_label">Изменить подпись</string>
     <string name="electricity_setting_branch_amount">Ответвление</string>
     <string name="electricity_setting_timer_seconds">Таймер (секунды)</string>
     <string name="electricity_setting_counter_target">Цель</string>

@@ -1293,6 +1293,7 @@
     <string name="electricity_no_parts_found">Brak części pasujących do „%s”.</string>
     <string name="electricity_setting_label">Etykieta</string>
     <string name="electricity_add_label">+ Etykieta</string>
+    <string name="electricity_edit_label">Zmień etykietę</string>
     <string name="electricity_setting_branch_amount">Odgałęzienie</string>
     <string name="electricity_setting_timer_seconds">Timer (sekundy)</string>
     <string name="electricity_setting_counter_target">Cel</string>

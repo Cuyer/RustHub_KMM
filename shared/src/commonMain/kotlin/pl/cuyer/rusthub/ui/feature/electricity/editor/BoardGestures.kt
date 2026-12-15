@@ -10,16 +10,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
-import pl.cuyer.rusthub.presentation.features.electricity.editor.PortRef
 
 /**
  * The board's pointer handling: under the touch slop a tap, past it a press then drags, and a
- * second finger a pinch that cancels a move or connection. A finger held on a port, within the
- * slop, for the long-press timeout names it in [overlay] and calls [onHold] (see [BoardPress]);
- * letting go then does nothing, and moving on draws a wire from that port as usual. Screen
- * positions become board units with the transform current at each event. [interaction],
- * [wireMode] and [onOutcome] are called at each event, so pass lambdas that read state rather
- * than captured values.
+ * second finger a pinch that cancels a move or connection.
+ *
+ * A finger held within the slop for the long-press timeout (see [BoardPress]) calls [onHold]
+ * with what it holds and where it pressed, in screen dp; a held port is also named in
+ * [overlay]. Letting go then does nothing more. Moving on past the slop calls [onHoldMoved]
+ * and goes on as a press would: a wire from the port, the element follows, or the board pans.
+ *
+ * Screen positions become board units with the transform current at each event.
+ * [interaction], [wireMode] and [onOutcome] are called at each event, so pass lambdas that
+ * read state rather than captured values.
  *
  * A dropped element stays drawn at its drop until the plan moves it there: the caller clears
  * [overlay] when the plan changes, so the drop never flickers back for a frame.
@@ -29,7 +32,8 @@ fun Modifier.boardGestures(
     interaction: () -> BoardInteraction,
     wireMode: () -> Boolean,
     overlay: MutableState<BoardOverlay>,
-    onHold: () -> Unit,
+    onHold: (BoardHold, Offset) -> Unit,
+    onHoldMoved: () -> Unit,
     onOutcome: (BoardOutcome) -> Unit,
 ): Modifier = pointerInput(Unit) {
     awaitEachGesture {
@@ -44,16 +48,16 @@ fun Modifier.boardGestures(
         var lastUptime = down.uptimeMillis
         var gesture: BoardGesture = BoardGesture.Idle
         var tapping = true
-        var held: PortRef? = null
+        var held: BoardHold? = null
 
         fun board(position: Offset): Offset = transform.value.toBoard(position / density)
 
         fun hold() {
-            held = interaction().hold(board(start), transform.value.scale, wireMode())
-            held?.let {
-                overlay.value = BoardOverlay(named = it)
-                onHold()
-            }
+            val hold = interaction().hold(board(start), transform.value.scale, wireMode())
+                ?: return
+            held = hold
+            if (hold is BoardHold.Port) overlay.value = BoardOverlay(named = hold.ref)
+            onHold(hold, start / density)
         }
 
         while (true) {
@@ -72,9 +76,7 @@ fun Modifier.boardGestures(
             val pressed = event.changes.filter { it.pressed }
             if (pressed.isEmpty()) {
                 // Let go at or past the timeout before any move told the time: still a hold.
-                if (press.due(lastUptime)) {
-                    held = interaction().hold(board(start), transform.value.scale, wireMode())
-                }
+                if (press.due(lastUptime)) hold()
                 val at = board(first.position)
                 val scale = transform.value.scale
                 val model = interaction()
@@ -96,6 +98,7 @@ fun Modifier.boardGestures(
             if (pressed.size > 1) {
                 press.cancel()
                 tapping = false
+                if (held != null) onHoldMoved()
                 held = null
                 gesture = BoardGesture.Panning
                 overlay.value = BoardOverlay.None
@@ -111,6 +114,7 @@ fun Modifier.boardGestures(
                 if (press.moved(change.position, lastUptime)) hold()
                 if (press.tapping) continue
                 tapping = false
+                if (held != null) onHoldMoved()
                 gesture = interaction().press(board(start), transform.value.scale)
                 overlay.value = BoardOverlay.None
             }
