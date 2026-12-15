@@ -2092,19 +2092,25 @@ changes. This section covers what it reads and how; simulation mode comes with P
     follows the theme.
 - **Marks** (`BoardMarks.kt`):
   - **Sockets:** power is a yellow square, water a blue circle. An input that commands its
-    part (Switch On/Off, Toggle, Toggle On/Play, Turn On/Off, Set, Reset, the counter's
-    inputs, Open, Close, Lower, Call Elevator, Force Start/Stop, Invert Mode, Block
+    part (Switch On/Off, Toggle, Toggle On/Play, Turn On/Off, Set, Reset, Increment, Decrement
+    and Reset Counter, Open, Close, Lower, Call Elevator, Force Start/Stop, Invert Mode, Block
     Passthrough, Frame 1–5) is a trigger; an output that reports its part's state (Fully
     Charged, Has Target, Low Ammo, No Ammo, Needs Stirring, Call Passthrough) is a status.
     Both draw as violet diamonds, and the name bubble adds "Trigger" or "Status signal". The
-    catalog has no socket role, so it comes from these names; any other name is power.
+    catalog has no socket role, so it comes from these names; any other electric socket is
+    power, and a fluid socket is water whatever its name.
   - **Switch light:** a part whose sheet offers "Switched on" (Switch, Smart Switch, Fluid
     Switch & Pump, Small Generator) shows a light at its node's 3 o'clock, which no socket
     takes: green when the reading says on, grey when off, the start setting before a reading.
-  - **Lamp glow:** a lamp whose reading is powered and that receives power glows behind its
-    node in its tint: warm, cool (fluorescent, strobe), red, green or blue (the industrial wall
-    lights, the siren red), amber (flasher) or pink (neon signs). Flasher, siren and strobe
-    show the glow for half of each flow period, so they blink while power flows.
+  - **Lamp glow:** a lamp whose reading is powered and that receives power glows in its
+    tint: warm (the chandelier and most lamps), cool (fluorescent, strobe), red, green or
+    blue (the industrial wall lights, the siren red), amber (flasher) or pink (neon signs).
+    Flasher, siren and strobe show the glow for half of each flow period, so they blink while
+    power flows. All glows draw in one pass under the wires, pills and nodes, so they tint
+    none of them, and each is culled by its own reach (54 units), not its node's.
+  - **Known gaps:** the engine treats the strobe as a generic part, so any powered input,
+    Turn Off included, makes it glow. The Storage Monitor's status pulse leaves on "Power
+    Out", a name every power output shares, so a name rule cannot mark it.
 - **Values** (`NodeValues.kt`): under each node, the first that applies: the water it makes
   or uses, a store's level (with a battery's trend), what a source generates, what a
   consumer gets of what it needs, else what it passes on. A wire's pill shows rW, or ml/min
