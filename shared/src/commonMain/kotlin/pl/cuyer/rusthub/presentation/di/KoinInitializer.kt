@@ -193,6 +193,7 @@ import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityCatalogUseC
 import pl.cuyer.rusthub.domain.usecase.electricity.ObserveBaseSegmentUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityPlansUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ReadElectricityPlanUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.StartElectricitySimulationUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.RefreshElectricityCatalogUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.RenameElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.SaveElectricityPlanUseCase
@@ -341,6 +342,7 @@ val appModule = module {
     single { DuplicateElectricityPlanUseCase(get()) }
     single { DeleteElectricityPlanUseCase(get()) }
     single { ReadElectricityPlanUseCase() }
+    single { StartElectricitySimulationUseCase() }
     single { ObserveBaseSegmentUseCase(get()) }
     single { SetBaseSegmentUseCase(get()) }
     // One for the app, in a scope of its own: a write outlives the editor that scheduled it.

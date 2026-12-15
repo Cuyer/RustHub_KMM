@@ -1,0 +1,97 @@
+package pl.cuyer.rusthub.domain.usecase.electricity
+
+import pl.cuyer.rusthub.data.electricity.engine.ForecastRunner
+import pl.cuyer.rusthub.data.electricity.engine.ProblemFinder
+import pl.cuyer.rusthub.data.electricity.engine.Simulation
+import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
+import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
+import pl.cuyer.rusthub.domain.model.electricity.ElectricityRules
+import pl.cuyer.rusthub.domain.model.electricity.ForecastResult
+import pl.cuyer.rusthub.domain.model.electricity.PlanReadings
+import pl.cuyer.rusthub.domain.model.electricity.PlayerAction
+import pl.cuyer.rusthub.domain.model.electricity.PlayerActionKind
+import pl.cuyer.rusthub.domain.model.electricity.SimulationClock
+import pl.cuyer.rusthub.domain.model.electricity.SimulationFrame
+import pl.cuyer.rusthub.domain.model.electricity.SimulationSpeed
+import kotlin.math.floor
+
+/**
+ * Simulation mode's live run of a plan (doc §10.9): played at a speed, stepped, restarted,
+ * acted on, and read a frame at a time. Not thread-safe: one thread at a time touches it. A
+ * [ForecastJob] is a copy, so it runs on any thread.
+ */
+class ElectricitySimulationSession(
+    private val plan: ElectricityPlan,
+    private val catalog: Map<String, ElectricityComponent>,
+    private val rules: ElectricityRules,
+) {
+    private var simulation = Simulation.create(plan, catalog, rules)
+
+    /** What a tap does on each part that takes a player action. */
+    val actionKinds: Map<String, PlayerActionKind> = simulation.actionKinds()
+
+    /**
+     * Runs [realSeconds] of real time at [speed]. A tick never counts more than
+     * [MAX_TICK_REAL_SECONDS], so a run coming back from the background does not jump.
+     */
+    fun advance(realSeconds: Double, speed: SimulationSpeed) {
+        val real = realSeconds.coerceIn(0.0, MAX_TICK_REAL_SECONDS)
+        if (real == 0.0) return
+        val perRealSecond = when (speed) {
+            SimulationSpeed.X1 -> 1.0
+            SimulationSpeed.X10 -> 10.0
+            SimulationSpeed.X60 -> 60.0
+            SimulationSpeed.HOUR_PER_SECOND ->
+                simulation.clock.gameSecondsPerHourAt(simulation.gameSeconds)
+        }
+        simulation.advanceSeconds(real * perRealSecond)
+    }
+
+    /** Runs one game second. */
+    fun step() {
+        simulation.advanceSeconds(1.0)
+    }
+
+    fun act(action: PlayerAction) {
+        simulation.act(action)
+    }
+
+    /** A new run of the plan from its start time, its start levels and dry weather. */
+    fun restart() {
+        simulation = Simulation.create(plan, catalog, rules)
+    }
+
+    /** The run now, with the events and samples logged since the last frame. */
+    fun frame(): SimulationFrame {
+        val clock = simulation.clock
+        val seconds = simulation.gameSeconds
+        return SimulationFrame(
+            readings = PlanReadings(simulation.snapshot(), ProblemFinder.find(simulation)),
+            clock = SimulationClock(
+                gameSeconds = seconds,
+                hourOfDay = simulation.hourOfDay,
+                day = floor((clock.startHour + clock.elapsedHours(seconds)) / HOURS_PER_DAY)
+                    .toInt() + 1,
+                night = clock.isNight(seconds),
+            ),
+            raining = simulation.raining,
+            events = simulation.takeEvents(),
+            samples = simulation.takeSamples(),
+        )
+    }
+
+    /** A forecast from the run as it is now; the live run carries on untouched. */
+    fun forecastJob(): ForecastJob = ForecastJob(simulation.copy())
+
+    private companion object {
+        const val MAX_TICK_REAL_SECONDS = 0.5
+        const val HOURS_PER_DAY = 24.0
+    }
+}
+
+/** One day-night cycle ahead of a copied run; [run] works on any thread. */
+class ForecastJob internal constructor(private val start: Simulation) {
+    val fromGameSeconds: Double = start.gameSeconds
+
+    fun run(): ForecastResult = ForecastRunner.forecast(start)
+}
