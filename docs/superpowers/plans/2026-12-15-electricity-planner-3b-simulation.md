@@ -85,8 +85,11 @@ Sharing (§6, with its analytics) stays in Plan 4. The handoff note,
   `farming_interstitial_completed_solves` and `farming_interstitial_recent_shows`) never
   change. The one change Farming sees: its cooldown also counts the planner's last
   interstitial (spec §7).
-- **Owner decision (2026-12-15):** `ADS_ELECTRICITY_FREE_SESSIONS` defaults to 0, as
-  Farming's free solves do today.
+- **Owner decisions (2026-12-15):**
+  - `ADS_ELECTRICITY_FREE_SESSIONS` defaults to 0, as Farming's free solves do today.
+  - Interstitials are on by default on both platforms for both features
+    (`ADS_ELECTRICITY_ENABLED` and `ADS_FARMING_RESULT_ENABLED` default to true; Farming's
+    Android default changed in `260019e5`).
 
 ## Rulings made while writing this plan
 
@@ -134,8 +137,9 @@ Sharing (§6, with its analytics) stays in Plan 4. The handoff note,
 15. **The planner's pacing has its own counters and the same policy.** Farming's
     `FarmingInterstitialPolicy` becomes `InterstitialPacingPolicy` with an `otherShowsMs`
     list that counts toward the cooldown only, so neither feature's daily cap changes.
-16. **The planner's interstitial defaults mirror Farming's per platform:** enabled false on
-    Android and true on iOS, 10 minutes, 3 per day, and 0 free sessions (owner).
+16. **The planner's interstitial defaults (owner, 2026-12-15):** enabled on both platforms,
+    10 minutes, 3 per day, and 0 free sessions. Farming's Android default was turned on to
+    match in `260019e5`, so both features default to on everywhere.
 17. **Leaving is the editor key going away.** The watcher reads `navigationState.currentKey`:
     an `ElectricityEditor` replaced by anything that is not an `ElectricityEditor` (a
     duplicate opens editor over editor, which is not leaving). A change while the app is not
@@ -677,8 +681,8 @@ Layout (follow `sim-mode.html` variant 1, collapsing to variant 2's capsule):
     cooldown only. Outcome analytics names stay `shown`, `first_plans`, `cooldown`,
     `daily_cap`, `not_ready`.
   - Remote Config keys `ADS_ELECTRICITY_ENABLED`, `ADS_ELECTRICITY_MIN_INTERVAL_MINUTES`,
-    `ADS_ELECTRICITY_MAX_PER_DAY`, `ADS_ELECTRICITY_FREE_SESSIONS`; defaults false (Android)
-    / true (iOS), 10, 3, 0.
+    `ADS_ELECTRICITY_MAX_PER_DAY`, `ADS_ELECTRICITY_FREE_SESSIONS`; defaults true on both
+    platforms, 10, 3, 0, in both default maps.
   - `AdPlacement.ELECTRICITY_PLAN("electricity_plan")`, reading `ADS_ELECTRICITY_ENABLED`.
   - Storage: Android DataStore Preferences file `electricity_interstitial_pacing`, keys
     `completed_sessions` and `recent_shows` (CSV of epoch ms); iOS NSUserDefaults
@@ -764,8 +768,8 @@ Layout (follow `sim-mode.html` variant 1, collapsing to variant 2's capsule):
   6. Background the app for a minute mid-run: it resumes where it was.
   7. Move an element mid-run: the run goes on; after ✕ the move is still there.
   8. A plan with no stores: no chart, no verdict.
-  9. Leave the editor after a change with `ADS_ELECTRICITY_ENABLED` on in a debug build:
-     the opportunity logs, and the ad shows when pacing allows.
+  9. Leave the editor after a change: the opportunity logs, and the ad shows when pacing
+     allows.
   10. Time the forecast for the 100-element debug plan (debug log of its duration).
       Expected: well under a second (spec budget).
 - [ ] **Step 3:** Update the docs with what the device pass measured.
