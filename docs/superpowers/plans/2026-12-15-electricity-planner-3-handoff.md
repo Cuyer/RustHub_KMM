@@ -100,8 +100,22 @@ the fifth is a design question still open.
   is lifted. No host test (no Compose UI tests); the owner checked it on the phone.
 - **A tapped element could end up under its sheet.** It now moves up just above the sheet
   (test first, `revealTransform` in `BoardGeometryTest`).
-- **Open: a menu on a long press** of an element (Duplicate, Delete, Label), asked by the
-  owner as a faster way than tap-then-icon. Needs a design before code.
+- **A menu on a long press** (`4fe11016`, design
+  `docs/superpowers/specs/2026-12-15-electricity-hold-menu-design.md`): a part offers
+  Duplicate, Label or Edit label, and Delete; a wire Delete. Letting go keeps it open; moving
+  on closes it and drags. A fresh review (Opus) found one Important issue, the menu reading
+  the catalog the gestures started with, and six minor ones; all are fixed in the follow-up
+  commit, the anchor change test first (`menuAnchor`).
+- **Board marks** (`8e776033`, design
+  `docs/superpowers/specs/2026-12-15-electricity-board-marks-design.md`): trigger and status
+  sockets are violet diamonds with a role line in the bubble; a part with its own switch has
+  a green or grey light; a lamp with power glows, warning lamps blink.
+- **Checked on the Samsung:** the menu for a part (during and after the hold) and for a wire;
+  a tap outside; Label opens the field with the keyboard up; hold then move drags the part;
+  the diamonds, the "Status signal" bubble on Fully Charged, the switch light going grey and
+  the lamp losing its glow when the switch is turned off. All test edits were undone.
+- **Not checked:** TalkBack does not announce a socket's role; the menu on iOS, where a popup
+  appears mid-touch; the keyboard after a label pick on Android 8–10.
 
 ## Read first
 

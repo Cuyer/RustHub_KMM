@@ -2090,6 +2090,21 @@ changes. This section covers what it reads and how; simulation mode comes with P
     0.6×.
   - The board keeps its dark blueprint palette in both app themes; the chrome around it
     follows the theme.
+- **Marks** (`BoardMarks.kt`):
+  - **Sockets:** power is a yellow square, water a blue circle. An input that commands its
+    part (Switch On/Off, Toggle, Toggle On/Play, Turn On/Off, Set, Reset, the counter's
+    inputs, Open, Close, Lower, Call Elevator, Force Start/Stop, Invert Mode, Block
+    Passthrough, Frame 1–5) is a trigger; an output that reports its part's state (Fully
+    Charged, Has Target, Low Ammo, No Ammo, Needs Stirring, Call Passthrough) is a status.
+    Both draw as violet diamonds, and the name bubble adds "Trigger" or "Status signal". The
+    catalog has no socket role, so it comes from these names; any other name is power.
+  - **Switch light:** a part whose sheet offers "Switched on" (Switch, Smart Switch, Fluid
+    Switch & Pump, Small Generator) shows a light at its node's 3 o'clock, which no socket
+    takes: green when the reading says on, grey when off, the start setting before a reading.
+  - **Lamp glow:** a lamp whose reading is powered and that receives power glows behind its
+    node in its tint: warm, cool (fluorescent, strobe), red, green or blue (the industrial wall
+    lights, the siren red), amber (flasher) or pink (neon signs). Flasher, siren and strobe
+    show the glow for half of each flow period, so they blink while power flows.
 - **Values** (`NodeValues.kt`): under each node, the first that applies: the water it makes
   or uses, a store's level (with a battery's trend), what a source generates, what a
   consumer gets of what it needs, else what it passes on. A wire's pill shows rW, or ml/min
@@ -2121,7 +2136,8 @@ changes. This section covers what it reads and how; simulation mode comes with P
   - A part offers Duplicate, Label (Edit label when it has one) and Delete; a part whose item
     left the catalog only Delete; a wire only Delete (`holdMenuItems`).
   - A hold does not select. Letting go keeps the menu open; a pick acts as the sheet's icons
-    do, and a tap outside or Back closes it.
+    do, once, and a tap outside or Back closes it. The menu follows the board if it is still
+    moving (`menuAnchor`).
   - A label pick selects the part and opens its sheet with the label field open and focused.
   - Moving on past the slop closes the menu and goes on as a press would: the part follows
     the finger, or the board pans.
