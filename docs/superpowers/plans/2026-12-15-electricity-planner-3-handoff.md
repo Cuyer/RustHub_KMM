@@ -1,0 +1,587 @@
+# Electricity planner, stage 3: handoff
+
+2026-12-15. Stage 3 is the spec's Plan 3, the editor and Base tab. It is split in two: 3a is
+built, 3b is not written. This note is for whoever picks stage 3 up next. It says what is done,
+what is open and in what order, and lists every decision taken on the owner's behalf.
+
+## Where it stands
+
+- **3a is on main and pushed.** It is 13 commits after the plan's own commit `16ecca4c`,
+  ending at `04fa241a`, from `2026-12-14-electricity-planner-3a-editor.md` in this folder.
+  - It adds the Base tab, which holds Farming and Electricity as two segments, and the plans
+    list.
+  - It adds the board editor in edit mode:
+    - live readings and problems;
+    - autosave, undo and redo;
+    - the palette and the sheets;
+    - the tablet side panel and screen-reader support.
+- **These checks passed on 2026-12-14:**
+  - `./gradlew :shared:testAndroidHostTest`: 1054 tests, 0 failures, 1 skipped (the existing
+    `RestoreCredentialsLocalE2ETest`);
+  - `./gradlew :shared:compileKotlinIosSimulatorArm64`;
+  - no added line is over 100 characters;
+  - every new string key exists in all eight locales.
+- **A fresh whole-branch review (Opus) found nothing critical.** Its findings that matter are
+  not fixed yet: see section 1.
+- **Nothing has run on a device:** see section 2.
+- **3b is not written:** see section 3.
+- **`ELECTRICITY_PLANNER_ENABLED` is on in debug builds and off in release.**
+  - Keep it off in production Remote Config until sections 1 to 3 are done.
+  - The reference circuits in `docs/electricity-planner.md` §8–§8.10 must also be checked in
+    game first.
+
+## Read first
+
+- **The spec, which is the binding authority:**
+  `docs/superpowers/specs/2026-12-13-electricity-planner-design.md`.
+  - Its mockups are in `docs/superpowers/specs/2026-12-13-electricity-planner/`:
+    `editor-style.html` variant C, `water.html`, `nav-entry.html` and `sim-mode.html`.
+- **Plan 3a,** including the 21 rulings made while writing it.
+- **`docs/electricity-planner.md`:** the engine (§1–§8), catalog and storage (§9), and the
+  editor (§10).
+- **`CLAUDE.md`.**
+
+## Next steps, in order
+
+1. Fix the findings in section 1. Write a test for each that fails first.
+2. Run the device pass in section 2.
+3. Write Plan 3b with the writing-plans skill, then carry it out (section 3).
+4. Check the reference circuits in game, then turn the flag on.
+
+## 1. Open review findings
+
+Line numbers are at `04fa241a`. Paths are under
+`shared/src/commonMain/kotlin/pl/cuyer/rusthub/ui/feature/electricity/editor/`. Findings 1 to 3
+are the reviewer's Important findings. Findings 4 and 5 were rated Minor; I raised them to
+Important because of what a player hits. All five were checked against the code.
+
+1. **The keyboard covers the sheet's text fields on Android phones.**
+   - **Where:** `ElectricityEditorScreen.kt:328-343` (the sheet content) and
+     `ElementSheet.kt:286-359` (the label and number fields).
+   - **Why:**
+     - The app runs edge-to-edge with `adjustResize`, so the window never shrinks for the
+       keyboard.
+     - Material 3's `BottomSheetScaffold` adds no keyboard padding.
+     - Nothing in the feature applies `imePadding()` or `WindowInsets.ime`.
+   - **What a player hits:** they tap a lamp's Label field, or a timer's number, and the
+     keyboard covers the field, so they type without seeing it. iOS is probably fine: Compose
+     scrolls the focused field into view there.
+   - **Fix:** add `.imePadding()` to the sheet content's `Column`. Line 331 already applies
+     `consumeWindowInsets(innerPadding)`, so the keyboard is only padded above the bottom bar.
+2. **Closing the sheet doesn't save a typed label or number (phones).**
+   - **Where:** `ElectricityEditorScreen.kt:162-164` and `175-180`; `ElementSheet.kt:290-293`,
+     `306`, `315-319` and `346`.
+   - **Why:**
+     - `RetainedSheet` keeps the last element sheet composed after the selection clears.
+     - `BottomSheetScaffold` keeps its content composed while hidden.
+     - So closing the sheet (Back, a swipe down or a tap on the board) neither removes the
+       field nor takes its focus away. The fields save only on Done, on losing focus, or when
+       they are removed.
+   - **What a player hits:**
+     - They type "Kitchen" and close the sheet. The board keeps the old name until another
+       part is selected or the editor is left.
+     - After a swipe, the keyboard can stay up, typing into a hidden field.
+     - This breaks a Task 11 ruling and docs §10.2. Tablets are fine, because the side panel
+       removes its content when it closes.
+   - **Fix:** call `LocalFocusManager.current.clearFocus()` whenever the shown sheet becomes
+     NONE, in `closeSheet` and on a tap on the board. This also closes the palette search's
+     keyboard after a drag.
+3. **The side panel is unusable on a phone held sideways.**
+   - **Where:** `ElectricityEditorScreen.kt:145` and `376-379`; `EditorSidePanel.kt:35-51`;
+     `WireSheet.kt:63-116`; `PaletteSheet.kt:103-170`.
+   - **Why:** plan ruling 19 sends every window from Medium width to the panel, at any
+     height. At 360–412 dp of height, the top bar, bottom bar and gesture area leave about
+     100–150 dp for the panel's content, after its 48 dp close row.
+   - **What a player hits:**
+     - The wire sheet needs about 260 dp and doesn't scroll, so its second row of colours and
+       its Delete button are cut off. A wire can't be deleted.
+     - The palette grid gets a sliver.
+   - **Fix options:**
+     - Make each panel body scroll. The wire sheet gets `verticalScroll`. The palette's search
+       and tabs scroll away with the grid, for example as full-width header items.
+     - Or let the panel run the full height beside a shorter bottom bar.
+     - Switching to the phone bottom sheet at short heights gains nothing on its own: it sits
+       between the same two bars (a Task 11 ruling).
+4. **Tapping − or + throws away a typed number.** Rated Minor by the reviewer; raised to
+   Important.
+   - **Where:** `ElementSheet.kt:313` and `324-350`.
+   - **What a player hits:** they type 30 into a timer and tap +. The step is applied to the
+     old value, so it saves, say, 11. `rememberSaveable(value)` then resets the field, and
+     the 30 they typed is gone.
+   - **Fix:** save the typed value first (`commit()`), then step from it.
+5. **A wire with nothing flowing doesn't show its chosen colour.** Rated Minor by the
+   reviewer; raised to Important. The cause is in the plan, not the code.
+   - **Where:** `BoardCanvas.kt:537-554`, which follows plan line 1288: "a wire carrying
+     nothing is dashed `#958A75`".
+   - **Why it matters:** the spec's Wires section says each wire takes an in-game colour and
+     its sheet changes it. On a wire with nothing flowing, for example before any power
+     source is placed, choosing a colour changes nothing on the board.
+   - **Suggested fix:** draw such wires dashed in a muted version of their own colour. Confirm
+     the look with the owner against `editor-style.html`.
+
+**How to test these fixes.** The project has no Compose UI tests yet.
+- The test libraries are already downloaded: `androidx.compose.ui:ui-test` and
+  `ui-test-junit4` 1.13.0, which match Compose Multiplatform 1.13.0, are in the Gradle cache.
+- The shared module's tests run on Robolectric without Android resources:
+  - `withHostTest {}` doesn't include them, because merging them would need VKID's production
+    manifest placeholders. A comment in `shared/build.gradle.kts` explains this.
+  - Not yet checked: whether moko's `stringResource` works in such a test.
+  - `ComponentActivity` can be registered with Robolectric's
+    `ShadowPackageManager.addActivityIfNotPresent` instead of adding `ui-test-manifest`.
+- If that setup costs too much:
+  - Findings 2 and 4 can be pinned with tests on logic pulled out of the composables.
+  - Findings 1 to 3 can be checked in the device pass.
+
+The review's 6 other minor findings, and the rulings on what it set aside, are in section 4.
+
+## 2. Device pass
+
+It has never run. On the owner's Mac, as of 2026-12-14:
+- **Android:**
+  - Both emulators (`PT_Breeder_20261207` and `RustHub_QA_API36`) point at a system image that
+    was deleted: `system-images;android-36.1;google_apis_playstore;arm64-v8a`.
+  - Restoring it means downloading `arm64-v8a-36.1_r04.zip` (1.96 GB) from Google's Android
+    SDK repository, which needs the owner's yes. A real phone works too.
+  - Use the `productionDebug` build: App Check blocks the development flavour.
+- **iOS:**
+  - No simulators exist. The iOS 18.2 and 27.0 runtimes are installed, so one can be created
+    without a download.
+  - A new simulator makes its own App Check debug token. Only the owner can allow it, in the
+    Firebase console: App Check, then the iOS app, then Manage debug tokens. Without it the
+    app never gets past onboarding.
+
+The checklist is Plan 3a, Task 13:
+- Step 3 for Android, items 1–9.
+- Step 4 for iOS: items 1, 3, 4 and 6 on an iPad.
+
+Add these from the review:
+- the keyboard over sheet fields, on an Android phone;
+- closing the sheet after typing a label;
+- on a phone held sideways, deleting a wire and using the palette;
+- whether TalkBack reads out the message line and the problems chip when they first appear;
+- the frame time with 100 elements and 150 wires while flow animates. Each step of the dash
+  animation swaps the `PathEffect`, so all 150 dashed paths are rebuilt each time;
+- a pan that starts at the edge of the screen, which may trigger system Back;
+- stutter while the tablet side panel opens and closes.
+
+Task 13 stays open in the execution ledger until this pass is done.
+
+## 3. Plan 3b
+
+Not written yet. Its scope, from Plan 3a's header:
+- simulation mode, following `sim-mode.html`: the clock, speeds, pause and step;
+- the forecast chart, verdicts, event log and rain switch;
+- a copy of the engine's run that the forecast can work from;
+- the planner's interstitial ad, its pacing (the Remote Config keys `ADS_ELECTRICITY_*`), and
+  the simulation analytics.
+
+Before or while writing it:
+- **Replace the replay-only forecast first.** `docs/electricity-planner.md` §8.11 measures it
+  at about 140 ms × (cycles run + 1).
+- **How many free sessions before the ad is the owner's call.** The spec says the first
+  simulation is free, but Farming's interstitial has defaulted to 0 free sessions since
+  1.8.39.
+- **3a leaves two things out on purpose:**
+  - There is no "▶ Simulate" button (plan ruling 15).
+  - There is no Share item; sharing is Plan 4.
+- **Edit-mode readings run each plan for 2 game-seconds from its start time.** Water that
+  needs longer to arrive stays at its start level until simulation mode.
+
+## 4. Decisions to know about
+
+### Deferred minor findings
+
+From the review:
+- **A repeated refusal is cut short.** The same refusal again within 3 s doesn't restart its
+  timer and isn't read out again, because the timer is keyed on the refusal type
+  (`ElectricityEditorScreen.kt:223-228`). Fix: give each refusal an id.
+- **Opening or closing the tablet side panel rebuilds the whole board on every frame.**
+  - The scene is built inside `drawWithCache` (`BoardCanvas.kt:125-131`), which runs again on
+    every size change.
+  - The viewport size is read in composition (`ElectricityEditorScreen.kt:539`), and three
+    effects keyed on the size restart (lines 551-576).
+  - A fit-to-view cut off by a resize stays half-done, because `handledFit` is set before the
+    animation (line 560).
+  - Fix: build the scene in `remember(plan, catalog, readings, painters, words)`.
+- **Doc comments ended up on the wrong functions.**
+  - New KDocs were inserted under existing ones in `data/electricity/engine/entity/`:
+    `WaterPump.kt:39-40`, `WaterCatcher.kt:25-29` and `WaterPurifier.kt:60-64`. As a result,
+    `getPassthroughAmount`, `onStart` and `cook` lost their docs.
+  - `@Suppress("UNUSED_PARAMETER")` in `KoinInitializer.android.kt:100` now sits on
+    `electricityViewModelModule`, so the unused-`passphrase` warning on `platformModule` is
+    back.
+- **A comment contradicts the code.** `BoardCanvas.kt:548` says a wire that is "not read yet"
+  is dashed, but when it has no value the code draws it solid.
+- **The unknown-element check (Review Focus 1) is pinned less firmly than the plan says.** No
+  view-model test moves or deletes the unknown element itself;
+  `ElectricityEditorViewModelTest.kt:360-377` moves only the known one. The behaviour itself
+  is right.
+- **Screen readers don't announce the palette's "needs power" bolt badge**
+  (`PaletteSheet.kt:274-292`). Add it to the tile's description.
+
+From the execution ledger:
+- **Some items reuse a socket name.** The elevator has two "Call Elevator" inputs, so a wire's
+  socket reference can't tell them apart. This comes from how Plans 1 and 2 store wires.
+- **One test name has quotes in it,** which trips Kotlin's Windows file-name warning: Task 7's
+  `new plan creates "New plan", logs it and opens it`.
+
+### What the reviewer set aside
+
+All 15 stand. The device pass measures items 3, 13 and 14 and decides on item 15.
+1. Double-tapping the editor's back arrow can go back twice and leave Base. Every navigation
+   entry has worked this way since before 3a.
+2. A tap on Base before saved settings load opens Electricity. This is covered by a Task 5
+   ruling.
+3. The screen-reader targets are recomputed on every frame of a pan (a Task 12 ruling).
+4. Some items reuse a socket name (see the deferred findings above).
+5. Element and wire ids can overflow at `Int.MAX_VALUE`. Only a hand-crafted plan reaches
+   that.
+6. With an empty catalog, every element shows as unknown.
+   - The catalog can't become empty after its first download, and no plan can be created
+     without one.
+   - Plan 4 must handle a shared link opened on a fresh install.
+7. A database read error shows "This plan was deleted."
+   - Plan 2's storage turns errors into safe defaults by design.
+   - This is rare and doesn't crash.
+8. If the flag is turned off remotely while the restored screen stack still holds the
+   planner, the planner stays open for that session.
+   - The flag is read once (docs §10.8).
+   - Whether it should act as a kill switch is the owner's call.
+9. A full battery that is still being charged shows ▲. That's how the trend is defined
+   (docs §10.1).
+10. "Just now" stays on screen until the list changes, as intended.
+11. The debug test plans exist on Android only, because iOS doesn't pass `isDebug`.
+12. Duplicating a plan opens the copy on top of the original, so Back returns to the
+    original.
+13. The flow animation redraws the whole board at about 27 fps while anything flows. This is
+    the spec's animated flow.
+14. Text and the 96 px icons may look soft at 3× zoom.
+15. A pan that starts at the edge of the screen can trigger system Back. Autosave means
+    nothing is lost; the device pass decides on `systemGestureExclusion`.
+
+### Decisions made while carrying out 3a
+
+Appendix A lists all 88 decisions, word for word from the ledger, grouped by task.
+
+## Working rules
+
+- Commits go on `main`, by the owner's rule. Push only when the owner says so, and don't
+  deploy to Heroku without a yes.
+- Stage files by explicit path. Other sessions edit the same working tree. Never stage:
+  - `.DS_Store` or `*.xcuserstate` files;
+  - `iosApp/iosApp/InfoPlist.xcstrings` or `local.properties`;
+  - the untracked Room schema `34.json`.
+- Strings go in all eight locales as literal UTF-8, never as `\u` escapes. Text with counts
+  goes in `plurals.xml`.
+- Commit messages start with `Feat:`, `Fix:`, `Refactor:`, `Docs:` or `Chore:`.
+- The execution ledger, `.superpowers/sdd/2026-12-14-electricity-planner-3a-editor/progress.md`,
+  is ignored by git and exists only on the owner's Mac. This note carries everything in it
+  that matters.
+
+## Appendix A: decisions made while carrying out Plan 3a
+
+Word for word from the execution ledger. Each reads: the decision — why — what it costs if
+it is wrong.
+
+### Before Task 1 (pre-flight)
+
+- T9 ↔ T10: BoardOverlay. Ruling: T9 declares the full data class exactly as T10's Produces block
+  lists it (with `None`), so T10 only uses it — the plan's T9 text says "T10 fills it", which would
+  mean changing a type twice.
+
+### Task 1
+
+- generated power sums the ELECTRIC outputs of root entities that are not batteries — the plan's
+  "roots with hasPower" read 0 (a source never has hasPower), and batteries/water roots would count
+  stored power and ml — cost if wrong: none known; doc §10.1 says so.
+- start-time test bound 0.05 h, not 0.01 h — the game clock runs 24 h per 30 min, so 2 s is 0.0267 h
+  — cost: none.
+- small catcher in rain is 5003/60, not the plan's 5000/60 — ceil(10 × (0.25 + 500)) per the code
+  and doc §7.36 — cost: none.
+- pump and catcher report 0 when full (the game's code skips a full container); test name "8,5 ml"
+  (Kotlin names cannot hold '.') — cost: none.
+
+### Task 2
+
+- duplicateElement returns Pair? (null for a missing id) instead of the plan's non-null Pair — a
+  stale selection must not throw — cost: none.
+
+### Task 3
+
+- Logic is checked before the Power sources — the button carries generation 2 rW in the catalog and
+  would land in Power otherwise — cost: none.
+- digital clock, seismic sensor, RF receiver, OR switch and both reactive targets go under Logic
+  (triggers; spec §3 groups OR and RF receiver there) — cost if wrong: a player looks in another
+  tab; search still finds them.
+- hidden = any port other than ELECTRIC/FLUID (GENERIC too, which the engine cannot build), no
+  ports, or command.block — cost: none today (no GENERIC items).
+- timer length has no range — the game takes any finite length and the engine does not clamp (doc
+  §7.16) — cost: a player can set 0 s, which ends the timer at once, as in game.
+- containers (barrel, trough, catchers, both purifiers) offer WATER_SOURCE as well as START_LEVEL,
+  and the fuel generator offers SWITCHED_ON — the engine reads both there (LiquidContainer.onStart,
+  FuelGenerator.onStart) — cost: none.
+- the RF default is the rule (0) clamped to the frequency range (1), as the entities read it;
+  ElementSettingsSpec reads rule keys only and re-states the Mathf-style clamp, so presentation does
+  not import the data-layer engine — cost: a second copy of a one-line clamp.
+- kinds() follow SettingKind order, label first; added tests for palette order and for defaults
+  reading the same as empty settings across the fixture catalog — cost: none.
+
+### Task 4
+
+- outputs run left to right like the inputs (angle π − (j+1)π/(m+1) instead of the plan's
+  (j+1)π/(m+1), which put output 1 on the right) — cost: none.
+- added wireCurve(plan, catalog, wire): an end on an unknown element or a vanished port sits at the
+  rim's top (input) or bottom (output), so the wire stays drawn (Review Focus 1 and 5); null only
+  for an element missing from the plan — hitWire and the canvas use it.
+- culling grows a node by LABEL_MARGIN sideways as well as below (labels are wider than the node),
+  wires by 16 for stroke and pill; zoomed ignores a non-finite or non-positive factor; fitTransform
+  returns the default for an empty or unspecified viewport; hitElement prefers the last-drawn node;
+  wire hits measure to the 24 sampled segments, not the sample points — cost: none.
+
+### Task 5
+
+- Android's flag default reads the RemoteConfig's own `config?.isDebug == true` (the environment
+  holder it already reads) instead of BuildType.isDebug, whose requireConfig() throws if the holder
+  is unset — same value, no crash path — cost: none.
+- added tests for the data source mapping (fake DataStore) and the two Base segment use cases
+  (distinctUntilChanged) beyond the brief's three — cost: none.
+
+### Task 6
+
+- the autosaver never cancels a timer or a write: each timer writes only while its plan is still the
+  id's newest (identity check under the Mutex), and flush/flushAsync run the write in the
+  autosaver's own scope, so a caller cancelled mid-write (the editor cleared during a rename) cannot
+  drop a plan it already took. Every write, timer or flush, reports on results — cost: a few
+  sleeping coroutines after a burst of edits.
+- undo and redo keep the plan's current name (history snapshots hold old names, and rename is no
+  undo step), so the title never reverts while the stored name stays — added test "undo keeps a
+  renamed plan's new name" — cost: none.
+- added PlanEdits.checkPort (the one-port twin of check: UNKNOWN_PORT, PORT_TAKEN or null) for the
+  first wire-mode tap, sharing isWired with connect; TapPort outside wire mode is ignored — cost:
+  none.
+- input guards — AddElement needs a catalog short name and finite x/y, MoveElement finite x/y,
+  SetStartHour a finite 0 ≤ h < 24; an edit that changes nothing is no undo step and no save; new
+  elements get ElementSettingsSpec.defaults — cost: a dropped action if a gesture ever sends NaN.
+- after Delete the editor ignores every action and autosave result (no "plan was deleted" for your
+  own delete); a GONE save shows electricity_plan_removed once and drops the pending save; a failed
+  rename shows electricity_save_failed every time, a failed autosave once until the next SAVED —
+  cost: none.
+- readings run at once on open (no 150 ms wait), with the wait after a catalog change; an edit drops
+  a pendingPort or selection whose element or wire vanished — cost: none.
+- the tests use the real SnackbarController (collecting its events) rather than a relaxed mock,
+  FakePlanDataSource records updateCalls, and four tests beyond the brief cover flushAsync, per-id
+  holding, a wire problem's focus and re-tapping the pending port — cost: none.
+
+### Task 7
+
+- the plan and catalog fakes now emit on every write (StateFlow-backed), and the plan fake sorts
+  newest change first like the DAO's ORDER BY updated_at DESC — rows following stored plans and
+  Retry reaching READY need a flow that emits again — cost: none (test code).
+- electricity_new_plan_name_numbered is "New plan %1$d", the codebase's positional int style, not
+  the brief's "%d" — cost: none.
+- the stress plan cycles electric.fuelgenerator.small, battery.rechargable.small, electrical.branch,
+  electric.splitter, electrical.combiner, electric.switch and electric.simplelight (skipping any the
+  catalog lacks); "nearest" is board distance, ties by order; elements take
+  ElementSettingsSpec.defaults; its name "100-element test plan" is hard-coded and untranslated
+  because only debug builds reach it — cost: English in a debug-only row.
+- AddStressPlan needs a cached catalog and builds on the main thread (debug only); NewPlan and
+  AddStressPlan share the creating flag against double taps; a failed create or save shows
+  electricity_create_failed; a refresh that throws still clears refreshing (finally) — cost: a
+  moment of main-thread work in debug.
+- ElectricityPlanCreated keeps its source values as SOURCE_NEW and SOURCE_DUPLICATE in its
+  companion; tests beyond the brief cover the debug stress plan, OpenPlan and the stress plan's
+  determinism, and DemoPlansTest also rejects UNKNOWN_PORT and INVALID_WIRE — cost: none.
+
+### Task 8
+
+- the three new use cases are `single` like every use case in appModule, not `factory` as the brief
+  says — stateless, and the module's convention — cost: none.
+- Android registers the planner view models in `internal val electricityViewModelModule`, included
+  by platformModule, so ElectricityDependencyGraphTest can load them without the platform graph; iOS
+  registers them inline as factories next to FarmingViewModel — cost: one extra module val on
+  Android.
+- Android passes isDebug = AndroidEnvironmentConfigHolder.getConfigOrNull()?.isDebug == true (Task
+  5's flag-default pattern) so host tests need no app config; iOS keeps the BuildType.isDebug
+  default — cost: none in the app, where the config is set before Koin starts.
+- ElectricityPlansState gains stressPlanAvailable (= the VM's isDebug), which shows the debug
+  overflow, instead of the screen reading BuildType; the menu's content description "Debug tools" is
+  English like its item — cost: one state field.
+- topLevelNavKeys appends ElectricityPlans after Settings, so the stacks that existed keep their
+  saved-state positions — cost: none.
+- with the flag off both segments (and the editor) map to the Farming item, so a stack restored
+  across a flag change still shows the bar; switchSegment removes the target from deeper in the
+  stack before replacing the top (a repeated key crashes NavDisplay), with an extra test for it plus
+  `every segment and tab root owns a stack` and `each segment opens its own root` — cost: none.
+- the segment choice is written in NavigationRoot's coroutine scope, not the entry's, because the
+  switch disposes the entry and a cancelled caller can drop a DataStore update; the last segment is
+  collected with initial ELECTRICITY — cost: a Base tap in the first frames after launch could open
+  Electricity for a Farming user.
+- the Farming segment's label reuses the bar's existing `farming` string instead of a new
+  base_segment_farming, so the two never drift — cost: none.
+- rows read "N elements · <when>[ · from a link]" with an ElectricBolt icon; <when> is a new
+  electricity_just_now under a minute, then the app's minutes/hours/days/weeks_ago plurals (no "0
+  minutes ago"); element counts are a new plural, with fr/es/pt using one/other like their other
+  plurals — cost: one extra string × 8 locales.
+- "New plan" is an extended FAB (Medium, or the 56 dp one in short windows: the Raids tab's
+  pattern), shown when the parts list is ready and plans exist; the empty state carries its own
+  button; OFFLINE with plans shows a one-line notice with Try again above the rows; LOADING and
+  not-yet-loaded plans show LoadingIndicator — cost: no "New plan" while the parts list is missing,
+  when there is nothing to place anyway.
+- both segments show BaseHeader as their list's first item inside Farming's 720 dp / 16 dp column,
+  under identical "Base" top bars, so the switch stays put across segments — cost: the switch
+  scrolls away with the list.
+- the editor entry sends Stop on ON_STOP (autosave flushes when the app is backgrounded) and maps
+  NavigateUp to navigator.goBack(); its top bar is a plain TopAppBar with the plan name and an up
+  arrow; MISSING reuses electricity_plan_removed — cost: none.
+- the baseline farming journey taps NAV_BASE and then the Farming segment (tag base_segment_farming)
+  when Base is present, else NAV_FARMING, so it reaches FARMING_ROOT with the flag either way —
+  cost: the journey leaves the stored segment on Farming.
+- Step 5's Android smoke check is deferred to Task 13's device pass: the SDK has no system images
+  (Pixel_9_Pro_imp is gone; both remaining AVDs need the missing android-36.1 image, a download that
+  needs the owner's OK) and `simctl spawn` on the booted "RustHub QA" simulator hung — cost: a
+  runtime-only fault in Base navigation surfaces later.
+
+### Task 9
+
+- nodeValue's order is water now → level of a store that uses no power → generation of a source that
+  uses no power → a power consumer's demand → passing, where "uses power" is the engine's needed > 0
+  plus an electric input, because a pump is a container with a catalog generation (its water) that
+  also uses power, so the brief's order would show its tank level; extra tests pin the unpowered
+  pump (Demand(0, 5)), the sprinkler (Water(−120)) and the barrel — cost: none found; a part type
+  not covered by the tests may pick a less useful value.
+- water stores read their level without a trend; only batteries say charging/draining — cost: a
+  barrel never says it is filling.
+- pipes, water ports and water pills use water.html's colours (#3FA7D6, pill
+  #10202A/#1E5A73/#8FD3EE, flow #E6F7FD) instead of the brief's #4F8FE8, which is the blue wire's
+  colour, so a blue power wire never reads as a pipe; spec "pipes are thicker and blue" holds —
+  cost: none.
+- pipes stay blue while they carry nothing (edit mode reads water only after 20 s, so every pipe
+  would otherwise be grey dashes); only power wires carrying nothing are dashed grey; before the
+  first readings wires keep their colour and show no pills — cost: an empty pipe looks like a full
+  one apart from the flow dashes and its pill.
+- a water pill reads amount × 60 ml/min (a fluid link moves its amount every game-second, doc §10.1;
+  plan Ruling 17), and node water values carry a sign ("+510 ml/min" makes, "−120 ml/min" uses) —
+  cost: none.
+- from the mockup, a consumer getting no power draws at 50 % (the unlit ceiling light), and every
+  store gets a level ring (blue for water); the canvas also draws the selection (node ring, wire
+  highlight) and the pending wire-mode port, which the state already holds — cost: none.
+- BoardOverlay is declared with Task 10's full interface and the canvas already draws it (dragged
+  node with its wires, the connect line, lit and hover ports), so Task 10 only produces it — cost:
+  none; Task 10 checks it on a device.
+- board units are dp, so the canvas scales the transform by density; texts are measured at 1 px per
+  sp with the user's font scale and drawn inside the board transform (they zoom with the board),
+  cached by kind and string across rebuilds; the dot grid is drawn in screen space as 2 dp dots in
+  one drawRawPoints call — cost: none.
+- pills widen to fit their text (minimum 32) because "720 ml/min" does not fit 32; labels are at
+  most 120 units wide, one line, ellipsized, with the value line under the name — cost: none.
+- the flow animation redraws the whole board at each of its 16 phases (about 27 redraws a second
+  while something flows) instead of caching static layers; if Task 13's 100-element check janks,
+  record the layers below and above the flow — cost: battery while a plan with flowing wires sits
+  open.
+- electricity_board_empty names the "+ Element" button, so Task 11's electricity_add_element must
+  use the same word per locale (de "+ Element", fr "+ Élément", es/pt "+ Elemento", pl "+ Element",
+  ru "+ Элемент", uk "+ Елемент") — cost: none if Task 11 follows it.
+- the editor holds a plain remembered BoardTransform until Task 10 adds rememberSaveable and
+  fitting; Step 5's look on a device moves to Task 13's device pass (no emulator image, see Task 8)
+  — cost: a drawing fault surfaces later.
+
+### Task 10
+
+- inside a node a press goes to the nearer of a port and the node's centre, because the spec's 48 dp
+  port targets would otherwise cover almost all of a 56 dp node at scale 1 and leave nothing to
+  grab; extra test `inside a node a press nearer a port than the centre connects`, and the grab test
+  presses within a port's reach — cost: a press just inside the rim between two ports may move
+  instead of connect.
+- outside wire mode a tap on a port selects the element it sits on (rim points are a float away from
+  the node radius), and releasing back on the starting port cancels quietly; hover marks only a lit
+  port — cost: none.
+- a drag refusal reaches the same rejection line as a tap refusal through a new
+  ElectricityEditorAction.Refused(reason) that sets state.rejection (test `a connection the board
+  refused shows why and changes nothing`) — cost: one action the plan did not list.
+- BoardInteraction.overlay(gesture) builds the overlay (pure, tested), so the pointer code only
+  forwards; a dropped element stays drawn at its drop until the plan changes (the screen clears the
+  overlay on each new plan), so it never snaps back for a frame while the view model's state arrives
+  — cost: a drop that leaves the plan unchanged keeps a harmless overlay until the next gesture.
+- boardGestures stays a plain Modifier and the screen passes rememberUpdatedState-reading lambdas;
+  the transform saver stores three floats (x, y, scale), not two; fit and focus animate over 300 ms
+  with FastOutSlowIn, focus keeps the zoom; the first-fit flag is saved but the handled fit count is
+  not (a surviving view model keeps its count, a new one restarts at zero) — cost: none.
+- Step 5's try on Android moves to Task 13's device pass (no emulator image) — cost: a gesture fault
+  surfaces later.
+
+### Task 11
+
+- palette categories are segmented tabs (water.html), not the brief's headed grids; a typed search
+  spans all categories and hides the tabs — the mockup shows tabs, and four headed grids make a tall
+  sheet — cost if wrong: one more tap to reach another category.
+- ElectricityEditorState carries `rules` (VM test added) — the element sheet's steppers need the
+  overridden ranges and the state had none — cost if wrong: none known.
+- strings beyond the brief's list: ten wire-colour names (swatch screen-reader labels; GRAY is
+  "Default" and saves no colour), decrease/increase (stepper labels), no_parts_found — screen
+  readers need names and an empty search needs a line — cost if wrong: thirteen more strings to
+  translate.
+- the problem count's "!" is a warning icon, not part of the string — keeps the plural clean in
+  eight locales — cost if wrong: none.
+- clockParts/startHourOf helpers; minutes round down with a 1e-6 epsilon (23.999 shows 23:59, 7+6/60
+  shows 07:06) — matches the tests and float drift — cost if wrong: a minute off at the edges.
+- the timer stepper is limited to 1..86 400 s in the sheet — the spec gives no timer range (§7.16
+  says any finite length) — cost if wrong: a plan needing a timer over a day can't be built.
+- label and number fields save on Done, on leaving the field, or when the sheet goes — one undo step
+  per edit, not per keystroke — cost if wrong: an edit typed and abandoned by Back is still saved.
+- the sheet sits only over the board (a BottomSheetScaffold inside the editor's Scaffold) — the
+  strip and buttons stay visible as in the mockup — cost if wrong: less board height while a sheet
+  is open.
+- tapping a problem row closes the problems sheet and FocusProblem selects that element or wire, so
+  its own sheet opens with its problems — the brief says the row closes the sheet; the VM (Task 6)
+  selects what it focuses — cost if wrong: going back to the list takes the strip again.
+- a tap on empty board closes the palette and problems sheets too — one way to dismiss any sheet —
+  cost if wrong: none known.
+- the palette stays closed after a drop; tap-to-place targets the middle of the board above the
+  sheet and repeated taps stack parts on one spot — simplest predictable placement — cost if wrong:
+  parts placed twice overlap until moved.
+- no drop-target ring or "drop on the board" hint; a long press released without moving drops the
+  part where the finger is — the ghost already shows where it goes — cost if wrong: a first-time
+  drag is less guided.
+- French copy uses plain spaces before ? and :, like most existing fr strings — consistency with the
+  app — cost if wrong: typographic nit.
+- Back closes an open sheet, then leaves wire mode, before it leaves the editor (BackHandler, as the
+  raid list's selection mode does) — not in the brief; Back leaving the editor with a sheet open
+  felt wrong — cost if wrong: one more Back press.
+- the element sheet header shows the part's catalog name and live value; its label is edited in the
+  field just below rather than repeated in the header — the brief's "name and label" is met by the
+  header plus the field — cost if wrong: a labelled part's sheet title isn't its label.
+- Step 5 (building a plan on Android) is deferred to Task 13's device pass, like Tasks 8 and 10 — no
+  emulator image is installed and downloading one needs the owner's yes — cost if wrong: sheet
+  layout bugs surface later.
+
+### Task 12
+
+- electricity_a11y_port takes four values ("%1$s, %2$s, %3$s, %4$s": element, socket, direction,
+  free/wired), not the brief's three — the brief names four facts for three slots, and joining two
+  in code isn't localizable — cost if wrong: none.
+- port targets carry no problems; the element's own target reads them — a socket has no problems of
+  its own — cost if wrong: none known.
+- every semantics node is at least 48 dp square, otherwise the node's or socket's size at the
+  current zoom — a reachable target at any zoom — cost if wrong: neighbouring sockets' nodes overlap
+  at low zoom.
+- element and pending-socket nodes report `selected`; a node in wire mode on the element body
+  selects it, as a tap on the body does — mirrors the board — cost if wrong: none.
+- in the side panel a palette drag keeps the panel open, during and after the drop — the board is in
+  view beside it, unlike the phone sheet that hides on lift — cost if wrong: none known.
+- the side panel has a close button reusing the existing "Dismiss" string — a panel needs a visible
+  way out on tablets without Back — cost if wrong: none.
+- Back now uses NavigationBackHandler (navigationevent-compose) instead of the deprecated
+  BackHandler from Task 11 — no new deprecation warning; the raid list keeps its own — cost if
+  wrong: none.
+- the semantic targets are recomputed on each pan frame (the layer recomposes only when the set
+  changes) — simplest correct derived set — cost if wrong: small per-frame allocations during a pan;
+  Task 13 measures on device.
+
+### Task 13
+
+- Step 1 doc §10.2–§10.8 written; three KDoc section pointers fixed in the same Docs commit
+  (Autosaver §10.3, Palette §10.6, ElementSettingsSpec §10.2) — Ruling: the Docs commit carries
+  those three comment fixes beyond "just the doc" — they point at the sections the doc now has —
+  cost if wrong: none.
+- the whole-plan review runs now, before the device pass — the device steps wait on the owner, and
+  the review needs no device — cost if wrong: fixes from the device pass get no fresh review.
