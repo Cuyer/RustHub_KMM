@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.ui.feature.electricity.editor
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import pl.cuyer.rusthub.domain.model.electricity.WireColor
 
 /**
@@ -101,4 +102,16 @@ internal object BoardPalette {
         WireColor.LIGHT_BLUE -> Color(0xFF7CC4F0)
         WireColor.GRAY, null -> Color(0xFF9E9E9E)
     }
+
+    /**
+     * A power wire carrying nothing, drawn dashed: the mockup's grey for the default colour,
+     * else the wire's own colour pulled towards that grey, so a colour picked before any
+     * power flows still shows on the board.
+     */
+    fun offWire(color: WireColor?): Color = when (color) {
+        WireColor.GRAY, null -> Muted
+        else -> lerp(wire(color), Muted, OFF_WIRE_GREY)
+    }
+
+    private const val OFF_WIRE_GREY = 0.45f
 }

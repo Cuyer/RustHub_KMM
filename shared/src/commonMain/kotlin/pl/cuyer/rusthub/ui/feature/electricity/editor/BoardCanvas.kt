@@ -286,6 +286,8 @@ private class WireDraw(
     val path: Path,
     val water: Boolean,
     val color: Color,
+    /** The dashed colour while it carries nothing. */
+    val offColor: Color,
     val flowing: Boolean,
     /** Null until the plan has readings. */
     val pill: TextLayoutResult?,
@@ -353,6 +355,7 @@ private fun buildScene(
             path = Path().apply { trace(curve) },
             water = wire.kind == IoKind.FLUID,
             color = BoardPalette.wire(wire.color),
+            offColor = BoardPalette.offWire(wire.color),
             flowing = (reading?.amount ?: 0) > 0,
             pill = if (readings == null) null else texts.pill(pill.text),
             pillState = pill.state,
@@ -545,12 +548,13 @@ private fun DrawScope.drawWire(
             drawPath(path, wire.color, style = strokes.wire)
             drawPath(path, BoardPalette.PowerFlow, style = strokes.flow[phase])
         }
-        // A power wire carrying nothing (or not read yet) is dashed, as when a switch is off.
+        // Before the first readings a power wire is drawn solid in its colour.
         wire.pill == null -> {
             drawPath(path, BoardPalette.WireOutline, style = strokes.wireOutline)
             drawPath(path, wire.color, style = strokes.wire)
         }
-        else -> drawPath(path, BoardPalette.Muted, style = strokes.off)
+        // A power wire carrying nothing is dashed, as when a switch is off.
+        else -> drawPath(path, wire.offColor, style = strokes.off)
     }
 }
 
