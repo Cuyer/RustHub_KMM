@@ -1,5 +1,7 @@
 package pl.cuyer.rusthub.ui.feature.electricity.editor
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import pl.cuyer.rusthub.domain.model.electricity.ElementReading
 import pl.cuyer.rusthub.domain.model.electricity.IoKind
 import pl.cuyer.rusthub.domain.model.electricity.IoPort
@@ -47,6 +49,10 @@ enum class GlowTint { WARM, COOL, RED, GREEN, BLUE, AMBER, NEON }
 /** How a lamp glows: its colour, and whether it blinks (warning lamps). */
 data class LampGlow(val tint: GlowTint, val blinks: Boolean)
 
+/** Whether a glow round [center] reaches [rect]: it spreads past its node, so it culls apart. */
+fun isGlowVisible(center: Offset, rect: Rect): Boolean =
+    Rect(center, BoardPalette.GLOW_RADIUS).overlaps(rect)
+
 /** The glow of a lamp that has power and receives some; null for no glow now. */
 fun lampGlow(shortName: String, reading: ElementReading?): LampGlow? {
     val glow = lamps[shortName] ?: return null
@@ -60,7 +66,7 @@ private val lamps: Map<String, LampGlow> = buildMap {
         names.forEach { put(it, LampGlow(tint, blinks = true)) }
     steady(
         GlowTint.WARM,
-        "ceilinglight", "electric.bulbstringlights", "electric.fairylights",
+        "ceilinglight", "electric.bulbstringlights", "electric.chandelier", "electric.fairylights",
         "electric.simplelight", "electric.spotlight", "electric.spotlight.tripod",
         "electric.tablelight", "industrial.wall.light", "searchlight", "soundlight",
         "laserlight", "xmas.lightstring.advanced",

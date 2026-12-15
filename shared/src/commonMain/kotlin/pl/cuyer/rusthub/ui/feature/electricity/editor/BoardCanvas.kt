@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -497,6 +498,7 @@ private fun DrawScope.drawScene(
         translate(transform.offset.x * px, transform.offset.y * px)
         scale(transform.scale * px, transform.scale * px, pivot = Offset.Zero)
     }) {
+        drawGlows(scene, moving, visible, phase, strokes)
         val wires = scene.wires
         for (i in wires.indices) {
             val wire = wires[i]
@@ -524,7 +526,6 @@ private fun DrawScope.drawScene(
                 center = center ?: Offset(node.element.x, node.element.y),
                 scene = scene,
                 strokes = strokes,
-                phase = phase,
                 selected = selection.isElement(node.element.id),
                 overlay = overlay,
                 pendingPort = pendingPort,
@@ -532,6 +533,30 @@ private fun DrawScope.drawScene(
             )
         }
         drawConnectLine(overlay, strokes, scratch)
+    }
+}
+
+/**
+ * Every lamp's glow, under the wires, pills and nodes, so it tints none of them. A warning
+ * lamp shows its glow for half of each flow period.
+ */
+private fun DrawScope.drawGlows(
+    scene: BoardScene,
+    moving: Pair<String, Offset>?,
+    visible: Rect,
+    phase: Int,
+    strokes: BoardStrokes,
+) {
+    val nodes = scene.nodes
+    for (i in nodes.indices) {
+        val node = nodes[i]
+        val glow = node.glow ?: continue
+        if (glow.blinks && phase >= BoardPalette.FLOW_PHASES / 2) continue
+        val center = node.center(moving) ?: Offset(node.element.x, node.element.y)
+        if (!isGlowVisible(center, visible)) continue
+        translate(center.x, center.y) {
+            drawCircle(strokes.glow(glow.tint), BoardPalette.GLOW_RADIUS, Offset.Zero)
+        }
     }
 }
 
@@ -622,21 +647,12 @@ private fun DrawScope.drawNode(
     center: Offset,
     scene: BoardScene,
     strokes: BoardStrokes,
-    phase: Int,
     selected: Boolean,
     overlay: BoardOverlay,
     pendingPort: PortRef?,
     showLabels: Boolean,
 ) {
     val alpha = if (node.dimmed) BoardPalette.DIMMED_ALPHA else 1f
-    // A warning lamp shows its glow for half of each flow period.
-    node.glow?.let { glow ->
-        if (!glow.blinks || phase < BoardPalette.FLOW_PHASES / 2) {
-            translate(center.x, center.y) {
-                drawCircle(strokes.glow(glow.tint), BoardPalette.GLOW_RADIUS, Offset.Zero)
-            }
-        }
-    }
     if (node.known) {
         drawCircle(BoardPalette.NodeFill, NODE_RADIUS, center, alpha)
         drawCircle(BoardPalette.NodeStroke, NODE_RADIUS, center, alpha, strokes.nodeOutline)

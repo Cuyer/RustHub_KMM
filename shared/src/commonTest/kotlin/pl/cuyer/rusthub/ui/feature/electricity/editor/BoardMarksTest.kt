@@ -1,5 +1,7 @@
 package pl.cuyer.rusthub.ui.feature.electricity.editor
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import pl.cuyer.rusthub.domain.model.electricity.ElementReading
 import pl.cuyer.rusthub.domain.model.electricity.ElementSettings
 import pl.cuyer.rusthub.domain.model.electricity.IoKind
@@ -9,7 +11,9 @@ import pl.cuyer.rusthub.domain.model.electricity.PortDirection.INPUT
 import pl.cuyer.rusthub.domain.model.electricity.PortDirection.OUTPUT
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class BoardMarksTest {
 
@@ -103,6 +107,25 @@ class BoardMarksTest {
         assertEquals(LampGlow(GlowTint.AMBER, true), lampGlow("electric.flasherlight", lit))
         assertEquals(LampGlow(GlowTint.RED, true), lampGlow("electric.sirenlight", lit))
         assertEquals(LampGlow(GlowTint.COOL, false), lampGlow("electric.fluorescentlight", lit))
+    }
+
+    @Test
+    fun `a chandelier with power glows warm`() {
+        assertEquals(
+            LampGlow(GlowTint.WARM, blinks = false),
+            lampGlow("electric.chandelier", reading(powered = true, input = 4)),
+        )
+    }
+
+    @Test
+    fun `a glow shows while any of it reaches the view, the node out of it`() {
+        val view = Rect(0f, 0f, 400f, 800f)
+        // 40 units below the view: the node is culled, its glow (54 units round) still shows.
+        val below = Offset(200f, 840f)
+
+        assertFalse(isVisible(PlacedElement("l", "ceilinglight", below.x, below.y), view))
+        assertTrue(isGlowVisible(below, view))
+        assertFalse(isGlowVisible(Offset(200f, 860f), view))
     }
 
     @Test
