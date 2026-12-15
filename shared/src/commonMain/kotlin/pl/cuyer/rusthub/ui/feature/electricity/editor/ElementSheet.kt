@@ -317,13 +317,19 @@ private fun NumberSetting(label: String, value: Int, range: IntRange, onValue: (
         if (typed != null && typed != value) onValue(typed) else text = value.toString()
     }
     DisposableEffect(Unit) { onDispose { commit() } }
+    val stepBy: (Int) -> Unit = { step ->
+        val next = stepNumber(text, value, range, step)
+        text = next.toString()
+        if (next != value) onValue(next)
+    }
+    val shown = text.toIntOrNull()?.coerceIn(range) ?: value
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(spacing.xsmall),
     ) {
         IconButton(
-            onClick = { onValue((value - 1).coerceIn(range)) },
-            enabled = value > range.first,
+            onClick = { stepBy(-1) },
+            enabled = shown > range.first,
             shapes = IconButtonDefaults.shapes(),
         ) {
             Icon(
@@ -346,8 +352,8 @@ private fun NumberSetting(label: String, value: Int, range: IntRange, onValue: (
                 .onFocusChanged { if (!it.isFocused) commit() },
         )
         IconButton(
-            onClick = { onValue((value + 1).coerceIn(range)) },
-            enabled = value < range.last,
+            onClick = { stepBy(1) },
+            enabled = shown < range.last,
             shapes = IconButtonDefaults.shapes(),
         ) {
             Icon(
@@ -433,6 +439,15 @@ private fun PercentSetting(label: String, value: Int, onValue: (Int) -> Unit) {
             modifier = Modifier.semantics { contentDescription = label },
         )
     }
+}
+
+/**
+ * The number a − or + tap saves: it steps from what the field shows, so a typed number is
+ * kept, and only a blank or unreadable field steps from the saved [value].
+ */
+internal fun stepNumber(text: String, value: Int, range: IntRange, step: Int): Int {
+    val from = text.toIntOrNull()?.coerceIn(range) ?: value
+    return (from + step).coerceIn(range)
 }
 
 private const val LABEL_MAX_LENGTH = 32
