@@ -19,7 +19,6 @@ import pl.cuyer.rusthub.domain.model.electricity.WireReading
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.sign
-import kotlin.random.Random
 
 /**
  * One run of a plan, frame by frame, the way a server runs it (docs/electricity-planner.md
@@ -72,7 +71,7 @@ class Simulation private constructor(
     /** Frames actually processed; idle frames are jumped over. */
     internal var framesStepped: Long = 0
         private set
-    override val random: Random = Random(0)
+    override val random: CopyableRandom = CopyableRandom(0)
     override val rf: RfRegistry = RfRegistry()
     override val gameSeconds: Double get() = frame / fps
     override val hourOfDay: Double get() = clock.hourOfDay(gameSeconds)
