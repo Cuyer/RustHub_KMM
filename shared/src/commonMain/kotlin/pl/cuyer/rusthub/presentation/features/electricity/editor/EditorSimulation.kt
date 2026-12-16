@@ -54,6 +54,9 @@ internal class EditorSimulation(
     private var lastForecastFrom: Double? = null
     private var dirtySinceMs: Long? = null
 
+    /** When the "forecasting" label went up, while it is up. */
+    private var labelShownAtMs: Long? = null
+
     /** Real seconds ticked while a tick ran, for the next one (ruling 7). */
     private var pendingRealSeconds = 0.0
 
@@ -88,6 +91,7 @@ internal class EditorSimulation(
             forecastSamples = emptyList()
             lastForecastFrom = null
             dirtySinceMs = null
+            labelShownAtMs = null
             pendingRealSeconds = 0.0
             state.update {
                 it.copy(
@@ -111,6 +115,7 @@ internal class EditorSimulation(
         session = null
         past.clear()
         forecastSamples = emptyList()
+        labelShownAtMs = null
         pendingRealSeconds = 0.0
         state.update { it.copy(simulation = null) }
     }
@@ -196,16 +201,16 @@ internal class EditorSimulation(
             forecastSamples = emptyList()
             lastForecastFrom = null
             dirtySinceMs = null
+            // The chart stays on screen with the restarted past, and the verdict until the new
+            // forecast replaces it, so nothing blinks out and back (owner, 2026-12-16).
+            val chart = chartAt(frame.clock.gameSeconds)
             state.update {
                 it.copy(
                     readings = frame.readings,
                     simulation = it.simulation?.copy(
                         clock = frame.clock,
                         raining = frame.raining,
-                        chart = null,
-                        verdict = null,
-                        verdictHour = null,
-                        forecasting = false,
+                        chart = chart,
                         log = newestFirst(live, frame.events, emptyList()),
                     ),
                 )
@@ -269,26 +274,34 @@ internal class EditorSimulation(
         dirtySinceMs = null
         lastForecastFrom = now
         val generation = run
-        updateUi { it.copy(forecasting = true) }
         forecastJob = scope.launch {
+            // Most forecasts land within a frame or two: only a slow one shows the label.
+            val label = launch {
+                delay(FORECAST_LABEL_DELAY_MS)
+                labelShownAtMs = elapsedMs()
+                updateUi { it.copy(forecasting = true) }
+            }
             val job = withContext(engine) { live.forecastJob() }
             lastForecastFrom = job.fromGameSeconds
             val result = withContext(computeDispatcher) { job.run() }
+            label.cancel()
             ensureActive()
             if (generation != run) return@launch
             forecastSamples = result.samples
             val verdict = forecastVerdict(result, kinds)
             val verdictHour = verdict?.let { live.hourOfDay(it.atSeconds) }
             val chart = chartAt(state.value.simulation?.clock?.gameSeconds ?: now)
-            updateUi {
-                it.copy(
-                    verdict = verdict,
-                    verdictHour = verdictHour,
-                    chart = chart,
-                    forecasting = false,
-                )
-            }
+            updateUi { it.copy(verdict = verdict, verdictHour = verdictHour, chart = chart) }
+            hideLabel()
         }
+    }
+
+    /** Takes the label down, once it has been up for [FORECAST_LABEL_MIN_MS]. */
+    private suspend fun hideLabel() {
+        val shownAt = labelShownAtMs ?: return
+        delay(shownAt + FORECAST_LABEL_MIN_MS - elapsedMs())
+        labelShownAtMs = null
+        updateUi { it.copy(forecasting = false) }
     }
 
     private fun updateUi(change: (SimulationUiState) -> SimulationUiState) = state.update {
@@ -313,5 +326,11 @@ internal class EditorSimulation(
         /** A tick never counts more than this much real time (ruling 6). */
         const val MAX_TICK_SECONDS = 0.5
         const val FORECAST_DEBOUNCE_MS = 300L
+
+        /** How long a forecast runs before the "forecasting" label goes up. */
+        const val FORECAST_LABEL_DELAY_MS = 400L
+
+        /** How long the label stays up once shown, so it never flashes. */
+        const val FORECAST_LABEL_MIN_MS = 500L
     }
 }

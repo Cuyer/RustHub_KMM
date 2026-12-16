@@ -4,14 +4,18 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.spyk
 import io.mockk.verify
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -45,6 +49,7 @@ import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.Fore
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.StringProvider
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -100,15 +105,31 @@ class ElectricityEditorSimulationTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private class Editor(val vm: ElectricityEditorViewModel) {
+    private class Editor(
+        val vm: ElectricityEditorViewModel,
+        /** Every state the screen saw, in order. */
+        val history: List<ElectricityEditorState>,
+    ) {
         val state: ElectricityEditorState get() = vm.state.value
         val sim: SimulationUiState get() = assertNotNull(state.simulation)
         fun act(action: ElectricityEditorAction) = vm.onAction(action)
     }
 
+    /** Each block of engine or forecast work takes [ms] of the test's virtual time. */
+    private class SlowCompute(private val scope: CoroutineScope, private val ms: Long) :
+        CoroutineDispatcher() {
+        override fun dispatch(context: CoroutineContext, block: Runnable) {
+            scope.launch {
+                delay(ms)
+                block.run()
+            }
+        }
+    }
+
     private fun TestScope.open(
         plan: ElectricityPlan,
         startSimulation: StartElectricitySimulationUseCase = StartElectricitySimulationUseCase(),
+        compute: CoroutineDispatcher = StandardTestDispatcher(testScheduler),
     ): Editor {
         plans.plans[plan.id] = PlanDecodeResult.Decoded(plan) to false
         val vm = ElectricityEditorViewModel(
@@ -128,13 +149,16 @@ class ElectricityEditorSimulationTest {
             analytics = analytics,
             snackbarController = SnackbarController,
             stringProvider = strings,
-            computeDispatcher = StandardTestDispatcher(testScheduler),
+            computeDispatcher = compute,
             elapsedMs = { testScheduler.currentTime },
         )
         // The state is shared while subscribed: keep it subscribed, as the screen does.
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
+        val history = mutableListOf<ElectricityEditorState>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            vm.state.collect { history += it }
+        }
         advanceUntilIdle()
-        return Editor(vm)
+        return Editor(vm, history)
     }
 
     private fun TestScope.started(plan: ElectricityPlan): Editor = open(plan).also {
@@ -315,6 +339,62 @@ class ElectricityEditorSimulationTest {
         assertNull(editor.sim.chart?.water)
         assertFalse(editor.sim.forecasting)
     }
+
+    @Test
+    fun `a quick forecast never shows the forecasting label`() = runTest {
+        val editor = started(battery)
+
+        advanceUntilIdle()
+
+        assertNotNull(editor.sim.verdict)
+        assertTrue(editor.history.none { it.simulation?.forecasting == true })
+    }
+
+    @Test
+    fun `a slow forecast shows the label after 400 ms and keeps it up for 500 ms`() = runTest {
+        // Start lands at 300 ms, the forecast is asked for then and lands at 900 ms.
+        val editor = open(battery, compute = SlowCompute(backgroundScope, 300L))
+        val t0 = currentTime
+        editor.act(ElectricityEditorAction.StartSimulation)
+
+        advanceTimeBy(699L)
+        runCurrent()
+        assertEquals(t0 + 699L, currentTime)
+        assertFalse(editor.sim.forecasting)
+
+        advanceTimeBy(2L)
+        runCurrent()
+        assertTrue(editor.sim.forecasting)
+        assertNull(editor.sim.verdict)
+
+        advanceTimeBy(300L)
+        runCurrent()
+        assertNotNull(editor.sim.verdict)
+        assertTrue(editor.sim.forecasting)
+
+        advanceTimeBy(250L)
+        runCurrent()
+        assertFalse(editor.sim.forecasting)
+    }
+
+    @Test
+    fun `restarting keeps the chart and the verdict on screen until the new forecast`() =
+        runTest {
+            val editor = started(battery)
+            editor.act(ElectricityEditorAction.SimulationTick(0.5))
+            advanceUntilIdle()
+            assertNotNull(editor.sim.chart)
+            assertNotNull(editor.sim.verdict)
+            val before = editor.history.size
+
+            editor.act(ElectricityEditorAction.RestartSimulation)
+            advanceUntilIdle()
+
+            val after = editor.history.drop(before).mapNotNull { it.simulation }
+            assertTrue(after.isNotEmpty())
+            assertTrue(after.all { it.chart != null && it.verdict != null })
+            assertEquals(0.0, editor.sim.clock.gameSeconds)
+        }
 
     @Test
     fun `a plan with no store has no chart, no verdict and is not forecasting`() = runTest {
