@@ -117,6 +117,43 @@ the fifth is a design question still open.
 - **Not checked:** TalkBack does not announce a socket's role; the menu on iOS, where a popup
   appears mid-touch; the keyboard after a label pick on Android 8–10.
 
+## Update, 2026-12-16: Plan 3b done
+
+Plan 3b, `2026-12-15-electricity-planner-3b-simulation.md` in this folder, is on `main`, not
+pushed. `docs/electricity-planner.md` §4.4, §8.11, §10.9 and §10.10 describe what it built.
+
+- **What it adds:**
+  - simulation mode: ▶ in the top bar, the clock with speeds, pause, step and restart, taps
+    that toggle or press parts, the rain switch, the chart, the verdict and the event log;
+  - a forecast that runs an exact copy of the live run, so its cost no longer grows with the
+    run;
+  - the planner's interstitial on leaving the editor, paced like Farming's, with a cooldown
+    shared between the two features.
+- **Owner decisions (2026-12-15 and 2026-12-16):**
+  - `ADS_ELECTRICITY_FREE_SESSIONS` defaults to 0;
+  - interstitials default to on on both platforms for both features; Farming's Android
+    default changed in `260019e5`;
+  - "Forecasting" must never flash, and a restart must not blank the chart (`3d4dad02`);
+  - the planner's composables take only stable types: kotlinx immutable collections and
+    `@Immutable` models, checked with `-PcomposeReports` (`2321f450`).
+- **Checks (2026-12-16):** `./gradlew :shared:testAndroidHostTest` gave 1213 tests, 0
+  failures, 1 skipped; `./gradlew :shared:compileKotlinIosSimulatorArm64` passed.
+- **Android device pass** (Samsung S942B, `productionDebug`):
+  - ▶ runs at 10× with a chart and a verdict; 1 h/s through a night drains the battery and
+    logs events; a switch tap cuts the lamp and a lamp tap does nothing;
+  - pause, step, restart, collapse, expand and landscape work; restart does not flash;
+  - a minute in the background at 1 h/s resumes about where it was, not 60 game hours on;
+  - a move mid-run is kept after ✕; an empty plan shows no chart and no verdict;
+  - leaving after a change showed the test interstitial; a delete two minutes later logged
+    `cooldown`;
+  - the 100-element forecast took 338 ms cold, then 124–185 ms.
+  - Found and fixed on the phone: an empty plan in simulation mode still said "Tap + to place
+    your first part" (`19be9a04`).
+- **Not checked:** rain on a plan with a catcher and a sensor tap (no such plan on the
+  phone), TalkBack's toggle and press actions, iOS on a device.
+- **Left for Plan 4:** sharing (spec §6) and its analytics. Before the flag goes on, check the
+  reference circuits in game (`docs/electricity-planner.md` §8–§8.10).
+
 ## Read first
 
 - **The spec, which is the binding authority:**

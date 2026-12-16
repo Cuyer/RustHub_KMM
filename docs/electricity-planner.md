@@ -413,8 +413,18 @@ Task 5 records `ElectricWindmill`'s rule.
 ### 4.4 Forecast
 
 `ForecastRunner` looks one day-night cycle (`cycleSeconds`) ahead without touching the live
-run: it replays the run's actions into a fresh `Simulation` up to now, then runs on with no
+run: it copies the live `Simulation` (`Simulation.copy()`) and runs the copy on with no
 further actions and the weather as it is.
+
+- **The copy is exact.** It builds the same structure from the plan without `onStart` or
+  `init`, then copies every mutable field through an identity map of parts: entity state,
+  slots, the scheduler's queue, watches, the RF registry and the random generator.
+- **The random generator copies too.** `CopyableRandom` reproduces `kotlin.random.Random(seed)`
+  (XorWow, seeded as `Random(Int)` seeds it) draw for draw and adds `copy()`, so every golden
+  row keeps its value.
+- **Tests:** `SimulationCopyTest` runs a copy and the live run on side by side for rigs that
+  hold every kind of mutable state; `SimulationCopyFieldsTest` compares every field right
+  after a copy by reflection, which caught stale state the rigs never showed.
 
 - **Samples:** every level sample after now (every 10 in-game minutes).
 - **Per storage**, each element with a level: the lowest level from now on, at the first time
@@ -1852,13 +1862,13 @@ feeding a barrel and 10 sprinklers.
   tree (§7.35), and the throttle keeps something queued.
 - The engine re-checks only the elements whose power or level changed, keeps pending invokes
   in due order, and marks root walks on the entities. None of this changes a reading.
-- A forecast replays the run from frame 0 up to now before it looks a cycle ahead
-  (`ForecastRunner`), so its cost grows with the run: about (cycles run + 1) times the figures
-  above, some 1.5 s on this machine ten cycles in. Plan 3 must not wire it as it is. It needs a
-  copy of the live run (entities, scheduler, watches, and a random generator whose state can
-  be copied, which `kotlin.random.Random` cannot) or a shadow run with checkpoints, proved by
-  the replay-equality harness, plus a speed test five cycles in.
-- Plan 3 measures on a phone.
+- A forecast runs a copy of the live run (§4.4), so its cost no longer grows with the run.
+  `a forecast five cycles into a run finishes under 200 ms` took 66 ms on the M3 Pro
+  (2026-12-16); the replay it replaced needed about (cycles run + 1) times the figures above.
+- **On a phone** (Samsung S942B, `productionDebug`, 2026-12-16): the 100-element debug plan's
+  forecast took 338 ms the first time, then 185, 167, 144, 137, 130 and 124 ms on restarts, as
+  the runtime warmed up. Timed around `ForecastJob.run()` with a temporary log; the copy itself
+  is not included. A release build is faster. The spec's budget is "well under a second".
 
 ## 9. Catalog and storage
 
@@ -2230,3 +2240,65 @@ changes. This section covers what it reads and how; simulation mode comes with P
   they were. Switching to Electricity counts as leaving Farming for its interstitial, like a
   tab change.
 - **The editor** is single pane, and hides the navigation bar and the banner with it.
+
+### 10.9 Simulation mode
+
+- **Entry:** ▶ in the top bar, between redo and the menu, starts a run of the plan as it is,
+  playing at 10×. ✕ or Back ends it and returns to edit mode.
+- **The run** (`ElectricitySimulationSession`, driven by `EditorSimulation`):
+  - starts at the plan's start time with its start levels and dry weather;
+  - speeds: 1×, 10×, 60× and 1 h/s. Pause holds the clock; step runs one game second;
+    restart starts a new run from the plan;
+  - the editor's frame loop sends a tick about every 100 ms. A tick advances at most 0.5 real
+    seconds, so a run in the background stops, and coming back never jumps. Ticks that arrive
+    while one runs add to the next, still capped at 0.5 s;
+  - the engine runs off the main thread, one tick at a time.
+- **The board acts on taps.** A tap on a part that takes a player action toggles it (switch,
+  sensor, generator) or presses it (button, timer, target, storage monitor). A tap elsewhere
+  does nothing; a hold on a port still names it. Simulation mode offers no add, delete,
+  rewire, settings, undo or redo, so nothing can end the run by an edit. Moving an element is
+  allowed: the run goes on and the move is saved.
+- **The panel** (expanded, collapsible to a capsule, or in the side panel on wide screens):
+  - the game clock, a sun or moon icon and the day;
+  - restart, play or pause, and step;
+  - the speeds and the rain switch;
+  - the chart: all batteries' charge over their capacity and all water containers' content
+    over their capacity, one line each; the last 12 game hours solid, the next 12 dashed, now
+    in the middle. A plan with no battery and no water container has no chart and no verdict;
+  - the verdict, naming the most urgent store: the first to run empty within the forecast,
+    else the one with the lowest minimum. Batteries "run flat", water stores "run dry"; one
+    that never empties "lasts the day";
+  - the newest event, and "Log" for the event log sheet (the newest 200 events).
+- **The forecast** (§4.4) runs after the run starts or restarts, after a player action or a
+  rain change (debounced 300 ms), and once the run has gone 12 game hours past the last
+  forecast's start. "Forecasting" shows only when a forecast takes over 400 ms, and then
+  stays up at least 500 ms, so a quick forecast never flashes it. A restart keeps the chart
+  and the verdict on screen until the new forecast replaces them.
+- **Analytics:** `electricity_simulation_started` with the speed and the element count.
+- **Engagement:** the first edit or simulation start sets the editor state's `engaged`, which
+  arms the planner's interstitial (§10.10).
+
+### 10.10 Interstitial
+
+- **The opportunity is leaving the editor** after a session that changed the plan or ran a
+  simulation. The editor entry arms `ElectricityInterstitialController` once when `engaged`
+  turns true. `NavigationRoot` watches the current key: an editor replaced by anything that
+  is not an editor is leaving (`leftElectricityEditor`). Editor over editor, as a duplicate
+  opens, is not. Deleting the plan returns to the list, so it is leaving.
+- **Not resumed:** a change while the app is not resumed consumes the arm without showing.
+- **Pacing** (`InterstitialPacingPolicy`, shared with Farming): Remote Config
+  `ADS_ELECTRICITY_ENABLED` (default on, both platforms), `ADS_ELECTRICITY_MIN_INTERVAL_MINUTES`
+  (10), `ADS_ELECTRICITY_MAX_PER_DAY` (3) and `ADS_ELECTRICITY_FREE_SESSIONS` (0). The cooldown
+  counts the other feature's last show too, so the planner and Farming never show back to
+  back; each daily cap counts only its own shows.
+- **Storage:** Android DataStore `electricity_interstitial_pacing` (`completed_sessions`,
+  `recent_shows`); iOS NSUserDefaults `electricity_interstitial_completed_sessions` and
+  `electricity_interstitial_recent_shows`. A show is written before it appears, and taken
+  back if it fails.
+- **Analytics:** `electricity_interstitial_opportunity` with the outcome: `shown`,
+  `first_plans`, `cooldown`, `daily_cap` or `not_ready`. Debug builds log it under
+  `ads_diag_electricity_plan`.
+- **Eligibility:** the `ELECTRICITY_PLAN` placement (`AdPlacementViewModel`) feeds
+  `updateEligibility`, so Pro and "remove ads" turn it off.
+- **On the phone** (2026-12-16): leaving after a move and a run showed the test interstitial
+  (`outcome=shown`); deleting a plan two minutes later logged `outcome=cooldown`.
