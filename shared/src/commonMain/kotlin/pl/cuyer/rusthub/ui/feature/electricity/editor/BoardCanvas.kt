@@ -164,7 +164,8 @@ fun BoardCanvas(
                     }
                 },
         )
-        if (plan != null && plan.elements.isEmpty()) {
+        // Simulation mode has no + to tap, so the hint stays in edit mode.
+        if (plan != null && plan.elements.isEmpty() && state.simulation == null) {
             Text(
                 text = stringResource(SharedRes.strings.electricity_board_empty),
                 style = MaterialTheme.typography.bodyLarge,
