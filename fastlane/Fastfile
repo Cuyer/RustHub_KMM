@@ -38,8 +38,10 @@ default_platform(:android)
 # and RUSTHUB_RC_APPLE_KEY that live in the Xcode Cloud workflow. The other
 # old reason, ITMS-90111 for an archive from a beta macOS host, is gone: this
 # Mac runs release macOS 27.0 (26A428) and Xcode 27.0 (27A266a) since 2026-09-15.
-# GitHub Actions builds nothing since 2026-09-06; `fastlane android promote`
-# promotes the tested AAB to production without uploading another binary.
+# `fastlane android promote` promotes the tested AAB to production without
+# uploading another binary. Since 2026-12-16 GitHub Actions can also build and
+# publish by hand (.github/workflows/android-release.yml, `publish` lane), with
+# the signing secrets held as repository secrets.
 # ---------------------------------------------------------------------------
 
 ROOT_DIR = File.expand_path('..', __dir__)
