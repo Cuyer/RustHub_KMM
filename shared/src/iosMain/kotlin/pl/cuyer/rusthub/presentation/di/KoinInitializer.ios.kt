@@ -166,7 +166,13 @@ actual fun platformModule(passphrase: String): Module = module {
     single { RewardedAdManager(get()) }
     single { InterstitialAdManager(get()) }
     single { pl.cuyer.rusthub.util.FarmingInterstitialPacingStorage() }
-    single { pl.cuyer.rusthub.util.FarmingInterstitialController(get(), get(), get(), get()) }
+    single { pl.cuyer.rusthub.util.ElectricityInterstitialPacingStorage() }
+    single {
+        pl.cuyer.rusthub.util.FarmingInterstitialController(get(), get(), get(), get(), get())
+    }
+    single {
+        pl.cuyer.rusthub.util.ElectricityInterstitialController(get(), get(), get(), get(), get())
+    }
     // Settings, ServerDetails and RaidForm all take a PermissionsController.
     // It was never registered here, so all three crashed at resolution the
     // moment they were opened — under SwiftUI as much as under Compose.

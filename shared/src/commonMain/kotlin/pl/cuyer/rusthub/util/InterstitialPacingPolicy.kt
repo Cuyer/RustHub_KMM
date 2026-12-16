@@ -1,27 +1,30 @@
 package pl.cuyer.rusthub.util
 
 /**
- * The pacing rules of the farming result interstitial, kept apart from the ad SDK, storage and
- * clock so they can be read and tested on their own. [FarmingInterstitialController] feeds it.
+ * The pacing rules of the interstitials, kept apart from the ad SDK, storage and clock so they
+ * can be read and tested on their own. [FarmingInterstitialController] (Farming's result) and
+ * [ElectricityInterstitialController] (the electricity planner) feed it, each with its own
+ * counters.
  *
  * Judged in this order:
- * 1. The first [Pacing.freeSolves] completed calculations on an install never lead to an ad.
- *    None by default since 1.8.39: the first plan was free until then, so a new install's ad
- *    came only after its second calculation; Remote Config can bring free plans back.
- * 2. At most one per [Pacing.minIntervalMs]. Ten minutes by default, the AdMob unit's own
+ * 1. The first [Pacing.freeSessions] completed sessions on an install (a Farming calculation, a
+ *    planner session) never lead to an ad. None by default: Farming's first plan was free until
+ *    1.8.39, and Remote Config can bring free sessions back.
+ * 2. At most one per [Pacing.minIntervalMs], counting the other feature's shows too, so two
+ *    interstitials never come back to back. Ten minutes by default, the AdMob unit's own
  *    frequency cap, so a show is never attempted only for the request to be refused.
- * 3. At most [Pacing.maxPerDay] per rolling 24 hours, so an evening of planning costs a few ads,
- *    not one every ten minutes.
+ * 3. At most [Pacing.maxPerDay] of this feature's own per rolling 24 hours, so an evening of
+ *    planning costs a few ads, not one every ten minutes.
  * 4. Only an ad that has already loaded; nobody waits for one.
  *
- * Remote Config tunes the three numbers (the ADS_FARMING_* keys in [RemoteConfigKeys]); zero
- * turns the interval or the daily cap off.
+ * Remote Config tunes the three numbers per feature (the ADS_FARMING_* and ADS_ELECTRICITY_*
+ * keys in [RemoteConfigKeys]); zero turns the interval or the daily cap off.
  */
-internal object FarmingInterstitialPolicy {
+internal object InterstitialPacingPolicy {
 
     const val DEFAULT_MIN_INTERVAL_MINUTES = 10L
     const val DEFAULT_MAX_PER_DAY = 3L
-    const val DEFAULT_FREE_SOLVES = 0L
+    const val DEFAULT_FREE_SESSIONS = 0L
 
     private const val MINUTE_MS = 60_000L
     private const val DAY_MS = 24L * 60L * MINUTE_MS
@@ -32,7 +35,7 @@ internal object FarmingInterstitialPolicy {
     data class Pacing(
         val minIntervalMs: Long,
         val maxPerDay: Long,
-        val freeSolves: Long,
+        val freeSessions: Long,
     )
 
     enum class Outcome(val analyticsName: String) {
@@ -44,22 +47,27 @@ internal object FarmingInterstitialPolicy {
     }
 
     /** Remote Config values as read; negative ones count as zero. */
-    fun pacing(minIntervalMinutes: Long, maxPerDay: Long, freeSolves: Long): Pacing = Pacing(
+    fun pacing(minIntervalMinutes: Long, maxPerDay: Long, freeSessions: Long): Pacing = Pacing(
         minIntervalMs = minIntervalMinutes.coerceAtLeast(0L) * MINUTE_MS,
         maxPerDay = maxPerDay.coerceAtLeast(0L),
-        freeSolves = freeSolves.coerceAtLeast(0L),
+        freeSessions = freeSessions.coerceAtLeast(0L),
     )
 
+    /**
+     * [recentShowsMs] are this feature's shows; [otherShowsMs] the other feature's, which count
+     * toward the cooldown only, so neither feature's daily cap changes.
+     */
     fun decide(
         nowMs: Long,
-        completedSolves: Long,
+        completedSessions: Long,
         recentShowsMs: List<Long>,
+        otherShowsMs: List<Long> = emptyList(),
         pacing: Pacing,
         adReady: Boolean,
     ): Outcome {
-        if (completedSolves <= pacing.freeSolves) return Outcome.FirstPlans
+        if (completedSessions <= pacing.freeSessions) return Outcome.FirstPlans
         val shows = inLastDay(nowMs, recentShowsMs)
-        val last = shows.maxOrNull()
+        val last = (shows + inLastDay(nowMs, otherShowsMs)).maxOrNull()
         if (last != null && pacing.minIntervalMs > 0L && nowMs - last < pacing.minIntervalMs) {
             return Outcome.Cooldown
         }

@@ -11,4 +11,7 @@ enum class AdPlacement(
 
     /** The interstitial offered when a farming breeding plan is revealed. */
     FARMING_RESULT("farming_result"),
+
+    /** The interstitial offered on leaving an engaged electricity editor session. */
+    ELECTRICITY_PLAN("electricity_plan"),
 }

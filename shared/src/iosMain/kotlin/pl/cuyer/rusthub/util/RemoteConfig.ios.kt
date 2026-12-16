@@ -66,9 +66,9 @@ actual class RemoteConfig actual constructor() {
         /**
          * What iOS read before Remote Config was wired, so nothing changes
          * until the console says so. The two keys pinned in [getBoolean] never
-         * reach Firebase. The farming interstitial is on by default here and on
-         * Android (owner, 2026-12-15), and its pacing numbers are the same on
-         * both platforms.
+         * reach Firebase. The farming and planner interstitials are on by
+         * default here and on Android (owner, 2026-12-15), and their pacing
+         * numbers are the same on both platforms.
          */
         private val IN_APP_DEFAULTS = mapOf(
             RemoteConfigKeys.GOOGLE_AUTH_ENABLED to true,
@@ -78,9 +78,18 @@ actual class RemoteConfig actual constructor() {
             RemoteConfigKeys.ADS_BANNER_ENABLED to true,
             RemoteConfigKeys.ADS_FARMING_RESULT_ENABLED to true,
             RemoteConfigKeys.ADS_FARMING_MIN_INTERVAL_MINUTES to
-                FarmingInterstitialPolicy.DEFAULT_MIN_INTERVAL_MINUTES,
-            RemoteConfigKeys.ADS_FARMING_MAX_PER_DAY to FarmingInterstitialPolicy.DEFAULT_MAX_PER_DAY,
-            RemoteConfigKeys.ADS_FARMING_FREE_SOLVES to FarmingInterstitialPolicy.DEFAULT_FREE_SOLVES,
+                InterstitialPacingPolicy.DEFAULT_MIN_INTERVAL_MINUTES,
+            RemoteConfigKeys.ADS_FARMING_MAX_PER_DAY to
+                InterstitialPacingPolicy.DEFAULT_MAX_PER_DAY,
+            RemoteConfigKeys.ADS_FARMING_FREE_SOLVES to
+                InterstitialPacingPolicy.DEFAULT_FREE_SESSIONS,
+            RemoteConfigKeys.ADS_ELECTRICITY_ENABLED to true,
+            RemoteConfigKeys.ADS_ELECTRICITY_MIN_INTERVAL_MINUTES to
+                InterstitialPacingPolicy.DEFAULT_MIN_INTERVAL_MINUTES,
+            RemoteConfigKeys.ADS_ELECTRICITY_MAX_PER_DAY to
+                InterstitialPacingPolicy.DEFAULT_MAX_PER_DAY,
+            RemoteConfigKeys.ADS_ELECTRICITY_FREE_SESSIONS to
+                InterstitialPacingPolicy.DEFAULT_FREE_SESSIONS,
             RemoteConfigKeys.CONSOLE_SERVERS_ENABLED to true,
             RemoteConfigKeys.ELECTRICITY_PLANNER_ENABLED to BuildType.isDebug,
         )

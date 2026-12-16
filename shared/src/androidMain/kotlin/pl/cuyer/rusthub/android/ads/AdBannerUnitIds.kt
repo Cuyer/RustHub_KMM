@@ -17,7 +17,7 @@ fun AdPlacement.bannerAdUnitId(): String {
     val config = AndroidEnvironmentConfigHolder.getConfigOrNull() ?: return ""
     return when (this) {
         AdPlacement.BANNER -> config.bannerAdUnitId
-        // Interstitial-only placement; it has no banner creative to resolve.
-        AdPlacement.FARMING_RESULT -> ""
+        // Interstitial-only placements; they have no banner creative to resolve.
+        AdPlacement.FARMING_RESULT, AdPlacement.ELECTRICITY_PLAN -> ""
     }
 }

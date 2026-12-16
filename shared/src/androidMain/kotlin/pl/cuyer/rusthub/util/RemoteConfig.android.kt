@@ -25,11 +25,19 @@ actual class RemoteConfig actual constructor() {
                 // On by default on both platforms (owner, 2026-12-15); the console decides.
                 RemoteConfigKeys.ADS_FARMING_RESULT_ENABLED to true,
                 RemoteConfigKeys.ADS_FARMING_MIN_INTERVAL_MINUTES to
-                    FarmingInterstitialPolicy.DEFAULT_MIN_INTERVAL_MINUTES,
+                    InterstitialPacingPolicy.DEFAULT_MIN_INTERVAL_MINUTES,
                 RemoteConfigKeys.ADS_FARMING_MAX_PER_DAY to
-                    FarmingInterstitialPolicy.DEFAULT_MAX_PER_DAY,
+                    InterstitialPacingPolicy.DEFAULT_MAX_PER_DAY,
                 RemoteConfigKeys.ADS_FARMING_FREE_SOLVES to
-                    FarmingInterstitialPolicy.DEFAULT_FREE_SOLVES,
+                    InterstitialPacingPolicy.DEFAULT_FREE_SESSIONS,
+                // The planner's interstitial, on by default like Farming's (owner, 2026-12-15).
+                RemoteConfigKeys.ADS_ELECTRICITY_ENABLED to true,
+                RemoteConfigKeys.ADS_ELECTRICITY_MIN_INTERVAL_MINUTES to
+                    InterstitialPacingPolicy.DEFAULT_MIN_INTERVAL_MINUTES,
+                RemoteConfigKeys.ADS_ELECTRICITY_MAX_PER_DAY to
+                    InterstitialPacingPolicy.DEFAULT_MAX_PER_DAY,
+                RemoteConfigKeys.ADS_ELECTRICITY_FREE_SESSIONS to
+                    InterstitialPacingPolicy.DEFAULT_FREE_SESSIONS,
                 RemoteConfigKeys.ADS_REVENUE_EVENTS_ENABLED to true,
                 RemoteConfigKeys.CONSOLE_SERVERS_ENABLED to true,
                 // On in debug builds for device checks, off in release until the console

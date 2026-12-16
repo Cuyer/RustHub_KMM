@@ -3,7 +3,7 @@ package pl.cuyer.rusthub.util
 /**
  * What the farming result interstitial's pacing remembers across launches: how many
  * calculations this install has completed, and when its recent interstitials were shown.
- * [FarmingInterstitialController] reads and writes it; the rules are [FarmingInterstitialPolicy].
+ * [FarmingInterstitialController] reads and writes it; the rules are [InterstitialPacingPolicy].
  * Implementations must be safe to call from any coroutine context.
  *
  * Android: backed by DataStore Preferences.

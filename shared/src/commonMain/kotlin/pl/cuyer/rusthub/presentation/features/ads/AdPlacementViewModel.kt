@@ -55,6 +55,7 @@ class AdPlacementViewModel(
     private val placementEnabledKey = when (placement) {
         AdPlacement.BANNER -> RemoteConfigKeys.ADS_BANNER_ENABLED
         AdPlacement.FARMING_RESULT -> RemoteConfigKeys.ADS_FARMING_RESULT_ENABLED
+        AdPlacement.ELECTRICITY_PLAN -> RemoteConfigKeys.ADS_ELECTRICITY_ENABLED
     }
 
     private val showAds = combine(

@@ -225,6 +225,15 @@ sealed class AnalyticsEvent(
         )
 
     /**
+     * The player left the electricity editor after a session that changed the plan or ran a
+     * simulation: an interstitial opportunity. [outcome] is the pacing verdict, as Farming's.
+     */
+    data class ElectricityInterstitialOpportunity(val outcome: String) : AnalyticsEvent(
+        name = "electricity_interstitial_opportunity",
+        params = mapOf(PARAM_OUTCOME to outcome),
+    )
+
+    /**
      * A plan was made. [source] is [SOURCE_NEW] for an empty plan from the plans list, or
      * [SOURCE_DUPLICATE] for a copy made in the editor.
      */

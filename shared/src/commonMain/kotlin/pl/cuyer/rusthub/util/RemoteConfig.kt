@@ -48,6 +48,18 @@ object RemoteConfigKeys {
     /** Completed calculations on an install that never lead to a farming interstitial. */
     const val ADS_FARMING_FREE_SOLVES = "ADS_FARMING_FREE_SOLVES"
 
+    /** The electricity planner's interstitial, shown on leaving an engaged editor session. */
+    const val ADS_ELECTRICITY_ENABLED = "ADS_ELECTRICITY_ENABLED"
+
+    /** Minutes between two planner interstitials; 0 turns the interval off. */
+    const val ADS_ELECTRICITY_MIN_INTERVAL_MINUTES = "ADS_ELECTRICITY_MIN_INTERVAL_MINUTES"
+
+    /** Planner interstitials per rolling 24 hours; 0 turns the cap off. */
+    const val ADS_ELECTRICITY_MAX_PER_DAY = "ADS_ELECTRICITY_MAX_PER_DAY"
+
+    /** Engaged editor sessions on an install that never lead to a planner interstitial. */
+    const val ADS_ELECTRICITY_FREE_SESSIONS = "ADS_ELECTRICITY_FREE_SESSIONS"
+
     /**
      * Whether the app logs `ad_impression` with the paid value itself. On by
      * default on Android: the AdMob-Firebase link's automatic revenue

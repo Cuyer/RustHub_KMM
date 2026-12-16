@@ -8,7 +8,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
-import pl.cuyer.rusthub.util.FarmingInterstitialPolicy.Outcome
+import pl.cuyer.rusthub.util.InterstitialPacingPolicy.Outcome
 
 private const val TAG = "ads_diag_farming_result"
 
@@ -20,7 +20,7 @@ private const val TAG = "ads_diag_farming_result"
  * guidance wants interstitials at logical breaks between tasks, and finishing a plan and moving
  * on is that break. Farming stays free, so the plan itself is never withheld.
  *
- * How often is [FarmingInterstitialPolicy]'s call, with its numbers from Remote Config: from the
+ * How often is [InterstitialPacingPolicy]'s call, with its numbers from Remote Config: from the
  * first plan on, at most one per ten minutes and three a day by default. The rules this
  * replaced - never the first plan of a process, only a second different plan, only a bar tap
  * out of the tab, loading only after that second plan - met players who use the calculator a
@@ -31,6 +31,8 @@ private const val TAG = "ads_diag_farming_result"
 class FarmingInterstitialController(
     private val interstitialAdManager: InterstitialAdManager,
     private val pacingStorage: FarmingInterstitialPacingStorage,
+    /** The planner's shows, which count toward Farming's cooldown (spec §7). */
+    private val electricityStorage: ElectricityInterstitialPacingStorage,
     private val remoteConfig: RemoteConfig,
     private val analytics: AppAnalytics,
 ) {
@@ -56,10 +58,11 @@ class FarmingInterstitialController(
         armed = true
         scope.launch {
             val completedSolves = pacingStorage.addCompletedSolve()
-            val next = FarmingInterstitialPolicy.decide(
+            val next = InterstitialPacingPolicy.decide(
                 nowMs = nowMs(),
-                completedSolves = completedSolves,
+                completedSessions = completedSolves,
                 recentShowsMs = pacingStorage.getRecentShows(),
+                otherShowsMs = electricityStorage.getRecentShows(),
                 pacing = pacing(),
                 adReady = true,
             )
@@ -88,10 +91,11 @@ class FarmingInterstitialController(
         if (!canShowAds) return
         val now = nowMs()
         val recentShows = pacingStorage.getRecentShows()
-        val outcome = FarmingInterstitialPolicy.decide(
+        val outcome = InterstitialPacingPolicy.decide(
             nowMs = now,
-            completedSolves = pacingStorage.getCompletedSolves(),
+            completedSessions = pacingStorage.getCompletedSolves(),
             recentShowsMs = recentShows,
+            otherShowsMs = electricityStorage.getRecentShows(),
             pacing = pacing(),
             adReady = interstitialAdManager.isReady.value,
         )
@@ -99,7 +103,7 @@ class FarmingInterstitialController(
         analytics.log(AnalyticsEvent.FarmingInterstitialOpportunity(outcome.analyticsName))
         if (outcome != Outcome.Show) return
         // Written before the show, so a process killed behind the ad still counts it.
-        pacingStorage.setRecentShows(FarmingInterstitialPolicy.withShow(now, recentShows))
+        pacingStorage.setRecentShows(InterstitialPacingPolicy.withShow(now, recentShows))
         interstitialAdManager.showAd(
             activity = activity,
             onDismissed = { Napier.d(tag = TAG, message = "shown") },
@@ -116,10 +120,10 @@ class FarmingInterstitialController(
         armed = false
     }
 
-    private fun pacing(): FarmingInterstitialPolicy.Pacing = FarmingInterstitialPolicy.pacing(
+    private fun pacing(): InterstitialPacingPolicy.Pacing = InterstitialPacingPolicy.pacing(
         minIntervalMinutes = remoteConfig.getLong(RemoteConfigKeys.ADS_FARMING_MIN_INTERVAL_MINUTES),
         maxPerDay = remoteConfig.getLong(RemoteConfigKeys.ADS_FARMING_MAX_PER_DAY),
-        freeSolves = remoteConfig.getLong(RemoteConfigKeys.ADS_FARMING_FREE_SOLVES),
+        freeSessions = remoteConfig.getLong(RemoteConfigKeys.ADS_FARMING_FREE_SOLVES),
     )
 
     private fun nowMs(): Long = kotlin.time.Clock.System.now().toEpochMilliseconds()

@@ -72,6 +72,8 @@ import pl.cuyer.rusthub.util.BannerAdSlotManager
 import pl.cuyer.rusthub.util.ClipboardHandler
 import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.EmailSender
+import pl.cuyer.rusthub.util.ElectricityInterstitialController
+import pl.cuyer.rusthub.util.ElectricityInterstitialPacingStorage
 import pl.cuyer.rusthub.util.FarmingInterstitialController
 import pl.cuyer.rusthub.util.FarmingInterstitialPacingStorage
 import pl.cuyer.rusthub.data.local.auth.AndroidRestoreCredentialStore
@@ -172,7 +174,9 @@ actual fun platformModule(passphrase: String): Module {
         single { RewardedAdManager(get(), get()) }
         single { InterstitialAdManager(get(), get()) }
         single { FarmingInterstitialPacingStorage(androidContext()) }
-        single { FarmingInterstitialController(get(), get(), get(), get()) }
+        single { ElectricityInterstitialPacingStorage(androidContext()) }
+        single { FarmingInterstitialController(get(), get(), get(), get(), get()) }
+        single { ElectricityInterstitialController(get(), get(), get(), get(), get()) }
         single { BannerAdSlotManager(get()) }
         viewModel { (placement: AdPlacement) ->
             AdPlacementViewModel(
