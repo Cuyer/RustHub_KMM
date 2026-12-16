@@ -55,6 +55,12 @@ internal class EditorSimulation(
     /** The run's samples from the last [CHART_WINDOW_HOURS], oldest first. */
     private val past = ArrayDeque<LevelSample>()
     private var forecastSamples: List<LevelSample> = emptyList()
+
+    /**
+     * After a restart the chart on screen stays until the new forecast lands: the restarted
+     * past is a single point, which draws no line (owner, 2026-12-16).
+     */
+    private var holdChart = false
     private var lastForecastFrom: Double? = null
     private var dirtySinceMs: Long? = null
 
@@ -93,6 +99,7 @@ internal class EditorSimulation(
             past.clear()
             past.addAll(frame.samples)
             forecastSamples = emptyList()
+            holdChart = false
             lastForecastFrom = null
             dirtySinceMs = null
             labelShownAtMs = null
@@ -119,6 +126,7 @@ internal class EditorSimulation(
         session = null
         past.clear()
         forecastSamples = emptyList()
+        holdChart = false
         labelShownAtMs = null
         pendingRealSeconds = 0.0
         state.update { it.copy(simulation = null) }
@@ -205,16 +213,15 @@ internal class EditorSimulation(
             forecastSamples = emptyList()
             lastForecastFrom = null
             dirtySinceMs = null
-            // The chart stays on screen with the restarted past, and the verdict until the new
-            // forecast replaces it, so nothing blinks out and back (owner, 2026-12-16).
-            val chart = chartAt(frame.clock.gameSeconds)
+            // The chart and the verdict stay on screen until the new forecast replaces them,
+            // so nothing blinks out and back (owner, 2026-12-16).
+            holdChart = kinds.isNotEmpty()
             state.update {
                 it.copy(
                     readings = frame.readings,
                     simulation = it.simulation?.copy(
                         clock = frame.clock,
                         raining = frame.raining,
-                        chart = chart,
                         log = newestFirst(live, frame.events, persistentListOf()),
                     ),
                 )
@@ -232,7 +239,6 @@ internal class EditorSimulation(
         ) {
             past.removeFirst()
         }
-        val chart = chartAt(frame.clock.gameSeconds)
         state.update {
             val simulation = it.simulation ?: return@update it
             it.copy(
@@ -240,7 +246,7 @@ internal class EditorSimulation(
                 simulation = simulation.copy(
                     clock = frame.clock,
                     raining = frame.raining,
-                    chart = chart,
+                    chart = if (holdChart) simulation.chart else chartAt(frame.clock.gameSeconds),
                     log = newestFirst(live, frame.events, simulation.log),
                 ),
             )
@@ -292,6 +298,7 @@ internal class EditorSimulation(
             ensureActive()
             if (generation != run) return@launch
             forecastSamples = result.samples
+            holdChart = false
             val verdict = forecastVerdict(result, kinds)
             val verdictHour = verdict?.let { live.hourOfDay(it.atSeconds) }
             val chart = chartAt(state.value.simulation?.clock?.gameSeconds ?: now)

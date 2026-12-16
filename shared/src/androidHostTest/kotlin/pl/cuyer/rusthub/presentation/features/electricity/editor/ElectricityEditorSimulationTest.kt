@@ -46,6 +46,7 @@ import pl.cuyer.rusthub.domain.usecase.electricity.RenameElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.SaveElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.StartElectricitySimulationUseCase
 import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.ForecastVerdict
+import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.SimulationChart
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.StringProvider
@@ -55,6 +56,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -395,6 +397,37 @@ class ElectricityEditorSimulationTest {
             assertTrue(after.all { it.chart != null && it.verdict != null })
             assertEquals(0.0, editor.sim.clock.gameSeconds)
         }
+
+    @Test
+    fun `restarting keeps the chart lines drawn until the new forecast lands`() = runTest {
+        val editor = open(battery, compute = SlowCompute(backgroundScope, 300L))
+        // Slow work runs in the background scope, which advanceUntilIdle does not wait for.
+        editor.act(ElectricityEditorAction.StartSimulation)
+        advanceTimeBy(2_000L)
+        editor.act(ElectricityEditorAction.SimulationTick(0.5))
+        advanceTimeBy(2_000L)
+        runCurrent()
+        val before = assertNotNull(editor.sim.chart)
+        assertTrue(before.drawn())
+        val seen = editor.history.size
+
+        editor.act(ElectricityEditorAction.RestartSimulation)
+        repeat(3) {
+            advanceTimeBy(100L)
+            editor.act(ElectricityEditorAction.SimulationTick(0.1))
+        }
+        advanceTimeBy(5_000L)
+        runCurrent()
+
+        val charts = editor.history.drop(seen).mapNotNull { it.simulation?.chart }
+        assertTrue(charts.isNotEmpty())
+        assertTrue(charts.all { it.drawn() }, "a chart after the restart drew no line")
+        assertNotEquals(before, editor.sim.chart)
+    }
+
+    /** Whether the battery total shows a line: one needs two points. */
+    private fun SimulationChart.drawn(): Boolean =
+        battery?.let { it.past.size >= 2 || it.forecast.size >= 2 } == true
 
     @Test
     fun `a plan with no store has no chart, no verdict and is not forecasting`() = runTest {
