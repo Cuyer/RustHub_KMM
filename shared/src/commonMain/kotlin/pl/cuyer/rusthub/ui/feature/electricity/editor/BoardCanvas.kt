@@ -14,9 +14,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableLongState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
@@ -123,6 +127,12 @@ fun BoardCanvas(
     )
     val painters = rememberIconPainters(plan, catalog)
     val flowing = readings?.snapshot?.wires?.values?.any { it.amount > 0 } == true
+    // Each store's ring eases to a new level rather than jumping; the clock is read while
+    // drawing, so the animation redraws the board without recomposing it.
+    val levels = remember(plan, catalog, readings) { storeLevels(plan, catalog, readings) }
+    val levelAnimator = remember { LevelAnimator() }
+    val levelClock = remember { mutableLongStateOf(0L) }
+    LaunchedEffect(levelAnimator, levels) { animateLevels(levelAnimator, levels, levelClock) }
     // Nothing animates while nothing flows.
     val flowPhase = if (flowing) rememberFlowPhase() else null
 
@@ -159,6 +169,8 @@ fun BoardCanvas(
                                 selection = selection,
                                 pendingPort = pendingPort,
                                 scratch = scratch,
+                                levels = levelAnimator,
+                                levelNanos = levelClock.longValue,
                             )
                         }
                     }
@@ -216,6 +228,46 @@ private fun rememberFlowPhase(): State<Int> = rememberInfiniteTransition(label =
         ),
         label = "flowPhase",
     )
+
+/**
+ * Moves [animator] to [levels] and advances [clock] until every ring has arrived, about 30
+ * times a second: a ring needs no more, and the board redraws whole on each change.
+ */
+private suspend fun animateLevels(
+    animator: LevelAnimator,
+    levels: Map<String, Int>,
+    clock: MutableLongState,
+) {
+    var written = 0L
+    withFrameNanos { now ->
+        animator.retarget(levels, now)
+        clock.longValue = now
+        written = now
+    }
+    while (animator.isAnimating(clock.longValue)) {
+        withFrameNanos { now ->
+            if (now - written >= LEVEL_FRAME_NANOS || !animator.isAnimating(now)) {
+                clock.longValue = now
+                written = now
+            }
+        }
+    }
+}
+
+/** Each store's level by element id, as its node shows it. */
+private fun storeLevels(
+    plan: ElectricityPlan?,
+    catalog: Map<String, ElectricityComponent>,
+    readings: PlanReadings?,
+): Map<String, Int> {
+    val elements = readings?.snapshot?.elements ?: return emptyMap()
+    return plan?.elements.orEmpty().mapNotNull { element ->
+        val value = nodeValue(catalog[element.shortName], elements[element.id])
+        (value as? NodeValue.Level)?.let { element.id to it.percent }
+    }.toMap()
+}
+
+private const val LEVEL_FRAME_NANOS = 33_000_000L
 
 private const val ICON_REQUEST_PX = 96
 
@@ -491,6 +543,8 @@ private fun DrawScope.drawScene(
     selection: EditorSelection,
     pendingPort: PortRef?,
     scratch: Path,
+    levels: LevelAnimator,
+    levelNanos: Long,
 ) {
     val visible = visibleRect(transform, Size(size.width / density, size.height / density))
     val moving = overlay.moving
@@ -527,6 +581,9 @@ private fun DrawScope.drawScene(
             if (center == null && !isVisible(node.element, visible)) continue
             drawNode(
                 node = node,
+                level = node.levelPercent?.let { percent ->
+                    levels.level(node.element.id, levelNanos) ?: percent.toFloat()
+                },
                 center = center ?: Offset(node.element.x, node.element.y),
                 scene = scene,
                 strokes = strokes,
@@ -648,6 +705,8 @@ private fun DrawScope.drawPill(
 
 private fun DrawScope.drawNode(
     node: NodeDraw,
+    /** The ring's level, eased towards [NodeDraw.levelPercent]; null for no ring. */
+    level: Float?,
     center: Offset,
     scene: BoardScene,
     strokes: BoardStrokes,
@@ -665,7 +724,7 @@ private fun DrawScope.drawNode(
         drawCircle(BoardPalette.Muted, NODE_RADIUS, center, style = strokes.unknownOutline)
         drawCentered(scene.unknownMark, center, BoardPalette.Muted)
     }
-    node.levelPercent?.let { percent -> drawLevelRing(center, percent, node.water, strokes) }
+    level?.let { percent -> drawLevelRing(center, percent, node.water, strokes) }
     if (node.problem) {
         drawCircle(
             color = BoardPalette.Error,
@@ -721,7 +780,7 @@ private const val BADGE_TEXT_SCALE = 0.75f
 
 private fun DrawScope.drawLevelRing(
     center: Offset,
-    percent: Int,
+    percent: Float,
     water: Boolean,
     strokes: BoardStrokes,
 ) {
@@ -729,7 +788,7 @@ private fun DrawScope.drawLevelRing(
     val topLeft = Offset(center.x - radius, center.y - radius)
     val ringSize = Size(radius * 2, radius * 2)
     drawCircle(BoardPalette.RingTrack, radius, center, style = strokes.ring)
-    val sweep = 360f * percent.coerceIn(0, 100) / 100f
+    val sweep = 360f * percent.coerceIn(0f, 100f) / 100f
     if (sweep > 0f) {
         drawArc(
             color = if (water) BoardPalette.WaterPillText else BoardPalette.Charge,

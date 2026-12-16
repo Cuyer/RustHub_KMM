@@ -2096,6 +2096,9 @@ changes. This section covers what it reads and how; simulation mode comes with P
     change. The transform, the drag overlay and the flow phase are read while drawing, so
     pan, zoom and drags never recompose the screen.
   - Flow dashes step through precomputed strokes.
+  - A store's level ring eases to a new level over 300 ms instead of jumping
+    (`LevelAnimator`); a store seen for the first time shows its level at once. Its clock
+    is read while drawing and advances about 30 times a second only while a ring moves.
   - Level of detail: the dot grid hides below 0.4×, labels below 0.5× and value pills below
     0.6×.
   - The board keeps its dark blueprint palette in both app themes; the chrome around it
