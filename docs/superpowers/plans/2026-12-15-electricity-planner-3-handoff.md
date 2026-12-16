@@ -151,6 +151,155 @@ pushed. `docs/electricity-planner.md` §4.4, §8.11, §10.9 and §10.10 describe
     your first part" (`19be9a04`).
 - **Not checked:** rain on a plan with a catcher and a sensor tap (no such plan on the
   phone), TalkBack's toggle and press actions, iOS on a device.
+- **Final review (Opus, `5905cc21..dc66d330`):** "ready with fixes", nothing Critical. Both
+  Important findings are fixed, each with a test that failed first:
+  - a store at 0 % read "lasts the day" (`f54ab96d`);
+  - a restart blanked the chart lines until the new forecast landed (`8ef3bab5`).
+- **Also after the review:** level rings ease to a new level instead of jumping
+  (`73c79dbe`). `./gradlew :shared:testAndroidHostTest` then gave 1223 tests, 0 failures, 1
+  skipped; the iOS compile passed; on the phone a restart keeps a line drawn in every frame.
+- **Minor findings left open:**
+  - "Forecasting" label can stick if a forecast throws (no finally around the job; also keeps a
+    held chart);
+  - cancelled forecasts run to completion (ForecastJob.run has no cancellation check);
+  - a tap can wait behind one slow tick at 1 h/s on large plans;
+  - wide-screen side panel swaps to the edit sheet while sliding out at ✕;
+  - session.hourOfDay() reads the simulation var from the main thread;
+  - top bar takes the whole SimulationUiState; chart rebuilds paths each tick; listOf(0, 50,
+    100) allocates in draw;
+  - log rows have no keys, rows shift under a reader at 1 h/s;
+  - docs §10.9 says coming back "never jumps"; it jumps at most 0.5 s of real time;
+  - forecast copies the plan twice.
+- **Rulings made while carrying out Plan 3b,** in order, each with its cost if wrong. They
+  were kept in a scratch ledger that is gone now; this list is the record:
+  - Ruling: commits on main, not a branch — owner's standing rule (handoff, CLAUDE.md session) —
+    cost if wrong: history to move to a branch
+  - Task 2: Ruling: fluid inputs in the copy rigs are fed by small water catchers, not TestTank
+    — TestTank has no output — cost if wrong: none
+  - Task 2: Ruling: first power input pulses every 3 s, not 37 s — 37 s left timers, buttons and
+    boots idle at copy points — cost if wrong: slower test
+  - Task 2: Ruling: added SimulationCopyFieldsTest (androidHostTest, reflection) comparing every
+    field right after a copy — the behaviour test missed 4 of 9 seeded mutations (stale state a
+    rig never shows); reflection caught all — cost if wrong: test-only, JVM-only
+  - Task 2: Ruling: advanceFrames made internal for tests; hundredElements moved to
+    PerformancePlan.kt; rigs shared in CopyRigs.kt — cost if wrong: none
+  - Task 3: Ruling: ForecastRunner is an object (no rules/catalog): the copy carries them — cost
+    if wrong: none
+  - Task 3: Ruling: water percent counts every top-level LiquidContainer (barrels, catchers,
+    pumps, purifiers' input), as levels do — cost if wrong: chart water line slightly off for
+    pump-heavy plans
+  - Task 4: Ruling: ForecastJob.run copies its copy again (ForecastRunner.forecast copies) —
+    keeps one forecast entry point and run() repeatable; costs one plan build — cost if wrong:
+    ~1 ms per forecast
+  - Task 4: Ruling: HOUR_PER_SECOND uses the rate at the tick's start; a tick crossing dusk or
+    dawn runs the old rate to its end — ticks are 0.1 s, so at most 0.1 h off once — cost if
+    wrong: clock a little off at dusk
+  - Task 5: Ruling: chart and schedule take elapsedHours: (Double) -> Double, not GameClock —
+    presentation does not import the data engine (no presentation file does today); the session
+    will expose elapsedHours (Task 6) — cost if wrong: none
+  - Task 5: Ruling: no new gameTime(); the existing formatClock
+    (ui/feature/electricity/editor/SummaryText.kt) already pads "06:00"/"23:59" — the plan's
+    test passes on it unchanged (no RED: existing behaviour) — cost if wrong: none
+  - Task 5: Ruling: event-text test compares by identity (assertNotSame), as
+    ReferenceMechanicsMapperTest does — host R ids are placeholders, so StringResource equality
+    sees one value — cost if wrong: none
+  - Task 5: Ruling: event strings for de/es/fr/pt/ru/uk translated by me to match base/pl;
+    Polish keeps the plan's masculine forms ("jest pusty") — element names vary in gender — cost
+    if wrong: a few awkward agreements in the log
+  - Task 6: Ruling: simulation logic lives in a new EditorSimulation class (same package) that
+    the ViewModel delegates to, not inline in the 390-line ViewModel — same behaviour, smaller
+    files — cost if wrong: none
+  - Task 6: Ruling: the ViewModel takes elapsedMs: () -> Long (monotonic by default) so
+    ForecastSchedule's debounce runs on virtual time in tests; a 300 ms delay job wakes the
+    schedule when paused — cost if wrong: none
+  - Task 6: Ruling: while simulating, Select and FocusProblem are also blocked (selection opens
+    sheets); Rename, plan Duplicate and plan Delete stay allowed — cost if wrong: a sheet could
+    not open mid-run, by design
+  - Task 6: Ruling: a plan without a store never forecasts and has no chart, even if a pump
+    makes samples carry a water total — matches Review Focus 2 — cost if wrong: pump-only plans
+    show no water line
+  - Task 6: Ruling: the slow-tick test uses a mockk spy whose first advance sends two ticks, not
+    a latch — the test dispatcher is single-threaded, a latch would deadlock — cost if wrong:
+    none
+  - Task 7: Ruling: a board that is not connectable holds nothing but ports (no element or wire
+    hold) — a slow tap on a switch then still acts instead of being swallowed by a menu that
+    simulation mode does not offer — if wrong, a long press on a part does what a tap does.
+  - Task 7: Ruling: the screen-reader action is the node's click label ("Toggle"/"Press"), not a
+    separate custom action — TalkBack reads "double-tap to Toggle" and a second action would
+    repeat it; parts with no action offer no click while simulating — if wrong, add a
+    CustomAccessibilityAction beside the click.
+  - Task 7: Ruling: added simulationAction(outcome, simulation) with SimulationActionTest
+    (written after the function; it passed first run) — the screen's outcome mapping is pure and
+    worth pinning — none.
+  - Task 8: Ruling: capsuleSummary(totals, verdict, verdictHour) instead of taking GameClock —
+    presentation never imports the data engine; the VM converts game seconds to the hour of day
+    through the session's new hourOfDay(), so log entries became SimulationLogEntry(event,
+    hourOfDay) and the state gained verdictHour; ForecastVerdict exposes
+    elementId/kind/atSeconds on the interface — if wrong, a time could be shown off the run's
+    clock (pinned by the session and VM tests).
+  - Task 8: Ruling: speed labels ("1×", "10×", "60×", "1 h/s") are untranslated code literals,
+    as units are on the board and strip — if wrong, "h" stays English in ru/uk.
+  - Task 8: Ruling: in the capsule a tap on the speed moves to the next speed; the expanded
+    panel is capped at 420 dp and scrolls; the chart draws on the board's dark ground so the
+    board's yellow and blue hold in the light theme — cosmetic if wrong.
+  - Task 9: Ruling: the controller takes an optional CoroutineScope (default its own
+    SupervisorJob on Dispatchers.Default) so tests drive it — none.
+  - Task 9: Ruling: Koin registers ElectricityInterstitialPacingStorage and
+    ElectricityInterstitialController now, not in Task 10 — Farming's controller gained the
+    planner storage as a constructor parameter, so Koin had to change in this commit to compile
+    — none.
+  - Task 9: Ruling: added FarmingInterstitialControllerTest (a planner show inside the interval
+    is a cooldown for Farming) beside the brief's tests — pins the cross-feature cooldown from
+    Farming's side — none.
+  - Task 9: Ruling: the generated baseline profiles in androidApp/src/productionRelease still
+    name FarmingInterstitialPolicy — generated output, not edited by hand; regenerated with the
+    next profile run — a stale profile line costs nothing at runtime.
+  - Owner fix: Ruling: after restart the old verdict stays until the new forecast lands — a
+    stale-for-milliseconds verdict beats the text blinking out and the panel jumping — if a
+    forecast is slow the old verdict shows beside the "forecasting" label for up to its run
+    time.
+  - Owner request: Ruling: domain electricity models get @Immutable but keep List/Map fields;
+    screen state and composable params use kotlinx immutable collections — matches the project
+    (RustItem: @Immutable + List; FarmingState: ImmutableList) and avoids a serializer and
+    engine rewrite — if the owner wants ImmutableList in the domain too (like Raid),
+    ElectricityPlan's elements/wires need ImmutableListSerializer and ~80 construction sites
+    change.
+  - Owner request: Ruling: shared/build.gradle.kts gains androidApp's opt-in -PcomposeReports
+    flag; shared gets no stability config file (androidApp's stability_config.conf would change
+    every shared feature's compile) — NumberSetting takes min/max instead of IntRange instead —
+    none.
+  - Task 10: Ruling: no ElectricityDependencyGraphTest case for the controller — its Koin
+    bindings landed in Task 9 inside the Android platformModule, which needs the real database
+    driver, Firebase and the ads SDK; both platforms compile them and the Samsung pass opens the
+    path — a broken binding would crash NavigationRoot on first composition, which the device
+    pass sees at once.
+  - Task 10: Ruling: added the first key seen is never leaving beside the brief's five
+    EditorLeave tests — pins the restore/recreation case — none.
+  - Task 11: Ruling: forecast timing on the phone came from a temporary println around
+    ForecastJob.run(), removed before commit — the plan named a debug log that did not exist; no
+    permanent log ships — cost if wrong: the copy's own time is not in the figure (a few ms by
+    the Task 4 ruling)
+  - Task 11: Ruling: rain and sensor taps not checked on the phone — no plan there has a catcher
+    or a sensor, and building one means editing the owner's plans; host tests cover both — cost
+    if wrong: a device-only rain or sensor bug ships unseen until the next pass
+  - Task 11: Ruling: found on the phone, fixed in 19be9a04: an empty plan in simulation mode
+    showed "Tap + to place your first part"; the hint now shows in edit mode only — no Compose
+    UI tests in the project, checked by reading the condition — cost if wrong: none
+  - Owner request: Ruling: a store at 0 % counts as run empty at its first 0 % level
+    (levelPercent is 0 only when truly empty), reusing "runs flat at HH:MM" rather than a new
+    "flat now" text — a "now" text goes stale because the forecast is not re-run with time (plan
+    ruling 3); no new strings — cost if wrong: "runs flat at 12:00" reads as future at 12:00 for
+    a battery already flat.
+  - Final: Ruling: edits disabled during a run (Ruling 4) — the player keeps their plan; spec's
+    "ends and resets" is a lighter UI — cost if wrong: owner wants live edits mid-run
+  - Final: Ruling: rename does not arm the interstitial — fewer ads, safe — cost: a few lost
+    impressions
+  - Final: Ruling: engagement counted once per editor entry — fewer ads, safe — cost: a few lost
+    impressions
+  - Final: Ruling: deep link out of the editor counts as leaving — spec calls deep links leaving
+    — cost: an ad after a push tap
+  - Final: Ruling: holding a port no longer closes an open hold menu — negligible — cost: one
+    extra tap
 - **Left for Plan 4:** sharing (spec §6) and its analytics. Before the flag goes on, check the
   reference circuits in game (`docs/electricity-planner.md` §8–§8.10).
 
