@@ -30,6 +30,16 @@ if [ ! -x "$JAVA_HOME/bin/java" ]; then
 fi
 "$JAVA_HOME/bin/java" -version
 
+# Xcode Cloud hosts get "Connection reset" from repo.maven.apache.org partway
+# through Gradle's downloads, every attempt. settings.gradle.kts reads Maven
+# Central from this mirror instead when the property is set. A user-level Gradle
+# property reaches the Gradle run inside xcodebuild, which a shell export would not.
+GRADLE_HOME_DIR="${GRADLE_USER_HOME:-$HOME/.gradle}"
+mkdir -p "$GRADLE_HOME_DIR"
+echo "RUSTHUB_MAVEN_CENTRAL_MIRROR=https://maven-central.storage-download.googleapis.com/maven2/" \
+    >> "$GRADLE_HOME_DIR/gradle.properties"
+echo "--- Maven Central mirror set in $GRADLE_HOME_DIR/gradle.properties"
+
 # No Android SDK is installed or needed: the build only ever asks Gradle for the
 # fully-qualified `:shared` task, so :androidApp is never configured.
 
