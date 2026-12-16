@@ -2232,8 +2232,9 @@ changes. This section covers what it reads and how; simulation mode comes with P
 
 ### 10.8 Base and the flag
 
-- **The flag:** `ELECTRICITY_PLANNER_ENABLED` (Remote Config) defaults to on in debug builds
-  and off in release (`RemoteConfig.android.kt`, `RemoteConfig.ios.kt`). The shell reads it
+- **The flag:** `ELECTRICITY_PLANNER_ENABLED` (Remote Config) defaults to on in every build
+  since the release of 2026-12-16 (`RemoteConfig.android.kt`, `RemoteConfig.ios.kt`); a
+  console value of `false` still turns it off. The shell reads it
   once (`NavigationRoot.kt`), so a fetch mid-session never swaps the bar.
 - **The bar** (`BottomNavItem.kt`): with the flag on, Base takes Farming's place. Its
   Electricity | Farming switch (`BaseHeader.kt`) sits above both segments' content.

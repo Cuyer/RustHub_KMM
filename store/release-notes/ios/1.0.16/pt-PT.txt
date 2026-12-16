@@ -1,0 +1,3 @@
+• Novidade: o planeador de eletricidade no separador Base. Coloque geradores, baterias, interruptores e luzes, ligue-os e veja o que continua com energia.
+• Simule um circuito de dia e de noite a várias velocidades e acompanhe a carga, o consumo e o que fica sem energia.
+• Cultivo está agora no separador Base, ao lado de Eletricidade.

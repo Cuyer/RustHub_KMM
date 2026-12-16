@@ -1,0 +1,3 @@
+• Nouveau : le planificateur d'électricité dans l'onglet Base. Placez générateurs, batteries, interrupteurs et lampes, reliez-les et voyez ce qui reste alimenté.
+• Simulez un circuit de jour comme de nuit à plusieurs vitesses et suivez la charge, la consommation et ce qui se vide.
+• Culture se trouve désormais dans l'onglet Base, à côté d'Électricité.

@@ -1,0 +1,3 @@
+• Nowość: planer elektryki w zakładce Baza. Ustawiaj generatory, baterie, przełączniki i lampy, łącz je przewodami i sprawdzaj, co ma zasilanie.
+• Symuluj obwód w dzień i w nocy z różną prędkością i obserwuj poziom naładowania, zużycie energii oraz to, co się rozładuje.
+• Uprawa jest teraz w zakładce Baza, obok Elektryki.

@@ -1,0 +1,3 @@
+• Neu: der Stromplaner im Tab „Basis“. Platziere Generatoren, Batterien, Schalter und Lampen, verbinde sie und sieh, was mit Strom versorgt bleibt.
+• Simuliere einen Stromkreis über Tag und Nacht in mehreren Geschwindigkeiten und verfolge Ladestand, Verbrauch und was leerläuft.
+• Farming findest du jetzt im Tab „Basis“, neben Strom.

@@ -91,7 +91,7 @@ actual class RemoteConfig actual constructor() {
             RemoteConfigKeys.ADS_ELECTRICITY_FREE_SESSIONS to
                 InterstitialPacingPolicy.DEFAULT_FREE_SESSIONS,
             RemoteConfigKeys.CONSOLE_SERVERS_ENABLED to true,
-            RemoteConfigKeys.ELECTRICITY_PLANNER_ENABLED to BuildType.isDebug,
+            RemoteConfigKeys.ELECTRICITY_PLANNER_ENABLED to true,
         )
 
         private var bridge: RemoteConfigBridge? = null
