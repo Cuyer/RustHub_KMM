@@ -26,11 +26,12 @@ import pl.cuyer.rusthub.ui.testing.TestTags
 /**
  * The open sheet's content beside the board, from Medium width at any height (plan Ruling
  * 19): a bottom sheet on a phone on its side would cover most of the board. There the panel
- * gets little height, so every body it shows scrolls as a whole.
+ * gets little height, so every body it shows scrolls as a whole. Without [onClose] (the
+ * simulation panel, which the top bar's ✕ ends) it has no close button.
  */
 @Composable
 internal fun EditorSidePanel(
-    onClose: () -> Unit,
+    onClose: (() -> Unit)?,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
@@ -45,12 +46,14 @@ internal fun EditorSidePanel(
                 .testTag(TestTags.ELECTRICITY_SHEET)
                 .imePadding(),
         ) {
-            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-                IconButton(onClick = onClose, shapes = IconButtonDefaults.shapes()) {
-                    Icon(
-                        imageVector = Icons.Filled.Close,
-                        contentDescription = stringResource(SharedRes.strings.dismiss),
-                    )
+            if (onClose != null) {
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                    IconButton(onClick = onClose, shapes = IconButtonDefaults.shapes()) {
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = stringResource(SharedRes.strings.dismiss),
+                        )
+                    }
                 }
             }
             content()

@@ -69,10 +69,16 @@ data class SimulationUiState(
     /** Null for a plan without batteries or water containers. */
     val chart: SimulationChart? = null,
     val verdict: ForecastVerdict? = null,
+    /** The hour of day [verdict] names, on the run's clock. */
+    val verdictHour: Double? = null,
     /** A forecast is being made; never set for a plan without a store. */
     val forecasting: Boolean = false,
     /** Newest first, at most [SIMULATION_LOG_LIMIT]. */
-    val log: List<SimulationEvent> = emptyList(),
+    val log: List<SimulationLogEntry> = emptyList(),
 )
+
+/** One event of the run's log with the hour of day it happened at. */
+@Immutable
+data class SimulationLogEntry(val event: SimulationEvent, val hourOfDay: Double)
 
 const val SIMULATION_LOG_LIMIT = 200

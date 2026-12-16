@@ -245,14 +245,16 @@ class ElectricityEditorSimulationTest {
             editor.act(ElectricityEditorAction.PlayerTap("lamp"))
             runCurrent()
             assertTrue(editor.powered("lamp"))
-            assertTrue(editor.sim.log.none { it.elementId == "lamp" && it.gameSeconds > 3.0 })
+            assertTrue(
+                editor.sim.log.none { it.event.elementId == "lamp" && it.event.gameSeconds > 3.0 },
+            )
 
             editor.act(ElectricityEditorAction.PlayerTap("sw"))
             editor.act(ElectricityEditorAction.SimulationTick(0.1))
             runCurrent()
             assertFalse(editor.powered("lamp"))
-            val switched = editor.sim.log.first { it.elementId == "sw" }
-            assertEquals(SimulationEventType.SWITCHED_OFF, switched.type)
+            val switched = editor.sim.log.first { it.event.elementId == "sw" }
+            assertEquals(SimulationEventType.SWITCHED_OFF, switched.event.type)
         }
 
     @Test
@@ -263,7 +265,20 @@ class ElectricityEditorSimulationTest {
         runCurrent()
 
         assertTrue(editor.sim.raining)
-        assertEquals(SimulationEventType.RAIN_STARTED, editor.sim.log.first().type)
+        assertEquals(SimulationEventType.RAIN_STARTED, editor.sim.log.first().event.type)
+    }
+
+    @Test
+    fun `each log entry carries the hour of day it happened at`() = runTest {
+        val editor = started(switchedLamp)
+        editor.act(ElectricityEditorAction.SimulationTick(0.5))
+        runCurrent()
+
+        editor.act(ElectricityEditorAction.SetRain(true))
+        runCurrent()
+
+        val entry = editor.sim.log.first()
+        assertEquals(editor.sim.clock.hourOfDay, entry.hourOfDay, 1e-6)
     }
 
     @Test
@@ -294,6 +309,8 @@ class ElectricityEditorSimulationTest {
             is ForecastVerdict.RunsOut -> verdict.elementId
         }
         assertEquals("b", store)
+        val hour = assertNotNull(editor.sim.verdictHour)
+        assertTrue(hour >= 0.0 && hour < 24.0)
         assertNotNull(assertNotNull(editor.sim.chart).battery)
         assertNull(editor.sim.chart?.water)
         assertFalse(editor.sim.forecasting)

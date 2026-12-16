@@ -104,6 +104,16 @@ class ElectricitySimulationSessionTest {
     }
 
     @Test
+    fun `game seconds map to the hour of day the run shows`() {
+        val session = session(startHour = 12.0)
+        repeat(23) { session.advance(0.5, HOUR_PER_SECOND) }
+        val clock = session.frame().clock
+
+        assertEquals(12.0, session.hourOfDay(0.0), 1e-6)
+        assertEquals(clock.hourOfDay, session.hourOfDay(clock.gameSeconds), 1e-6)
+    }
+
+    @Test
     fun `restart returns to the start time with the start levels and no events`() {
         val session = session()
         val fresh = session().frame()

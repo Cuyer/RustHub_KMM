@@ -83,6 +83,8 @@ object TestTags {
     const val ELECTRICITY_UNDO = "electricity_undo"
     const val ELECTRICITY_REDO = "electricity_redo"
     const val ELECTRICITY_MORE = "electricity_more"
+    const val ELECTRICITY_SIMULATE = "electricity_simulate"
+    const val ELECTRICITY_END_SIMULATION = "electricity_end_simulation"
     const val ELECTRICITY_CLOCK = "electricity_clock"
     const val ELECTRICITY_PROBLEMS = "electricity_problems"
     const val ELECTRICITY_MESSAGE = "electricity_message"

@@ -86,6 +86,12 @@ class ElectricitySimulationSession(
         )
     }
 
+    /** The hour of day the run's clock shows at [gameSeconds], for the log and the verdict. */
+    fun hourOfDay(gameSeconds: Double): Double {
+        val clock = simulation.clock
+        return (clock.startHour + clock.elapsedHours(gameSeconds)).mod(HOURS_PER_DAY)
+    }
+
     /** A forecast from the run as it is now; the live run carries on untouched. */
     fun forecastJob(): ForecastJob = ForecastJob(simulation.copy())
 

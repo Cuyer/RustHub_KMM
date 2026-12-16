@@ -12,19 +12,26 @@ enum class StoreKind { BATTERY, WATER }
 
 /** The forecast's word on the plan's most urgent store (doc §3, verdicts). */
 sealed interface ForecastVerdict {
-    /** [elementId] runs empty at [atSeconds], game seconds since the run's start. */
+    /** The store the verdict is about. */
+    val elementId: String
+    val kind: StoreKind
+
+    /** When the verdict's moment comes, in game seconds since the run's start. */
+    val atSeconds: Double
+
+    /** [elementId] runs empty at [atSeconds]. */
     data class RunsOut(
-        val elementId: String,
-        val kind: StoreKind,
-        val atSeconds: Double,
+        override val elementId: String,
+        override val kind: StoreKind,
+        override val atSeconds: Double,
     ) : ForecastVerdict
 
     /** Nothing runs empty; [elementId] gets lowest, [minPercent] at [atSeconds]. */
     data class Lasts(
-        val elementId: String,
-        val kind: StoreKind,
+        override val elementId: String,
+        override val kind: StoreKind,
         val minPercent: Int,
-        val atSeconds: Double,
+        override val atSeconds: Double,
     ) : ForecastVerdict
 }
 

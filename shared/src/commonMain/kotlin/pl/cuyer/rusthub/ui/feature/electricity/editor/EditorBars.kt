@@ -14,7 +14,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -44,15 +46,23 @@ import pl.cuyer.rusthub.electricity_element_count
 import pl.cuyer.rusthub.electricity_fit_to_view
 import pl.cuyer.rusthub.electricity_redo
 import pl.cuyer.rusthub.electricity_rename
+import pl.cuyer.rusthub.electricity_simulate
+import pl.cuyer.rusthub.electricity_simulation_end
+import pl.cuyer.rusthub.electricity_simulation_paused
+import pl.cuyer.rusthub.electricity_simulation_running
 import pl.cuyer.rusthub.electricity_undo
 import pl.cuyer.rusthub.navigate_up
 import pl.cuyer.rusthub.other_options
 import pl.cuyer.rusthub.presentation.features.electricity.editor.ElectricityEditorAction
+import pl.cuyer.rusthub.presentation.features.electricity.editor.SimulationUiState
 import pl.cuyer.rusthub.ui.testing.TestTags
 import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
 import pl.cuyer.rusthub.ui.theme.spacing
 
-/** Back, the plan's name and size, undo, redo, and the plan menu (spec §4). */
+/**
+ * Back, the plan's name and size, undo, redo, ▶ and the plan menu (spec §4). While [simulation]
+ * runs: ✕ ends it, the subtitle says whether it runs, and nothing else is offered.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun EditorTopBar(
@@ -60,6 +70,7 @@ internal fun EditorTopBar(
     elementCount: Int,
     canUndo: Boolean,
     canRedo: Boolean,
+    simulation: SimulationUiState?,
     onAction: (ElectricityEditorAction) -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit,
@@ -70,11 +81,17 @@ internal fun EditorTopBar(
             Column {
                 Text(text = name, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    text = pluralStringResource(
-                        SharedRes.plurals.electricity_element_count,
-                        elementCount,
-                        elementCount,
-                    ),
+                    text = when {
+                        simulation == null -> pluralStringResource(
+                            SharedRes.plurals.electricity_element_count,
+                            elementCount,
+                            elementCount,
+                        )
+                        simulation.paused -> stringResource(
+                            SharedRes.strings.electricity_simulation_paused,
+                        )
+                        else -> stringResource(SharedRes.strings.electricity_simulation_running)
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -82,40 +99,68 @@ internal fun EditorTopBar(
             }
         },
         navigationIcon = {
-            IconButton(
-                onClick = { onAction(ElectricityEditorAction.NavigateUp) },
-                shapes = IconButtonDefaults.shapes(),
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(SharedRes.strings.navigate_up),
-                )
+            if (simulation != null) {
+                IconButton(
+                    onClick = { onAction(ElectricityEditorAction.EndSimulation) },
+                    shapes = IconButtonDefaults.shapes(),
+                    modifier = Modifier.testTag(TestTags.ELECTRICITY_END_SIMULATION),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = stringResource(
+                            SharedRes.strings.electricity_simulation_end,
+                        ),
+                    )
+                }
+            } else {
+                IconButton(
+                    onClick = { onAction(ElectricityEditorAction.NavigateUp) },
+                    shapes = IconButtonDefaults.shapes(),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(SharedRes.strings.navigate_up),
+                    )
+                }
             }
         },
         actions = {
-            IconButton(
-                onClick = { onAction(ElectricityEditorAction.Undo) },
-                enabled = canUndo,
-                shapes = IconButtonDefaults.shapes(),
-                modifier = Modifier.testTag(TestTags.ELECTRICITY_UNDO),
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.Undo,
-                    contentDescription = stringResource(SharedRes.strings.electricity_undo),
-                )
+            // Simulation mode offers no edits, so neither undo, redo, ▶ nor the menu.
+            if (simulation == null) {
+                IconButton(
+                    onClick = { onAction(ElectricityEditorAction.Undo) },
+                    enabled = canUndo,
+                    shapes = IconButtonDefaults.shapes(),
+                    modifier = Modifier.testTag(TestTags.ELECTRICITY_UNDO),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.Undo,
+                        contentDescription = stringResource(SharedRes.strings.electricity_undo),
+                    )
+                }
+                IconButton(
+                    onClick = { onAction(ElectricityEditorAction.Redo) },
+                    enabled = canRedo,
+                    shapes = IconButtonDefaults.shapes(),
+                    modifier = Modifier.testTag(TestTags.ELECTRICITY_REDO),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.Redo,
+                        contentDescription = stringResource(SharedRes.strings.electricity_redo),
+                    )
+                }
+                IconButton(
+                    onClick = { onAction(ElectricityEditorAction.StartSimulation) },
+                    shapes = IconButtonDefaults.shapes(),
+                    modifier = Modifier.testTag(TestTags.ELECTRICITY_SIMULATE),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.PlayArrow,
+                        contentDescription = stringResource(SharedRes.strings.electricity_simulate),
+                    )
+                }
+                PlanMenu(onAction = onAction, onRename = onRename, onDelete = onDelete)
             }
-            IconButton(
-                onClick = { onAction(ElectricityEditorAction.Redo) },
-                enabled = canRedo,
-                shapes = IconButtonDefaults.shapes(),
-                modifier = Modifier.testTag(TestTags.ELECTRICITY_REDO),
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.Redo,
-                    contentDescription = stringResource(SharedRes.strings.electricity_redo),
-                )
-            }
-            PlanMenu(onAction = onAction, onRename = onRename, onDelete = onDelete)
         },
     )
 }
@@ -178,8 +223,7 @@ private fun PlanMenu(
 
 /**
  * The one-line message and the summary strip; the palette and Wire buttons float over the
- * board (EditorFabs). There is no Simulate button until simulation mode exists (plan
- * Ruling 15).
+ * board (EditorFabs), and ▶ sits in the top bar.
  */
 @Composable
 internal fun EditorBottomBar(

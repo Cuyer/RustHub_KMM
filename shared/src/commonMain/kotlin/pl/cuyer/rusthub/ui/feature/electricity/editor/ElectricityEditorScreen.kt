@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.ui.feature.electricity.editor
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -10,13 +11,22 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.BottomSheetScaffold
@@ -29,6 +39,7 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -66,8 +77,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -77,13 +88,12 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.icerock.moko.resources.compose.stringResource
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
 import pl.cuyer.rusthub.domain.model.electricity.PlacedElement
 import pl.cuyer.rusthub.domain.model.electricity.PlanProblem
+import pl.cuyer.rusthub.domain.model.electricity.PlanTotals
 import pl.cuyer.rusthub.domain.model.electricity.Wire
 import pl.cuyer.rusthub.electricity_cant_open
 import pl.cuyer.rusthub.electricity_plan_removed
@@ -102,11 +112,17 @@ import pl.cuyer.rusthub.presentation.features.electricity.editor.ElectricityEdit
 import pl.cuyer.rusthub.presentation.features.electricity.editor.PaletteEntry
 import pl.cuyer.rusthub.presentation.features.electricity.editor.PortRef
 import pl.cuyer.rusthub.presentation.features.electricity.editor.SimulationUiState
+import pl.cuyer.rusthub.ui.feature.electricity.editor.simulation.SimulationCapsule
+import pl.cuyer.rusthub.ui.feature.electricity.editor.simulation.SimulationClockDriver
+import pl.cuyer.rusthub.ui.feature.electricity.editor.simulation.SimulationLogSheet
+import pl.cuyer.rusthub.ui.feature.electricity.editor.simulation.SimulationPanel
 import pl.cuyer.rusthub.ui.testing.TestTags
 import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
 import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.ui.util.rememberWindowSizeClass
 import kotlin.math.min
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 
 /** The sheet over the board; an element or wire sheet follows the selection. UI only. */
 enum class EditorSheet { NONE, PALETTE, ELEMENT, WIRE, PROBLEMS }
@@ -179,6 +195,7 @@ private fun EditorReady(
     val paletteDrag = remember { PaletteDrag() }
     var uiSheet by rememberSaveable { mutableStateOf(EditorSheet.NONE) }
     var dialog by rememberSaveable { mutableStateOf(EditorDialog.NONE) }
+    var logOpen by rememberSaveable { mutableStateOf(false) }
 
     val selection = state.selection
     // Simulation mode offers no edits: no sheet, palette, wire mode or buttons.
@@ -190,7 +207,7 @@ private fun EditorReady(
         else -> uiSheet
     }
     LaunchedEffect(simulating) {
-        if (simulating) uiSheet = EditorSheet.NONE
+        if (simulating) uiSheet = EditorSheet.NONE else logOpen = false
     }
     val retained = remember { RetainedSheet() }
     if (shown != EditorSheet.NONE) retained.sheet = shown
@@ -357,24 +374,38 @@ private fun EditorReady(
                     elementCount = plan.elements.size,
                     canUndo = state.canUndo,
                     canRedo = state.canRedo,
+                    simulation = state.simulation,
                     onAction = onAction,
                     onRename = { dialog = EditorDialog.RENAME },
                     onDelete = { dialog = EditorDialog.DELETE },
                 )
             },
             bottomBar = {
-                EditorBottomBar(
-                    message = message,
-                    strip = {
-                        SummaryStrip(
-                            startHour = plan.startHour,
-                            totals = state.readings?.snapshot?.totals,
-                            problemCount = problems.size,
-                            onClockClick = { dialog = EditorDialog.START_TIME },
-                            onProblemsClick = { openSheet(EditorSheet.PROBLEMS) },
-                        )
-                    },
-                )
+                val simulation = state.simulation
+                when {
+                    // On a wide screen the simulation panel sits beside the board.
+                    simulation != null && !wide -> SimulationBottomBar(
+                        simulation = simulation,
+                        plan = plan,
+                        catalog = state.catalog,
+                        totals = state.readings?.snapshot?.totals,
+                        onAction = onAction,
+                        onOpenLog = { logOpen = true },
+                    )
+                    simulation != null -> Unit
+                    else -> EditorBottomBar(
+                        message = message,
+                        strip = {
+                            SummaryStrip(
+                                startHour = plan.startHour,
+                                totals = state.readings?.snapshot?.totals,
+                                problemCount = problems.size,
+                                onClockClick = { dialog = EditorDialog.START_TIME },
+                                onProblemsClick = { openSheet(EditorSheet.PROBLEMS) },
+                            )
+                        },
+                    )
+                }
             },
         ) { innerPadding ->
             BottomSheetScaffold(
@@ -479,14 +510,41 @@ private fun EditorReady(
                         }
                     }
                     if (wide) {
-                        AnimatedVisibility(visible = shown != EditorSheet.NONE) {
-                            EditorSidePanel(onClose = closeSheet) { sheetBody(true) }
+                        val simulation = state.simulation
+                        AnimatedVisibility(visible = shown != EditorSheet.NONE || simulating) {
+                            if (simulation != null) {
+                                EditorSidePanel(onClose = null) {
+                                    SimulationPanel(
+                                        simulation = simulation,
+                                        plan = plan,
+                                        catalog = state.catalog,
+                                        collapsible = false,
+                                        onAction = onAction,
+                                        onOpenLog = { logOpen = true },
+                                        modifier = Modifier.verticalScroll(rememberScrollState()),
+                                    )
+                                }
+                            } else {
+                                EditorSidePanel(onClose = closeSheet) { sheetBody(true) }
+                            }
                         }
                     }
                 }
             }
         }
         PaletteGhost(drag = paletteDrag, origin = screenOrigin)
+        val simulation = state.simulation
+        SimulationClockDriver(running = simulation != null && !simulation.paused) { seconds ->
+            latestOnAction.value(ElectricityEditorAction.SimulationTick(seconds))
+        }
+        if (logOpen && simulation != null) {
+            SimulationLogSheet(
+                log = simulation.log,
+                plan = plan,
+                catalog = state.catalog,
+                onDismiss = { logOpen = false },
+            )
+        }
     }
 
     when (dialog) {
@@ -808,6 +866,50 @@ private fun roleOf(
 }
 
 /**
+ * The simulation panel under the board on a phone, folding into the capsule (sim-mode.html
+ * variants 1 and 2). The panel scrolls when the screen is short.
+ */
+@Composable
+private fun SimulationBottomBar(
+    simulation: SimulationUiState,
+    plan: ElectricityPlan,
+    catalog: Map<String, ElectricityComponent>,
+    totals: PlanTotals?,
+    onAction: (ElectricityEditorAction) -> Unit,
+    onOpenLog: () -> Unit,
+) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        AnimatedContent(
+            targetState = simulation.panelExpanded,
+            modifier = Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(
+                    WindowInsets.navigationBars.only(
+                        WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal,
+                    ),
+                ),
+            label = "simulationPanel",
+        ) { expanded ->
+            if (expanded) {
+                SimulationPanel(
+                    simulation = simulation,
+                    plan = plan,
+                    catalog = catalog,
+                    collapsible = true,
+                    onAction = onAction,
+                    onOpenLog = onOpenLog,
+                    modifier = Modifier
+                        .heightIn(max = SimulationPanelMaxHeight)
+                        .verticalScroll(rememberScrollState()),
+                )
+            } else {
+                SimulationCapsule(simulation = simulation, totals = totals, onAction = onAction)
+            }
+        }
+    }
+}
+
+/**
  * What a board outcome does while simulating: a tap on a part that takes a player action acts
  * on it, a move is still a move, and nothing else does anything.
  */
@@ -842,6 +944,9 @@ private suspend fun animateTransform(state: MutableState<BoardTransform>, target
 }
 
 private const val TRANSFORM_ANIMATION_MS = 300
+
+/** The expanded panel leaves the board at least this much less than a phone's height. */
+private val SimulationPanelMaxHeight = 420.dp
 private const val REJECTION_SHOWN_MS = 3_000L
 private const val GHOST_TILT = -6f
 private val GHOST_ELEVATION = 12.dp

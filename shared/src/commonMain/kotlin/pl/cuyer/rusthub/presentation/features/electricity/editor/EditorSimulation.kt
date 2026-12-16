@@ -97,7 +97,7 @@ internal class EditorSimulation(
                         raining = frame.raining,
                         clock = frame.clock,
                         actionKinds = started.actionKinds,
-                        log = newestFirst(frame.events, emptyList()),
+                        log = newestFirst(started, frame.events, emptyList()),
                     ),
                 )
             }
@@ -204,8 +204,9 @@ internal class EditorSimulation(
                         raining = frame.raining,
                         chart = null,
                         verdict = null,
+                        verdictHour = null,
                         forecasting = false,
-                        log = newestFirst(frame.events, emptyList()),
+                        log = newestFirst(live, frame.events, emptyList()),
                     ),
                 )
             }
@@ -231,7 +232,7 @@ internal class EditorSimulation(
                     clock = frame.clock,
                     raining = frame.raining,
                     chart = chart,
-                    log = newestFirst(frame.events, simulation.log),
+                    log = newestFirst(live, frame.events, simulation.log),
                 ),
             )
         }
@@ -277,8 +278,16 @@ internal class EditorSimulation(
             if (generation != run) return@launch
             forecastSamples = result.samples
             val verdict = forecastVerdict(result, kinds)
+            val verdictHour = verdict?.let { live.hourOfDay(it.atSeconds) }
             val chart = chartAt(state.value.simulation?.clock?.gameSeconds ?: now)
-            updateUi { it.copy(verdict = verdict, chart = chart, forecasting = false) }
+            updateUi {
+                it.copy(
+                    verdict = verdict,
+                    verdictHour = verdictHour,
+                    chart = chart,
+                    forecasting = false,
+                )
+            }
         }
     }
 
@@ -287,10 +296,16 @@ internal class EditorSimulation(
     }
 
     private fun newestFirst(
+        live: ElectricitySimulationSession,
         events: List<SimulationEvent>,
-        log: List<SimulationEvent>,
-    ): List<SimulationEvent> =
-        if (events.isEmpty()) log else (events.asReversed() + log).take(SIMULATION_LOG_LIMIT)
+        log: List<SimulationLogEntry>,
+    ): List<SimulationLogEntry> {
+        if (events.isEmpty()) return log
+        val entries = events.asReversed().map {
+            SimulationLogEntry(it, live.hourOfDay(it.gameSeconds))
+        }
+        return (entries + log).take(SIMULATION_LOG_LIMIT)
+    }
 
     private companion object {
         val START_SPEED = SimulationSpeed.X10
