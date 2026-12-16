@@ -78,6 +78,7 @@ import pl.cuyer.rusthub.ui.feature.subscription.SubscriptionScreen
 import pl.cuyer.rusthub.ui.navigation.Navigator
 import pl.cuyer.rusthub.ui.navigation.ObserveAsEvents
 import pl.cuyer.rusthub.common.Urls
+import pl.cuyer.rusthub.util.ElectricityInterstitialController
 import pl.cuyer.rusthub.util.FarmingInterstitialController
 import pl.cuyer.rusthub.presentation.features.auth.confirm.ConfirmEmailViewModel
 import pl.cuyer.rusthub.presentation.features.auth.credentials.CredentialsViewModel
@@ -536,6 +537,18 @@ internal fun EntryProviderScope<NavKey>.registerElectricityEntries(
         // killed process would never reach.
         LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
             viewModel.onAction(ElectricityEditorAction.Stop)
+        }
+        // A session that changed the plan or ran a simulation makes leaving the editor an
+        // interstitial opportunity (see NavigationRoot). Counted once per entry: the view
+        // model outlives this composition, and rotation keeps the flag.
+        val interstitialController: ElectricityInterstitialController = koinInject()
+        var countedEngagement by rememberSaveable { mutableStateOf(false) }
+        val engaged = state.value.engaged
+        LaunchedEffect(engaged) {
+            if (engaged && !countedEngagement) {
+                countedEngagement = true
+                interstitialController.onSessionEngaged()
+            }
         }
         ElectricityEditorScreen(state = state, onAction = viewModel::onAction)
     }

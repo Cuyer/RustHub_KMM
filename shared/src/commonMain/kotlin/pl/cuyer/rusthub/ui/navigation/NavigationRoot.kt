@@ -75,6 +75,7 @@ import org.koin.core.parameter.parametersOf
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
 import pl.cuyer.rusthub.presentation.features.ads.AdPlacementViewModel
 import pl.cuyer.rusthub.ui.util.rememberPlatformActivity
+import pl.cuyer.rusthub.util.ElectricityInterstitialController
 import pl.cuyer.rusthub.util.FarmingInterstitialController
 import pl.cuyer.rusthub.ui.designsystem.LocalSharedTransitionScope
 import pl.cuyer.rusthub.ui.navigation.BottomNavKey
@@ -161,6 +162,16 @@ fun NavigationRoot(
     val farmingAdsAllowed = farmingAdState.value.showAds
     LaunchedEffect(farmingAdsAllowed) {
         farmingInterstitial.updateEligibility(farmingAdsAllowed)
+    }
+    // The electricity planner's interstitial, shown on the way out of the editor (see below).
+    val electricityInterstitial: ElectricityInterstitialController = koinInject()
+    val electricityAdViewModel = koinViewModel<AdPlacementViewModel>(
+        key = AdPlacement.ELECTRICITY_PLAN.name
+    ) { parametersOf(AdPlacement.ELECTRICITY_PLAN) }
+    val electricityAdState = electricityAdViewModel.state.collectAsStateWithLifecycle()
+    val electricityAdsAllowed = electricityAdState.value.showAds
+    LaunchedEffect(electricityAdsAllowed) {
+        electricityInterstitial.updateEligibility(electricityAdsAllowed)
     }
 
     // Notification taps. Each link is consumed exactly once — the tab is
@@ -266,6 +277,28 @@ fun NavigationRoot(
                     // Base's Electricity segment counts as a tab (spec §7).
                     towardsTab = key.toBottomNavKey(plannerEnabled) != null,
                 )
+            }
+    }
+
+    // Leaving the electricity editor after a session that changed the plan or ran a
+    // simulation is the planner's interstitial opportunity (spec §7, plan 3b ruling 17);
+    // ElectricityInterstitialController decides and paces. Watched on the current key, as the
+    // editor sits on the Base stack: editor over editor (a duplicate) is not leaving. The
+    // first emission only records where the reader is, as for Farming.
+    LaunchedEffect(navigationState) {
+        var previous: NavKey? = null
+        snapshotFlow { navigationState.currentKey }
+            .collect { key ->
+                val left = leftElectricityEditor(previous, key)
+                previous = key
+                if (!left) return@collect
+                if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                    electricityInterstitial.onExternalNavigation()
+                    return@collect
+                }
+                // One frame first, so the ad covers where the player is heading.
+                withFrameNanos { }
+                electricityInterstitial.onLeftEditor(activity = latestActivity)
             }
     }
 
