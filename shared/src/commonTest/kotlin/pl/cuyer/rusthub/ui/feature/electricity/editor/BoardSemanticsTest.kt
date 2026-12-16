@@ -9,12 +9,16 @@ import pl.cuyer.rusthub.domain.model.electricity.PlacedElement
 import pl.cuyer.rusthub.domain.model.electricity.PlanProblem
 import pl.cuyer.rusthub.domain.model.electricity.PlanProblemType
 import pl.cuyer.rusthub.domain.model.electricity.PlanReadings
+import pl.cuyer.rusthub.domain.model.electricity.PlayerActionKind
+import pl.cuyer.rusthub.domain.model.electricity.SimulationClock
 import pl.cuyer.rusthub.domain.model.electricity.SimulationSnapshot
 import pl.cuyer.rusthub.presentation.features.electricity.editor.EditorStatus
 import pl.cuyer.rusthub.presentation.features.electricity.editor.ElectricityEditorState
 import pl.cuyer.rusthub.presentation.features.electricity.editor.PortRef
+import pl.cuyer.rusthub.presentation.features.electricity.editor.SimulationUiState
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class BoardSemanticsTest {
@@ -86,6 +90,26 @@ class BoardSemanticsTest {
         assertEquals(listOf("s", "c", "u"), targets.filter { it.port == null }.map { it.elementId })
         assertTrue(targets.none { it.elementId == "f" })
         assertEquals(targets.size, targets.map { it.key }.toSet().size)
+    }
+
+    @Test
+    fun `a tappable part offers its action to screen readers while simulating`() {
+        val simulating = state().copy(
+            simulation = SimulationUiState(
+                clock = SimulationClock(0.0, 12.0, day = 1, night = false),
+                actionKinds = mapOf("s" to PlayerActionKind.TOGGLE),
+            ),
+        )
+
+        val targets = semanticTargets(simulating, visible)
+
+        assertEquals(PlayerActionKind.TOGGLE, targets.single { it.elementId == "s" }.action)
+        assertNull(targets.single { it.elementId == "c" }.action)
+    }
+
+    @Test
+    fun `no part offers an action in edit mode`() {
+        assertTrue(semanticTargets(state(wireMode = true), visible).all { it.action == null })
     }
 
     @Test

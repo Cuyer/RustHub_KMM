@@ -1025,4 +1025,6 @@
     <string name="electricity_event_switched_off">desligado</string>
     <string name="electricity_event_rain_started">Começou a chover</string>
     <string name="electricity_event_rain_stopped">Parou de chover</string>
+    <string name="electricity_action_toggle">Alternar</string>
+    <string name="electricity_action_press">Pressionar</string>
 </resources>

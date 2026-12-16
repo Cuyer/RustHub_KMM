@@ -101,6 +101,7 @@ import pl.cuyer.rusthub.presentation.features.electricity.editor.ElectricityEdit
 import pl.cuyer.rusthub.presentation.features.electricity.editor.ElectricityEditorState
 import pl.cuyer.rusthub.presentation.features.electricity.editor.PaletteEntry
 import pl.cuyer.rusthub.presentation.features.electricity.editor.PortRef
+import pl.cuyer.rusthub.presentation.features.electricity.editor.SimulationUiState
 import pl.cuyer.rusthub.ui.testing.TestTags
 import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
 import pl.cuyer.rusthub.ui.theme.spacing
@@ -180,10 +181,16 @@ private fun EditorReady(
     var dialog by rememberSaveable { mutableStateOf(EditorDialog.NONE) }
 
     val selection = state.selection
-    val shown = when (selection) {
-        is EditorSelection.Element -> EditorSheet.ELEMENT
-        is EditorSelection.Wire -> EditorSheet.WIRE
-        EditorSelection.None -> uiSheet
+    // Simulation mode offers no edits: no sheet, palette, wire mode or buttons.
+    val simulating = state.simulation != null
+    val shown = when {
+        simulating -> EditorSheet.NONE
+        selection is EditorSelection.Element -> EditorSheet.ELEMENT
+        selection is EditorSelection.Wire -> EditorSheet.WIRE
+        else -> uiSheet
+    }
+    LaunchedEffect(simulating) {
+        if (simulating) uiSheet = EditorSheet.NONE
     }
     val retained = remember { RetainedSheet() }
     if (shown != EditorSheet.NONE) retained.sheet = shown
@@ -205,6 +212,8 @@ private fun EditorReady(
     val latestSelection = rememberUpdatedState(selection)
     val latestShown = rememberUpdatedState(shown)
     val latestWide = rememberUpdatedState(wide)
+    val latestSimulating = rememberUpdatedState(simulating)
+    val latestSimulation = rememberUpdatedState(state.simulation)
     val closeSheet: () -> Unit = {
         uiSheet = EditorSheet.NONE
         if (latestSelection.value != EditorSelection.None) {
@@ -229,15 +238,18 @@ private fun EditorReady(
     LaunchedEffect(closed) {
         if (closed) focusManager.clearFocus()
     }
-    // Back closes the sheet, then leaves wire mode, before it leaves the editor.
+    // Back closes the sheet, then ends the simulation or leaves wire mode, before it leaves
+    // the editor.
     NavigationBackHandler(
         state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
-        isBackEnabled = shown != EditorSheet.NONE || state.wireMode,
+        isBackEnabled = shown != EditorSheet.NONE || state.wireMode || simulating,
         onBackCompleted = {
-            if (latestShown.value != EditorSheet.NONE) {
-                latestCloseSheet.value()
-            } else {
-                latestOnAction.value(ElectricityEditorAction.ToggleWireMode)
+            when {
+                latestShown.value != EditorSheet.NONE -> latestCloseSheet.value()
+                latestSimulating.value -> {
+                    latestOnAction.value(ElectricityEditorAction.EndSimulation)
+                }
+                else -> latestOnAction.value(ElectricityEditorAction.ToggleWireMode)
             }
         },
     )
@@ -413,18 +425,23 @@ private fun EditorReady(
                     boardBounds = boardBounds,
                     awaitVisibleHeight = awaitVisibleHeight,
                     onOutcome = { outcome ->
-                        when (outcome) {
-                            BoardOutcome.None -> Unit
-                            is BoardOutcome.Select -> {
-                                uiSheet = EditorSheet.NONE
-                                latestOnAction.value(
-                                    ElectricityEditorAction.Select(outcome.selection),
+                        val simulation = latestSimulation.value
+                        if (simulation != null) {
+                            simulationAction(outcome, simulation)?.let { latestOnAction.value(it) }
+                        } else {
+                            when (outcome) {
+                                BoardOutcome.None -> Unit
+                                is BoardOutcome.Select -> {
+                                    uiSheet = EditorSheet.NONE
+                                    latestOnAction.value(
+                                        ElectricityEditorAction.Select(outcome.selection),
+                                    )
+                                }
+                                is BoardOutcome.Act -> latestOnAction.value(outcome.action)
+                                is BoardOutcome.Refused -> latestOnAction.value(
+                                    ElectricityEditorAction.Refused(outcome.reason),
                                 )
                             }
-                            is BoardOutcome.Act -> latestOnAction.value(outcome.action)
-                            is BoardOutcome.Refused -> latestOnAction.value(
-                                ElectricityEditorAction.Refused(outcome.reason),
-                            )
                         }
                     },
                     onLabel = { id ->
@@ -436,27 +453,29 @@ private fun EditorReady(
                     },
                     onAction = onAction,
                         )
-                        EditorFabsLayer(
-                            // Hidden, the sheet's top is the board's bottom, so the buttons
-                            // follow it the whole way up and down, never popping at halfway.
-                            sheetTop = {
-                                if (!wide) {
-                                    runCatching { sheetState.requireOffset() }.getOrNull()
-                                } else {
-                                    null
-                                }
-                            },
-                            margin = spacing.medium,
-                            modifier = Modifier.fillMaxSize(),
-                        ) {
-                            EditorFabs(
-                                paletteOpen = shown == EditorSheet.PALETTE,
-                                wireMode = state.wireMode,
-                                onPalette = { openSheet(EditorSheet.PALETTE) },
-                                onWire = {
-                                    latestOnAction.value(ElectricityEditorAction.ToggleWireMode)
+                        if (!simulating) {
+                            EditorFabsLayer(
+                                // Hidden, the sheet's top is the board's bottom, so the buttons
+                                // follow it the whole way up and down, never popping at halfway.
+                                sheetTop = {
+                                    if (!wide) {
+                                        runCatching { sheetState.requireOffset() }.getOrNull()
+                                    } else {
+                                        null
+                                    }
                                 },
-                            )
+                                margin = spacing.medium,
+                                modifier = Modifier.fillMaxSize(),
+                            ) {
+                                EditorFabs(
+                                    paletteOpen = shown == EditorSheet.PALETTE,
+                                    wireMode = state.wireMode,
+                                    onPalette = { openSheet(EditorSheet.PALETTE) },
+                                    onWire = {
+                                        latestOnAction.value(ElectricityEditorAction.ToggleWireMode)
+                                    },
+                                )
+                            }
                         }
                     }
                     if (wide) {
@@ -641,9 +660,16 @@ private fun EditorBoard(
     val pendingPort = rememberUpdatedState(state.pendingPort)
     val named = remember { derivedStateOf { overlay.value.named ?: pendingPort.value } }
 
+    val simulating = state.simulation != null
     val interaction = rememberUpdatedState(
-        remember(plan, state.catalog) { BoardInteraction(plan, state.catalog) },
+        remember(plan, state.catalog, simulating) {
+            BoardInteraction(plan, state.catalog, connectable = !simulating)
+        },
     )
+    // A menu open when the run starts would offer edits the run refuses.
+    LaunchedEffect(simulating) {
+        if (simulating) menu = null
+    }
     val wireMode = rememberUpdatedState(state.wireMode)
     val latestOnAction = rememberUpdatedState(onAction)
     val latestOnOutcome = rememberUpdatedState(onOutcome)
@@ -716,7 +742,8 @@ private fun EditorBoard(
                     overlay = overlay,
                     onHold = { hold, at ->
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        menu = boardMenu(
+                        // While simulating a hold only names a port: no menu.
+                        if (hold !is BoardHold.Port) menu = boardMenu(
                             hold = hold,
                             press = at,
                             plan = latestPlan.value,
@@ -778,6 +805,24 @@ private fun roleOf(
 ): PortRole? {
     val element = plan.elements.firstOrNull { it.id == port.elementId } ?: return null
     return catalog[element.shortName]?.ports?.firstOrNull { it.name == port.port }?.let(::portRole)
+}
+
+/**
+ * What a board outcome does while simulating: a tap on a part that takes a player action acts
+ * on it, a move is still a move, and nothing else does anything.
+ */
+internal fun simulationAction(
+    outcome: BoardOutcome,
+    simulation: SimulationUiState,
+): ElectricityEditorAction? = when (outcome) {
+    is BoardOutcome.Select -> (outcome.selection as? EditorSelection.Element)
+        ?.id
+        ?.takeIf { it in simulation.actionKinds }
+        ?.let { ElectricityEditorAction.PlayerTap(it) }
+    is BoardOutcome.Act -> outcome.action.takeIf {
+        it is ElectricityEditorAction.MoveElement || it is ElectricityEditorAction.PlayerTap
+    }
+    BoardOutcome.None, is BoardOutcome.Refused -> null
 }
 
 private val BoardTransformSaver = Saver<BoardTransform, List<Float>>(

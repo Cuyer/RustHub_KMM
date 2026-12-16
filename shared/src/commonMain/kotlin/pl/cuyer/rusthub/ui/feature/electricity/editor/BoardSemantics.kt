@@ -30,6 +30,7 @@ import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
 import pl.cuyer.rusthub.domain.model.electricity.ElementReading
 import pl.cuyer.rusthub.domain.model.electricity.PlacedElement
 import pl.cuyer.rusthub.domain.model.electricity.PlanProblemType
+import pl.cuyer.rusthub.domain.model.electricity.PlayerActionKind
 import pl.cuyer.rusthub.domain.model.electricity.PortDirection
 import pl.cuyer.rusthub.electricity_a11y_element
 import pl.cuyer.rusthub.electricity_a11y_input
@@ -37,6 +38,8 @@ import pl.cuyer.rusthub.electricity_a11y_output
 import pl.cuyer.rusthub.electricity_a11y_port
 import pl.cuyer.rusthub.electricity_a11y_port_free
 import pl.cuyer.rusthub.electricity_a11y_port_taken
+import pl.cuyer.rusthub.electricity_action_press
+import pl.cuyer.rusthub.electricity_action_toggle
 import pl.cuyer.rusthub.electricity_charging
 import pl.cuyer.rusthub.electricity_draining
 import pl.cuyer.rusthub.electricity_unknown_element
@@ -49,7 +52,7 @@ import kotlin.math.roundToInt
 
 /**
  * Something on the board a screen reader can focus, in board units: an element, or in wire
- * mode one of its ports.
+ * mode one of its ports. While simulating, [action] is what a tap on the element does.
  */
 @Immutable
 data class SemanticTarget(
@@ -59,6 +62,7 @@ data class SemanticTarget(
     val elementId: String,
     val port: PortRef?,
     val problems: List<PlanProblemType>,
+    val action: PlayerActionKind? = null,
 )
 
 /**
@@ -69,6 +73,7 @@ data class SemanticTarget(
 fun semanticTargets(state: ElectricityEditorState, visible: Rect): List<SemanticTarget> {
     val plan = state.plan ?: return emptyList()
     val problems = state.readings?.problems.orEmpty().groupBy({ it.elementId }, { it.type })
+    val actions = state.simulation?.actionKinds.orEmpty()
     return buildList {
         plan.elements.forEach { element ->
             val center = Offset(element.x, element.y)
@@ -81,6 +86,7 @@ fun semanticTargets(state: ElectricityEditorState, visible: Rect): List<Semantic
                     elementId = element.id,
                     port = null,
                     problems = problems[element.id].orEmpty(),
+                    action = actions[element.id],
                 ),
             )
             if (!state.wireMode) return@forEach
@@ -134,14 +140,35 @@ internal fun BoardSemanticsLayer(
                     val component = state.catalog[element.shortName]
                     val port = target.port
                     if (port == null) {
+                        val action = target.action
                         ElementNode(
                             target = target,
                             element = element,
                             component = component,
                             reading = state.readings?.snapshot?.elements?.get(element.id),
                             selected = state.selection == EditorSelection.Element(element.id),
-                            onClick = {
-                                onOutcome(BoardOutcome.Select(EditorSelection.Element(element.id)))
+                            // While simulating a tap acts on a part that takes one, and does
+                            // nothing on any other, so those offer no click at all.
+                            onClick = when {
+                                action != null -> {
+                                    {
+                                        onOutcome(
+                                            BoardOutcome.Act(
+                                                ElectricityEditorAction.PlayerTap(element.id),
+                                            ),
+                                        )
+                                    }
+                                }
+                                state.simulation != null -> null
+                                else -> {
+                                    {
+                                        onOutcome(
+                                            BoardOutcome.Select(
+                                                EditorSelection.Element(element.id),
+                                            ),
+                                        )
+                                    }
+                                }
                             },
                         )
                     } else {
@@ -188,7 +215,7 @@ private fun ElementNode(
     component: ElectricityComponent?,
     reading: ElementReading?,
     selected: Boolean,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
 ) {
     val name = element.settings.label ?: component?.name
         ?: stringResource(SharedRes.strings.electricity_unknown_element)
@@ -203,7 +230,12 @@ private fun ElementNode(
     }
     val problems = target.problems.map { stringResource(it.message()) }
     val description = if (problems.isEmpty()) head else "$head. ${problems.joinToString(" ")}"
-    TargetNode(target, description, selected, onClick)
+    val clickLabel = when (target.action) {
+        PlayerActionKind.TOGGLE -> stringResource(SharedRes.strings.electricity_action_toggle)
+        PlayerActionKind.PRESS -> stringResource(SharedRes.strings.electricity_action_press)
+        null -> null
+    }
+    TargetNode(target, description, selected, onClick, clickLabel)
 }
 
 /** The element, the socket and its direction, and whether a wire already takes it. */
@@ -242,23 +274,27 @@ private fun PortNode(
     TargetNode(target, description, selected, onClick)
 }
 
+/** A focusable node; [clickLabel] names what a click does ("Toggle"), else the default. */
 @Composable
 private fun TargetNode(
     target: SemanticTarget,
     description: String,
     selected: Boolean,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
+    clickLabel: String? = null,
 ) {
     Box(
         modifier = Modifier
             .layoutId(target)
             .semantics {
                 contentDescription = description
-                role = Role.Button
                 this.selected = selected
-                onClick {
-                    onClick()
-                    true
+                if (onClick != null) {
+                    role = Role.Button
+                    onClick(label = clickLabel) {
+                        onClick()
+                        true
+                    }
                 }
             },
     )

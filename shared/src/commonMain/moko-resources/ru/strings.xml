@@ -1026,4 +1026,6 @@
     <string name="electricity_event_switched_off">выключен</string>
     <string name="electricity_event_rain_started">Начался дождь</string>
     <string name="electricity_event_rain_stopped">Дождь закончился</string>
+    <string name="electricity_action_toggle">Переключить</string>
+    <string name="electricity_action_press">Нажать</string>
 </resources>

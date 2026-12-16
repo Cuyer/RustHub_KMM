@@ -134,6 +134,56 @@ class BoardInteractionTest {
         assertEquals(PortRef("c", "Power Out"), gesture.from)
     }
 
+    /** The board in simulation mode: ports neither connect nor take taps. */
+    private val simulating = BoardInteraction(plan, catalog, connectable = false)
+
+    /** A point in [ref]'s touch reach, [by] units outside its element's node. */
+    private fun beyond(ref: PortRef, by: Float = 15f): Offset {
+        val element = plan.elements.first { it.id == ref.elementId }
+        val outward = at(ref) - Offset(element.x, element.y)
+        return at(ref) + outward / outward.getDistance() * by
+    }
+
+    @Test
+    fun `a press on a port does not connect when the board is not connectable`() {
+        // Inside the node, nearer the output than the centre: the body moves instead.
+        val inside = simulating.press(Offset(200f, 20f), scale = 1f)
+        assertIs<BoardGesture.Moving>(inside)
+        assertEquals("c", inside.id)
+        // In the port's reach but off the node: the board pans.
+        assertEquals(BoardGesture.Panning, simulating.press(beyond(outA), scale = 1f))
+    }
+
+    @Test
+    fun `a tap on a port selects nothing when not connectable`() {
+        assertEquals(
+            BoardOutcome.Select(EditorSelection.Element("s")),
+            interaction.tap(beyond(outA), scale = 1f, wireMode = false),
+        )
+        assertEquals(
+            BoardOutcome.Select(EditorSelection.None),
+            simulating.tap(beyond(outA), scale = 1f, wireMode = false),
+        )
+    }
+
+    @Test
+    fun `a hold on a port still names it when not connectable`() {
+        assertEquals(
+            BoardHold.Port(outA),
+            simulating.hold(at(outA), scale = 1f, wireMode = false),
+        )
+        assertEquals(
+            BoardHold.Port(outA),
+            simulating.hold(beyond(outA), scale = 1f, wireMode = false),
+        )
+    }
+
+    @Test
+    fun `a hold on a body holds nothing when not connectable, so a slow tap still acts`() {
+        val body = Offset(source.x, source.y)
+        assertEquals(null, simulating.hold(body, scale = 1f, wireMode = false))
+    }
+
     @Test
     fun `a press on empty board pans`() {
         assertEquals(BoardGesture.Panning, interaction.press(Offset(-500f, -500f), scale = 1f))

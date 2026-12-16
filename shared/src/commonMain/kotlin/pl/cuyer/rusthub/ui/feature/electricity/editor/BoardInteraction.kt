@@ -52,10 +52,15 @@ sealed interface BoardOutcome {
 /**
  * The board's gestures as pure functions of the plan, built on the geometry's hit tests; the
  * pointer code (`boardGestures`) only feeds it board positions.
+ *
+ * A board that is not [connectable] (simulation mode) takes no edits through its ports: a press
+ * there moves the element under it or pans, a tap there is a tap on whatever lies under it,
+ * and a hold names the port and nothing else, so a slow tap on a part still acts.
  */
 class BoardInteraction(
     private val plan: ElectricityPlan,
     private val catalog: Map<String, ElectricityComponent>,
+    private val connectable: Boolean = true,
 ) {
 
     /**
@@ -64,35 +69,44 @@ class BoardInteraction(
      * body stays grabbable although every port reaches 24 dp around itself.
      */
     fun press(at: Offset, scale: Float): BoardGesture {
-        val port = hitPort(plan, catalog, at, scale)
-        val element = hitElement(plan, at)?.let(::elementById)
-        if (port != null && (element == null || distance(port, at) < distance(element, at))) {
-            return BoardGesture.Connecting(from = port, at = at, lit = litFrom(port), hover = null)
+        if (connectable) {
+            grabbedPort(at, scale)?.let { port ->
+                return BoardGesture.Connecting(
+                    from = port,
+                    at = at,
+                    lit = litFrom(port),
+                    hover = null,
+                )
+            }
         }
-        if (element != null) {
-            val centre = Offset(element.x, element.y)
-            return BoardGesture.Moving(id = element.id, grab = at - centre, at = centre)
-        }
-        return BoardGesture.Panning
+        val element = hitElement(plan, at)?.let(::elementById) ?: return BoardGesture.Panning
+        val centre = Offset(element.x, element.y)
+        return BoardGesture.Moving(id = element.id, grab = at - centre, at = centre)
     }
 
     /**
      * What a long press holds. In wire mode the port a tap there would tap, else the element or
      * the wire under the finger. Otherwise what a press there would take: the port a wire would
      * start from, the element that would move, or on bare board the wire under the finger.
+     * A board that is not connectable holds only the port, to name it.
      */
     fun hold(at: Offset, scale: Float, wireMode: Boolean): BoardHold? {
         if (wireMode) {
             hitPort(plan, catalog, at, scale)?.let { return BoardHold.Port(it) }
             hitElement(plan, at)?.let { return BoardHold.Element(it) }
         } else {
-            when (val gesture = press(at, scale)) {
-                is BoardGesture.Connecting -> return BoardHold.Port(gesture.from)
-                is BoardGesture.Moving -> return BoardHold.Element(gesture.id)
-                BoardGesture.Idle, BoardGesture.Panning -> Unit
-            }
+            grabbedPort(at, scale)?.let { return BoardHold.Port(it) }
+            if (!connectable) return null
+            hitElement(plan, at)?.let { return BoardHold.Element(it) }
         }
         return hitWire(plan, catalog, at, scale)?.let { BoardHold.Wire(it) }
+    }
+
+    /** The port a press at [at] takes: inside a node only when nearer than its centre. */
+    private fun grabbedPort(at: Offset, scale: Float): PortRef? {
+        val port = hitPort(plan, catalog, at, scale) ?: return null
+        val element = hitElement(plan, at)?.let(::elementById)
+        return port.takeIf { element == null || distance(port, at) < distance(element, at) }
     }
 
     fun drag(gesture: BoardGesture, at: Offset, scale: Float): BoardGesture = when (gesture) {
@@ -119,7 +133,7 @@ class BoardInteraction(
      * a port on it) is selected, else a wire, else the selection is cleared.
      */
     fun tap(at: Offset, scale: Float, wireMode: Boolean): BoardOutcome {
-        val port = hitPort(plan, catalog, at, scale)
+        val port = if (connectable) hitPort(plan, catalog, at, scale) else null
         if (wireMode && port != null) {
             return BoardOutcome.Act(ElectricityEditorAction.TapPort(port))
         }
