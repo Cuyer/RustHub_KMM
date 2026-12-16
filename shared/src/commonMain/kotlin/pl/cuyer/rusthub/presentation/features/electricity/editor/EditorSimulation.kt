@@ -4,6 +4,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -31,6 +32,7 @@ import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.Stor
 import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.forecastVerdict
 import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.simulationChart
 import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.storeKinds
+import kotlin.math.ceil
 
 /**
  * The editor's simulation mode (doc §10.9; plan 3b rulings 3, 6, 7 and 9): one live run,
@@ -44,6 +46,8 @@ internal class EditorSimulation(
     private val startSimulation: StartElectricitySimulationUseCase,
     private val computeDispatcher: CoroutineDispatcher,
     private val elapsedMs: () -> Long,
+    /** Where a failed forecast is reported; the run goes on without one. */
+    private val reportError: (Throwable) -> Unit,
 ) {
     /** The live run is touched by one thread at a time. */
     private val engine = computeDispatcher.limitedParallelism(1)
@@ -61,6 +65,9 @@ internal class EditorSimulation(
      * past is a single point, which draws no line (owner, 2026-12-16).
      */
     private var holdChart = false
+
+    /** The last log entry's id: ids only grow, so the log list keeps its keys. */
+    private var lastLogId = 0L
     private var lastForecastFrom: Double? = null
     private var dirtySinceMs: Long? = null
 
@@ -172,10 +179,14 @@ internal class EditorSimulation(
                 pendingRealSeconds = 0.0
                 val live = session ?: return@launch
                 val speed = state.value.simulation?.speed ?: return@launch
-                val frame = withContext(engine) {
-                    live.advance(real, speed)
-                    live.frame()
+                // Each chunk is its own turn on the engine, so a tap waits for one chunk at
+                // most, not for a tick merged up to half a second.
+                val chunks = ceil(real / TICK_CHUNK_SECONDS).toInt().coerceAtLeast(1)
+                repeat(chunks) {
+                    withContext(engine) { live.advance(real / chunks, speed) }
+                    if (generation != run) return@launch
                 }
+                val frame = withContext(engine) { live.frame() }
                 if (generation != run) return@launch
                 show(frame)
             }
@@ -291,15 +302,24 @@ internal class EditorSimulation(
                 labelShownAtMs = elapsedMs()
                 updateUi { it.copy(forecasting = true) }
             }
-            val job = withContext(engine) { live.forecastJob() }
-            lastForecastFrom = job.fromGameSeconds
-            val result = withContext(computeDispatcher) { job.run() }
+            val result = try {
+                val job = withContext(engine) { live.forecastJob() }
+                lastForecastFrom = job.fromGameSeconds
+                withContext(computeDispatcher) { job.run() }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Throwable) {
+                // An engine bug: reported, and the run goes on without a forecast rather
+                // than with the label up and the chart held.
+                reportError(failure)
+                null
+            }
             label.cancel()
             ensureActive()
             if (generation != run) return@launch
-            forecastSamples = result.samples
+            forecastSamples = result?.samples.orEmpty()
             holdChart = false
-            val verdict = forecastVerdict(result, kinds)
+            val verdict = result?.let { forecastVerdict(it, kinds) }
             val verdictHour = verdict?.let { live.hourOfDay(it.atSeconds) }
             val chart = chartAt(state.value.simulation?.clock?.gameSeconds ?: now)
             updateUi { it.copy(verdict = verdict, verdictHour = verdictHour, chart = chart) }
@@ -325,9 +345,9 @@ internal class EditorSimulation(
         log: ImmutableList<SimulationLogEntry>,
     ): ImmutableList<SimulationLogEntry> {
         if (events.isEmpty()) return log
-        val entries = events.asReversed().map {
-            SimulationLogEntry(it, live.hourOfDay(it.gameSeconds))
-        }
+        val entries = events.map {
+            SimulationLogEntry(it, live.hourOfDay(it.gameSeconds), id = ++lastLogId)
+        }.asReversed()
         return (entries + log).take(SIMULATION_LOG_LIMIT).toImmutableList()
     }
 
@@ -336,6 +356,9 @@ internal class EditorSimulation(
 
         /** A tick never counts more than this much real time (ruling 6). */
         const val MAX_TICK_SECONDS = 0.5
+
+        /** The most real time one turn on the engine advances: a tick's usual length. */
+        const val TICK_CHUNK_SECONDS = 0.1
         const val FORECAST_DEBOUNCE_MS = 300L
 
         /** How long a forecast runs before the "forecasting" label goes up. */

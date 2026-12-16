@@ -393,7 +393,8 @@ private fun EditorReady(
                     elementCount = plan.elements.size,
                     canUndo = state.canUndo,
                     canRedo = state.canRedo,
-                    simulation = state.simulation,
+                    simulating = simulating,
+                    paused = state.simulation?.paused == true,
                     onAction = onAction,
                     onRename = { dialog = EditorDialog.RENAME },
                     onDelete = { dialog = EditorDialog.DELETE },
@@ -530,22 +531,26 @@ private fun EditorReady(
                     }
                     if (wide) {
                         val simulation = state.simulation
-                        AnimatedVisibility(visible = shown != EditorSheet.NONE || simulating) {
-                            if (simulation != null) {
-                                EditorSidePanel(onClose = null) {
-                                    SimulationPanel(
-                                        simulation = simulation,
-                                        plan = plan,
-                                        catalog = state.catalog,
-                                        collapsible = false,
-                                        onAction = onAction,
-                                        onOpenLog = { logOpen = true },
-                                        modifier = Modifier.verticalScroll(rememberScrollState()),
-                                    )
-                                }
-                            } else {
-                                EditorSidePanel(onClose = closeSheet) { sheetBody(true) }
+                        // Each panel slides on its own: at ✕ the simulation panel leaves
+                        // showing the run it showed, not the edit sheet behind it.
+                        val keptRun = remember { KeptRun() }
+                        if (simulation != null) keptRun.value = simulation
+                        AnimatedVisibility(visible = simulation != null) {
+                            val run = simulation ?: keptRun.value ?: return@AnimatedVisibility
+                            EditorSidePanel(onClose = null) {
+                                SimulationPanel(
+                                    simulation = run,
+                                    plan = plan,
+                                    catalog = state.catalog,
+                                    collapsible = false,
+                                    onAction = onAction,
+                                    onOpenLog = { logOpen = true },
+                                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                                )
                             }
+                        }
+                        AnimatedVisibility(visible = !simulating && shown != EditorSheet.NONE) {
+                            EditorSidePanel(onClose = closeSheet) { sheetBody(true) }
                         }
                     }
                 }
@@ -1061,4 +1066,9 @@ private fun EditorStatusMessage(title: String, body: String? = null) {
             )
         }
     }
+}
+
+/** The last run the wide simulation panel showed, so it can slide out showing it. */
+private class KeptRun {
+    var value: SimulationUiState? = null
 }

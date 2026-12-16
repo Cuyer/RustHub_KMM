@@ -54,14 +54,13 @@ import pl.cuyer.rusthub.electricity_undo
 import pl.cuyer.rusthub.navigate_up
 import pl.cuyer.rusthub.other_options
 import pl.cuyer.rusthub.presentation.features.electricity.editor.ElectricityEditorAction
-import pl.cuyer.rusthub.presentation.features.electricity.editor.SimulationUiState
 import pl.cuyer.rusthub.ui.testing.TestTags
 import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
 import pl.cuyer.rusthub.ui.theme.spacing
 
 /**
- * Back, the plan's name and size, undo, redo, ▶ and the plan menu (spec §4). While [simulation]
- * runs: ✕ ends it, the subtitle says whether it runs, and nothing else is offered.
+ * Back, the plan's name and size, undo, redo, ▶ and the plan menu (spec §4). While [simulating]:
+ * ✕ ends it, the subtitle says whether it runs or is [paused], and nothing else is offered.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -70,7 +69,8 @@ internal fun EditorTopBar(
     elementCount: Int,
     canUndo: Boolean,
     canRedo: Boolean,
-    simulation: SimulationUiState?,
+    simulating: Boolean,
+    paused: Boolean,
     onAction: (ElectricityEditorAction) -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit,
@@ -82,12 +82,12 @@ internal fun EditorTopBar(
                 Text(text = name, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     text = when {
-                        simulation == null -> pluralStringResource(
+                        !simulating -> pluralStringResource(
                             SharedRes.plurals.electricity_element_count,
                             elementCount,
                             elementCount,
                         )
-                        simulation.paused -> stringResource(
+                        paused -> stringResource(
                             SharedRes.strings.electricity_simulation_paused,
                         )
                         else -> stringResource(SharedRes.strings.electricity_simulation_running)
@@ -99,7 +99,7 @@ internal fun EditorTopBar(
             }
         },
         navigationIcon = {
-            if (simulation != null) {
+            if (simulating) {
                 IconButton(
                     onClick = { onAction(ElectricityEditorAction.EndSimulation) },
                     shapes = IconButtonDefaults.shapes(),
@@ -126,7 +126,7 @@ internal fun EditorTopBar(
         },
         actions = {
             // Simulation mode offers no edits, so neither undo, redo, ▶ nor the menu.
-            if (simulation == null) {
+            if (!simulating) {
                 IconButton(
                     onClick = { onAction(ElectricityEditorAction.Undo) },
                     enabled = canUndo,

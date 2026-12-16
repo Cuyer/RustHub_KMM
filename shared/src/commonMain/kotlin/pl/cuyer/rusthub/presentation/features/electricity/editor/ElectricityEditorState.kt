@@ -83,6 +83,11 @@ data class SimulationUiState(
 
 /** One event of the run's log with the hour of day it happened at. */
 @Immutable
-data class SimulationLogEntry(val event: SimulationEvent, val hourOfDay: Double)
+data class SimulationLogEntry(
+    val event: SimulationEvent,
+    val hourOfDay: Double,
+    /** Unique within the editor, newer entries higher: the log list's key. */
+    val id: Long,
+)
 
 const val SIMULATION_LOG_LIMIT = 200

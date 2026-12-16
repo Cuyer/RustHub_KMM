@@ -1,5 +1,8 @@
 package pl.cuyer.rusthub.domain.usecase.electricity
 
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runTest
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures.electricBatteryRechargableSmall
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures.electricSolarpanelLarge
@@ -9,6 +12,7 @@ import pl.cuyer.rusthub.data.electricity.PlanBuilder
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityRules
 import pl.cuyer.rusthub.domain.model.electricity.ElementSettings
+import pl.cuyer.rusthub.domain.model.electricity.ForecastResult
 import pl.cuyer.rusthub.domain.model.electricity.PlayerAction
 import pl.cuyer.rusthub.domain.model.electricity.PlayerActionKind
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType
@@ -17,9 +21,12 @@ import pl.cuyer.rusthub.domain.model.electricity.SimulationSpeed.HOUR_PER_SECOND
 import pl.cuyer.rusthub.domain.model.electricity.SimulationSpeed.X1
 import pl.cuyer.rusthub.domain.model.electricity.SimulationSpeed.X10
 import pl.cuyer.rusthub.domain.model.electricity.SimulationSpeed.X60
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /** Simulation mode's live run (doc §10.9). */
@@ -145,7 +152,7 @@ class ElectricitySimulationSessionTest {
     }
 
     @Test
-    fun `a forecast job does not move the live run`() {
+    fun `a forecast job does not move the live run`() = runTest {
         val session = session()
         repeat(4) { session.advance(0.5, X60) }
         val before = session.frame()
@@ -158,6 +165,27 @@ class ElectricitySimulationSessionTest {
         assertTrue(forecast.storages.any { it.elementId == "b" })
         assertEquals(before.clock, after.clock)
         assertEquals(before.readings, after.readings)
+    }
+
+    @Test
+    fun `a cancelled forecast job stops at its next checkpoint`() = runTest {
+        val job = session().forecastJob()
+        var outcome: Result<ForecastResult>? = null
+
+        launch {
+            cancel()
+            outcome = runCatching { job.run() }
+        }.join()
+
+        assertIs<CancellationException>(outcome?.exceptionOrNull())
+    }
+
+    @Test
+    fun `a forecast job runs once`() = runTest {
+        val job = session().forecastJob()
+        job.run()
+
+        assertFailsWith<IllegalStateException> { job.run() }
     }
 
     @Test

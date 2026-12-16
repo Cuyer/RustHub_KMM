@@ -58,7 +58,7 @@ internal fun SimulationLogSheet(
                 )
             } else {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(spacing.xsmall)) {
-                    items(log) { entry ->
+                    items(log, key = { it.id }) { entry ->
                         Text(
                             text = logLine(entry, plan, catalog),
                             style = MaterialTheme.typography.bodyMedium,

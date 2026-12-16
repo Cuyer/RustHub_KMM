@@ -92,7 +92,7 @@ internal fun SimulationChartCanvas(
                     val nowX = x(0f)
                     val gridWidth = 1.dp.toPx()
                     onDrawBehind {
-                        listOf(0, 50, 100).forEach { percent ->
+                        GRID_PERCENTS.forEach { percent ->
                             drawLine(
                                 color = BoardPalette.GridDot,
                                 start = Offset(0f, y(percent)),
@@ -133,3 +133,6 @@ internal fun SimulationChartCanvas(
         }
     }
 }
+
+/** The chart's grid lines, in percent; a constant, so drawing allocates nothing. */
+private val GRID_PERCENTS = intArrayOf(0, 50, 100)

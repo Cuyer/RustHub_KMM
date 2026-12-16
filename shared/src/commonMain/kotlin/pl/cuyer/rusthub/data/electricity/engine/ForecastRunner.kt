@@ -12,13 +12,20 @@ import pl.cuyer.rusthub.domain.model.electricity.StorageForecast
  */
 object ForecastRunner {
 
-    fun forecast(live: Simulation): ForecastResult {
-        val sim = live.copy()
+    /** The forecast from [live], which stays untouched; see [forecastOn] for [checkpoint]. */
+    fun forecast(live: Simulation, checkpoint: () -> Unit = {}): ForecastResult =
+        forecastOn(live.copy(), checkpoint)
+
+    /**
+     * The forecast from [sim], which it runs on: for a copy no one else holds. [checkpoint] is
+     * called about once a game minute; a forecast stops when it throws.
+     */
+    internal fun forecastOn(sim: Simulation, checkpoint: () -> Unit): ForecastResult {
         val now = sim.gameSeconds
         val levelsNow = sim.entities.mapNotNull { entity ->
             entity.levelPercent()?.let { entity.id to it }
         }
-        sim.advanceSeconds(sim.clock.cycleSeconds)
+        sim.advanceSeconds(sim.clock.cycleSeconds, checkpoint)
         val samples = sim.takeSamples()
         val events = sim.takeEvents()
         val storages = levelsNow.map { (id, level) ->

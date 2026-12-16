@@ -46,6 +46,7 @@ import pl.cuyer.rusthub.presentation.snackbar.Duration
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.util.AppAnalytics
+import pl.cuyer.rusthub.util.CrashReporter
 import pl.cuyer.rusthub.util.StringProvider
 import kotlin.time.TimeSource
 
@@ -72,6 +73,8 @@ class ElectricityEditorViewModel(
     private val computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
     /** Milliseconds on a monotonic clock, for the forecast's debounce. */
     elapsedMs: () -> Long = monotonicMs(),
+    /** Where a failure the editor recovers from is reported. */
+    reportError: (Throwable) -> Unit = { CrashReporter.recordException(it) },
 ) : BaseViewModel() {
 
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
@@ -90,6 +93,7 @@ class ElectricityEditorViewModel(
         startSimulation = startSimulation,
         computeDispatcher = computeDispatcher,
         elapsedMs = elapsedMs,
+        reportError = reportError,
     )
 
     private var rules = ElectricityRules.Default

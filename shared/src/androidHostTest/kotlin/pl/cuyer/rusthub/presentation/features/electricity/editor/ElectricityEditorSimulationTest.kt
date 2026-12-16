@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.presentation.features.electricity.editor
 
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.spyk
@@ -38,6 +39,7 @@ import pl.cuyer.rusthub.domain.usecase.electricity.ElectricitySimulationSession
 import pl.cuyer.rusthub.domain.usecase.electricity.FakeCatalogDataSource
 import pl.cuyer.rusthub.domain.usecase.electricity.FakePlanDataSource
 import pl.cuyer.rusthub.domain.usecase.electricity.FixedClock
+import pl.cuyer.rusthub.domain.usecase.electricity.ForecastJob
 import pl.cuyer.rusthub.domain.usecase.electricity.GetElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.GetElectricityRulesUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityCatalogUseCase
@@ -132,6 +134,7 @@ class ElectricityEditorSimulationTest {
         plan: ElectricityPlan,
         startSimulation: StartElectricitySimulationUseCase = StartElectricitySimulationUseCase(),
         compute: CoroutineDispatcher = StandardTestDispatcher(testScheduler),
+        reportError: (Throwable) -> Unit = {},
     ): Editor {
         plans.plans[plan.id] = PlanDecodeResult.Decoded(plan) to false
         val vm = ElectricityEditorViewModel(
@@ -153,6 +156,7 @@ class ElectricityEditorSimulationTest {
             stringProvider = strings,
             computeDispatcher = compute,
             elapsedMs = { testScheduler.currentTime },
+            reportError = reportError,
         )
         // The state is shared while subscribed: keep it subscribed, as the screen does.
         val history = mutableListOf<ElectricityEditorState>()
@@ -236,9 +240,9 @@ class ElectricityEditorSimulationTest {
         editor.act(ElectricityEditorAction.SimulationTick(0.1))
         runCurrent()
 
-        assertEquals(2, advances.size)
-        assertEquals(0.1, advances[0], 1e-9)
-        assertEquals(0.2, advances[1], 1e-9)
+        // The merged 0.2 s runs in one tick job, as two 0.1 s turns on the engine.
+        assertEquals(3, advances.size)
+        advances.forEach { assertEquals(0.1, it, 1e-9) }
         assertEquals(3.0, editor.sim.clock.gameSeconds, 1e-9)
     }
 
@@ -428,6 +432,106 @@ class ElectricityEditorSimulationTest {
     /** Whether the battery total shows a line: one needs two points. */
     private fun SimulationChart.drawn(): Boolean =
         battery?.let { it.past.size >= 2 || it.forecast.size >= 2 } == true
+
+    @Test
+    fun `a failing forecast takes the label down, lets the chart move and is reported`() =
+        runTest {
+            val reported = mutableListOf<Throwable>()
+            val session = spyk(
+                ElectricitySimulationSession(
+                    battery,
+                    CatalogFixtures.all,
+                    ElectricityRules.Default,
+                ),
+            )
+            val broken = mockk<ForecastJob>()
+            every { broken.fromGameSeconds } returns 0.0
+            coEvery { broken.run() } coAnswers {
+                delay(600L)
+                error("engine bug")
+            }
+            every { session.forecastJob() } returns broken
+            val start = mockk<StartElectricitySimulationUseCase>()
+            every { start(any(), any(), any()) } returns session
+            val editor = open(battery, start, reportError = { reported += it })
+            editor.act(ElectricityEditorAction.StartSimulation)
+            runCurrent()
+
+            advanceTimeBy(500L)
+            runCurrent()
+            assertTrue(editor.sim.forecasting)
+            advanceTimeBy(2_000L)
+            runCurrent()
+            assertFalse(editor.sim.forecasting)
+            assertEquals(listOf("engine bug"), reported.map { it.message })
+
+            editor.act(ElectricityEditorAction.SetSpeed(SimulationSpeed.HOUR_PER_SECOND))
+            repeat(3) {
+                editor.act(ElectricityEditorAction.SimulationTick(0.5))
+                runCurrent()
+            }
+            editor.act(ElectricityEditorAction.RestartSimulation)
+            advanceTimeBy(2_000L)
+            runCurrent()
+            val afterFailure = editor.sim.chart
+            repeat(2) {
+                editor.act(ElectricityEditorAction.SimulationTick(0.5))
+                runCurrent()
+            }
+            assertNotEquals(afterFailure, editor.sim.chart, "the chart stayed held after a failure")
+        }
+
+    @Test
+    fun `a tap during a long tick lands before the tick ends`() = runTest {
+        lateinit var editor: Editor
+        val order = mutableListOf<String>()
+        val session = spyk(
+            ElectricitySimulationSession(
+                switchedLamp,
+                CatalogFixtures.all,
+                ElectricityRules.Default,
+            ),
+        )
+        every { session.advance(any(), any()) } answers {
+            order += "advance"
+            if (order.size == 1) editor.act(ElectricityEditorAction.PlayerTap("sw"))
+            callOriginal()
+        }
+        every { session.act(any()) } answers {
+            order += "act"
+            callOriginal()
+        }
+        val start = mockk<StartElectricitySimulationUseCase>()
+        every { start(any(), any(), any()) } returns session
+        editor = open(switchedLamp, start)
+        editor.act(ElectricityEditorAction.StartSimulation)
+        runCurrent()
+        editor.act(ElectricityEditorAction.SetSpeed(SimulationSpeed.HOUR_PER_SECOND))
+
+        editor.act(ElectricityEditorAction.SimulationTick(0.5))
+        runCurrent()
+
+        assertEquals(1, order.count { it == "act" })
+        assertEquals("advance", order.last(), "the tap waited for the whole tick: $order")
+    }
+
+    @Test
+    fun `log entries keep their ids as newer ones arrive`() = runTest {
+        val editor = started(switchedLamp)
+        editor.act(ElectricityEditorAction.PlayerTap("sw"))
+        runCurrent()
+        val first = editor.sim.log.toList()
+        assertTrue(first.isNotEmpty())
+
+        editor.act(ElectricityEditorAction.PlayerTap("sw"))
+        runCurrent()
+
+        val later = editor.sim.log
+        assertTrue(later.size > first.size)
+        assertEquals(later.map { it.id }.distinct(), later.map { it.id })
+        assertEquals(first, later.takeLast(first.size))
+        assertTrue(later.first().id > first.first().id)
+    }
 
     @Test
     fun `a plan with no store has no chart, no verdict and is not forecasting`() = runTest {

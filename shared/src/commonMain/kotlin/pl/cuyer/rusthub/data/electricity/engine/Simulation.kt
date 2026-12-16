@@ -117,14 +117,17 @@ class Simulation private constructor(
         observe()
     }
 
-    /** Runs [seconds] of game time; fractions of a frame carry over to the next call. */
-    fun advanceSeconds(seconds: Double) {
+    /**
+     * Runs [seconds] of game time; fractions of a frame carry over to the next call. Calls
+     * [checkpoint] every [CHECKPOINT_FRAMES] frames, so a caller can stop a long run there.
+     */
+    fun advanceSeconds(seconds: Double, checkpoint: (() -> Unit)? = null) {
         if (!(seconds > 0.0) || seconds.isInfinite()) return
         frameCarry += seconds * fps
         val whole = floor(frameCarry + CARRY_EPSILON)
         if (whole < 1.0) return
         frameCarry -= whole
-        advanceFrames(whole.toLong())
+        advanceFrames(whole.toLong(), checkpoint)
     }
 
     /** Steps until nothing is queued, for at most one game second (a loop never settles). */
@@ -350,17 +353,25 @@ class Simulation private constructor(
      * Steps [count] frames. A frame with nothing queued and no invoke due changes nothing, so
      * idle stretches are jumped, stopping only where a sample is due.
      */
-    internal fun advanceFrames(count: Long) {
+    internal fun advanceFrames(count: Long, checkpoint: (() -> Unit)? = null) {
         val target = frame + count
+        var nextCheck = if (checkpoint == null) Long.MAX_VALUE else frame + CHECKPOINT_FRAMES
         while (frame < target) {
+            if (frame >= nextCheck) {
+                checkpoint?.invoke()
+                nextCheck = frame + CHECKPOINT_FRAMES
+            }
             if (isQuiet()) {
                 val idleUntil = minOf(nextInvokeFrame() - 1, target)
-                while (nextSampleFrame <= idleUntil) {
+                // A jump stops at a checkpoint and goes on from there, stepping nothing extra.
+                val jumpTo = minOf(idleUntil, nextCheck)
+                while (nextSampleFrame <= jumpTo) {
                     frame = nextSampleFrame
                     observe()
                 }
-                if (idleUntil > frame) frame = idleUntil
+                if (jumpTo > frame) frame = jumpTo
                 if (frame >= target) break
+                if (jumpTo < idleUntil) continue
             }
             stepFrame()
         }
@@ -539,6 +550,9 @@ class Simulation private constructor(
 
         /** A frame counts once the carry is this close to whole, so float residue loses none. */
         private const val CARRY_EPSILON = 1e-9
+
+        /** One game minute at 60 frames a second: a forecast checks in about 60 times. */
+        const val CHECKPOINT_FRAMES = 3_600L
         private const val FRAME_EPSILON = 1e-6
 
         /**

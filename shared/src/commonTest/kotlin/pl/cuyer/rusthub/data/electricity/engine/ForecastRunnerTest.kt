@@ -51,6 +51,18 @@ class ForecastRunnerTest {
     }.build(startHour)
 
     @Test
+    fun `checkpoints come often and change nothing in the forecast`() {
+        val plan = batteryPlan(startLevel = 50)
+        var checks = 0
+
+        val plain = ForecastRunner.forecast(simOf(plan))
+        val checked = ForecastRunner.forecast(simOf(plan)) { checks++ }
+
+        assertEquals(plain, checked)
+        assertTrue(checks >= 20, "only $checks checkpoints in a cycle")
+    }
+
+    @Test
     fun `forecast matches running the live simulation forward`() {
         val plan = batteryPlan(startLevel = 50, switched = true)
         val live = simOf(plan)

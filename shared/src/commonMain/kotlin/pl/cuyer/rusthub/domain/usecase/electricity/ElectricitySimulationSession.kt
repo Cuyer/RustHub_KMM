@@ -1,5 +1,7 @@
 package pl.cuyer.rusthub.domain.usecase.electricity
 
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import pl.cuyer.rusthub.data.electricity.engine.ForecastRunner
 import pl.cuyer.rusthub.data.electricity.engine.ProblemFinder
 import pl.cuyer.rusthub.data.electricity.engine.Simulation
@@ -27,6 +29,9 @@ class ElectricitySimulationSession(
 ) {
     private var simulation = Simulation.create(plan, catalog, rules)
 
+    /** The plan's clock, which a restart does not change: read on any thread. */
+    private val clock = simulation.clock
+
     /** What a tap does on each part that takes a player action. */
     val actionKinds: Map<String, PlayerActionKind> = simulation.actionKinds()
 
@@ -34,7 +39,7 @@ class ElectricitySimulationSession(
      * In-game hours since the start for game seconds since the start. The plan's clock never
      * changes, so this works on any thread.
      */
-    val elapsedHours: (Double) -> Double = simulation.clock::elapsedHours
+    val elapsedHours: (Double) -> Double = clock::elapsedHours
 
     /**
      * Runs [realSeconds] of real time at [speed]. A tick never counts more than
@@ -48,7 +53,7 @@ class ElectricitySimulationSession(
             SimulationSpeed.X10 -> 10.0
             SimulationSpeed.X60 -> 60.0
             SimulationSpeed.HOUR_PER_SECOND ->
-                simulation.clock.gameSecondsPerHourAt(simulation.gameSeconds)
+                clock.gameSecondsPerHourAt(simulation.gameSeconds)
         }
         simulation.advanceSeconds(real * perRealSecond)
     }
@@ -69,7 +74,6 @@ class ElectricitySimulationSession(
 
     /** The run now, with the events and samples logged since the last frame. */
     fun frame(): SimulationFrame {
-        val clock = simulation.clock
         val seconds = simulation.gameSeconds
         return SimulationFrame(
             readings = PlanReadings(simulation.snapshot(), ProblemFinder.find(simulation)),
@@ -87,10 +91,8 @@ class ElectricitySimulationSession(
     }
 
     /** The hour of day the run's clock shows at [gameSeconds], for the log and the verdict. */
-    fun hourOfDay(gameSeconds: Double): Double {
-        val clock = simulation.clock
-        return (clock.startHour + clock.elapsedHours(gameSeconds)).mod(HOURS_PER_DAY)
-    }
+    fun hourOfDay(gameSeconds: Double): Double =
+        (clock.startHour + clock.elapsedHours(gameSeconds)).mod(HOURS_PER_DAY)
 
     /** A forecast from the run as it is now; the live run carries on untouched. */
     fun forecastJob(): ForecastJob = ForecastJob(simulation.copy())
@@ -104,6 +106,16 @@ class ElectricitySimulationSession(
 /** One day-night cycle ahead of a copied run; [run] works on any thread. */
 class ForecastJob internal constructor(private val start: Simulation) {
     val fromGameSeconds: Double = start.gameSeconds
+    private var ran = false
 
-    fun run(): ForecastResult = ForecastRunner.forecast(start)
+    /**
+     * Runs the forecast on the job's own copy, so only once. Once its coroutine is cancelled
+     * it stops at the next checkpoint, about a game minute on.
+     */
+    suspend fun run(): ForecastResult {
+        check(!ran) { "A forecast job runs once" }
+        ran = true
+        val context = currentCoroutineContext()
+        return ForecastRunner.forecastOn(start) { context.ensureActive() }
+    }
 }

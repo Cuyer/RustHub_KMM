@@ -425,6 +425,10 @@ further actions and the weather as it is.
 - **Tests:** `SimulationCopyTest` runs a copy and the live run on side by side for rigs that
   hold every kind of mutable state; `SimulationCopyFieldsTest` compares every field right
   after a copy by reflection, which caught stale state the rigs never showed.
+- **It can be stopped.** A forecast calls a checkpoint every game minute (3,600 frames), and
+  stops when the checkpoint throws; an idle jump halts at a checkpoint and goes on, stepping
+  nothing extra, so checkpoints change no result. Simulation mode's `ForecastJob` runs on its
+  own copy, once, and stops at the next checkpoint once its coroutine is cancelled.
 
 - **Samples:** every level sample after now (every 10 in-game minutes).
 - **Per storage**, each element with a level: the lowest level from now on, at the first time
@@ -2253,9 +2257,11 @@ changes. This section covers what it reads and how; simulation mode comes with P
   - speeds: 1×, 10×, 60× and 1 h/s. Pause holds the clock; step runs one game second;
     restart starts a new run from the plan;
   - the editor's frame loop sends a tick about every 100 ms. A tick advances at most 0.5 real
-    seconds, so a run in the background stops, and coming back never jumps. Ticks that arrive
-    while one runs add to the next, still capped at 0.5 s;
-  - the engine runs off the main thread, one tick at a time.
+    seconds, so a run in the background stops, and coming back jumps at most half a second of
+    real time (half a game hour at 1 h/s). Ticks that arrive while one runs add to the next,
+    still capped at 0.5 s;
+  - the engine runs off the main thread. A tick advances in turns of at most 0.1 real
+    seconds, so a tap or a restart waits for one turn, not for a whole merged tick.
 - **The board acts on taps.** A tap on a part that takes a player action toggles it (switch,
   sensor, generator) or presses it (button, timer, target, storage monitor). A tap elsewhere
   does nothing; a hold on a port still names it. Simulation mode offers no add, delete,
@@ -2273,12 +2279,15 @@ changes. This section covers what it reads and how; simulation mode comes with P
     that never empties "lasts the day". A level is 0 % only when the store is empty, so a
     store at 0 % has run empty even without an `EMPTY` event: a battery empty at the start
     that only charges "runs flat" at the start, not "lasts the day, lowest 0 %";
-  - the newest event, and "Log" for the event log sheet (the newest 200 events).
+  - the newest event, and "Log" for the event log sheet (the newest 200 events). Each entry
+    has an id that only grows, the list's key, so rows keep their place as new ones arrive.
 - **The forecast** (§4.4) runs after the run starts or restarts, after a player action or a
   rain change (debounced 300 ms), and once the run has gone 12 game hours past the last
   forecast's start. "Forecasting" shows only when a forecast takes over 400 ms, and then
   stays up at least 500 ms, so a quick forecast never flashes it. A restart keeps the chart
-  and the verdict on screen until the new forecast replaces them.
+  and the verdict on screen until the new forecast replaces them. A forecast that fails is
+  reported to Crashlytics; the label comes down, the verdict goes, and the chart follows the
+  run without a forecast line until the next forecast.
 - **Analytics:** `electricity_simulation_started` with the speed and the element count.
 - **Engagement:** the first edit or simulation start sets the editor state's `engaged`, which
   arms the planner's interstitial (§10.10).
