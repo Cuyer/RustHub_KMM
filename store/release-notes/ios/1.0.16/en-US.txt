@@ -1,0 +1,3 @@
+• New: the Electricity planner in the Base tab. Place generators, batteries, switches and lights, wire them up, and see what stays powered.
+• Simulate a circuit through day and night at several speeds and watch charge levels, power use and what runs empty.
+• Farming now sits in the Base tab, next to Electricity.

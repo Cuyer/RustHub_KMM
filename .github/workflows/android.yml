@@ -7,10 +7,10 @@ name: Android CI
     pull_request:
         branches: [main, develop]
 
-# Nothing here builds or publishes a release. Since 2026-09-06 every Play and
-# TestFlight build starts from a developer machine through the lanes in
-# fastlane/Fastfile (`fastlane android beta`, `fastlane ios beta`); the build
-# and publish jobs that used to live here are gone. CI keeps one quality gate.
+# Nothing here builds or publishes a release. A Play release is either the
+# hand-started android-release.yml workflow or the local lanes in
+# fastlane/Fastfile (`fastlane android beta`); TestFlight builds come from
+# Xcode Cloud (`fastlane ios beta`). This workflow keeps one quality gate.
 
 jobs:
     # Fails the build when Compose stability regresses against the committed

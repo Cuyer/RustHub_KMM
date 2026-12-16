@@ -1,0 +1,129 @@
+---
+name: Android Release
+
+# Builds the signed production bundle and uploads it to Google Play. It runs
+# only when started by hand: Actions > Android Release > Run workflow, or
+#
+#     gh workflow run android-release.yml -f track=production -f release_status=completed
+#
+# It builds the version the branch holds and does not bump or commit anything,
+# so bump versionName (gradle.properties) and versionCode
+# (androidApp/build.gradle.kts) in a pushed commit first. The keystore
+# passphrase, the signing passwords, the Play service account and the Gradle
+# release properties are repository secrets. Unlike `fastlane android beta`,
+# which only targets test tracks, it can publish straight to production.
+
+'on':
+    workflow_dispatch:
+        inputs:
+            track:
+                description: Play track
+                type: choice
+                default: production
+                options: [production, internal, alpha, beta]
+            release_status:
+                description: Release status
+                type: choice
+                default: completed
+                options: [completed, draft]
+            update_priority:
+                description: In-app update priority (0-5)
+                type: choice
+                default: '3'
+                options: ['0', '1', '2', '3', '4', '5']
+
+# Two uploads at once would fight over the same Play edit.
+concurrency:
+    group: android-release
+    cancel-in-progress: false
+
+permissions:
+    contents: read
+
+jobs:
+    release:
+        name: Build and publish to Google Play
+        runs-on: ubuntu-latest
+        env:
+            # The Fastfile reads ~/.gradle/gradle.properties as UTF-8 and
+            # fastlane warns on any other locale.
+            LANG: en_US.UTF-8
+            LC_ALL: en_US.UTF-8
+            PROD_KEYSTORE_PASSWORD: ${{ secrets.PROD_KEYSTORE_PASSWORD }}
+            PROD_STORE_PASSWORD: ${{ secrets.PROD_STORE_PASSWORD }}
+            PROD_SIGNING_KEY_ALIAS: ${{ secrets.PROD_SIGNING_KEY_ALIAS }}
+            PROD_SIGNING_KEY_PASSWORD: ${{ secrets.PROD_SIGNING_KEY_PASSWORD }}
+            SERVICE_ACCOUNT_JSON: ${{ secrets.SERVICE_ACCOUNT_JSON }}
+            # Read by androidApp/build.gradle.kts and shared/build.gradle.kts as
+            # a Gradle property first and an environment variable second.
+            # Without them the bundle ships with VK/Google sign-in and
+            # RevenueCat inert, so the run refuses to build.
+            VKID_CLIENT_ID: ${{ secrets.VKID_CLIENT_ID }}
+            VKID_CLIENT_SECRET: ${{ secrets.VKID_CLIENT_SECRET }}
+            GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+            RUSTHUB_RC_GOOGLE_KEY: ${{ secrets.RUSTHUB_RC_GOOGLE_KEY }}
+            # The `publish` lane reads these.
+            TRACK: ${{ inputs.track }}
+            RELEASE_STATUS: ${{ inputs.release_status }}
+            UPDATE_PRIORITY: ${{ inputs.update_priority }}
+        steps:
+            - uses: actions/checkout@v5
+
+            - name: Set up JDK 17
+              uses: actions/setup-java@v5
+              with:
+                  distribution: temurin
+                  java-version: '17'
+                  cache: 'gradle'
+
+            - name: Set up Ruby
+              uses: ruby/setup-ruby@v1
+              with:
+                  ruby-version: '3.3'
+
+            - name: Install fastlane
+              run: gem install fastlane --no-document
+
+            - name: Refuse a release with secrets missing
+              run: |
+                  missing=""
+                  for name in PROD_KEYSTORE_PASSWORD PROD_STORE_PASSWORD PROD_SIGNING_KEY_ALIAS \
+                      PROD_SIGNING_KEY_PASSWORD SERVICE_ACCOUNT_JSON VKID_CLIENT_ID \
+                      VKID_CLIENT_SECRET GOOGLE_CLIENT_ID RUSTHUB_RC_GOOGLE_KEY; do
+                      [ -n "${!name}" ] || missing="$missing $name"
+                  done
+                  if [ -n "$missing" ]; then
+                      echo "::error::repository secrets missing:$missing (see fastlane/.env.example)"
+                      exit 1
+                  fi
+
+            - name: Show the version being released
+              run: |
+                  name=$(sed -n 's/^VERSION_NAME=//p' gradle.properties)
+                  code=$(sed -n 's/^ *versionCode = \([0-9]*\)$/\1/p' androidApp/build.gradle.kts)
+                  echo "Releasing $name ($code) to $TRACK as $RELEASE_STATUS"
+                  echo "### $name ($code) to $TRACK ($RELEASE_STATUS)" >> "$GITHUB_STEP_SUMMARY"
+
+            - name: Decrypt prod keystore
+              # --passphrase-fd keeps the passphrase out of the process list.
+              run: |
+                  printf '%s' "$PROD_KEYSTORE_PASSWORD" | gpg --batch --yes \
+                      --pinentry-mode loopback --passphrase-fd 0 \
+                      --decrypt --output androidApp/keystore-prod.jks keystore-prod.gpg
+                  chmod 600 androidApp/keystore-prod.jks
+
+            - name: Build production bundle
+              run: ./gradlew :androidApp:bundleProductionRelease
+
+            - name: Keep the bundle
+              uses: actions/upload-artifact@v7
+              with:
+                  name: production-bundle
+                  path: androidApp/build/outputs/bundle/productionRelease/*.aab
+
+            - name: Publish to Google Play
+              run: fastlane android publish
+
+            - name: Remove keystore
+              if: always()
+              run: rm -f androidApp/keystore-prod.jks

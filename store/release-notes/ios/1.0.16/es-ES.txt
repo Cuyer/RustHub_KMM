@@ -1,0 +1,3 @@
+• Novedad: el planificador de electricidad en la pestaña Base. Coloca generadores, baterías, interruptores y luces, conéctalos y comprueba qué sigue con energía.
+• Simula un circuito de día y de noche a varias velocidades y sigue la carga, el consumo y lo que se queda sin energía.
+• Cultivo está ahora en la pestaña Base, junto a Electricidad.

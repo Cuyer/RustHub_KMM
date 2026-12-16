@@ -40,9 +40,9 @@ actual class RemoteConfig actual constructor() {
                     InterstitialPacingPolicy.DEFAULT_FREE_SESSIONS,
                 RemoteConfigKeys.ADS_REVENUE_EVENTS_ENABLED to true,
                 RemoteConfigKeys.CONSOLE_SERVERS_ENABLED to true,
-                // On in debug builds for device checks, off in release until the console
-                // turns it on.
-                RemoteConfigKeys.ELECTRICITY_PLANNER_ENABLED to (config?.isDebug == true),
+                // On in every build since the planner's release (owner, 2026-12-16); the
+                // console can still turn it off.
+                RemoteConfigKeys.ELECTRICITY_PLANNER_ENABLED to true,
             )
         )
         fetchAndActivate().addOnCompleteListener { task ->

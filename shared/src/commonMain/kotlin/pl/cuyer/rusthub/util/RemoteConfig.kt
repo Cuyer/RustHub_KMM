@@ -80,7 +80,7 @@ object RemoteConfigKeys {
 
     /**
      * Turns Farming's tab into Base, with the electricity planner beside Farming. Defaults to
-     * on in debug builds and off in release ones; the shell reads it once per composition.
+     * on in every build; the shell reads it once per composition.
      */
     const val ELECTRICITY_PLANNER_ENABLED = "ELECTRICITY_PLANNER_ENABLED"
 }
