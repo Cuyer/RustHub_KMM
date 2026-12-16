@@ -2267,7 +2267,9 @@ changes. This section covers what it reads and how; simulation mode comes with P
     in the middle. A plan with no battery and no water container has no chart and no verdict;
   - the verdict, naming the most urgent store: the first to run empty within the forecast,
     else the one with the lowest minimum. Batteries "run flat", water stores "run dry"; one
-    that never empties "lasts the day";
+    that never empties "lasts the day". A level is 0 % only when the store is empty, so a
+    store at 0 % has run empty even without an `EMPTY` event: a battery empty at the start
+    that only charges "runs flat" at the start, not "lasts the day, lowest 0 %";
   - the newest event, and "Log" for the event log sheet (the newest 200 events).
 - **The forecast** (§4.4) runs after the run starts or restarts, after a player action or a
   rain change (debounced 300 ms), and once the run has gone 12 game hours past the last

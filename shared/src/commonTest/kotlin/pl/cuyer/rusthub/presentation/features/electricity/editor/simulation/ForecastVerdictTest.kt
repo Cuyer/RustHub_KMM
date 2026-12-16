@@ -59,6 +59,46 @@ class ForecastVerdictTest {
     }
 
     @Test
+    fun `a store empty at the forecast's start runs out then, not lasts the day`() {
+        // A battery at 0 % that only charges: its lowest is now, and no EMPTY event follows.
+        val forecast = ForecastResult(
+            samples = emptyList(),
+            storages = listOf(
+                store("b1", min = 0, minAt = 43_200.0),
+                store("b2", min = 40, minAt = 50_000.0),
+            ),
+        )
+
+        assertEquals(
+            ForecastVerdict.RunsOut("b1", BATTERY, 43_200.0),
+            forecastVerdict(forecast, kinds),
+        )
+    }
+
+    @Test
+    fun `a store empty now comes before one that runs out later`() {
+        val forecast = ForecastResult(
+            samples = emptyList(),
+            storages = listOf(
+                store("b1", min = 0, minAt = 600.0, emptyAt = 600.0),
+                store("w", min = 0, minAt = 0.0),
+            ),
+        )
+
+        assertEquals(ForecastVerdict.RunsOut("w", WATER, 0.0), forecastVerdict(forecast, kinds))
+    }
+
+    @Test
+    fun `a store empty now that empties again later runs out now`() {
+        val forecast = ForecastResult(
+            samples = emptyList(),
+            storages = listOf(store("b1", min = 0, minAt = 0.0, emptyAt = 30_000.0)),
+        )
+
+        assertEquals(ForecastVerdict.RunsOut("b1", BATTERY, 0.0), forecastVerdict(forecast, kinds))
+    }
+
+    @Test
     fun `no store gives no verdict`() {
         assertNull(forecastVerdict(ForecastResult(emptyList(), emptyList()), kinds))
         val pumpOnly = ForecastResult(emptyList(), listOf(store("pump", min = 0, minAt = 10.0)))
