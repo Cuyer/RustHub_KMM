@@ -158,18 +158,15 @@ pushed. `docs/electricity-planner.md` §4.4, §8.11, §10.9 and §10.10 describe
 - **Also after the review:** level rings ease to a new level instead of jumping
   (`73c79dbe`). `./gradlew :shared:testAndroidHostTest` then gave 1223 tests, 0 failures, 1
   skipped; the iOS compile passed; on the phone a restart keeps a line drawn in every frame.
-- **Minor findings left open:**
-  - "Forecasting" label can stick if a forecast throws (no finally around the job; also keeps a
-    held chart);
-  - cancelled forecasts run to completion (ForecastJob.run has no cancellation check);
-  - a tap can wait behind one slow tick at 1 h/s on large plans;
-  - wide-screen side panel swaps to the edit sheet while sliding out at ✕;
-  - session.hourOfDay() reads the simulation var from the main thread;
-  - top bar takes the whole SimulationUiState; chart rebuilds paths each tick; listOf(0, 50,
-    100) allocates in draw;
-  - log rows have no keys, rows shift under a reader at 1 h/s;
-  - docs §10.9 says coming back "never jumps"; it jumps at most 0.5 s of real time;
-  - forecast copies the plan twice.
+- **The nine Minor findings are fixed too** (`f9850b24`): forecasts check in every game
+  minute and stop once cancelled, run their copy once, and a failed one is reported with the
+  label taken down and the chart freed; a tick runs in 0.1 s turns so a tap waits one turn;
+  the session reads the plan's clock; log entries have growing ids as keys; the top bar takes
+  two booleans and the chart grid is a constant; the wide simulation panel slides out with its
+  run; the docs say coming back jumps at most half a second. `./gradlew
+  :shared:testAndroidHostTest` gave 1229 tests, 0 failures, 1 skipped; the iOS compile
+  passed; on the phone a switch tap at 1 h/s acts at once and the landscape panel slides out
+  showing the run.
 - **Rulings made while carrying out Plan 3b,** in order, each with its cost if wrong. They
   were kept in a scratch ledger that is gone now; this list is the record:
   - Ruling: commits on main, not a branch — owner's standing rule (handoff, CLAUDE.md session) —
