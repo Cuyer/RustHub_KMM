@@ -52,6 +52,17 @@ echo "RUSTHUB_MAVEN_CENTRAL_MIRROR=https://maven-central.storage-download.google
     >> "$GRADLE_HOME_DIR/gradle.properties"
 echo "--- Maven Central mirror set in $GRADLE_HOME_DIR/gradle.properties"
 
+# The resets came back through the mirror too, and from dl.google.com: they are
+# bursts on the Xcode Cloud host's network, whatever the repository (build 71).
+# Gradle gives a request 3 retries 1 s apart, doubling, then disables the
+# repository for the rest of the run. Six retries from 5 s ride out a burst of
+# about two and a half minutes.
+cat >> "$GRADLE_HOME_DIR/gradle.properties" <<'EOF'
+systemProp.org.gradle.internal.repository.max.retries=6
+systemProp.org.gradle.internal.repository.initial.backoff=5000
+EOF
+echo "--- Gradle repository retries raised"
+
 # No Android SDK is installed or needed: the build only ever asks Gradle for the
 # fully-qualified `:shared` task, so :androidApp is never configured.
 
