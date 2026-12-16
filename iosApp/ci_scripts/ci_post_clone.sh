@@ -19,8 +19,20 @@ fi
 # shell, so an `export JAVA_HOME` here would not reach xcodebuild - the build
 # phase locates the JDK itself, at the Homebrew prefix this installs to.
 
+# Homebrew's parallel bottle downloads race on Xcode Cloud ("No such file or
+# directory @ rb_file_s_rename - (...bottle.tar.gz.incomplete"): brew retried,
+# installed every formula and still exited 1, which ended this script under
+# `set -e` (2026-12-16). So download one bottle at a time, retry a failed
+# install, and let the JDK check below decide.
+export HOMEBREW_DOWNLOAD_CONCURRENCY=1
 echo "--- installing openjdk@17"
-brew install --quiet openjdk@17
+for attempt in 1 2 3; do
+    if brew install --quiet openjdk@17; then
+        break
+    fi
+    echo "warning: brew install openjdk@17 failed (attempt $attempt of 3)" >&2
+    sleep 10
+done
 
 JAVA_HOME="$(brew --prefix openjdk@17)/libexec/openjdk.jdk/Contents/Home"
 if [ ! -x "$JAVA_HOME/bin/java" ]; then
