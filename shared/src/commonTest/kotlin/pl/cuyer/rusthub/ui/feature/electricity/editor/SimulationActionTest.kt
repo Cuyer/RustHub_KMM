@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.ui.feature.electricity.editor
 
+import kotlinx.collections.immutable.persistentMapOf
 import pl.cuyer.rusthub.domain.model.electricity.PlayerActionKind
 import pl.cuyer.rusthub.domain.model.electricity.SimulationClock
 import pl.cuyer.rusthub.presentation.features.electricity.editor.EditorSelection
@@ -14,7 +15,7 @@ class SimulationActionTest {
 
     private val simulation = SimulationUiState(
         clock = SimulationClock(0.0, 12.0, day = 1, night = false),
-        actionKinds = mapOf("switch" to PlayerActionKind.TOGGLE),
+        actionKinds = persistentMapOf("switch" to PlayerActionKind.TOGGLE),
     )
 
     private fun select(id: String) = BoardOutcome.Select(EditorSelection.Element(id))

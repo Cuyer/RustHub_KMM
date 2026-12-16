@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.domain.model.electricity
 
+import androidx.compose.runtime.Immutable
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
@@ -7,6 +8,7 @@ import kotlinx.serialization.json.Json
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
+@Immutable
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class ElectricityPlan(
@@ -57,6 +59,7 @@ data class ElectricityPlan(
 @OptIn(ExperimentalUuidApi::class)
 fun randomElectricityId(): String = Uuid.random().toString()
 
+@Immutable
 @Serializable
 data class PlacedElement(
     val id: String,
@@ -66,6 +69,7 @@ data class PlacedElement(
     val settings: ElementSettings = ElementSettings(),
 )
 
+@Immutable
 @Serializable
 data class ElementSettings(
     val label: String? = null,
@@ -82,6 +86,7 @@ data class ElementSettings(
 @Serializable
 enum class WaterSource { FRESH, SALT }
 
+@Immutable
 @Serializable
 data class Wire(
     val id: String,

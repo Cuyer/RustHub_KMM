@@ -1,6 +1,10 @@
 package pl.cuyer.rusthub.presentation.features.electricity.editor
 
 import androidx.compose.runtime.Immutable
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityRules
@@ -32,8 +36,8 @@ data class ElectricityEditorState(
     val status: EditorStatus = EditorStatus.LOADING,
     val plan: ElectricityPlan? = null,
     /** The cached catalog by short name. */
-    val catalog: Map<String, ElectricityComponent> = emptyMap(),
-    val palette: List<PaletteEntry> = emptyList(),
+    val catalog: ImmutableMap<String, ElectricityComponent> = persistentMapOf(),
+    val palette: ImmutableList<PaletteEntry> = persistentListOf(),
     /** Lags an edit by a moment, and a move never changes it. */
     val readings: PlanReadings? = null,
     val selection: EditorSelection = EditorSelection.None,
@@ -65,7 +69,7 @@ data class SimulationUiState(
     val clock: SimulationClock,
     val panelExpanded: Boolean = true,
     /** What a tap does on each part that takes a player action. */
-    val actionKinds: Map<String, PlayerActionKind>,
+    val actionKinds: ImmutableMap<String, PlayerActionKind>,
     /** Null for a plan without batteries or water containers. */
     val chart: SimulationChart? = null,
     val verdict: ForecastVerdict? = null,
@@ -74,7 +78,7 @@ data class SimulationUiState(
     /** A forecast is being made; never set for a plan without a store. */
     val forecasting: Boolean = false,
     /** Newest first, at most [SIMULATION_LOG_LIMIT]. */
-    val log: List<SimulationLogEntry> = emptyList(),
+    val log: ImmutableList<SimulationLogEntry> = persistentListOf(),
 )
 
 /** One event of the run's log with the hour of day it happened at. */

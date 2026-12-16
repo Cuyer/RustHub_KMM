@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.ui.feature.electricity.editor
 
 import androidx.compose.ui.geometry.Offset
+import kotlinx.collections.immutable.persistentSetOf
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
@@ -63,7 +64,7 @@ class BoardInteractionTest {
             BoardGesture.Connecting(
                 from = outA,
                 at = at(outA),
-                lit = setOf(consumerIn),
+                lit = persistentSetOf(consumerIn),
                 hover = null,
             ),
             gesture,
@@ -241,7 +242,7 @@ class BoardInteractionTest {
             BoardOverlay(
                 connectFrom = at(outA),
                 connectTo = at(consumerIn),
-                lit = setOf(consumerIn),
+                lit = persistentSetOf(consumerIn),
                 hover = consumerIn,
                 named = consumerIn,
             ),

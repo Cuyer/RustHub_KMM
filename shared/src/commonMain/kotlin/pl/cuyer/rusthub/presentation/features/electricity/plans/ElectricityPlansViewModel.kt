@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.presentation.features.electricity.plans
 
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -71,7 +72,10 @@ class ElectricityPlansViewModel(
         coroutineScope.launch {
             observePlans().collect { summaries ->
                 _state.update { state ->
-                    state.copy(plans = summaries.map { it.toRow() }, plansLoaded = true)
+                    state.copy(
+                        plans = summaries.map { it.toRow() }.toImmutableList(),
+                        plansLoaded = true,
+                    )
                 }
             }
         }

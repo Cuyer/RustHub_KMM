@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.presentation.features.electricity.editor.simulation
 
+import androidx.compose.runtime.Immutable
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
 import pl.cuyer.rusthub.domain.model.electricity.ForecastResult
@@ -11,6 +12,7 @@ import pl.cuyer.rusthub.presentation.features.electricity.editor.SettingKind
 enum class StoreKind { BATTERY, WATER }
 
 /** The forecast's word on the plan's most urgent store (doc §3, verdicts). */
+@Immutable
 sealed interface ForecastVerdict {
     /** The store the verdict is about. */
     val elementId: String
@@ -20,6 +22,7 @@ sealed interface ForecastVerdict {
     val atSeconds: Double
 
     /** [elementId] runs empty at [atSeconds]. */
+    @Immutable
     data class RunsOut(
         override val elementId: String,
         override val kind: StoreKind,
@@ -27,6 +30,7 @@ sealed interface ForecastVerdict {
     ) : ForecastVerdict
 
     /** Nothing runs empty; [elementId] gets lowest, [minPercent] at [atSeconds]. */
+    @Immutable
     data class Lasts(
         override val elementId: String,
         override val kind: StoreKind,

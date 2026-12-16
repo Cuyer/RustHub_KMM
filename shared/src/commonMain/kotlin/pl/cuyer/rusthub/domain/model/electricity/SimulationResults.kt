@@ -1,6 +1,9 @@
 package pl.cuyer.rusthub.domain.model.electricity
 
+import androidx.compose.runtime.Immutable
+
 /** One element's state; amounts are rW for power and ml for water. */
+@Immutable
 data class ElementReading(
     val input: Int,
     val output: Int,
@@ -21,6 +24,7 @@ data class ElementReading(
  * [batteryPercent] is the charge of all batteries together, null without batteries, and
  * [batteryTrend] the sign of what they take in minus what they give out.
  */
+@Immutable
 data class PlanTotals(
     val generatedRw: Int = 0,
     val usedRw: Int = 0,
@@ -30,8 +34,10 @@ data class PlanTotals(
     val batteryTrend: Int = 0,
 )
 
+@Immutable
 data class WireReading(val amount: Int)
 
+@Immutable
 data class SimulationSnapshot(
     val gameSeconds: Double,
     val hourOfDay: Double,
@@ -46,6 +52,7 @@ enum class SimulationEventType {
     SWITCHED_ON, SWITCHED_OFF, RAIN_STARTED, RAIN_STOPPED,
 }
 
+@Immutable
 data class SimulationEvent(
     val gameSeconds: Double,
     val elementId: String?,
@@ -57,27 +64,34 @@ enum class PlanProblemType {
     UNDERPOWERED, NON_ROOT_SOURCE, NO_FLUID_SOURCE, NOT_WORKING,
 }
 
+@Immutable
 data class PlanProblem(
     val type: PlanProblemType,
     val elementId: String? = null,
     val wireId: String? = null,
 )
 
+@Immutable
 sealed interface PlayerAction {
+    @Immutable
     data class Toggle(val elementId: String) : PlayerAction
+    @Immutable
     data class Press(val elementId: String) : PlayerAction
+    @Immutable
     data class SetRain(val raining: Boolean) : PlayerAction
 }
 
 /** What a tap on a part does in simulation mode: the [PlayerAction] it takes. */
 enum class PlayerActionKind { TOGGLE, PRESS }
 
+@Immutable
 data class TimedAction(val frame: Long, val action: PlayerAction)
 
 /**
  * Storage levels at [gameSeconds]: each store's percent, and the totals of all batteries'
  * charge and all water containers' content over their capacity, null without one.
  */
+@Immutable
 data class LevelSample(
     val gameSeconds: Double,
     val levels: Map<String, Int>,
@@ -85,6 +99,7 @@ data class LevelSample(
     val waterPercent: Int? = null,
 )
 
+@Immutable
 data class StorageForecast(
     val elementId: String,
     val minPercent: Int,
@@ -93,4 +108,5 @@ data class StorageForecast(
     val fullAtSeconds: Double?,
 )
 
+@Immutable
 data class ForecastResult(val samples: List<LevelSample>, val storages: List<StorageForecast>)

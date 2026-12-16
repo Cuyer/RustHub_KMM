@@ -2,6 +2,8 @@ package pl.cuyer.rusthub.ui.feature.electricity.editor
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.toImmutableMap
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
@@ -47,7 +49,7 @@ class BoardSemanticsTest {
     ) = ElectricityEditorState(
         status = EditorStatus.READY,
         plan = plan,
-        catalog = catalog,
+        catalog = catalog.toImmutableMap(),
         wireMode = wireMode,
         readings = PlanReadings(
             snapshot = SimulationSnapshot(
@@ -97,7 +99,7 @@ class BoardSemanticsTest {
         val simulating = state().copy(
             simulation = SimulationUiState(
                 clock = SimulationClock(0.0, 12.0, day = 1, night = false),
-                actionKinds = mapOf("s" to PlayerActionKind.TOGGLE),
+                actionKinds = persistentMapOf("s" to PlayerActionKind.TOGGLE),
             ),
         )
 

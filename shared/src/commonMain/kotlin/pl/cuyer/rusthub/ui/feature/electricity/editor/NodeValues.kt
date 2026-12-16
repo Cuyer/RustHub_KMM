@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.ui.feature.electricity.editor
 
+import androidx.compose.runtime.Immutable
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
 import pl.cuyer.rusthub.domain.model.electricity.ElementReading
 import pl.cuyer.rusthub.domain.model.electricity.IoKind
@@ -16,28 +17,36 @@ import kotlin.math.sign
 private const val SECONDS_PER_MINUTE = 60
 
 /** The live value under an element's node. */
+@Immutable
 sealed interface NodeValue {
     /** A power source: what it sends. */
+    @Immutable
     data class Generating(val rw: Int) : NodeValue
 
     /** A power consumer: what it gets of what it needs, never more. */
+    @Immutable
     data class Demand(val got: Int, val needed: Int) : NodeValue
 
     /** A store: its level, and for a battery the sign of what it takes in minus gives out. */
+    @Immutable
     data class Level(val percent: Int, val trend: Int) : NodeValue
 
     /** A part that makes (+) or uses (−) water now. */
+    @Immutable
     data class Water(val mlPerMinute: Int) : NodeValue
 
     /** Anything else: what it passes on. */
+    @Immutable
     data class Passing(val rw: Int) : NodeValue
 
     /** No catalog entry or no reading yet. */
+    @Immutable
     data object Unknown : NodeValue
 }
 
 enum class PillState { NORMAL, OFF, ERROR }
 
+@Immutable
 data class WirePill(val text: String, val state: PillState)
 
 /**

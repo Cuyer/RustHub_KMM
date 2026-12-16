@@ -1,14 +1,23 @@
 package pl.cuyer.rusthub.presentation.features.electricity.editor.simulation
 
+import androidx.compose.runtime.Immutable
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 import pl.cuyer.rusthub.domain.model.electricity.LevelSample
 
 /** A chart point: in-game hours from now (negative in the past) and a percent. */
+@Immutable
 data class ChartPoint(val hoursFromNow: Float, val percent: Int)
 
 /** One total: what was, solid, and what the forecast says comes, dashed. */
-data class ChartLine(val past: List<ChartPoint>, val forecast: List<ChartPoint>)
+@Immutable
+data class ChartLine(
+    val past: ImmutableList<ChartPoint>,
+    val forecast: ImmutableList<ChartPoint>,
+)
 
 /** All batteries' charge and all water containers' content, each over its capacity. */
+@Immutable
 data class SimulationChart(val battery: ChartLine?, val water: ChartLine?)
 
 /** How far the chart looks back and ahead, in in-game hours. */
@@ -37,7 +46,10 @@ fun simulationChart(
         val before = points(past) { it in -CHART_WINDOW_HOURS..0.0 }
         val after = points(forecast) { it > 0.0 && it <= CHART_WINDOW_HOURS }
         if (before.isEmpty() && after.isEmpty()) return null
-        return ChartLine(past = before, forecast = listOfNotNull(before.lastOrNull()) + after)
+        return ChartLine(
+            past = before.toImmutableList(),
+            forecast = (listOfNotNull(before.lastOrNull()) + after).toImmutableList(),
+        )
     }
     val battery = line { it.batteryPercent }
     val water = line { it.waterPercent }

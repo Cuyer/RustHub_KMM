@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.compose.stringResource
+import kotlinx.collections.immutable.ImmutableMap
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
@@ -79,7 +80,7 @@ import pl.cuyer.rusthub.ui.theme.spacing
 internal fun SimulationPanel(
     simulation: SimulationUiState,
     plan: ElectricityPlan,
-    catalog: Map<String, ElectricityComponent>,
+    catalog: ImmutableMap<String, ElectricityComponent>,
     collapsible: Boolean,
     onAction: (ElectricityEditorAction) -> Unit,
     onOpenLog: () -> Unit,
@@ -307,7 +308,7 @@ private fun RainRow(raining: Boolean, onAction: (ElectricityEditorAction) -> Uni
 internal fun partName(
     elementId: String,
     plan: ElectricityPlan,
-    catalog: Map<String, ElectricityComponent>,
+    catalog: ImmutableMap<String, ElectricityComponent>,
 ): String {
     val element = plan.elements.firstOrNull { it.id == elementId }
     return element?.settings?.label
@@ -321,7 +322,7 @@ private fun verdictText(
     verdict: ForecastVerdict,
     hour: Double,
     plan: ElectricityPlan,
-    catalog: Map<String, ElectricityComponent>,
+    catalog: ImmutableMap<String, ElectricityComponent>,
 ): String {
     val name = partName(verdict.elementId, plan, catalog)
     val time = formatClock(hour)
@@ -349,7 +350,7 @@ private fun verdictText(
 internal fun logLine(
     entry: SimulationLogEntry,
     plan: ElectricityPlan,
-    catalog: Map<String, ElectricityComponent>,
+    catalog: ImmutableMap<String, ElectricityComponent>,
 ): String {
     val event = entry.event
     val name = event.elementId?.let { partName(it, plan, catalog) }

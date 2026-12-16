@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.presentation.features.electricity.editor
 
+import androidx.compose.runtime.Immutable
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
 import pl.cuyer.rusthub.domain.model.electricity.IoKind
 import pl.cuyer.rusthub.domain.model.electricity.PortDirection
@@ -8,6 +9,7 @@ import pl.cuyer.rusthub.domain.model.electricity.PortDirection
 enum class PaletteCategory { POWER, LOGIC, CONSUMERS, WATER }
 
 /** One tile in the palette; [needsPower] shows the bolt badge. */
+@Immutable
 data class PaletteEntry(
     val shortName: String,
     val name: String,

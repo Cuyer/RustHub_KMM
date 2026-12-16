@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.ui.feature.electricity.editor.simulation
 
+import androidx.compose.runtime.Immutable
 import pl.cuyer.rusthub.domain.model.electricity.PlanTotals
 import pl.cuyer.rusthub.domain.model.electricity.SimulationSpeed
 import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.ForecastVerdict
@@ -10,6 +11,7 @@ import pl.cuyer.rusthub.ui.feature.electricity.editor.formatClock
 // on the board and the summary strip.
 
 /** What the collapsed panel shows besides the clock and the speed. */
+@Immutable
 data class CapsuleSummary(
     /** The power balance, generated less used: "−13 rW". */
     val balance: String,
@@ -19,8 +21,12 @@ data class CapsuleSummary(
 )
 
 /** The verdict in a word or two: when the store runs out, or that it lasts the day. */
+@Immutable
 sealed interface ShortVerdict {
+    @Immutable
     data class RunsOut(val time: String) : ShortVerdict
+
+    @Immutable
     data object Lasts : ShortVerdict
 }
 

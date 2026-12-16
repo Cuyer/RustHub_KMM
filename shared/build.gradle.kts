@@ -39,6 +39,16 @@ plugins {
     alias(libs.plugins.buildKonfig)
 }
 
+composeCompiler {
+    // Compose compiler reports (classes.txt/composables.txt) for the shared UI, opt-in like
+    // androidApp's: ./gradlew :shared:compileAndroidMain -PcomposeReports
+    // Output lands in shared/build/compose_compiler/.
+    if (project.hasProperty("composeReports")) {
+        reportsDestination.set(layout.buildDirectory.dir("compose_compiler"))
+        metricsDestination.set(layout.buildDirectory.dir("compose_compiler"))
+    }
+}
+
 
 // Lifecycle: the catalog's org.jetbrains.androidx.lifecycle 2.11 artifacts are
 // thin wrappers over androidx.lifecycle 2.11, which Google publishes for every

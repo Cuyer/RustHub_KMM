@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import dev.icerock.moko.resources.compose.stringResource
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
@@ -28,9 +30,9 @@ import pl.cuyer.rusthub.ui.theme.spacing
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SimulationLogSheet(
-    log: List<SimulationLogEntry>,
+    log: ImmutableList<SimulationLogEntry>,
     plan: ElectricityPlan,
-    catalog: Map<String, ElectricityComponent>,
+    catalog: ImmutableMap<String, ElectricityComponent>,
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(

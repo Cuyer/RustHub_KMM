@@ -1,6 +1,8 @@
 package pl.cuyer.rusthub.ui.feature.electricity.editor
 
 import androidx.compose.ui.geometry.Offset
+import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.collections.immutable.toImmutableSet
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
 import pl.cuyer.rusthub.domain.model.electricity.PlacedElement
@@ -24,7 +26,7 @@ sealed interface BoardGesture {
     data class Connecting(
         val from: PortRef,
         val at: Offset,
-        val lit: Set<PortRef>,
+        val lit: ImmutableSet<PortRef>,
         val hover: PortRef?,
     ) : BoardGesture
 }
@@ -74,7 +76,7 @@ class BoardInteraction(
                 return BoardGesture.Connecting(
                     from = port,
                     at = at,
-                    lit = litFrom(port),
+                    lit = litFrom(port).toImmutableSet(),
                     hover = null,
                 )
             }

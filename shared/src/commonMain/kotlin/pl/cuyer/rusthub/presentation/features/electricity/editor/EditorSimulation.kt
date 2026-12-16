@@ -1,5 +1,9 @@
 package pl.cuyer.rusthub.presentation.features.electricity.editor
 
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -100,8 +104,8 @@ internal class EditorSimulation(
                         speed = START_SPEED,
                         raining = frame.raining,
                         clock = frame.clock,
-                        actionKinds = started.actionKinds,
-                        log = newestFirst(started, frame.events, emptyList()),
+                        actionKinds = started.actionKinds.toImmutableMap(),
+                        log = newestFirst(started, frame.events, persistentListOf()),
                     ),
                 )
             }
@@ -211,7 +215,7 @@ internal class EditorSimulation(
                         clock = frame.clock,
                         raining = frame.raining,
                         chart = chart,
-                        log = newestFirst(live, frame.events, emptyList()),
+                        log = newestFirst(live, frame.events, persistentListOf()),
                     ),
                 )
             }
@@ -311,13 +315,13 @@ internal class EditorSimulation(
     private fun newestFirst(
         live: ElectricitySimulationSession,
         events: List<SimulationEvent>,
-        log: List<SimulationLogEntry>,
-    ): List<SimulationLogEntry> {
+        log: ImmutableList<SimulationLogEntry>,
+    ): ImmutableList<SimulationLogEntry> {
         if (events.isEmpty()) return log
         val entries = events.asReversed().map {
             SimulationLogEntry(it, live.hourOfDay(it.gameSeconds))
         }
-        return (entries + log).take(SIMULATION_LOG_LIMIT)
+        return (entries + log).take(SIMULATION_LOG_LIMIT).toImmutableList()
     }
 
     private companion object {

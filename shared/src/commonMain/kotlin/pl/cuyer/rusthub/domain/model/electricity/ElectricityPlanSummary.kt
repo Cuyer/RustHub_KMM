@@ -1,6 +1,9 @@
 package pl.cuyer.rusthub.domain.model.electricity
 
+import androidx.compose.runtime.Immutable
+
 /** One row of the plans list, read without decoding the plan itself. */
+@Immutable
 data class ElectricityPlanSummary(
     val id: String,
     val name: String,

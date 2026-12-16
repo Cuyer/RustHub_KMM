@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.ui.feature.electricity.editor
 
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import pl.cuyer.rusthub.domain.model.electricity.ElementReading
@@ -47,6 +48,7 @@ fun switchLight(element: PlacedElement, reading: ElementReading?): Boolean? {
 enum class GlowTint { WARM, COOL, RED, GREEN, BLUE, AMBER, NEON }
 
 /** How a lamp glows: its colour, and whether it blinks (warning lamps). */
+@Immutable
 data class LampGlow(val tint: GlowTint, val blinks: Boolean)
 
 /** Whether a glow round [center] reaches [rect]: it spreads past its node, so it culls apart. */

@@ -13,6 +13,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -26,6 +27,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
 import dev.icerock.moko.resources.compose.stringResource
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
@@ -89,9 +92,10 @@ fun holdMenuAction(hold: BoardHold, item: HoldMenuItem): ElectricityEditorAction
  * A menu a long press opened: what it holds, its items, and where it hangs on the board, in
  * board units: the held part's centre and node radius, or the press on a wire and 0.
  */
+@Immutable
 data class BoardMenu(
     val hold: BoardHold,
-    val items: List<HoldMenuItem>,
+    val items: ImmutableList<HoldMenuItem>,
     val at: Offset,
     val radius: Float,
 )
@@ -110,9 +114,9 @@ fun boardMenu(
         plan.elements.firstOrNull { it.id == held.id }
     }
     return if (element != null) {
-        BoardMenu(hold, items, Offset(element.x, element.y), NODE_RADIUS)
+        BoardMenu(hold, items.toImmutableList(), Offset(element.x, element.y), NODE_RADIUS)
     } else {
-        BoardMenu(hold, items, transform.toBoard(press), 0f)
+        BoardMenu(hold, items.toImmutableList(), transform.toBoard(press), 0f)
     }
 }
 

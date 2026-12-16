@@ -49,6 +49,7 @@ import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -88,6 +89,9 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.icerock.moko.resources.compose.stringResource
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.toImmutableList
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
@@ -129,12 +133,23 @@ enum class EditorSheet { NONE, PALETTE, ELEMENT, WIRE, PROBLEMS }
 
 private enum class EditorDialog { NONE, RENAME, DELETE, START_TIME }
 
-/** What the sheet last showed, kept outside composition so it slides away intact. */
+/**
+ * What the sheet last showed, kept outside composition so it slides away intact. Stable by
+ * identity: one instance per screen, and composition writes its fields just before it reads
+ * them, so a change to them is never a reason to recompose.
+ */
+@Stable
 private class RetainedSheet {
     var sheet = EditorSheet.NONE
     var selection: EditorSelection = EditorSelection.None
     var element: PlacedElement? = null
     var wire: Wire? = null
+}
+
+/** Waits for the sheet to settle, then gives the height of the board it leaves in view, in dp. */
+@Stable
+internal fun interface VisibleHeight {
+    suspend fun await(): Float
 }
 
 /**
@@ -285,7 +300,8 @@ private fun EditorReady(
         }
     }
 
-    val problems = state.readings?.problems.orEmpty()
+    val readings = state.readings
+    val problems = remember(readings) { readings?.problems.orEmpty().toImmutableList() }
     LaunchedEffect(problems.isEmpty()) {
         if (problems.isEmpty() && uiSheet == EditorSheet.PROBLEMS) uiSheet = EditorSheet.NONE
     }
@@ -306,10 +322,13 @@ private fun EditorReady(
         }
         if (sheetTop == null) height else min(height, sheetTop)
     }
-    val awaitVisibleHeight: suspend () -> Float = {
-        withFrameNanos { }
-        snapshotFlow { sheetState.isAnimationRunning }.first { !it }
-        visibleHeightNow()
+    val latestVisibleHeightNow = rememberUpdatedState(visibleHeightNow)
+    val visibleHeight = remember(sheetState) {
+        VisibleHeight {
+            withFrameNanos { }
+            snapshotFlow { sheetState.isAnimationRunning }.first { !it }
+            latestVisibleHeightNow.value()
+        }
     }
     val placeInView: (PaletteEntry) -> Unit = { entry ->
         val size = viewport.value
@@ -454,7 +473,7 @@ private fun EditorReady(
                     transform = transform,
                     viewport = viewport,
                     boardBounds = boardBounds,
-                    awaitVisibleHeight = awaitVisibleHeight,
+                    visibleHeight = visibleHeight,
                     onOutcome = { outcome ->
                         val simulation = latestSimulation.value
                         if (simulation != null) {
@@ -575,7 +594,7 @@ private fun EditorSheetContent(
     retained: RetainedSheet,
     state: ElectricityEditorState,
     plan: ElectricityPlan,
-    problems: List<PlanProblem>,
+    problems: ImmutableList<PlanProblem>,
     panel: Boolean,
     paletteDrag: PaletteDrag,
     labelRequest: String?,
@@ -606,7 +625,9 @@ private fun EditorSheetContent(
                     element = element,
                     component = state.catalog[element.shortName],
                     reading = state.readings?.snapshot?.elements?.get(element.id),
-                    problems = problems.filter { it.elementId == element.id },
+                    problems = remember(problems, element.id) {
+                        problems.filter { it.elementId == element.id }.toImmutableList()
+                    },
                     rules = state.rules,
                     editLabel = labelRequest == element.id,
                     onLabelOpened = onLabelOpened,
@@ -630,6 +651,7 @@ private fun EditorSheetContent(
         EditorSheet.PROBLEMS -> {
             val rows = remember(problems, plan, state.catalog, unknown) {
                 problems.map { ProblemRow(it, subjectOf(it, plan, state.catalog, unknown)) }
+                    .toImmutableList()
             }
             ProblemsSheet(rows = rows, onFocus = onFocusProblem, fillHeight = panel)
         }
@@ -699,7 +721,7 @@ private fun EditorBoard(
     transform: MutableState<BoardTransform>,
     viewport: MutableState<Size>,
     boardBounds: MutableState<Rect>,
-    awaitVisibleHeight: suspend () -> Float,
+    visibleHeight: VisibleHeight,
     onOutcome: (BoardOutcome) -> Unit,
     onLabel: (String) -> Unit,
     onAction: (ElectricityEditorAction) -> Unit,
@@ -745,17 +767,17 @@ private fun EditorBoard(
     LaunchedEffect(state.fitRequest, size) {
         if (state.fitRequest == handledFit.intValue || size.width <= 0f) return@LaunchedEffect
         handledFit.intValue = state.fitRequest
-        val visible = Size(size.width, awaitVisibleHeight())
+        val visible = Size(size.width, visibleHeight.await())
         animateTransform(transform, fitTransform(plan, visible))
     }
 
     LaunchedEffect(state.focusElementId, size) {
         val id = state.focusElementId ?: return@LaunchedEffect
         if (size.width <= 0f) return@LaunchedEffect
-        val visibleHeight = awaitVisibleHeight()
+        val inView = visibleHeight.await()
         plan.elements.firstOrNull { it.id == id }?.let { element ->
             val current = transform.value
-            val middle = Offset(size.width / 2f, visibleHeight / 2f)
+            val middle = Offset(size.width / 2f, inView / 2f)
             val centred = middle - Offset(element.x, element.y) * current.scale
             animateTransform(transform, current.copy(offset = centred))
         }
@@ -772,11 +794,11 @@ private fun EditorBoard(
     LaunchedEffect(selectedId, size) {
         val id = selectedId ?: return@LaunchedEffect
         if (size.width <= 0f || focusing.value != null) return@LaunchedEffect
-        val visibleHeight = awaitVisibleHeight()
+        val inView = visibleHeight.await()
         val element = latestPlan.value.elements.firstOrNull { it.id == id }
             ?: return@LaunchedEffect
         val node = Offset(element.x, element.y)
-        revealTransform(transform.value, node, viewTop = 0f, viewBottom = visibleHeight)
+        revealTransform(transform.value, node, viewTop = 0f, viewBottom = inView)
             ?.let { animateTransform(transform, it) }
     }
 
@@ -873,7 +895,7 @@ private fun roleOf(
 private fun SimulationBottomBar(
     simulation: SimulationUiState,
     plan: ElectricityPlan,
-    catalog: Map<String, ElectricityComponent>,
+    catalog: ImmutableMap<String, ElectricityComponent>,
     totals: PlanTotals?,
     onAction: (ElectricityEditorAction) -> Unit,
     onOpenLog: () -> Unit,

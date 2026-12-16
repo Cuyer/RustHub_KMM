@@ -18,6 +18,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
 import dev.icerock.moko.resources.compose.stringResource
+import kotlinx.collections.immutable.ImmutableList
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.domain.model.electricity.PlanProblem
 import pl.cuyer.rusthub.domain.model.electricity.PlanProblemType
@@ -62,7 +63,7 @@ internal fun ConnectRejection.message(): StringResource = when (this) {
 /** Every problem with its message; a tap brings what has it into view. */
 @Composable
 internal fun ProblemsSheet(
-    rows: List<ProblemRow>,
+    rows: ImmutableList<ProblemRow>,
     onFocus: (PlanProblem) -> Unit,
     modifier: Modifier = Modifier,
     fillHeight: Boolean = false,

@@ -24,6 +24,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.compose.stringResource
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
@@ -61,7 +64,7 @@ data class SemanticTarget(
     val radius: Float,
     val elementId: String,
     val port: PortRef?,
-    val problems: List<PlanProblemType>,
+    val problems: ImmutableList<PlanProblemType>,
     val action: PlayerActionKind? = null,
 )
 
@@ -85,7 +88,7 @@ fun semanticTargets(state: ElectricityEditorState, visible: Rect): List<Semantic
                     radius = NODE_RADIUS,
                     elementId = element.id,
                     port = null,
-                    problems = problems[element.id].orEmpty(),
+                    problems = problems[element.id].orEmpty().toImmutableList(),
                     action = actions[element.id],
                 ),
             )
@@ -99,7 +102,7 @@ fun semanticTargets(state: ElectricityEditorState, visible: Rect): List<Semantic
                         radius = PORT_SIZE / 2f,
                         elementId = element.id,
                         port = PortRef(element.id, port.name),
-                        problems = emptyList(),
+                        problems = persistentListOf(),
                     ),
                 )
             }

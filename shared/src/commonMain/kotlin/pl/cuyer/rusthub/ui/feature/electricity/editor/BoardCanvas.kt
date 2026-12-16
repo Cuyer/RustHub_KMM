@@ -54,6 +54,9 @@ import coil3.compose.LocalPlatformContext
 import coil3.compose.rememberAsyncImagePainter
 import coil3.request.ImageRequest
 import dev.icerock.moko.resources.compose.stringResource
+import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.collections.immutable.persistentSetOf
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
@@ -82,7 +85,7 @@ data class BoardOverlay(
     val connectFrom: Offset? = null,
     val connectTo: Offset? = null,
     /** The ports a connection in progress may end on. */
-    val lit: Set<PortRef> = emptySet(),
+    val lit: ImmutableSet<PortRef> = persistentSetOf(),
     val hover: PortRef? = null,
     /** The port whose name the bubble shows: one held, or the lit one under a wire's end. */
     val named: PortRef? = null,
@@ -182,7 +185,7 @@ private data class BoardWords(val charging: String, val draining: String, val un
 @Composable
 private fun rememberIconPainters(
     plan: ElectricityPlan?,
-    catalog: Map<String, ElectricityComponent>,
+    catalog: ImmutableMap<String, ElectricityComponent>,
 ): Map<String, Painter> {
     val urls = remember(plan?.elements, catalog) {
         plan?.elements.orEmpty().mapNotNull { catalog[it.shortName]?.iconUrl }.distinct()

@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.compose.pluralStringResource
 import dev.icerock.moko.resources.compose.stringResource
+import kotlinx.collections.immutable.ImmutableList
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
@@ -219,7 +220,7 @@ fun ElectricityPlansScreen(
 
 /** Read once per list change: "5 minutes ago" is as fresh as the list it sits in. */
 @Composable
-private fun rememberNow(plans: List<PlanRowUi>): Long =
+private fun rememberNow(plans: ImmutableList<PlanRowUi>): Long =
     remember(plans) { Clock.System.now().toEpochMilliseconds() }
 
 @Composable

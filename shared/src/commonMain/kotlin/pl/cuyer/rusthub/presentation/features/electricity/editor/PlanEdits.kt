@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.presentation.features.electricity.editor
 
+import androidx.compose.runtime.Immutable
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
 import pl.cuyer.rusthub.domain.model.electricity.ElementSettings
@@ -11,6 +12,7 @@ import pl.cuyer.rusthub.domain.model.electricity.Wire
 import pl.cuyer.rusthub.domain.model.electricity.WireColor
 
 /** One end of a wire: an element's port, by the catalog's English port name (spec §2). */
+@Immutable
 data class PortRef(val elementId: String, val port: String)
 
 /** Why a connection was refused; the board says it in one line (spec §4). */

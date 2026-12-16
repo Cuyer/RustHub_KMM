@@ -1,6 +1,8 @@
 package pl.cuyer.rusthub.presentation.features.electricity.editor
 
 import dev.icerock.moko.resources.StringResource
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -245,8 +247,9 @@ class ElectricityEditorViewModel(
                 it.copy(
                     status = if (opening) EditorStatus.READY else it.status,
                     plan = it.plan ?: plan,
-                    catalog = components.associateBy(ElectricityComponent::shortName),
-                    palette = buildPalette(components),
+                    catalog = components.associateBy(ElectricityComponent::shortName)
+                        .toImmutableMap(),
+                    palette = buildPalette(components).toImmutableList(),
                     rules = rules,
                 )
             }

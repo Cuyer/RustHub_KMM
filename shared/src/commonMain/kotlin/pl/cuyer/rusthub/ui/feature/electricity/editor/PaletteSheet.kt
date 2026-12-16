@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
 import dev.icerock.moko.resources.compose.stringResource
+import kotlinx.collections.immutable.ImmutableList
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.clear
 import pl.cuyer.rusthub.electricity_category_consumers
@@ -90,7 +91,7 @@ internal class PaletteDrag {
  */
 @Composable
 internal fun PaletteSheet(
-    palette: List<PaletteEntry>,
+    palette: ImmutableList<PaletteEntry>,
     drag: PaletteDrag,
     onPlace: (PaletteEntry) -> Unit,
     onLift: () -> Unit,

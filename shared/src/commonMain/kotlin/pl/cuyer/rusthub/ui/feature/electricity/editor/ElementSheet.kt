@@ -64,6 +64,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.compose.stringResource
+import kotlinx.collections.immutable.ImmutableList
 import kotlin.math.roundToInt
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
@@ -114,7 +115,7 @@ internal fun ElementSheet(
     element: PlacedElement,
     component: ElectricityComponent?,
     reading: ElementReading?,
-    problems: List<PlanProblem>,
+    problems: ImmutableList<PlanProblem>,
     rules: ElectricityRules,
     onAction: (ElectricityEditorAction) -> Unit,
     modifier: Modifier = Modifier,
@@ -281,25 +282,29 @@ private fun SettingControl(
         SettingKind.BRANCH_AMOUNT -> NumberSetting(
             label = stringResource(SharedRes.strings.electricity_setting_branch_amount),
             value = settings.branchAmount ?: defaults.branchAmount ?: range.first,
-            range = range,
+            min = range.first,
+            max = range.last,
             onValue = { update(settings.copy(branchAmount = it)) },
         )
         SettingKind.TIMER_SECONDS -> NumberSetting(
             label = stringResource(SharedRes.strings.electricity_setting_timer_seconds),
             value = settings.timerSeconds ?: defaults.timerSeconds ?: range.first,
-            range = range,
+            min = range.first,
+            max = range.last,
             onValue = { update(settings.copy(timerSeconds = it)) },
         )
         SettingKind.COUNTER_TARGET -> NumberSetting(
             label = stringResource(SharedRes.strings.electricity_setting_counter_target),
             value = settings.counterTarget ?: defaults.counterTarget ?: range.first,
-            range = range,
+            min = range.first,
+            max = range.last,
             onValue = { update(settings.copy(counterTarget = it)) },
         )
         SettingKind.RF_FREQUENCY -> NumberSetting(
             label = stringResource(SharedRes.strings.electricity_setting_rf_frequency),
             value = settings.rfFrequency ?: defaults.rfFrequency ?: range.first,
-            range = range,
+            min = range.first,
+            max = range.last,
             onValue = { update(settings.copy(rfFrequency = it)) },
         )
         SettingKind.SWITCHED_ON -> SwitchSetting(
@@ -413,7 +418,8 @@ internal fun showsLabelField(label: String?, editing: Boolean): Boolean =
  * [range] when it is saved.
  */
 @Composable
-private fun NumberSetting(label: String, value: Int, range: IntRange, onValue: (Int) -> Unit) {
+private fun NumberSetting(label: String, value: Int, min: Int, max: Int, onValue: (Int) -> Unit) {
+    val range = min..max
     var text by rememberSaveable(value) { mutableStateOf(value.toString()) }
     val focusManager = LocalFocusManager.current
     val commit by rememberUpdatedState {

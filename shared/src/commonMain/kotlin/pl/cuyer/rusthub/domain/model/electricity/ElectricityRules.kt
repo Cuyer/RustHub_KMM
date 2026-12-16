@@ -1,10 +1,13 @@
 package pl.cuyer.rusthub.domain.model.electricity
 
+import androidx.compose.runtime.Immutable
+
 /**
  * Every game number the engine uses, keyed `<GameClass>.<field>` or `<shortName>.<field>`.
  * Each default cites its section of docs/electricity-planner.md; Remote Config's
  * `ELECTRICITY_RULES` corrects them through [withOverrides].
  */
+@Immutable
 data class ElectricityRules(val params: Map<String, Double>) {
 
     fun param(key: String): Double =
