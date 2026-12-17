@@ -969,6 +969,17 @@
     <string name="electricity_category_test">Тестовые</string>
     <string name="electricity_category_test_note">Нельзя получить в игре. Для проверки схем.</string>
     <string name="electricity_palette_power_draw">потребляет %1$d rW</string>
+    <string name="electricity_tour_add">Здесь добавляются детали. Нажмите на деталь, чтобы поставить её в центр плана, или удерживайте и перетащите на место.</string>
+    <string name="electricity_tour_wire">Режим провода: нажмите на разъём, затем на разъём, куда идёт провод.</string>
+    <string name="electricity_tour_summary">Выработка и потребление энергии и возможные проблемы. Нажмите на часы, чтобы задать время старта.</string>
+    <string name="electricity_tour_simulate">Запустите схему на день и ночь.</string>
+    <string name="electricity_tour_speed">С какой скоростью идёт игровое время.</string>
+    <string name="electricity_tour_chart">Аккумуляторы и вода: последние 12 часов и прогноз на следующие 12.</string>
+    <string name="electricity_tour_collapse">Сверните панель, чтобы видеть больше плана.</string>
+    <string name="electricity_tour_skip">Пропустить</string>
+    <string name="electricity_tour_next">Далее</string>
+    <string name="electricity_tour_done">Готово</string>
+    <string name="electricity_show_tour">Показать подсказки</string>
     <string name="electricity_no_parts_found">Нет деталей по запросу «%s».</string>
     <string name="electricity_setting_label">Подпись</string>
     <string name="electricity_add_label">+ Подпись</string>

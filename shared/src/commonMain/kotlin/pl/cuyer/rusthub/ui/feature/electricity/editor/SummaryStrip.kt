@@ -30,6 +30,9 @@ import dev.icerock.moko.resources.compose.pluralStringResource
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.domain.model.electricity.PlanTotals
 import pl.cuyer.rusthub.electricity_problems_count
+import pl.cuyer.rusthub.ui.feature.electricity.editor.tour.LocalEditorTour
+import pl.cuyer.rusthub.ui.feature.electricity.editor.tour.TourStep
+import pl.cuyer.rusthub.ui.feature.electricity.editor.tour.tourTarget
 import pl.cuyer.rusthub.ui.testing.TestTags
 import pl.cuyer.rusthub.ui.theme.spacing
 
@@ -50,6 +53,7 @@ internal fun SummaryStrip(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .tourTarget(LocalEditorTour.current, TourStep.SUMMARY)
             .horizontalScroll(rememberScrollState())
             .padding(horizontal = spacing.medium),
         horizontalArrangement = Arrangement.spacedBy(spacing.small),

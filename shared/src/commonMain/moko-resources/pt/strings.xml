@@ -968,6 +968,17 @@
     <string name="electricity_category_test">Teste</string>
     <string name="electricity_category_test_note">Não pode ser obtido no jogo. Para testar circuitos.</string>
     <string name="electricity_palette_power_draw">consome %1$d rW</string>
+    <string name="electricity_tour_add">Adicione peças aqui. Toque em uma para colocá-la no centro do plano, ou segure e arraste até o lugar.</string>
+    <string name="electricity_tour_wire">Modo fio: toque em um soquete e depois no soquete para onde vai o fio.</string>
+    <string name="electricity_tour_summary">Energia gerada e consumida, e eventuais problemas. Toque no relógio para definir a hora de início.</string>
+    <string name="electricity_tour_simulate">Rode o circuito durante o dia e a noite.</string>
+    <string name="electricity_tour_speed">A velocidade com que passa o tempo do jogo.</string>
+    <string name="electricity_tour_chart">Baterias e água: as últimas 12 horas e uma previsão das próximas 12.</string>
+    <string name="electricity_tour_collapse">Recolha o painel para ver mais do plano.</string>
+    <string name="electricity_tour_skip">Pular</string>
+    <string name="electricity_tour_next">Próximo</string>
+    <string name="electricity_tour_done">Concluir</string>
+    <string name="electricity_show_tour">Mostrar guia</string>
     <string name="electricity_no_parts_found">Nenhuma peça corresponde a “%s”.</string>
     <string name="electricity_setting_label">Rótulo</string>
     <string name="electricity_add_label">+ Rótulo</string>

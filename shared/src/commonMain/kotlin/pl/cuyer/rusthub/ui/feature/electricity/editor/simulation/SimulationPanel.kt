@@ -73,6 +73,9 @@ import pl.cuyer.rusthub.ui.designsystem.AppSegment
 import pl.cuyer.rusthub.ui.designsystem.SegmentGap
 import pl.cuyer.rusthub.ui.designsystem.segmentPosition
 import pl.cuyer.rusthub.ui.feature.electricity.editor.formatClock
+import pl.cuyer.rusthub.ui.feature.electricity.editor.tour.LocalEditorTour
+import pl.cuyer.rusthub.ui.feature.electricity.editor.tour.TourStep
+import pl.cuyer.rusthub.ui.feature.electricity.editor.tour.tourTarget
 import pl.cuyer.rusthub.ui.theme.spacing
 
 /**
@@ -106,6 +109,7 @@ internal fun SimulationPanel(
                 IconButton(
                     onClick = { onAction(ElectricityEditorAction.ToggleSimulationPanel) },
                     shapes = IconButtonDefaults.shapes(),
+                    modifier = Modifier.tourTarget(LocalEditorTour.current, TourStep.COLLAPSE),
                 ) {
                     Icon(
                         imageVector = Icons.Filled.ExpandMore,
@@ -148,7 +152,8 @@ private fun SimulationBody(
             forecasting = simulation.forecasting,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(ChartHeight),
+                .height(ChartHeight)
+                .tourTarget(LocalEditorTour.current, TourStep.CHART),
         )
     }
     val verdict = simulation.verdict
@@ -294,6 +299,7 @@ private fun SpeedGroup(speed: SimulationSpeed, onAction: (ElectricityEditorActio
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .tourTarget(LocalEditorTour.current, TourStep.SPEED)
             .semantics { contentDescription = label }
             .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(SegmentGap),

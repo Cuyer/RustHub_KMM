@@ -81,6 +81,8 @@ material = "1.14.0"
 immutable-list = "0.5.2"
 compose-stability-analyzer = "0.15.0"
 compose-shimmer = "1.5.0"
+# The electricity planner's guided tour; Compose Multiplatform, Android and iOS.
+reveal = "5.2.3"
 junit = "1.3.0"
 espressoCore = "3.7.0"
 uiautomator = "2.4.1"
@@ -188,6 +190,9 @@ paging-compose = { module = "androidx.paging:paging-compose", version.ref = "pag
 
 #SHIMMER
 compose-shimmer = { module = "com.valentinilk.shimmer:compose-shimmer", version.ref = "compose-shimmer" }
+
+#REVEAL
+reveal-core = { module = "com.svenjacobs.reveal:reveal-core", version.ref = "reveal" }
 
 #COIL
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
