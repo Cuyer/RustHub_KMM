@@ -10,6 +10,7 @@ import pl.cuyer.rusthub.domain.model.BaseSegment
 import pl.cuyer.rusthub.domain.model.FreeTierLimits
 import pl.cuyer.rusthub.domain.model.Theme
 import pl.cuyer.rusthub.domain.model.UserPreferences
+import pl.cuyer.rusthub.domain.model.electricity.ElectricityTour
 
 class RustHubPreferencesDataSource(
     private val userPreferences: DataStore<UserPreferencesProto>
@@ -40,6 +41,10 @@ class RustHubPreferencesDataSource(
                 BaseSegment.FARMING
             } else {
                 BaseSegment.ELECTRICITY
+            },
+            electricityToursSeen = buildSet {
+                if (it.electricityEditorTourSeen) add(ElectricityTour.EDITOR)
+                if (it.electricitySimulationTourSeen) add(ElectricityTour.SIMULATION)
             },
         )
     }
@@ -101,6 +106,15 @@ class RustHubPreferencesDataSource(
     suspend fun setBaseSegment(segment: BaseSegment) {
         userPreferences.updateData {
             it.copy(baseSegmentFarming = segment == BaseSegment.FARMING)
+        }
+    }
+
+    suspend fun setElectricityTourSeen(tour: ElectricityTour) {
+        userPreferences.updateData {
+            when (tour) {
+                ElectricityTour.EDITOR -> it.copy(electricityEditorTourSeen = true)
+                ElectricityTour.SIMULATION -> it.copy(electricitySimulationTourSeen = true)
+            }
         }
     }
 

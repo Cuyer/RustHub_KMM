@@ -37,4 +37,7 @@ message UserPreferencesProto {
     bool console_recommended = 16;
     // Base opens Farming instead of Electricity. Not portable.
     bool base_segment_farming = 17;
+    // The electricity planner's guided tours have been shown. Not portable.
+    bool electricity_editor_tour_seen = 18;
+    bool electricity_simulation_tour_seen = 19;
 }

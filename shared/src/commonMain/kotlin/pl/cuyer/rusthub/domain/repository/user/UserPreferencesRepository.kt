@@ -5,6 +5,7 @@ import pl.cuyer.rusthub.domain.model.AppLimits
 import pl.cuyer.rusthub.domain.model.BaseSegment
 import pl.cuyer.rusthub.domain.model.Theme
 import pl.cuyer.rusthub.domain.model.UserPreferences
+import pl.cuyer.rusthub.domain.model.electricity.ElectricityTour
 
 interface UserPreferencesRepository {
     /**
@@ -48,4 +49,7 @@ interface UserPreferencesRepository {
 
     /** Remembers which Base segment the tab opens on. */
     suspend fun setBaseSegment(segment: BaseSegment)
+
+    /** Records that the planner's [tour] has been shown. */
+    suspend fun setElectricityTourSeen(tour: ElectricityTour)
 }

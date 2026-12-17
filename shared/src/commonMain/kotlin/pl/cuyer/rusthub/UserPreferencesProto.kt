@@ -106,4 +106,12 @@ data class UserPreferencesProto(
     @ProtoNumber(17)
     @SerialName("base_segment_farming")
     val baseSegmentFarming: Boolean = false,
+    /** The planner's editor tour has been shown; device-local, left out of portable backup. */
+    @ProtoNumber(18)
+    @SerialName("electricity_editor_tour_seen")
+    val electricityEditorTourSeen: Boolean = false,
+    /** The planner's simulation tour has been shown; left out of portable backup too. */
+    @ProtoNumber(19)
+    @SerialName("electricity_simulation_tour_seen")
+    val electricitySimulationTourSeen: Boolean = false,
 )

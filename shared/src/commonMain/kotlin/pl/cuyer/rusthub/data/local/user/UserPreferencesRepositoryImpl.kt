@@ -11,6 +11,7 @@ import pl.cuyer.rusthub.domain.model.AppLimits
 import pl.cuyer.rusthub.domain.model.BaseSegment
 import pl.cuyer.rusthub.domain.model.Theme
 import pl.cuyer.rusthub.domain.model.UserPreferences
+import pl.cuyer.rusthub.domain.model.electricity.ElectricityTour
 import pl.cuyer.rusthub.domain.repository.user.UserPreferencesRepository
 
 class UserPreferencesRepositoryImpl(
@@ -56,5 +57,9 @@ class UserPreferencesRepositoryImpl(
 
     override suspend fun setBaseSegment(segment: BaseSegment) {
         dataSource.setBaseSegment(segment)
+    }
+
+    override suspend fun setElectricityTourSeen(tour: ElectricityTour) {
+        dataSource.setElectricityTourSeen(tour)
     }
 }
