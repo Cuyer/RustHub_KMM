@@ -32,12 +32,16 @@ class PaletteTest {
     fun `sources, batteries and routing are Power`() {
         assertCategory(
             PaletteCategory.POWER,
-            "electric.solarpanel.large", "electric.generator.small", "generator.wind.scrap",
+            "electric.solarpanel.large", "generator.wind.scrap",
             "electric.fuelgenerator.small", "generator.water",
             "electric.battery.rechargable.small", "electric.battery.rechargable.large",
             "electrical.branch", "electric.splitter", "electrical.combiner", "electric.blocker",
-            "electric.cabletunnel",
         )
+    }
+
+    @Test
+    fun `unobtainable items are Test, ahead of every other rule`() {
+        assertCategory(PaletteCategory.TEST, "electric.generator.small", "electric.cabletunnel")
     }
 
     @Test
@@ -88,6 +92,30 @@ class PaletteTest {
         assertTrue(!entry("electric.sprinkler").needsPower)
         assertTrue(!entry("electric.splitter").needsPower)
         assertTrue(!entry("electric.button").needsPower)
+    }
+
+    @Test
+    fun `power draw is the consumption of a part that needs power`() {
+        assertEquals(2, entry("ceilinglight").powerDraw)
+        assertEquals(5, entry("waterpump").powerDraw)
+        assertEquals(25, entry("electric.teslacoil").powerDraw)
+        assertEquals(1, entry("electric.cabletunnel").powerDraw)
+    }
+
+    @Test
+    fun `power draw is null for parts that need no power`() {
+        listOf(
+            "electric.button", "electric.splitter", "electric.sprinkler",
+            "electric.generator.small",
+        ).forEach { assertEquals(null, entry(it).powerDraw, it) }
+    }
+
+    @Test
+    fun `search finds Test items from any tab`() {
+        val found = palette.search("generator").map { it.shortName }
+
+        assertTrue("electric.generator.small" in found)
+        assertTrue("electric.fuelgenerator.small" in found)
     }
 
     @Test
