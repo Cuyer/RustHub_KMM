@@ -2200,16 +2200,23 @@ changes. This section covers what it reads and how; simulation mode comes with P
 
 - **What it lists** (`Palette.kt`): every catalog item with ports, except items with ports
   the engine does not model (industrial, kinetic, generic) and the admin-only command block.
-- **Categories:** Power, Logic, Consumers and Water, checked in this order:
+- **Categories:** Power, Logic, Consumers, Water and Test, checked in this order:
+  - the Test Generator and the Cable Tunnel are Test: players cannot obtain them in the
+    game. The list is hand-kept (`unobtainable`), since the catalog has no "obtainable" flag
+    and its crafting and loot fields are empty for real DLC and event items too;
   - anything with a water port is Water, so the pump is Water;
   - gates, memory, timers, RF, switches, buttons and sensors are Logic, so the button is
     Logic;
   - generators, batteries and routing (branch, splitter, root combiner, blocker, cable
     tunnel) are Power;
   - everything else is Consumers.
+- **Tabs:** Test comes last. The tabs take their natural width and scroll sideways, since
+  five equal tabs do not fit a phone in every language. The Test tab says in one line that
+  its parts cannot be obtained in the game.
 - **Order and search:** by category, then by name. A search matches the name, ignoring case
   and surrounding spaces, across every category.
-- **Power badge:** a bolt marks parts with an electric input that consume power.
+- **Power pill:** a bolt and the draw in rW mark parts with an electric input that consume
+  power (`PaletteEntry.powerDraw`); screen readers hear "uses 5 rW" with the name.
 
 ### 10.7 Accessibility
 
@@ -2269,9 +2276,12 @@ changes. This section covers what it reads and how; simulation mode comes with P
   rewire, settings, undo or redo, so nothing can end the run by an edit. Moving an element is
   allowed: the run goes on and the move is saved.
 - **The panel** (expanded, collapsible to a capsule, or in the side panel on wide screens):
-  - the game clock, a sun or moon icon and the day;
-  - restart, play or pause, and step;
-  - the speeds and the rain switch;
+  - the game clock, a sun or moon icon and the day, with the collapse chevron on phones;
+  - restart, play or pause, and step, with the rain switch at the end of the row;
+  - these two rows stay put; everything below scrolls on its own when the panel is short
+    (a phone's panel is capped at 420 dp, which a typical phone does not reach). A panel
+    that scrolled as a whole took its chevron along, which read as the top bar coming loose;
+  - the speeds;
   - the chart: all batteries' charge over their capacity and all water containers' content
     over their capacity, one line each; the last 12 game hours solid, the next 12 dashed, now
     in the middle. A plan with no battery and no water container has no chart and no verdict;
