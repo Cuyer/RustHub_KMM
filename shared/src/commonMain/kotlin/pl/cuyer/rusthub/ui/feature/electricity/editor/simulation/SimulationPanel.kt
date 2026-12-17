@@ -26,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -321,7 +322,9 @@ private fun RainToggle(raining: Boolean, onAction: (ElectricityEditorAction) -> 
                 role = Role.Switch,
                 onValueChange = { onAction(ElectricityEditorAction.SetRain(it)) },
             )
-            .padding(start = spacing.small),
+            .padding(start = spacing.small)
+            // The row was full width before; the pair still gets a 48 dp target.
+            .minimumInteractiveComponentSize(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(spacing.small),
     ) {

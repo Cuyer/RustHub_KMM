@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.ui.feature.electricity.editor
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -24,6 +24,8 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
@@ -35,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,8 +53,8 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -165,8 +168,11 @@ internal fun PaletteSheet(
 /**
  * The search field, the category tabs (hidden while searching), the Test tab's line and an
  * empty search's line. The tabs take their natural width and scroll sideways when they do not
- * fit: five equal segments do not fit a phone in every language.
+ * fit: five equal segments do not fit a phone in every language. The row keeps its scroll while
+ * a search hides it and brings the selected tab into view, so a selected Test tab past the
+ * screen's edge never leaves its note showing without its tab.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun PaletteHeader(
     query: String,
@@ -177,6 +183,9 @@ private fun PaletteHeader(
     inset: Dp,
 ) {
     val searching = query.isNotBlank()
+    // Outside the AnimatedVisibility, so a search that hides the row does not reset it.
+    val tabScroll = rememberScrollState()
+    val tabRequesters = remember { PaletteCategory.entries.map { BringIntoViewRequester() } }
     Column(modifier = Modifier.fillMaxWidth()) {
         OutlinedTextField(
             value = query,
@@ -205,16 +214,19 @@ private fun PaletteHeader(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
+                    .horizontalScroll(tabScroll)
                     .padding(horizontal = inset)
                     .padding(top = spacing.xmedium),
                 horizontalArrangement = Arrangement.spacedBy(SegmentGap),
             ) {
+                // On a tap and each time the row comes back.
+                LaunchedEffect(category) { tabRequesters[category.ordinal].bringIntoView() }
                 PaletteCategory.entries.forEachIndexed { index, each ->
                     AppSegment(
                         checked = each == category,
                         onClick = { onCategory(each) },
                         position = segmentPosition(index, PaletteCategory.entries.size),
+                        modifier = Modifier.bringIntoViewRequester(tabRequesters[index]),
                     ) {
                         Text(
                             text = stringResource(each.label()),
@@ -343,13 +355,14 @@ internal fun PaletteIcon(entry: PaletteEntry, modifier: Modifier = Modifier) {
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .offset(x = BadgeOutset, y = -BadgeOutset)
-                    .height(BadgeHeight)
+                    .heightIn(min = BadgeHeight)
                     .background(
                         MaterialTheme.colorScheme.tertiaryContainer,
                         MaterialTheme.shapes.extraSmall,
                     )
                     .padding(horizontal = BadgePadding)
-                    .semantics { contentDescription = description },
+                    // Only "uses 5 rW": the bare number would be read out again.
+                    .clearAndSetSemantics { contentDescription = description },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(

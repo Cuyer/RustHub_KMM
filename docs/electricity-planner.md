@@ -2207,8 +2207,7 @@ changes. This section covers what it reads and how; simulation mode comes with P
   - anything with a water port is Water, so the pump is Water;
   - gates, memory, timers, RF, switches, buttons and sensors are Logic, so the button is
     Logic;
-  - generators, batteries and routing (branch, splitter, root combiner, blocker, cable
-    tunnel) are Power;
+  - generators, batteries and routing (branch, splitter, root combiner, blocker) are Power;
   - everything else is Consumers.
 - **Tabs:** Test comes last. The tabs take their natural width and scroll sideways, since
   five equal tabs do not fit a phone in every language. The Test tab says in one line that
