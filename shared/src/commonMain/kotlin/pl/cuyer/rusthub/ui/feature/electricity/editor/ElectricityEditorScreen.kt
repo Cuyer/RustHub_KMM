@@ -25,8 +25,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.BottomSheetScaffold
@@ -545,7 +543,6 @@ private fun EditorReady(
                                     collapsible = false,
                                     onAction = onAction,
                                     onOpenLog = { logOpen = true },
-                                    modifier = Modifier.verticalScroll(rememberScrollState()),
                                 )
                             }
                         }
@@ -894,7 +891,7 @@ private fun roleOf(
 
 /**
  * The simulation panel under the board on a phone, folding into the capsule (sim-mode.html
- * variants 1 and 2). The panel scrolls when the screen is short.
+ * variants 1 and 2). On a short screen the panel's body scrolls; its header stays.
  */
 @Composable
 private fun SimulationBottomBar(
@@ -925,9 +922,7 @@ private fun SimulationBottomBar(
                     collapsible = true,
                     onAction = onAction,
                     onOpenLog = onOpenLog,
-                    modifier = Modifier
-                        .heightIn(max = SimulationPanelMaxHeight)
-                        .verticalScroll(rememberScrollState()),
+                    modifier = Modifier.heightIn(max = SimulationPanelMaxHeight),
                 )
             } else {
                 SimulationCapsule(simulation = simulation, totals = totals, onAction = onAction)
