@@ -44,6 +44,7 @@ import pl.cuyer.rusthub.electricity_delete
 import pl.cuyer.rusthub.electricity_duplicate
 import pl.cuyer.rusthub.electricity_element_count
 import pl.cuyer.rusthub.electricity_fit_to_view
+import pl.cuyer.rusthub.electricity_show_tour
 import pl.cuyer.rusthub.electricity_redo
 import pl.cuyer.rusthub.electricity_rename
 import pl.cuyer.rusthub.electricity_simulate
@@ -54,6 +55,9 @@ import pl.cuyer.rusthub.electricity_undo
 import pl.cuyer.rusthub.navigate_up
 import pl.cuyer.rusthub.other_options
 import pl.cuyer.rusthub.presentation.features.electricity.editor.ElectricityEditorAction
+import pl.cuyer.rusthub.ui.feature.electricity.editor.tour.LocalEditorTour
+import pl.cuyer.rusthub.ui.feature.electricity.editor.tour.TourStep
+import pl.cuyer.rusthub.ui.feature.electricity.editor.tour.tourTarget
 import pl.cuyer.rusthub.ui.testing.TestTags
 import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
 import pl.cuyer.rusthub.ui.theme.spacing
@@ -152,7 +156,9 @@ internal fun EditorTopBar(
                 IconButton(
                     onClick = { onAction(ElectricityEditorAction.StartSimulation) },
                     shapes = IconButtonDefaults.shapes(),
-                    modifier = Modifier.testTag(TestTags.ELECTRICITY_SIMULATE),
+                    modifier = Modifier
+                        .tourTarget(LocalEditorTour.current, TourStep.SIMULATE)
+                        .testTag(TestTags.ELECTRICITY_SIMULATE),
                 ) {
                     Icon(
                         imageVector = Icons.Filled.PlayArrow,
@@ -203,6 +209,13 @@ private fun PlanMenu(
                 onClick = {
                     open = false
                     onAction(ElectricityEditorAction.FitToView)
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(text = stringResource(SharedRes.strings.electricity_show_tour)) },
+                onClick = {
+                    open = false
+                    onAction(ElectricityEditorAction.ShowTour)
                 },
             )
             DropdownMenuItem(

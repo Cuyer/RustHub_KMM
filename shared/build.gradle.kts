@@ -218,6 +218,7 @@ kotlin {
             api(libs.paging.compose)
             api(libs.coil.compose)
             implementation(libs.compose.shimmer)
+            implementation(libs.reveal.core)
             api(libs.coil.network.ktor3)
             implementation(libs.purchases.core)
             implementation(libs.koin.core)

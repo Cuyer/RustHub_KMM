@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.domain.model
 
 import androidx.compose.runtime.Immutable
+import pl.cuyer.rusthub.domain.model.electricity.ElectricityTour
 
 @Immutable
 data class UserPreferences(
@@ -25,4 +26,6 @@ data class UserPreferences(
     val consoleRecommended: Boolean = false,
     /** The Base segment chosen last, which the tab opens on. */
     val baseSegment: BaseSegment = BaseSegment.ELECTRICITY,
+    /** The planner's guided tours already shown on this install. */
+    val electricityToursSeen: Set<ElectricityTour> = emptySet(),
 )

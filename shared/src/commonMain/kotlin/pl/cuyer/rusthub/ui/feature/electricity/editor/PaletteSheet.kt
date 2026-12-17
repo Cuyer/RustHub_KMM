@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.ui.feature.electricity.editor
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -8,6 +9,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
 import androidx.compose.foundation.gestures.drag
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +24,9 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Clear
@@ -32,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +53,8 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -59,8 +67,11 @@ import pl.cuyer.rusthub.clear
 import pl.cuyer.rusthub.electricity_category_consumers
 import pl.cuyer.rusthub.electricity_category_logic
 import pl.cuyer.rusthub.electricity_category_power
+import pl.cuyer.rusthub.electricity_category_test
+import pl.cuyer.rusthub.electricity_category_test_note
 import pl.cuyer.rusthub.electricity_category_water
 import pl.cuyer.rusthub.electricity_no_parts_found
+import pl.cuyer.rusthub.electricity_palette_power_draw
 import pl.cuyer.rusthub.electricity_search_parts
 import pl.cuyer.rusthub.presentation.features.electricity.editor.PaletteCategory
 import pl.cuyer.rusthub.presentation.features.electricity.editor.PaletteEntry
@@ -83,7 +94,7 @@ internal class PaletteDrag {
 }
 
 /**
- * The palette (water.html): search, the four categories, a grid of tiles. A tap places the
+ * The palette (water.html): search, the five categories, a grid of tiles. A tap places the
  * part in the middle of the view; a long press lifts it, the sheet hides, and the drop puts
  * it on the board. While a search is typed, it spans every category. In the side panel
  * ([fillHeight]) the search and categories scroll away with the grid, because a phone on
@@ -154,7 +165,14 @@ internal fun PaletteSheet(
     }
 }
 
-/** The search field, the category tabs (hidden while searching) and an empty search's line. */
+/**
+ * The search field, the category tabs (hidden while searching), the Test tab's line and an
+ * empty search's line. The tabs take their natural width and scroll sideways when they do not
+ * fit: five equal segments do not fit a phone in every language. The row keeps its scroll while
+ * a search hides it and brings the selected tab into view, so a selected Test tab past the
+ * screen's edge never leaves its note showing without its tab.
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun PaletteHeader(
     query: String,
@@ -165,6 +183,9 @@ private fun PaletteHeader(
     inset: Dp,
 ) {
     val searching = query.isNotBlank()
+    // Outside the AnimatedVisibility, so a search that hides the row does not reset it.
+    val tabScroll = rememberScrollState()
+    val tabRequesters = remember { PaletteCategory.entries.map { BringIntoViewRequester() } }
     Column(modifier = Modifier.fillMaxWidth()) {
         OutlinedTextField(
             value = query,
@@ -193,16 +214,19 @@ private fun PaletteHeader(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .horizontalScroll(tabScroll)
                     .padding(horizontal = inset)
                     .padding(top = spacing.xmedium),
                 horizontalArrangement = Arrangement.spacedBy(SegmentGap),
             ) {
+                // On a tap and each time the row comes back.
+                LaunchedEffect(category) { tabRequesters[category.ordinal].bringIntoView() }
                 PaletteCategory.entries.forEachIndexed { index, each ->
                     AppSegment(
                         checked = each == category,
                         onClick = { onCategory(each) },
                         position = segmentPosition(index, PaletteCategory.entries.size),
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.bringIntoViewRequester(tabRequesters[index]),
                     ) {
                         Text(
                             text = stringResource(each.label()),
@@ -212,6 +236,16 @@ private fun PaletteHeader(
                     }
                 }
             }
+        }
+        AnimatedVisibility(visible = !searching && category == PaletteCategory.TEST) {
+            Text(
+                text = stringResource(SharedRes.strings.electricity_category_test_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .padding(horizontal = inset)
+                    .padding(top = spacing.small),
+            )
         }
         AnimatedVisibility(visible = nothingFound) {
             Text(
@@ -290,7 +324,10 @@ private fun PaletteTile(
     }
 }
 
-/** The icon in its tile, with the bolt badge for parts that need power. */
+/**
+ * The icon in its tile, with a bolt and the power draw in rW for parts that need power. Screen
+ * readers hear "uses 5 rW" with the tile's name.
+ */
 @Composable
 internal fun PaletteIcon(entry: PaletteEntry, modifier: Modifier = Modifier) {
     Box(
@@ -308,23 +345,37 @@ internal fun PaletteIcon(entry: PaletteEntry, modifier: Modifier = Modifier) {
             contentDescription = null,
             modifier = Modifier.size(TileIcon),
         )
-        if (entry.needsPower) {
-            Box(
+        val powerDraw = entry.powerDraw
+        if (powerDraw != null) {
+            val description = stringResource(
+                SharedRes.strings.electricity_palette_power_draw,
+                powerDraw,
+            )
+            Row(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .offset(x = BadgeOutset, y = -BadgeOutset)
-                    .size(BadgeSize)
+                    .heightIn(min = BadgeHeight)
                     .background(
                         MaterialTheme.colorScheme.tertiaryContainer,
                         MaterialTheme.shapes.extraSmall,
-                    ),
-                contentAlignment = Alignment.Center,
+                    )
+                    .padding(horizontal = BadgePadding)
+                    // Only "uses 5 rW": the bare number would be read out again.
+                    .clearAndSetSemantics { contentDescription = description },
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
                     imageVector = Icons.Filled.Bolt,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onTertiaryContainer,
                     modifier = Modifier.size(BadgeIcon),
+                )
+                Text(
+                    text = powerDraw.toString(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                    maxLines = 1,
                 )
             }
         }
@@ -336,6 +387,7 @@ private fun PaletteCategory.label(): StringResource = when (this) {
     PaletteCategory.LOGIC -> SharedRes.strings.electricity_category_logic
     PaletteCategory.CONSUMERS -> SharedRes.strings.electricity_category_consumers
     PaletteCategory.WATER -> SharedRes.strings.electricity_category_water
+    PaletteCategory.TEST -> SharedRes.strings.electricity_category_test
 }
 
 private const val HEADER_KEY = "palette_header"
@@ -343,6 +395,7 @@ private val TileMinWidth = 84.dp
 private val GridMaxHeight = 320.dp
 internal val TileIconBox = 56.dp
 private val TileIcon = 40.dp
-private val BadgeSize = 18.dp
+private val BadgeHeight = 18.dp
 private val BadgeIcon = 12.dp
+private val BadgePadding = 3.dp
 private val BadgeOutset = 4.dp

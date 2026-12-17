@@ -8,6 +8,7 @@ import kotlinx.collections.immutable.persistentMapOf
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityRules
+import pl.cuyer.rusthub.domain.model.electricity.ElectricityTour
 import pl.cuyer.rusthub.domain.model.electricity.PlanReadings
 import pl.cuyer.rusthub.domain.model.electricity.PlayerActionKind
 import pl.cuyer.rusthub.domain.model.electricity.SimulationClock
@@ -58,6 +59,8 @@ data class ElectricityEditorState(
     val simulation: SimulationUiState? = null,
     /** The player changed the plan or ran a simulation since the editor opened. */
     val engaged: Boolean = false,
+    /** The guided tour the screen should run now, until it reports it finished. */
+    val tour: ElectricityTour? = null,
 )
 
 /** Simulation mode (doc §10.9): the live run's controls, clock, forecast and log. */

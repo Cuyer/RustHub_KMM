@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.NightsStay
@@ -24,12 +26,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -69,12 +73,19 @@ import pl.cuyer.rusthub.ui.designsystem.AppSegment
 import pl.cuyer.rusthub.ui.designsystem.SegmentGap
 import pl.cuyer.rusthub.ui.designsystem.segmentPosition
 import pl.cuyer.rusthub.ui.feature.electricity.editor.formatClock
+import pl.cuyer.rusthub.ui.feature.electricity.editor.tour.LocalEditorTour
+import pl.cuyer.rusthub.ui.feature.electricity.editor.tour.TourStep
+import pl.cuyer.rusthub.ui.feature.electricity.editor.tour.tourTarget
 import pl.cuyer.rusthub.ui.theme.spacing
 
 /**
- * The simulation panel (doc §4, sim-mode.html variant 1): the clock, ↺ / play-pause / step,
- * the speeds, the rain switch, the chart, the verdict and the last event with the log.
+ * The simulation panel (doc §4, sim-mode.html variant 1): the clock, ↺ / play-pause / step
+ * with the rain switch, the speeds, the chart, the verdict and the last event with the log.
  * [collapsible] panels (phones) show a chevron that folds them into the capsule.
+ *
+ * The clock and the controls row stay put; the rest scrolls on its own when [modifier] gives
+ * the panel less height than it needs. A panel that scrolled as a whole took its chevron and
+ * controls with it, which read as the screen's top bar coming loose.
  */
 @Composable
 internal fun SimulationPanel(
@@ -98,6 +109,7 @@ internal fun SimulationPanel(
                 IconButton(
                     onClick = { onAction(ElectricityEditorAction.ToggleSimulationPanel) },
                     shapes = IconButtonDefaults.shapes(),
+                    modifier = Modifier.tourTarget(LocalEditorTour.current, TourStep.COLLAPSE),
                 ) {
                     Icon(
                         imageVector = Icons.Filled.ExpandMore,
@@ -108,40 +120,63 @@ internal fun SimulationPanel(
                 }
             }
         }
-        SimulationControls(simulation, onAction)
-        SpeedGroup(simulation.speed, onAction)
-        RainRow(simulation.raining, onAction)
-        simulation.chart?.let { chart ->
-            SimulationChartCanvas(
-                chart = chart,
-                forecasting = simulation.forecasting,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(ChartHeight),
-            )
-        }
-        val verdict = simulation.verdict
-        val hour = simulation.verdictHour
-        if (verdict != null && hour != null) {
-            Text(
-                text = verdictText(verdict, hour, plan, catalog),
-                style = MaterialTheme.typography.bodyMedium,
-                // Read out when the forecast changes its word, not on every tick.
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            )
-        }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = simulation.log.firstOrNull()?.let { logLine(it, plan, catalog) }.orEmpty(),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            TextButton(onClick = onOpenLog) {
-                Text(text = stringResource(SharedRes.strings.electricity_simulation_log))
-            }
+            SimulationControls(simulation, onAction)
+            Spacer(modifier = Modifier.weight(1f))
+            RainToggle(simulation.raining, onAction)
+        }
+        Column(
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(spacing.small),
+        ) {
+            SimulationBody(simulation, plan, catalog, onAction, onOpenLog)
+        }
+    }
+}
+
+/** The part under the pinned header: the speeds, the chart, the verdict and the last event. */
+@Composable
+private fun SimulationBody(
+    simulation: SimulationUiState,
+    plan: ElectricityPlan,
+    catalog: ImmutableMap<String, ElectricityComponent>,
+    onAction: (ElectricityEditorAction) -> Unit,
+    onOpenLog: () -> Unit,
+) {
+    SpeedGroup(simulation.speed, onAction)
+    simulation.chart?.let { chart ->
+        SimulationChartCanvas(
+            chart = chart,
+            forecasting = simulation.forecasting,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(ChartHeight)
+                .tourTarget(LocalEditorTour.current, TourStep.CHART),
+        )
+    }
+    val verdict = simulation.verdict
+    val hour = simulation.verdictHour
+    if (verdict != null && hour != null) {
+        Text(
+            text = verdictText(verdict, hour, plan, catalog),
+            style = MaterialTheme.typography.bodyMedium,
+            // Read out when the forecast changes its word, not on every tick.
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = simulation.log.firstOrNull()?.let { logLine(it, plan, catalog) }.orEmpty(),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = onOpenLog) {
+            Text(text = stringResource(SharedRes.strings.electricity_simulation_log))
         }
     }
 }
@@ -264,6 +299,7 @@ private fun SpeedGroup(speed: SimulationSpeed, onAction: (ElectricityEditorActio
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .tourTarget(LocalEditorTour.current, TourStep.SPEED)
             .semantics { contentDescription = label }
             .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(SegmentGap),
@@ -281,23 +317,26 @@ private fun SpeedGroup(speed: SimulationSpeed, onAction: (ElectricityEditorActio
     }
 }
 
-/** The rain switch; the whole row toggles it. */
+/** The rain label and switch at the end of the controls row; the pair toggles it. */
 @Composable
-private fun RainRow(raining: Boolean, onAction: (ElectricityEditorAction) -> Unit) {
+private fun RainToggle(raining: Boolean, onAction: (ElectricityEditorAction) -> Unit) {
     Row(
         modifier = Modifier
-            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.small)
             .toggleable(
                 value = raining,
                 role = Role.Switch,
                 onValueChange = { onAction(ElectricityEditorAction.SetRain(it)) },
-            ),
+            )
+            .padding(start = spacing.small)
+            // The row was full width before; the pair still gets a 48 dp target.
+            .minimumInteractiveComponentSize(),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(spacing.small),
     ) {
         Text(
             text = stringResource(SharedRes.strings.electricity_simulation_rain),
             style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.weight(1f),
         )
         Switch(checked = raining, onCheckedChange = null)
     }

@@ -25,8 +25,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.BottomSheetScaffold
@@ -120,9 +118,11 @@ import pl.cuyer.rusthub.ui.feature.electricity.editor.simulation.SimulationCapsu
 import pl.cuyer.rusthub.ui.feature.electricity.editor.simulation.SimulationClockDriver
 import pl.cuyer.rusthub.ui.feature.electricity.editor.simulation.SimulationLogSheet
 import pl.cuyer.rusthub.ui.feature.electricity.editor.simulation.SimulationPanel
+import pl.cuyer.rusthub.ui.feature.electricity.editor.tour.EditorTourHost
 import pl.cuyer.rusthub.ui.testing.TestTags
 import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
 import pl.cuyer.rusthub.ui.theme.spacing
+import pl.cuyer.rusthub.ui.util.isAutomatedRun
 import pl.cuyer.rusthub.ui.util.rememberWindowSizeClass
 import kotlin.math.min
 import kotlinx.coroutines.delay
@@ -369,6 +369,8 @@ private fun EditorReady(
         )
     }
 
+    val automatedRun = isAutomatedRun()
+
     val rejection = state.rejection
     val message = when {
         rejection != null -> stringResource(rejection.message())
@@ -378,7 +380,18 @@ private fun EditorReady(
         else -> null
     }
 
-    Box(
+    // The tour's Reveal is the screen's box: it lays its content out as a Box would.
+    EditorTourHost(
+        tour = state.tour,
+        // A sheet, a dialog or the log would sit under the dimming; automated runs (store
+        // screenshots, benchmarks) never see the tour.
+        enabled = shown == EditorSheet.NONE && dialog == EditorDialog.NONE && !logOpen &&
+            !automatedRun,
+        wide = wide,
+        onShown = { latestOnAction.value(ElectricityEditorAction.TourShown) },
+        onFinished = { skipped ->
+            latestOnAction.value(ElectricityEditorAction.TourFinished(skipped))
+        },
         modifier = modifier
             .fillMaxSize()
             .onGloballyPositioned { screenOrigin.value = it.positionInRoot() },
@@ -545,7 +558,6 @@ private fun EditorReady(
                                     collapsible = false,
                                     onAction = onAction,
                                     onOpenLog = { logOpen = true },
-                                    modifier = Modifier.verticalScroll(rememberScrollState()),
                                 )
                             }
                         }
@@ -894,7 +906,7 @@ private fun roleOf(
 
 /**
  * The simulation panel under the board on a phone, folding into the capsule (sim-mode.html
- * variants 1 and 2). The panel scrolls when the screen is short.
+ * variants 1 and 2). On a short screen the panel's body scrolls; its header stays.
  */
 @Composable
 private fun SimulationBottomBar(
@@ -925,9 +937,7 @@ private fun SimulationBottomBar(
                     collapsible = true,
                     onAction = onAction,
                     onOpenLog = onOpenLog,
-                    modifier = Modifier
-                        .heightIn(max = SimulationPanelMaxHeight)
-                        .verticalScroll(rememberScrollState()),
+                    modifier = Modifier.heightIn(max = SimulationPanelMaxHeight),
                 )
             } else {
                 SimulationCapsule(simulation = simulation, totals = totals, onAction = onAction)

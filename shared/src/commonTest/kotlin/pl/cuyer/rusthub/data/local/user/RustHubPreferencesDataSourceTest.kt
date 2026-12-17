@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import pl.cuyer.rusthub.UserPreferencesProto
 import pl.cuyer.rusthub.domain.model.BaseSegment
+import pl.cuyer.rusthub.domain.model.electricity.ElectricityTour
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -31,5 +32,22 @@ class RustHubPreferencesDataSourceTest {
         assertEquals(BaseSegment.FARMING, source.preferences.first().baseSegment)
         source.setBaseSegment(BaseSegment.ELECTRICITY)
         assertEquals(false, store.state.value.baseSegmentFarming)
+    }
+
+    @Test
+    fun `electricity tours are unseen until set, each on its own`() = runTest {
+        val store = MemoryDataStore()
+        val source = RustHubPreferencesDataSource(store)
+
+        assertEquals(emptySet(), source.preferences.first().electricityToursSeen)
+        source.setElectricityTourSeen(ElectricityTour.EDITOR)
+        assertEquals(true, store.state.value.electricityEditorTourSeen)
+        assertEquals(false, store.state.value.electricitySimulationTourSeen)
+        assertEquals(setOf(ElectricityTour.EDITOR), source.preferences.first().electricityToursSeen)
+        source.setElectricityTourSeen(ElectricityTour.SIMULATION)
+        assertEquals(
+            setOf(ElectricityTour.EDITOR, ElectricityTour.SIMULATION),
+            source.preferences.first().electricityToursSeen,
+        )
     }
 }

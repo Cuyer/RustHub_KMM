@@ -191,6 +191,7 @@ import pl.cuyer.rusthub.domain.usecase.electricity.GetElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.GetElectricityRulesUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityCatalogUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ObserveBaseSegmentUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityToursSeenUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityPlansUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ReadElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.StartElectricitySimulationUseCase
@@ -198,6 +199,7 @@ import pl.cuyer.rusthub.domain.usecase.electricity.RefreshElectricityCatalogUseC
 import pl.cuyer.rusthub.domain.usecase.electricity.RenameElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.SaveElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.SetBaseSegmentUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.SetElectricityTourSeenUseCase
 import pl.cuyer.rusthub.domain.usecase.farming.ClearClonesUseCase
 import pl.cuyer.rusthub.domain.usecase.farming.DeleteCloneUseCase
 import pl.cuyer.rusthub.domain.usecase.farming.ObserveClonesUseCase
@@ -345,6 +347,8 @@ val appModule = module {
     single { StartElectricitySimulationUseCase() }
     single { ObserveBaseSegmentUseCase(get()) }
     single { SetBaseSegmentUseCase(get()) }
+    single { ObserveElectricityToursSeenUseCase(get()) }
+    single { SetElectricityTourSeenUseCase(get()) }
     // One for the app, in a scope of its own: a write outlives the editor that scheduled it.
     single {
         ElectricityPlanAutosaver(

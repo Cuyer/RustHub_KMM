@@ -5,18 +5,23 @@ import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
 import pl.cuyer.rusthub.domain.model.electricity.IoKind
 import pl.cuyer.rusthub.domain.model.electricity.PortDirection
 
-/** The palette's four groups, in the order the sheet shows them (spec §4). */
-enum class PaletteCategory { POWER, LOGIC, CONSUMERS, WATER }
+/** The palette's five groups, in the order the sheet shows them (spec §4, doc §10.6). */
+enum class PaletteCategory { POWER, LOGIC, CONSUMERS, WATER, TEST }
 
-/** One tile in the palette; [needsPower] shows the bolt badge. */
+/**
+ * One tile in the palette. [powerDraw] is what the part draws in rW when it needs power, shown
+ * next to the bolt; null for parts that need none.
+ */
 @Immutable
 data class PaletteEntry(
     val shortName: String,
     val name: String,
     val iconUrl: String?,
     val category: PaletteCategory,
-    val needsPower: Boolean,
-)
+    val powerDraw: Int?,
+) {
+    val needsPower: Boolean get() = powerDraw != null
+}
 
 /**
  * The palette for a catalog (doc §10.6): the items the planner can build, by category, then
@@ -31,7 +36,7 @@ fun buildPalette(catalog: Collection<ElectricityComponent>): List<PaletteEntry> 
             name = component.name,
             iconUrl = component.iconUrl,
             category = component.category(),
-            needsPower = component.needsPower(),
+            powerDraw = component.consumption.takeIf { component.needsPower() },
         )
     }
     .sortedWith(paletteOrder)
@@ -48,13 +53,23 @@ private const val COMMAND_BLOCK = "command.block"
 private val paletteOrder =
     compareBy<PaletteEntry> { it.category }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name }
 
+/**
+ * Items players cannot obtain in the game: the admin-only Test Generator and the Cable Tunnel.
+ * They go under Test so they do not clutter real electricity. The list is hand-kept: the
+ * catalog has no "obtainable" flag, and its crafting and loot fields are empty for real DLC
+ * and event items too.
+ */
+private val unobtainable = setOf(
+    "electric.generator.small",
+    "electric.cabletunnel",
+)
+
 /** Branches, splitters and the like: routing goes under Power (plan Ruling 10). */
 private val routing = setOf(
     "electrical.branch",
     "electric.splitter",
     "electrical.combiner",
     "electric.blocker",
-    "electric.cabletunnel",
 )
 
 private val batteries = setOf(
@@ -92,8 +107,12 @@ private fun ElectricityComponent.isBuildable(): Boolean =
         ports.all { it.kind == IoKind.ELECTRIC || it.kind == IoKind.FLUID } &&
         shortName != COMMAND_BLOCK
 
-/** Water first, so the pump is Water; Logic before the sources, so the button is Logic. */
+/**
+ * Test first, whatever the item's ports; then Water, so the pump is Water; Logic before the
+ * sources, so the button is Logic.
+ */
 private fun ElectricityComponent.category(): PaletteCategory = when {
+    shortName in unobtainable -> PaletteCategory.TEST
     ports.any { it.kind == IoKind.FLUID } -> PaletteCategory.WATER
     shortName in logic -> PaletteCategory.LOGIC
     generation != null || shortName in batteries || shortName in routing -> PaletteCategory.POWER

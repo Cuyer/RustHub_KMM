@@ -23,14 +23,17 @@ import pl.cuyer.rusthub.electricity_duplicate_failed
 import pl.cuyer.rusthub.electricity_plan_removed
 import pl.cuyer.rusthub.electricity_save_failed
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures
+import pl.cuyer.rusthub.domain.model.UserPreferences
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
+import pl.cuyer.rusthub.domain.model.electricity.ElectricityTour
 import pl.cuyer.rusthub.domain.model.electricity.IoKind
 import pl.cuyer.rusthub.domain.model.electricity.PlacedElement
 import pl.cuyer.rusthub.domain.model.electricity.PlanDecodeResult
 import pl.cuyer.rusthub.domain.model.electricity.PlanProblem
 import pl.cuyer.rusthub.domain.model.electricity.PlanProblemType
 import pl.cuyer.rusthub.domain.model.electricity.Wire
+import pl.cuyer.rusthub.domain.usecase.FakeUserPreferencesRepository
 import pl.cuyer.rusthub.domain.usecase.electricity.DeleteElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.DuplicateElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.FakeCatalogDataSource
@@ -39,9 +42,11 @@ import pl.cuyer.rusthub.domain.usecase.electricity.FixedClock
 import pl.cuyer.rusthub.domain.usecase.electricity.GetElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.GetElectricityRulesUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityCatalogUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityToursSeenUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ReadElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.RenameElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.SaveElectricityPlanUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.SetElectricityTourSeenUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.StartElectricitySimulationUseCase
 import pl.cuyer.rusthub.presentation.navigation.ElectricityEditor
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
@@ -66,6 +71,9 @@ class ElectricityEditorViewModelTest {
     private val analytics = mockk<AppAnalytics>(relaxed = true)
     private val strings = mockk<StringProvider>(relaxed = true)
     private val plans = FakePlanDataSource()
+    private val toursSeen = FakeUserPreferencesRepository(
+        UserPreferences(electricityToursSeen = ElectricityTour.entries.toSet()),
+    )
     private val catalog = FakeCatalogDataSource(CatalogFixtures.all.values.toList())
 
     private val sourceToConsumer = plan(
@@ -121,6 +129,9 @@ class ElectricityEditorViewModelTest {
             getRules = getRules,
             readPlan = ReadElectricityPlanUseCase(),
             startSimulation = StartElectricitySimulationUseCase(),
+            // Both tours seen: these tests are about editing and running, not the tours.
+            observeToursSeen = ObserveElectricityToursSeenUseCase(toursSeen),
+            setTourSeen = SetElectricityTourSeenUseCase(toursSeen),
             analytics = analytics,
             snackbarController = SnackbarController,
             stringProvider = strings,

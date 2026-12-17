@@ -7,6 +7,7 @@ import pl.cuyer.rusthub.domain.model.AppLimits
 import pl.cuyer.rusthub.domain.model.BaseSegment
 import pl.cuyer.rusthub.domain.model.Theme
 import pl.cuyer.rusthub.domain.model.UserPreferences
+import pl.cuyer.rusthub.domain.model.electricity.ElectricityTour
 import pl.cuyer.rusthub.domain.repository.user.UserPreferencesRepository
 
 /** Preferences held in memory, as the DataStore-backed repository would store them. */
@@ -30,4 +31,6 @@ internal class FakeUserPreferencesRepository(initial: UserPreferences = UserPref
         state.update { it.copy(consoleRecommended = available) }
     override suspend fun setBaseSegment(segment: BaseSegment) =
         state.update { it.copy(baseSegment = segment) }
+    override suspend fun setElectricityTourSeen(tour: ElectricityTour) =
+        state.update { it.copy(electricityToursSeen = it.electricityToursSeen + tour) }
 }

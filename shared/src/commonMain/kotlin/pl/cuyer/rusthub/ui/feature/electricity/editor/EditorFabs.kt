@@ -28,6 +28,9 @@ import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.dismiss
 import pl.cuyer.rusthub.electricity_add_element
 import pl.cuyer.rusthub.electricity_wire
+import pl.cuyer.rusthub.ui.feature.electricity.editor.tour.LocalEditorTour
+import pl.cuyer.rusthub.ui.feature.electricity.editor.tour.TourStep
+import pl.cuyer.rusthub.ui.feature.electricity.editor.tour.tourTarget
 import pl.cuyer.rusthub.ui.testing.TestTags
 import kotlin.math.roundToInt
 
@@ -83,6 +86,7 @@ internal fun EditorFabs(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
+    val tour = LocalEditorTour.current
     val wireLabel = stringResource(SharedRes.strings.electricity_wire)
     val paletteLabel = if (paletteOpen) {
         stringResource(SharedRes.strings.dismiss)
@@ -99,6 +103,7 @@ internal fun EditorFabs(
             containerColor = if (wireMode) colors.primary else colors.secondaryContainer,
             contentColor = if (wireMode) colors.onPrimary else colors.onSecondaryContainer,
             modifier = Modifier
+                .tourTarget(tour, TourStep.WIRE)
                 .testTag(TestTags.ELECTRICITY_WIRE_MODE)
                 .semantics { selected = wireMode },
         ) {
@@ -108,6 +113,7 @@ internal fun EditorFabs(
             checked = paletteOpen,
             onCheckedChange = { onPalette() },
             modifier = Modifier
+                .tourTarget(tour, TourStep.ADD)
                 .testTag(TestTags.ELECTRICITY_ADD_ELEMENT)
                 .semantics { contentDescription = paletteLabel },
         ) {
