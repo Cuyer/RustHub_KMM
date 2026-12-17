@@ -1269,6 +1269,7 @@
     <string name="electricity_copy_name">%s (copy)</string>
     <string name="electricity_new_plan_name">New plan</string>
     <string name="electricity_new_plan_name_numbered">New plan %1$d</string>
+    <string name="electricity_showcase_plan_name">Solar base</string>
     <string name="electricity_create_failed">Couldn\'t create a plan.</string>
     <string name="electricity_catalog_offline">Can\'t load the parts list. Check your connection.</string>
     <string name="base_tab">Base</string>

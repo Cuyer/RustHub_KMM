@@ -1,0 +1,16 @@
+# Server details of the top server, banner loaded.
+appId: ${APP_ID}
+---
+- runFlow: _start.yaml
+- extendedWaitUntil:
+    visible:
+      id: server_details_root
+    timeout: 60000
+# A list refreshing on open shows its loading indicator until the data lands.
+- extendedWaitUntil:
+    notVisible:
+      id: pull_refresh_indicator
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: 04-server-details

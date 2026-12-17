@@ -39,6 +39,7 @@ object AutomationFlags {
     private const val SETTINGS_KEY_SKIP_CONSENT = "rusthub_skip_consent"
     private const val SETTINGS_KEY_ENABLE_ADS = "rusthub_automation_ads"
     private const val SETTINGS_KEY_ANALYTICS_DEBUG = "rusthub_analytics_debug"
+    private const val SETTINGS_KEY_SCREEN = "rusthub_screen"
 
     // Written by Firebase Test Lab itself, as the string "true".
     private const val SETTINGS_KEY_TEST_LAB = "firebase.test.lab"
@@ -114,6 +115,25 @@ object AutomationFlags {
      */
     fun isAnalyticsDebugOptIn(context: Context): Boolean =
         readFlag(context, SETTINGS_KEY_ANALYTICS_DEBUG)
+
+    /**
+     * The screen a store-screenshot run opens on, written by
+     * `store/screenshots/shoot.py` before each frame:
+     *
+     * ```
+     * adb shell settings put system rusthub_screen item/1234
+     * ```
+     *
+     * `AutomationScreen` (shared UI) reads the vocabulary. Null unless a debug build
+     * runs under [isAutomatedRun]: the benchmark builds set that flag too, and a stray
+     * value must never move them or a real user.
+     */
+    fun screen(context: Context): String? {
+        if (!BuildType.isDebug || !isAutomatedRun(context)) return null
+        return runCatching {
+            Settings.System.getString(context.contentResolver, SETTINGS_KEY_SCREEN)
+        }.getOrNull()?.takeIf { it.isNotBlank() }
+    }
 
     private fun readFlag(context: Context, key: String, onValue: String = "1"): Boolean =
         runCatching {

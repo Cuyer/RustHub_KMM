@@ -29,6 +29,9 @@ object TestTags {
     const val WIPE_ALERT_PROMPT_ALLOW = "wipe_alert_prompt_allow"
     const val WIPE_ALERT_PROMPT_NOT_NOW = "wipe_alert_prompt_not_now"
 
+    // Tagged only while a list refreshes: a screenshot waits for it to go.
+    const val PULL_REFRESH_INDICATOR = "pull_refresh_indicator"
+
     // Bottom navigation --------------------------------------------------------
     const val NAV_SERVERS = "nav_servers"
     const val NAV_ITEMS = "nav_items"
@@ -66,11 +69,13 @@ object TestTags {
 
     // Raid ---------------------------------------------------------------------
     const val RAID_LIST = "raid_list"
+    const val RAID_LIST_ITEM = "raid_list_item"
     const val RAID_FAB = "raid_fab"
 
     // Farming ------------------------------------------------------------------
     const val FARMING_ROOT = "farming_root"
     const val FARMING_CLONE_LIST = "farming_clone_list"
+    const val FARMING_PLAN = "farming_plan"
 
     // Base / Electricity ---------------------------------------------------------
     const val BASE_SEGMENT_ELECTRICITY = "base_segment_electricity"

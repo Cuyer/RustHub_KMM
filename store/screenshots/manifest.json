@@ -89,78 +89,61 @@
   }
  },
  "templates": {
-  "onboarding": {
-   "eyebrow": "RUST COMPANION",
-   "head": "Servers, items and monuments in one app",
+  "servers": {
+   "eyebrow": "SERVER BROWSER",
+   "head": "Find your next *Rust server*",
    "ocr_must": [
-    "Welcome to RustHub"
+    "Search servers"
    ],
    "ocr_must_not": []
   },
-  "servers": {
-   "eyebrow": "SERVER BROWSER",
-   "head": "Find your next Rust server",
+  "electricity": {
+   "eyebrow": "ELECTRICITY PLANNER",
+   "head": "Wire your base *before you build*",
    "ocr_must": [
-    "Search servers",
-    "Online"
+    "Solar base"
+   ],
+   "ocr_must_not": []
+  },
+  "farming": {
+   "eyebrow": "FARMING CALCULATOR",
+   "head": "Breed the *perfect crop genes*",
+   "ocr_must": [
+    "Breeding plan"
    ],
    "ocr_must_not": []
   },
   "server-details": {
    "eyebrow": "WIPE TRACKER",
-   "head": "Wipes, map and ranking at a glance",
+   "head": "Wipes, map and ranking *at a glance*",
    "ocr_must": [],
-   "ocr_must_not": []
-  },
-  "items": {
-   "eyebrow": "ITEM DATABASE",
-   "head": "Every Rust item in your pocket",
-   "ocr_must": [
-    "Search items"
-   ],
    "ocr_must_not": []
   },
   "item-details": {
    "eyebrow": "LOOT AND CRAFTING",
-   "head": "Where it drops, what it makes",
+   "head": "Where it drops, *what it makes*",
    "ocr_must": [],
-   "ocr_must_not": []
-  },
-  "monuments": {
-   "eyebrow": "MONUMENT GUIDE",
-   "head": "Loot, puzzles and keycards mapped",
-   "ocr_must": [
-    "Search monuments"
-   ],
    "ocr_must_not": []
   },
   "monument-details": {
    "eyebrow": "MONUMENT GUIDE",
-   "head": "Know every monument inside out",
+   "head": "Know every monument *inside out*",
    "ocr_must": [],
-   "ocr_must_not": []
-  },
-  "farming": {
-   "eyebrow": "FARMING CALCULATOR",
-   "head": "Breed the perfect crop genes",
-   "ocr_must": [
-    "My clones"
-   ],
    "ocr_must_not": []
   },
   "raids": {
    "eyebrow": "RAID PLANNER",
-   "head": "Plan raids with your team",
+   "head": "Plan raids *with your team*",
    "ocr_must": [
     "Raids"
    ],
    "ocr_must_not": []
   },
-  "settings": {
-   "eyebrow": "MADE FOR RUST PLAYERS",
-   "head": "Dark theme and eight languages",
+  "items": {
+   "eyebrow": "ITEM DATABASE",
+   "head": "Every Rust item *in your pocket*",
    "ocr_must": [
-    "Preferences"
+    "Search items"
    ],
    "ocr_must_not": []
   }
@@ -171,225 +154,240 @@
    "slot": "phone",
    "w": 1080,
    "h": 1920,
+   "raw": "phone",
    "frames": [
     {
      "file": "01-servers",
      "feature": "servers"
     },
     {
-     "file": "02-server-details",
+     "file": "02-electricity",
+     "feature": "electricity"
+    },
+    {
+     "file": "03-farming",
+     "feature": "farming"
+    },
+    {
+     "file": "04-server-details",
      "feature": "server-details"
     },
     {
-     "file": "03-items",
-     "feature": "items"
-    },
-    {
-     "file": "04-item-details",
+     "file": "05-item-details",
      "feature": "item-details"
-    },
-    {
-     "file": "05-monuments",
-     "feature": "monuments"
     },
     {
      "file": "06-monument-details",
      "feature": "monument-details"
     },
     {
-     "file": "07-farming",
-     "feature": "farming"
+     "file": "07-raids",
+     "feature": "raids"
     },
     {
-     "file": "08-raids",
-     "feature": "raids"
+     "file": "08-items",
+     "feature": "items"
     }
    ],
    "pad": 56,
    "eyebrowPx": 34,
-   "headPx": 64,
-   "gap": 18,
-   "headLines": 1
+   "headPx": 112,
+   "gap": 20,
+   "headLines": 2,
+   "bezel": 0.024,
+   "cornerFrac": 0.075
   },
   "tablet-7in": {
    "store": "play",
    "slot": "tablet-7in",
    "w": 1200,
    "h": 1920,
+   "raw": "tablet",
    "frames": [
     {
      "file": "01-servers",
      "feature": "servers"
     },
     {
-     "file": "02-server-details",
+     "file": "02-electricity",
+     "feature": "electricity"
+    },
+    {
+     "file": "03-farming",
+     "feature": "farming"
+    },
+    {
+     "file": "04-server-details",
      "feature": "server-details"
     },
     {
-     "file": "03-items",
-     "feature": "items"
-    },
-    {
-     "file": "04-item-details",
+     "file": "05-item-details",
      "feature": "item-details"
-    },
-    {
-     "file": "05-monuments",
-     "feature": "monuments"
     },
     {
      "file": "06-monument-details",
      "feature": "monument-details"
     },
     {
-     "file": "07-farming",
-     "feature": "farming"
+     "file": "07-raids",
+     "feature": "raids"
     },
     {
-     "file": "08-raids",
-     "feature": "raids"
+     "file": "08-items",
+     "feature": "items"
     }
    ],
-   "pad": 62,
-   "eyebrowPx": 37,
-   "headPx": 71,
+   "pad": 56,
+   "eyebrowPx": 34,
+   "headPx": 112,
    "gap": 20,
-   "headLines": 1
+   "headLines": 2,
+   "bezel": 0.02,
+   "cornerFrac": 0.035
   },
   "tablet-10in": {
    "store": "play",
    "slot": "tablet-10in",
    "w": 1600,
    "h": 2560,
+   "raw": "tablet",
    "frames": [
     {
      "file": "01-servers",
      "feature": "servers"
     },
     {
-     "file": "02-server-details",
+     "file": "02-electricity",
+     "feature": "electricity"
+    },
+    {
+     "file": "03-farming",
+     "feature": "farming"
+    },
+    {
+     "file": "04-server-details",
      "feature": "server-details"
     },
     {
-     "file": "03-items",
-     "feature": "items"
-    },
-    {
-     "file": "04-item-details",
+     "file": "05-item-details",
      "feature": "item-details"
-    },
-    {
-     "file": "05-monuments",
-     "feature": "monuments"
     },
     {
      "file": "06-monument-details",
      "feature": "monument-details"
     },
     {
-     "file": "07-farming",
-     "feature": "farming"
+     "file": "07-raids",
+     "feature": "raids"
     },
     {
-     "file": "08-raids",
-     "feature": "raids"
+     "file": "08-items",
+     "feature": "items"
     }
    ],
-   "pad": 82,
-   "eyebrowPx": 50,
-   "headPx": 94,
+   "pad": 74,
+   "eyebrowPx": 45,
+   "headPx": 149,
    "gap": 26,
-   "headLines": 1
+   "headLines": 2,
+   "bezel": 0.02,
+   "cornerFrac": 0.035
   },
   "ios-phone": {
    "store": "apple",
    "slot": "iphone-69",
    "w": 1320,
    "h": 2868,
+   "raw": "ios-phone",
    "frames": [
     {
      "file": "01-servers",
      "feature": "servers"
     },
     {
-     "file": "02-server-details",
+     "file": "02-electricity",
+     "feature": "electricity"
+    },
+    {
+     "file": "03-farming",
+     "feature": "farming"
+    },
+    {
+     "file": "04-server-details",
      "feature": "server-details"
     },
     {
-     "file": "03-items",
-     "feature": "items"
-    },
-    {
-     "file": "04-item-details",
+     "file": "05-item-details",
      "feature": "item-details"
-    },
-    {
-     "file": "05-monuments",
-     "feature": "monuments"
     },
     {
      "file": "06-monument-details",
      "feature": "monument-details"
     },
     {
-     "file": "07-farming",
-     "feature": "farming"
+     "file": "07-raids",
+     "feature": "raids"
     },
     {
-     "file": "08-raids",
-     "feature": "raids"
+     "file": "08-items",
+     "feature": "items"
     }
    ],
-   "pad": 68,
-   "eyebrowPx": 41,
-   "headPx": 78,
-   "gap": 22,
-   "headLines": 1
+   "pad": 83,
+   "eyebrowPx": 50,
+   "headPx": 167,
+   "gap": 29,
+   "headLines": 2,
+   "bezel": 0.026,
+   "cornerFrac": 0.13
   },
   "ios-tablet": {
    "store": "apple",
    "slot": "ipad-13",
    "w": 2064,
    "h": 2752,
+   "raw": "ios-tablet",
    "frames": [
     {
      "file": "01-servers",
      "feature": "servers"
     },
     {
-     "file": "02-server-details",
+     "file": "02-electricity",
+     "feature": "electricity"
+    },
+    {
+     "file": "03-farming",
+     "feature": "farming"
+    },
+    {
+     "file": "04-server-details",
      "feature": "server-details"
     },
     {
-     "file": "03-items",
-     "feature": "items"
-    },
-    {
-     "file": "04-item-details",
+     "file": "05-item-details",
      "feature": "item-details"
-    },
-    {
-     "file": "05-monuments",
-     "feature": "monuments"
     },
     {
      "file": "06-monument-details",
      "feature": "monument-details"
     },
     {
-     "file": "07-farming",
-     "feature": "farming"
+     "file": "07-raids",
+     "feature": "raids"
     },
     {
-     "file": "08-raids",
-     "feature": "raids"
+     "file": "08-items",
+     "feature": "items"
     }
    ],
-   "pad": 107,
-   "eyebrowPx": 64,
-   "headPx": 122,
-   "gap": 34,
-   "headLines": 1
+   "pad": 80,
+   "eyebrowPx": 48,
+   "headPx": 160,
+   "gap": 28,
+   "headLines": 2,
+   "bezel": 0.022,
+   "cornerFrac": 0.035
   }
  }
 }

@@ -25,6 +25,7 @@ import pl.cuyer.rusthub.domain.usecase.electricity.SaveElectricityPlanUseCase
 import pl.cuyer.rusthub.electricity_create_failed
 import pl.cuyer.rusthub.electricity_new_plan_name
 import pl.cuyer.rusthub.electricity_new_plan_name_numbered
+import pl.cuyer.rusthub.electricity_showcase_plan_name
 import pl.cuyer.rusthub.presentation.navigation.ElectricityEditor
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.presentation.snackbar.Duration
@@ -89,6 +90,28 @@ class ElectricityPlansViewModel(
             is ElectricityPlansAction.OpenPlan ->
                 _uiEvent.trySend(UiEvent.Navigate(ElectricityEditor(action.id)))
             ElectricityPlansAction.AddStressPlan -> addStressPlan()
+            ElectricityPlansAction.SeedDemoPlan -> seedDemoPlan()
+        }
+    }
+
+    /**
+     * Store screenshots: one showcase circuit into an empty list. Only the screen sends
+     * this, and only under the automation flag; the guards here keep a repeated send
+     * from making a second plan.
+     */
+    private fun seedDemoPlan() {
+        val current = _state.value
+        val parts = catalog.associateBy(ElectricityComponent::shortName)
+        if (!current.plansLoaded || current.plans.isNotEmpty() || parts.isEmpty()) return
+        if (!startCreating()) return
+        coroutineScope.launch {
+            // Translated: each store locale's frames show the plan in that language.
+            val name = stringProvider.get(SharedRes.strings.electricity_showcase_plan_name)
+            val created = createPlan(name)
+            created?.let {
+                savePlan(DemoPlans.showcasePlan(parts, it.id, it.createdAtMs, it.name))
+            }
+            _state.update { it.copy(creating = false) }
         }
     }
 

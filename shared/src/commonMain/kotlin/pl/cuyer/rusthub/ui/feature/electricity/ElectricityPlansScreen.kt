@@ -30,6 +30,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -76,6 +77,8 @@ import pl.cuyer.rusthub.ui.designsystem.AppListItemDefaults
 import pl.cuyer.rusthub.ui.designsystem.ListStateMessage
 import pl.cuyer.rusthub.ui.designsystem.appExitUntilCollapsedScrollBehavior
 import pl.cuyer.rusthub.ui.testing.TestTags
+import pl.cuyer.rusthub.ui.navigation.AutomationScreen
+import pl.cuyer.rusthub.ui.util.automationScreen
 import pl.cuyer.rusthub.ui.theme.SettingsIconButton
 import pl.cuyer.rusthub.ui.theme.appDetailsContentPadding
 import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
@@ -110,6 +113,20 @@ fun ElectricityPlansScreen(
     // With no plans the empty state carries the button; without the parts list there is
     // nothing to place, so no button at all.
     val showNewPlanButton = catalogReady && current.plans.isNotEmpty()
+    // A store-screenshot run (AutomationScreen) hides the debug menu. One of the editor
+    // lands here: an empty list gets the showcase circuit, and the run goes on into it
+    // once it is written. Never for a real user.
+    val screen = automationScreen()
+    val screenshot = screen == AutomationScreen.ELECTRICITY
+    val seedDemo = screenshot && catalogReady && current.plansLoaded && current.plans.isEmpty()
+    LaunchedEffect(seedDemo) {
+        if (seedDemo) onAction(ElectricityPlansAction.SeedDemoPlan)
+    }
+    val showcase = current.plans.firstOrNull { it.elementCount > 0 }
+        ?.takeIf { screenshot && !current.creating }
+    LaunchedEffect(showcase?.id) {
+        showcase?.let { onAction(ElectricityPlansAction.OpenPlan(it.id)) }
+    }
     Scaffold(
         modifier = modifier
             .testTag(TestTags.ELECTRICITY_PLANS_ROOT)
@@ -123,7 +140,8 @@ fun ElectricityPlansScreen(
                 colors = appTopAppBarColors(),
                 title = { Text(text = stringResource(SharedRes.strings.base_tab)) },
                 actions = {
-                    if (current.stressPlanAvailable) {
+                    // Debug-only menu; kept out of store screenshots.
+                    if (current.stressPlanAvailable && screen == null) {
                         StressPlanMenu(
                             enabled = catalogReady,
                             onAdd = { onAction(ElectricityPlansAction.AddStressPlan) },

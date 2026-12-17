@@ -7,6 +7,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -78,6 +79,7 @@ class FarmingViewModel(
 
     /** Identifies the newest solve, so a cancelled one cannot write over it. */
     private var solveToken = 0
+    private var seeding = false
 
     init {
         observeClones()
@@ -99,6 +101,7 @@ class FarmingViewModel(
             FarmingAction.OnCalculate -> calculate()
             FarmingAction.OnCancelCalculation -> cancelCalculation()
             FarmingAction.OnSavePlanResult -> savePlanResult()
+            FarmingAction.SeedDemoClones -> seedDemoClones()
         }
     }
 
@@ -212,6 +215,39 @@ class FarmingViewModel(
     private fun setRawInput(value: String) {
         _state.update {
             it.copy(rawInput = value, inputError = false, input = GeneStrings.parse(value))
+        }
+    }
+
+    /**
+     * Store screenshots only: the screen sends this under the automation flag. Writes a
+     * small clone library straight to storage (no snackbar, no analytics) when there is
+     * none, and solves it once the library shows it, so the frame opens on a finished plan.
+     * A library kept from an earlier run is solved as it is.
+     */
+    private fun seedDemoClones() {
+        val current = _state.value
+        if (seeding || current.isLoading || current.plan != null) return
+        seeding = true
+        coroutineScope.launch {
+            if (current.clones.isNotEmpty()) {
+                calculate()
+                return@launch
+            }
+            val now = Clock.System.now().toEpochMilliseconds()
+            val clones = DEMO_CLONES.mapIndexedNotNull { index, symbols ->
+                val genome = Genome.parseOrNull(symbols) ?: return@mapIndexedNotNull null
+                val createdAt = now - index
+                CloneEntry(
+                    id = "$symbols-$createdAt",
+                    genome = genome,
+                    quantity = 1,
+                    source = CloneSource.MANUAL,
+                    createdAt = createdAt,
+                )
+            }
+            clones.forEach { upsertCloneUseCase(it) }
+            _state.first { it.clones.size >= clones.size }
+            calculate()
         }
     }
 
@@ -569,3 +605,10 @@ class FarmingViewModel(
         const val METHOD_PASTE = "paste"
     }
 }
+
+/**
+ * The library an automated run starts with. GGGYYX planted between YGGYHY and HYGYGY
+ * becomes GGGYYY in one cross (two Y donors outweigh the X; every other slot ties or
+ * keeps the middle plant's gene), so the plan reaches the Temperate target.
+ */
+private val DEMO_CLONES = listOf("GGGYYX", "YGGYHY", "HYGYGY", "GYYHWX", "XYGGHW", "WGHYYG")

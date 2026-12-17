@@ -21,7 +21,9 @@
     "preferences": "Preferences",
     "welcome_to_rusthub": "Welcome to RustHub",
     "show_re": "Show\\ \\d+\\ servers",
-    "my_clones": "My clones"
+    "my_clones": "My clones",
+    "electricity_showcase_plan_name": "Solar base",
+    "breeding_plan": "Breeding plan"
   },
   "pl": {
     "servers": "Serwery",
@@ -45,7 +47,9 @@
     "preferences": "Preferencje",
     "welcome_to_rusthub": "Witamy w RustHub",
     "show_re": "Pokaż\\ \\d+\\ serwerów",
-    "my_clones": "Moje klony"
+    "my_clones": "Moje klony",
+    "electricity_showcase_plan_name": "Baza solarna",
+    "breeding_plan": "Plan krzyżowania"
   },
   "de": {
     "servers": "Server",
@@ -69,7 +73,9 @@
     "preferences": "Einstellungen",
     "welcome_to_rusthub": "Willkommen bei RustHub",
     "show_re": "\\d+\\ Server\\ anzeigen",
-    "my_clones": "Meine Klone"
+    "my_clones": "Meine Klone",
+    "electricity_showcase_plan_name": "Solarbasis",
+    "breeding_plan": "Zuchtplan"
   },
   "fr": {
     "servers": "Serveurs",
@@ -93,7 +99,9 @@
     "preferences": "Préférences",
     "welcome_to_rusthub": "Bienvenue sur RustHub",
     "show_re": "Afficher\\ \\d+\\ serveurs",
-    "my_clones": "Mes clones"
+    "my_clones": "Mes clones",
+    "electricity_showcase_plan_name": "Base solaire",
+    "breeding_plan": "Plan de croisement"
   },
   "es": {
     "servers": "Servidor",
@@ -117,7 +125,9 @@
     "preferences": "Preferencias",
     "welcome_to_rusthub": "Bienvenido a RustHub",
     "show_re": "Ver\\ \\d+\\ servidores",
-    "my_clones": "Mis clones"
+    "my_clones": "Mis clones",
+    "electricity_showcase_plan_name": "Base solar",
+    "breeding_plan": "Plan de cruce"
   },
   "pt": {
     "servers": "Servidores",
@@ -141,7 +151,9 @@
     "preferences": "Preferências",
     "welcome_to_rusthub": "Bem -vindo ao Rusthub",
     "show_re": "Ver\\ \\d+\\ servidores",
-    "my_clones": "Meus clones"
+    "my_clones": "Meus clones",
+    "electricity_showcase_plan_name": "Base solar",
+    "breeding_plan": "Plano de cruzamento"
   },
   "ru": {
     "servers": "Серверы",
@@ -165,7 +177,9 @@
     "preferences": "Настройки",
     "welcome_to_rusthub": "Добро пожаловать в RustHub",
     "show_re": "Показать\\ \\d+\\ серверов",
-    "my_clones": "Мои клоны"
+    "my_clones": "Мои клоны",
+    "electricity_showcase_plan_name": "Дом на солнце",
+    "breeding_plan": "План скрещивания"
   },
   "uk": {
     "servers": "Сервери",
@@ -189,6 +203,8 @@
     "preferences": "Уподобання",
     "welcome_to_rusthub": "Ласкаво просимо до Рустбаба",
     "show_re": "Показати\\ \\d+\\ серверів",
-    "my_clones": "Мої клони"
+    "my_clones": "Мої клони",
+    "electricity_showcase_plan_name": "Сонячна база",
+    "breeding_plan": "План схрещування"
   }
 }

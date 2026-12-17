@@ -60,6 +60,9 @@ android {
     val vkIdClientSecret = providers.gradleProperty("VKID_CLIENT_SECRET")
         .orElse(providers.environmentVariable("VKID_CLIENT_SECRET"))
         .orNull ?: ""
+    // Set only by store/screenshots/shoot.py, e.g. http://127.0.0.1:8787/.
+    val screenshotBaseUrl = providers.gradleProperty("RUSTHUB_SCREENSHOT_BASE_URL")
+        .orNull?.takeIf { it.isNotBlank() }
     val googleClientId = providers.gradleProperty("GOOGLE_CLIENT_ID")
         .orElse(providers.environmentVariable("GOOGLE_CLIENT_ID"))
         .orNull ?: ""
@@ -233,6 +236,14 @@ android {
                 "DEBUG_ADMOB_TEST_DEVICE_IDS",
                 "\"$debugAdMobTestDeviceIds\""
             )
+            // Store screenshot build (store/screenshots/shoot.py): points the debug
+            // build at the local mock API and signs it with the stock debug key, so
+            // no keystore is needed. Debug only, and only when the property is passed;
+            // release builds cannot be pointed anywhere but their flavor's URL.
+            screenshotBaseUrl?.let { url ->
+                buildConfigField("String", "BASE_URL", "\"$url\"")
+                signingConfig = signingConfigs.getByName("debug")
+            }
         }
 
         // The `androidx.baselineprofile` plugin auto-generates two derived

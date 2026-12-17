@@ -1,0 +1,16 @@
+# Raid planner: the three mock raids, in the run's language.
+appId: ${APP_ID}
+---
+- runFlow: _start.yaml
+- extendedWaitUntil:
+    visible:
+      id: raid_list_item
+    timeout: 60000
+# A list refreshing on open shows its loading indicator until the data lands.
+- extendedWaitUntil:
+    notVisible:
+      id: pull_refresh_indicator
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: 07-raids

@@ -1,0 +1,44 @@
+{
+ "flags": [
+  "AU",
+  "BR",
+  "CA",
+  "DE",
+  "FI",
+  "FR",
+  "GB",
+  "JP",
+  "NL",
+  "PL",
+  "SE",
+  "US"
+ ],
+ "max_ranking": 2000,
+ "max_player_count": 1000,
+ "max_group_limit": 10,
+ "maps": [
+  "PROCEDURAL",
+  "BARREN",
+  "CUSTOM"
+ ],
+ "regions": [
+  "EUROPE",
+  "AMERICA",
+  "ASIA",
+  "OCEANIA",
+  "AFRICA"
+ ],
+ "difficulty": [
+  "VANILLA",
+  "SOFTCORE",
+  "HARDCORE",
+  "PRIMITIVE"
+ ],
+ "wipe_schedules": [
+  "DAILY",
+  "TWICE_WEEKLY",
+  "WEEKLY",
+  "BIWEEKLY",
+  "MONTHLY"
+ ]
+}
