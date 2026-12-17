@@ -225,6 +225,16 @@ sealed class AnalyticsEvent(
         )
 
     /**
+     * The player went through a guided tour of the planner, or [skipped] it. [tour] is
+     * "editor" or "simulation".
+     */
+    data class ElectricityTourFinished(val tour: String, val skipped: Boolean) :
+        AnalyticsEvent(
+            name = "electricity_tour_finished",
+            params = mapOf(PARAM_TOUR to tour, PARAM_SKIPPED to skipped),
+        )
+
+    /**
      * The player left the electricity editor after a session that changed the plan or ran a
      * simulation: an interstitial opportunity. [outcome] is the pacing verdict, as Farming's.
      */
@@ -528,6 +538,8 @@ sealed class AnalyticsEvent(
         const val PARAM_ANSWER = "answer"
         const val PARAM_ENABLED = "enabled"
         const val PARAM_STEP = "step"
+        const val PARAM_TOUR = "tour"
+        const val PARAM_SKIPPED = "skipped"
 
         const val ANSWER_SHOWN = "shown"
         const val ANSWER_ALLOWED = "allowed"

@@ -60,6 +60,16 @@ sealed interface ElectricityEditorAction {
     data class PlayerTap(val elementId: String) : ElectricityEditorAction
     data object ToggleSimulationPanel : ElectricityEditorAction
 
+    // Guided tour (doc §10.11)
+    /** "Show guide" in the plan menu: the editor tour again, seen or not. */
+    data object ShowTour : ElectricityEditorAction
+
+    /** The requested tour's first step is on screen. */
+    data object TourShown : ElectricityEditorAction
+
+    /** The player went through the tour, or [skipped] it. */
+    data class TourFinished(val skipped: Boolean) : ElectricityEditorAction
+
     // Lifecycle
     /** The app went to the background: save now rather than in 600 ms. */
     data object Stop : ElectricityEditorAction

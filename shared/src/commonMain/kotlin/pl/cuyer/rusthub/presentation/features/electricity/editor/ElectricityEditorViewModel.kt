@@ -13,6 +13,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -28,6 +29,7 @@ import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityRules
+import pl.cuyer.rusthub.domain.model.electricity.ElectricityTour
 import pl.cuyer.rusthub.domain.model.electricity.PlanDecodeResult
 import pl.cuyer.rusthub.domain.model.electricity.PlanProblem
 import pl.cuyer.rusthub.domain.model.electricity.PlanWriteResult
@@ -37,8 +39,10 @@ import pl.cuyer.rusthub.domain.usecase.electricity.DuplicateElectricityPlanUseCa
 import pl.cuyer.rusthub.domain.usecase.electricity.GetElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.GetElectricityRulesUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityCatalogUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityToursSeenUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ReadElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.RenameElectricityPlanUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.SetElectricityTourSeenUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.StartElectricitySimulationUseCase
 import pl.cuyer.rusthub.presentation.navigation.ElectricityEditor
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
@@ -67,6 +71,8 @@ class ElectricityEditorViewModel(
     private val getRules: GetElectricityRulesUseCase,
     private val readPlan: ReadElectricityPlanUseCase,
     startSimulation: StartElectricitySimulationUseCase,
+    private val observeToursSeen: ObserveElectricityToursSeenUseCase,
+    private val setTourSeen: SetElectricityTourSeenUseCase,
     private val analytics: AppAnalytics,
     private val snackbarController: SnackbarController,
     private val stringProvider: StringProvider,
@@ -105,6 +111,9 @@ class ElectricityEditorViewModel(
 
     /** The player deleted this plan: nothing more happens here but leaving. */
     private var deleting = false
+
+    /** Waits for a run to start, then asks for the simulation tour if it is unseen. */
+    private var simulationTourJob: Job? = null
 
     init {
         coroutineScope.launch {
@@ -174,6 +183,9 @@ class ElectricityEditorViewModel(
             is ElectricityEditorAction.SetRain,
             is ElectricityEditorAction.PlayerTap,
             ElectricityEditorAction.ToggleSimulationPanel -> simulation.onAction(action)
+            ElectricityEditorAction.ShowTour -> showTour()
+            ElectricityEditorAction.TourShown -> tourShown()
+            is ElectricityEditorAction.TourFinished -> tourFinished(action.skipped)
             ElectricityEditorAction.Stop -> autosaver.flushAsync(planId)
             ElectricityEditorAction.NavigateUp -> Unit
         }
@@ -224,12 +236,70 @@ class ElectricityEditorViewModel(
             ),
         )
         simulation.start(plan, current.catalog, rules)
+        offerSimulationTour()
     }
 
     /** Back to edit mode, with edit readings for the plan as it is now. */
     private fun endSimulation() {
         simulation.end()
+        simulationTourJob?.cancel()
+        _state.update {
+            if (it.tour == ElectricityTour.SIMULATION) it.copy(tour = null) else it
+        }
         refreshReadings(debounce = false)
+    }
+
+    /**
+     * The editor tour, the first time a plan opens on this install: once the catalog is in, as
+     * the tour's first step opens the palette, and only in edit mode.
+     */
+    private fun offerEditorTour() {
+        coroutineScope.launch {
+            _state.first { it.catalog.isNotEmpty() }
+            if (ElectricityTour.EDITOR in observeToursSeen().first()) return@launch
+            _state.update {
+                if (it.tour == null && !simulation.active) {
+                    it.copy(tour = ElectricityTour.EDITOR)
+                } else {
+                    it
+                }
+            }
+        }
+    }
+
+    /**
+     * The simulation tour, on the first run, once the run is on screen. An editor tour that
+     * has not finished goes: its controls are gone in simulation mode, and it comes back at
+     * the next open if it was never shown.
+     */
+    private fun offerSimulationTour() {
+        _state.update { if (it.tour == ElectricityTour.EDITOR) it.copy(tour = null) else it }
+        simulationTourJob?.cancel()
+        simulationTourJob = coroutineScope.launch {
+            if (ElectricityTour.SIMULATION in observeToursSeen().first()) return@launch
+            _state.first { it.simulation != null }
+            _state.update { it.copy(tour = ElectricityTour.SIMULATION) }
+        }
+    }
+
+    /** "Show guide": the editor tour again. The menu offering it is gone while simulating. */
+    private fun showTour() {
+        if (simulation.active) return
+        _state.update { it.copy(tour = ElectricityTour.EDITOR) }
+    }
+
+    /** Marked seen once on screen, so a tour cut short does not come back on its own. */
+    private fun tourShown() {
+        val tour = _state.value.tour ?: return
+        coroutineScope.launch { setTourSeen(tour) }
+    }
+
+    private fun tourFinished(skipped: Boolean) {
+        val tour = _state.value.tour ?: return
+        _state.update { it.copy(tour = null) }
+        analytics.log(
+            AnalyticsEvent.ElectricityTourFinished(tour = tour.analyticsName, skipped = skipped),
+        )
     }
 
     override fun onCleared() {
@@ -257,7 +327,10 @@ class ElectricityEditorViewModel(
                     rules = rules,
                 )
             }
-            if (opening) analytics.log(AnalyticsEvent.ElectricityPlanOpened(plan.elements.size))
+            if (opening) {
+                analytics.log(AnalyticsEvent.ElectricityPlanOpened(plan.elements.size))
+                offerEditorTour()
+            }
             refreshReadings(debounce = !opening)
         }
     }

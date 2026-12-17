@@ -22,9 +22,11 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures
+import pl.cuyer.rusthub.domain.model.UserPreferences
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityRules
+import pl.cuyer.rusthub.domain.model.electricity.ElectricityTour
 import pl.cuyer.rusthub.domain.model.electricity.ElementSettings
 import pl.cuyer.rusthub.domain.model.electricity.IoKind
 import pl.cuyer.rusthub.domain.model.electricity.PlacedElement
@@ -33,6 +35,7 @@ import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType
 import pl.cuyer.rusthub.domain.model.electricity.SimulationSpeed
 import pl.cuyer.rusthub.domain.model.electricity.Wire
 import pl.cuyer.rusthub.domain.model.electricity.WireColor
+import pl.cuyer.rusthub.domain.usecase.FakeUserPreferencesRepository
 import pl.cuyer.rusthub.domain.usecase.electricity.DeleteElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.DuplicateElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ElectricitySimulationSession
@@ -43,9 +46,11 @@ import pl.cuyer.rusthub.domain.usecase.electricity.ForecastJob
 import pl.cuyer.rusthub.domain.usecase.electricity.GetElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.GetElectricityRulesUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityCatalogUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityToursSeenUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ReadElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.RenameElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.SaveElectricityPlanUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.SetElectricityTourSeenUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.StartElectricitySimulationUseCase
 import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.ForecastVerdict
 import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.SimulationChart
@@ -70,6 +75,9 @@ class ElectricityEditorSimulationTest {
     private val analytics = mockk<AppAnalytics>(relaxed = true)
     private val strings = mockk<StringProvider>(relaxed = true)
     private val plans = FakePlanDataSource()
+    private val toursSeen = FakeUserPreferencesRepository(
+        UserPreferences(electricityToursSeen = ElectricityTour.entries.toSet()),
+    )
     private val catalog = FakeCatalogDataSource(CatalogFixtures.all.values.toList())
 
     /** A source feeding a ceiling light through a switch that starts on. */
@@ -151,6 +159,9 @@ class ElectricityEditorSimulationTest {
             getRules = GetElectricityRulesUseCase(mockk(relaxed = true)),
             readPlan = ReadElectricityPlanUseCase(),
             startSimulation = startSimulation,
+            // Both tours seen: these tests are about editing and running, not the tours.
+            observeToursSeen = ObserveElectricityToursSeenUseCase(toursSeen),
+            setTourSeen = SetElectricityTourSeenUseCase(toursSeen),
             analytics = analytics,
             snackbarController = SnackbarController,
             stringProvider = strings,
