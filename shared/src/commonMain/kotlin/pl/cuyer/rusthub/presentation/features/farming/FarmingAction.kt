@@ -30,4 +30,7 @@ sealed interface FarmingAction {
     data object OnCalculate : FarmingAction
     data object OnCancelCalculation : FarmingAction
     data object OnSavePlanResult : FarmingAction
+
+    /** Automated runs only (store screenshots): fill an empty library, then solve it. */
+    data object SeedDemoClones : FarmingAction
 }

@@ -174,6 +174,10 @@ actual fun rememberOssLicensesOpener(): (String) -> Boolean {
 actual fun isAutomatedRun(): Boolean =
     pl.cuyer.rusthub.util.AutomationFlags.isAutomatedRun(LocalContext.current)
 
+@Composable
+actual fun automationScreen(): String? =
+    pl.cuyer.rusthub.util.AutomationFlags.screen(LocalContext.current)
+
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 actual fun androidx.compose.ui.Modifier.exposeTestTagsAsResourceIds(): androidx.compose.ui.Modifier =
     this.then(

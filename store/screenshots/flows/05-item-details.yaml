@@ -1,0 +1,21 @@
+# Item details of the Assault Rifle (rifle.ak), Looted-from tab.
+appId: ${APP_ID}
+---
+- runFlow: _start.yaml
+- extendedWaitUntil:
+    visible:
+      id: item_details_root
+    timeout: 60000
+# Loaded: the short name under the title.
+- extendedWaitUntil:
+    visible:
+      text: "rifle\\.ak"
+    timeout: 20000
+# A list refreshing on open shows its loading indicator until the data lands.
+- extendedWaitUntil:
+    notVisible:
+      id: pull_refresh_indicator
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: 05-item-details

@@ -1,0 +1,12 @@
+# Shared start for every frame: launch the app, which opens the frame's screen by
+# itself (shoot.py names it in rusthub_screen; AutomationScreen.kt signs in as a
+# guest and navigates), so no flow taps through onboarding or other screens.
+# Notifications are allowed at launch, so the iOS permission sheet (raised by the
+# raid alarms) never covers a frame; speedrun finds that sheet by its English text,
+# which is why shoot.py keeps the simulator's system language English.
+appId: ${APP_ID}
+---
+- launchApp:
+    appId: ${APP_ID}
+    permissions:
+      notifications: allow

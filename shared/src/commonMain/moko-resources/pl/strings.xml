@@ -1258,6 +1258,7 @@
     <string name="electricity_copy_name">%s (kopia)</string>
     <string name="electricity_new_plan_name">Nowy plan</string>
     <string name="electricity_new_plan_name_numbered">Nowy plan %1$d</string>
+    <string name="electricity_showcase_plan_name">Baza solarna</string>
     <string name="electricity_create_failed">Nie udało się utworzyć planu.</string>
     <string name="electricity_catalog_offline">Nie można wczytać listy części. Sprawdź połączenie.</string>
     <string name="base_tab">Baza</string>

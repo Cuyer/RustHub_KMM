@@ -36,12 +36,25 @@ import platform.Foundation.NSUserDefaults
 object AutomationFlags {
     private const val KEY_SKIP_CONSENT = "rusthub_skip_consent"
     private const val KEY_ENABLE_ADS = "rusthub_automation_ads"
+    private const val KEY_SCREEN = "rusthub_screen"
 
     fun isAutomatedRun(): Boolean = readFlag(KEY_SKIP_CONSENT)
 
     /** Implies [isAutomatedRun]; on its own the ads flag does nothing. */
     fun isAdsEnabledForAutomation(): Boolean =
         isAutomatedRun() && readFlag(KEY_ENABLE_ADS)
+
+    /**
+     * The screen a store-screenshot run opens on (`defaults write pl.cuyer.rusthub.ios
+     * rusthub_screen item/1234`, set by `store/screenshots/shoot.py`). Null unless a
+     * debug build runs under [isAutomatedRun].
+     */
+    fun screen(): String? {
+        if (!BuildType.isDebug || !isAutomatedRun()) return null
+        return runCatching { NSUserDefaults.standardUserDefaults.stringForKey(KEY_SCREEN) }
+            .getOrNull()
+            ?.takeIf { it.isNotBlank() }
+    }
 
     private fun readFlag(key: String): Boolean =
         runCatching { NSUserDefaults.standardUserDefaults.boolForKey(key) }.getOrDefault(false)

@@ -19,7 +19,7 @@ object. Ported from the Scrubline validator:
     python3 validate.py --dir raw --raw    # raw captures: OCR only
 """
 from __future__ import annotations
-import argparse, json, os, re, subprocess, sys, unicodedata
+import argparse, difflib, json, os, re, subprocess, sys, unicodedata
 from pathlib import Path
 from PIL import Image
 
@@ -54,6 +54,40 @@ def norm(s: str) -> str:
     s = re.sub(r"[^\w\s·'-]", " ", s, flags=re.UNICODE)
     s = re.sub(r"\s+", " ", s)
     return s.strip()
+
+def legible(must: str, lines: list[str]) -> bool:
+    """Whether OCR found `must` among a frame's text lines.
+
+    Vision misreads a letter or splits a word now and then on text a person
+    reads without trouble (Ukrainian "Усі" came back "У сі", "ідеальні" as
+    "деальні"), so a near match counts: spaces ignored, then, for text of 12
+    letters or more, 90% similar. Shorter text has to match exactly: one
+    letter off is another word there.
+    A line the UI cut short with an ellipsis counts when the part shown
+    starts the text ("Rechercher des serveur..." in a narrow pane).
+    """
+    want = norm(must)
+    flat = norm(" ".join(lines))
+    if want in flat:
+        return True
+    tight, tight_flat = want.replace(" ", ""), flat.replace(" ", "")
+    if tight in tight_flat:
+        return True
+    for line in lines:
+        cut = re.match(r"^(.*?)\s*(?:\.\.\.|…)\s*$", line.strip())
+        if cut:
+            shown = norm(cut.group(1)).replace(" ", "")
+            if len(shown) >= 8 and tight.startswith(shown):
+                return True
+    n = len(tight)
+    if n < 12:
+        return False
+    for size in (n - 1, n, n + 1):
+        for i in range(max(0, len(tight_flat) - size + 1)):
+            window = tight_flat[i:i + size]
+            if difflib.SequenceMatcher(None, tight, window).ratio() >= 0.9:
+                return True
+    return False
 
 def ocr_many(paths: list[Path]) -> dict[str, list[dict]]:
     if not OCR.exists():
@@ -135,10 +169,12 @@ def main() -> int:
 
     for name, s in sets.items():
         store = m["stores"][s["store"]]
-        files = list((root / name).glob("*.png")) if (root / name).is_dir() else []
+        # The set's own folder and every locale folder in it: the publishers upload
+        # every png of each.
+        files = sorted((root / name).glob("*.png")) + sorted((root / name).glob("*/*.png"))
         named = {f"{fr['file']}.png" for fr in s["frames"]}
         checks += 1
-        orphans = sorted(f.name for f in files if f.name not in named)
+        orphans = [str(f.relative_to(root / name)) for f in files if f.name not in named]
         if orphans and not args.raw:
             fail(name, "-", "orphan-frame",
                  f"{len(orphans)} file(s) the manifest does not name would upload anyway: {', '.join(orphans)}")
@@ -147,7 +183,9 @@ def main() -> int:
             if not (store["min_frames"] <= len(s["frames"]) <= store["max_frames"]):
                 fail(name, "-", "frame-count",
                      f"{len(s['frames'])} frames; store allows {store['min_frames']}-{store['max_frames']}")
-            band = s["pad"] + s["eyebrowPx"] + s["gap"] + round(s["headPx"] * 1.25) + s["gap"]
+            # compose.py: eyebrow, then up to headLines lines at 1.12x the head size
+            band = (s["pad"] + s["eyebrowPx"] + s["gap"]
+                    + round(s["headPx"] * 1.12) * s.get("headLines", 1) + s["gap"])
             checks += 1
             if band / s["h"] > m["policy"]["tagline_max_fraction"]:
                 fail(name, "-", "caption-band", f"band {band/s['h']:.1%} > {m['policy']['tagline_max_fraction']:.0%}")
@@ -183,7 +221,7 @@ def main() -> int:
                     fail(name, file, "alpha", f"mode {img.mode}: stores want 24-bit PNG")
                 head = fr.get("head") or t["head"]
                 eyebrow = fr.get("eyebrow") or t["eyebrow"]
-                for label, text in (("head", head), ("eyebrow", eyebrow)):
+                for label, text in (("head", head.replace("*", "")), ("eyebrow", eyebrow)):
                     checks += 1
                     for rx in m["policy"]["caption_banned_regex"]:
                         if re.search(rx, text, re.I):
@@ -194,13 +232,13 @@ def main() -> int:
             if args.no_ocr:
                 continue
             lines = texts.get(str(p), [])
-            blob = norm(" | ".join(l.get("text", "") for l in lines))
-            flat = norm(" ".join(l.get("text", "") for l in lines))
+            line_texts = [l.get("text", "") for l in lines]
+            blob = norm(" | ".join(line_texts))
             musts = list(t.get("ocr_must", [])) + list(fr.get("ocr_must", []))
-            if args.locale and args.locale != "en" and not name.startswith("ios-"):
-                # These assert app content ("Search servers", "Looted from"),
-                # which is translated in a localized capture. Swap in the app's
-                # own wording rather than failing every localized frame.
+            if args.locale and args.locale != "en":
+                # These assert app content ("Search servers", "Solar base"), which
+                # every platform shoots in the locale's language (shoot.py
+                # --locales). Swap in the app's own wording.
                 strings = UI_STRINGS.get(args.locale, {})
                 musts = [strings.get(MUST_MAP[x], x) if x in MUST_MAP else x
                          for x in musts]
@@ -213,10 +251,10 @@ def main() -> int:
                 if args.locale and args.locale != "en":
                     head = LOC_CAPS.get(args.locale, {}).get(
                         fr["feature"], {}).get("head", head)
-                musts += [head]
+                musts += [head.replace("*", "")]  # *accent* markers are not drawn
             for must in musts:
                 checks += 1
-                if norm(must) not in blob and norm(must) not in flat:
+                if not legible(must, line_texts):
                     fail(name, file, "ocr-must", f"{must!r} not legible")
             for mn in list(t.get("ocr_must_not", [])) + list(fr.get("ocr_must_not", [])) + m["policy"]["frame_must_not"]:
                 checks += 1

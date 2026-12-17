@@ -17,6 +17,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
+import pl.cuyer.rusthub.ui.testing.TestTags
 
 /**
  * App-standard pull-to-refresh container: the Expressive shape-morphing
@@ -88,7 +90,14 @@ fun AppPullToRefreshBox(
                 isRefreshing = isRefreshing,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(indicatorPadding),
+                    .padding(indicatorPadding)
+                    .then(
+                        if (isRefreshing) {
+                            Modifier.testTag(TestTags.PULL_REFRESH_INDICATOR)
+                        } else {
+                            Modifier
+                        }
+                    ),
             )
         },
     ) {

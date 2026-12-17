@@ -458,7 +458,8 @@ fun RaidSchedulerScreen(
                                     modifier = Modifier
                                         .widthIn(max = SinglePaneListMaxWidth)
                                         .fillMaxWidth()
-                                        .animateItem(),
+                                        .animateItem()
+                                        .testTag(TestTags.RAID_LIST_ITEM),
                                     raid = raid,
                                     timing = raidTimings[raid.id],
                                     users = rowUsers,

@@ -1,269 +1,241 @@
 {
-  "_note": "Per-locale caption bands burned into the composed frames. English lives in manifest.py's templates; this file overrides eyebrow/head per locale. Keep clear of manifest.policy.caption_banned_regex (no superlatives, percentages or calls to action) — validate.py checks the composed text, not this file.",
-  "pl": {
-    "servers": {
-      "eyebrow": "PRZEGLĄDARKA SERWERÓW",
-      "head": "Znajdź swój następny serwer Rust"
-    },
-    "server-details": {
-      "eyebrow": "ŚLEDZENIE WIPE'ÓW",
-      "head": "Wipe, mapa i ranking od razu"
-    },
-    "items": {
-      "eyebrow": "BAZA PRZEDMIOTÓW",
-      "head": "Każdy przedmiot z Rusta pod ręką"
-    },
-    "item-details": {
-      "eyebrow": "LOOT I CRAFTING",
-      "head": "Skąd wypada i co z niego zrobisz"
-    },
-    "monuments": {
-      "eyebrow": "PRZEWODNIK PO MONUMENTACH",
-      "head": "Loot, zagadki i karty na mapie"
-    },
-    "monument-details": {
-      "eyebrow": "PRZEWODNIK PO MONUMENTACH",
-      "head": "Poznaj każdy monument na wylot"
-    },
-    "farming": {
-      "eyebrow": "KALKULATOR UPRAWY",
-      "head": "Wyhoduj idealne geny roślin"
-    },
-    "settings": {
-      "eyebrow": "DLA GRACZY RUSTA",
-      "head": "Ciemny motyw i osiem języków"
-    },
-    "raids": {
-      "eyebrow": "PLANER RAJDÓW",
-      "head": "Zaplanuj rajdy ze swoją drużyną"
-    }
+ "_note": "Per-locale caption bands burned into the composed frames. English lives in manifest.py's templates; this file overrides eyebrow/head per locale. Keep clear of manifest.policy.caption_banned_regex (no superlatives, percentages or calls to action) — validate.py checks the composed text, not this file. Words in *asterisks* render in the rust accent.",
+ "pl": {
+  "servers": {
+   "eyebrow": "PRZEGLĄDARKA SERWERÓW",
+   "head": "Znajdź swój następny *serwer Rust*"
   },
-  "de": {
-    "servers": {
-      "eyebrow": "SERVERBROWSER",
-      "head": "Finde deinen nächsten Rust-Server"
-    },
-    "server-details": {
-      "eyebrow": "WIPE-TRACKER",
-      "head": "Wipe, Karte und Ranking auf einen Blick"
-    },
-    "items": {
-      "eyebrow": "GEGENSTAND-DATENBANK",
-      "head": "Jeder Rust-Gegenstand griffbereit"
-    },
-    "item-details": {
-      "eyebrow": "LOOT UND CRAFTING",
-      "head": "Woher es fällt, was daraus wird"
-    },
-    "monuments": {
-      "eyebrow": "MONUMENT-GUIDE",
-      "head": "Loot, Rätsel und Keycards kartiert"
-    },
-    "monument-details": {
-      "eyebrow": "MONUMENT-GUIDE",
-      "head": "Jedes Monument in- und auswendig"
-    },
-    "farming": {
-      "eyebrow": "FARMING-RECHNER",
-      "head": "Züchte die perfekten Pflanzengene"
-    },
-    "settings": {
-      "eyebrow": "FÜR RUST-SPIELER",
-      "head": "Dunkles Design und acht Sprachen"
-    },
-    "raids": {
-      "eyebrow": "ÜBERFALL-PLANER",
-      "head": "Plane Überfälle mit deinem Team"
-    }
+  "electricity": {
+   "eyebrow": "PLANER ELEKTRYKI",
+   "head": "Okabluj bazę, *zanim ją zbudujesz*"
   },
-  "fr": {
-    "servers": {
-      "eyebrow": "NAVIGATEUR DE SERVEURS",
-      "head": "Trouvez votre prochain serveur Rust"
-    },
-    "server-details": {
-      "eyebrow": "SUIVI DES WIPES",
-      "head": "Wipe, carte et classement d'un coup d'œil"
-    },
-    "items": {
-      "eyebrow": "BASE D'OBJETS",
-      "head": "Chaque objet de Rust dans votre poche"
-    },
-    "item-details": {
-      "eyebrow": "LOOT ET FABRICATION",
-      "head": "Où il tombe, ce qu'il fabrique"
-    },
-    "monuments": {
-      "eyebrow": "GUIDE DES MONUMENTS",
-      "head": "Loot, énigmes et cartes magnétiques"
-    },
-    "monument-details": {
-      "eyebrow": "GUIDE DES MONUMENTS",
-      "head": "Connaissez chaque monument à fond"
-    },
-    "farming": {
-      "eyebrow": "CALCULATEUR DE CULTURE",
-      "head": "Obtenez les gènes parfaits"
-    },
-    "settings": {
-      "eyebrow": "POUR LES JOUEURS DE RUST",
-      "head": "Thème sombre et huit langues"
-    },
-    "raids": {
-      "eyebrow": "PLANIFICATEUR DE RAIDS",
-      "head": "Planifie tes raids en équipe"
-    }
+  "farming": {
+   "eyebrow": "KALKULATOR UPRAWY",
+   "head": "Wyhoduj *idealne geny* roślin"
   },
-  "es": {
-    "servers": {
-      "eyebrow": "NAVEGADOR DE SERVIDORES",
-      "head": "Encuentra tu próximo servidor de Rust"
-    },
-    "server-details": {
-      "eyebrow": "SEGUIMIENTO DE WIPES",
-      "head": "Wipe, mapa y ranking de un vistazo"
-    },
-    "items": {
-      "eyebrow": "BASE DE OBJETOS",
-      "head": "Cada objeto de Rust en tu bolsillo"
-    },
-    "item-details": {
-      "eyebrow": "BOTÍN Y FABRICACIÓN",
-      "head": "Dónde cae y qué fabrica"
-    },
-    "monuments": {
-      "eyebrow": "GUÍA DE MONUMENTOS",
-      "head": "Botín, puzles y tarjetas en el mapa"
-    },
-    "monument-details": {
-      "eyebrow": "GUÍA DE MONUMENTOS",
-      "head": "Conoce cada monumento a fondo"
-    },
-    "farming": {
-      "eyebrow": "CALCULADORA DE CULTIVO",
-      "head": "Cría los genes perfectos"
-    },
-    "settings": {
-      "eyebrow": "PARA JUGADORES DE RUST",
-      "head": "Tema oscuro y ocho idiomas"
-    },
-    "raids": {
-      "eyebrow": "PLANIFICADOR DE INCURSIONES",
-      "head": "Planifica incursiones con tu equipo"
-    }
+  "server-details": {
+   "eyebrow": "ŚLEDZENIE WIPE'ÓW",
+   "head": "Wipe, mapa i ranking *od razu*"
   },
-  "pt": {
-    "servers": {
-      "eyebrow": "NAVEGADOR DE SERVIDORES",
-      "head": "Encontre o seu próximo servidor de Rust"
-    },
-    "server-details": {
-      "eyebrow": "RASTREIO DE WIPES",
-      "head": "Wipe, mapa e ranking num relance"
-    },
-    "items": {
-      "eyebrow": "BASE DE ITENS",
-      "head": "Cada item de Rust no seu bolso"
-    },
-    "item-details": {
-      "eyebrow": "LOOT E FABRICO",
-      "head": "Onde cai e o que fabrica"
-    },
-    "monuments": {
-      "eyebrow": "GUIA DE MONUMENTOS",
-      "head": "Loot, puzzles e cartões no mapa"
-    },
-    "monument-details": {
-      "eyebrow": "GUIA DE MONUMENTOS",
-      "head": "Conheça cada monumento a fundo"
-    },
-    "farming": {
-      "eyebrow": "CALCULADORA DE CULTIVO",
-      "head": "Crie os genes perfeitos"
-    },
-    "settings": {
-      "eyebrow": "PARA JOGADORES DE RUST",
-      "head": "Tema escuro e oito idiomas"
-    },
-    "raids": {
-      "eyebrow": "PLANEJADOR DE INCURSÕES",
-      "head": "Planeje incursões com a sua equipe"
-    }
+  "item-details": {
+   "eyebrow": "LOOT I CRAFTING",
+   "head": "Skąd wypada i *co z niego zrobisz*"
   },
-  "ru": {
-    "servers": {
-      "eyebrow": "БРАУЗЕР СЕРВЕРОВ",
-      "head": "Найдите свой следующий сервер Rust"
-    },
-    "server-details": {
-      "eyebrow": "ОТСЛЕЖИВАНИЕ ВАЙПОВ",
-      "head": "Вайп, карта и рейтинг сразу"
-    },
-    "items": {
-      "eyebrow": "БАЗА ПРЕДМЕТОВ",
-      "head": "Все предметы Rust под рукой"
-    },
-    "item-details": {
-      "eyebrow": "ЛУТ И КРАФТ",
-      "head": "Откуда падает и что даёт"
-    },
-    "monuments": {
-      "eyebrow": "ГИД ПО МОНУМЕНТАМ",
-      "head": "Лут, головоломки и карты доступа"
-    },
-    "monument-details": {
-      "eyebrow": "ГИД ПО МОНУМЕНТАМ",
-      "head": "Изучите каждый монумент"
-    },
-    "farming": {
-      "eyebrow": "КАЛЬКУЛЯТОР ФЕРМЫ",
-      "head": "Выведите идеальные гены"
-    },
-    "settings": {
-      "eyebrow": "ДЛЯ ИГРОКОВ RUST",
-      "head": "Тёмная тема и восемь языков"
-    },
-    "raids": {
-      "eyebrow": "ПЛАНИРОВЩИК РЕЙДОВ",
-      "head": "Планируйте рейды с командой"
-    }
+  "monument-details": {
+   "eyebrow": "PRZEWODNIK PO MONUMENTACH",
+   "head": "Poznaj każdy monument *na wylot*"
   },
-  "uk": {
-    "servers": {
-      "eyebrow": "БРАУЗЕР СЕРВЕРІВ",
-      "head": "Знайдіть свій наступний сервер Rust"
-    },
-    "server-details": {
-      "eyebrow": "ВІДСТЕЖЕННЯ ВАЙПІВ",
-      "head": "Вайп, карта й рейтинг одразу"
-    },
-    "items": {
-      "eyebrow": "БАЗА ПРЕДМЕТІВ",
-      "head": "Усі предмети Rust під рукою"
-    },
-    "item-details": {
-      "eyebrow": "ЛУТ І КРАФТ",
-      "head": "Звідки випадає і що дає"
-    },
-    "monuments": {
-      "eyebrow": "ГІД ПО МОНУМЕНТАХ",
-      "head": "Лут, головоломки та ключ-карти"
-    },
-    "monument-details": {
-      "eyebrow": "ГІД ПО МОНУМЕНТАХ",
-      "head": "Вивчіть кожен монумент"
-    },
-    "farming": {
-      "eyebrow": "КАЛЬКУЛЯТОР ФЕРМИ",
-      "head": "Виведіть ідеальні гени"
-    },
-    "settings": {
-      "eyebrow": "ДЛЯ ГРАВЦІВ RUST",
-      "head": "Темна тема й вісім мов"
-    },
-    "raids": {
-      "eyebrow": "ПЛАНУВАЛЬНИК РЕЙДІВ",
-      "head": "Плануйте рейди з командою"
-    }
+  "raids": {
+   "eyebrow": "PLANER RAJDÓW",
+   "head": "Zaplanuj rajdy *ze swoją drużyną*"
+  },
+  "items": {
+   "eyebrow": "BAZA PRZEDMIOTÓW",
+   "head": "Każdy przedmiot z Rusta *pod ręką*"
   }
+ },
+ "de": {
+  "servers": {
+   "eyebrow": "SERVERBROWSER",
+   "head": "Finde deinen nächsten *Rust-Server*"
+  },
+  "electricity": {
+   "eyebrow": "STROMPLANER",
+   "head": "Verkable deine Base, *bevor du baust*"
+  },
+  "farming": {
+   "eyebrow": "FARMING-RECHNER",
+   "head": "Züchte die *perfekten Pflanzengene*"
+  },
+  "server-details": {
+   "eyebrow": "WIPE-TRACKER",
+   "head": "Wipe, Karte und Ranking *auf einen Blick*"
+  },
+  "item-details": {
+   "eyebrow": "LOOT UND CRAFTING",
+   "head": "Woher es fällt, *was daraus wird*"
+  },
+  "monument-details": {
+   "eyebrow": "MONUMENT-GUIDE",
+   "head": "Jedes Monument *in- und auswendig*"
+  },
+  "raids": {
+   "eyebrow": "ÜBERFALL-PLANER",
+   "head": "Plane Überfälle *mit deinem Team*"
+  },
+  "items": {
+   "eyebrow": "GEGENSTAND-DATENBANK",
+   "head": "Jeder Rust-Gegenstand *griffbereit*"
+  }
+ },
+ "fr": {
+  "servers": {
+   "eyebrow": "NAVIGATEUR DE SERVEURS",
+   "head": "Trouvez votre prochain *serveur Rust*"
+  },
+  "electricity": {
+   "eyebrow": "PLANIFICATEUR ÉLECTRIQUE",
+   "head": "Câblez votre base *avant de construire*"
+  },
+  "farming": {
+   "eyebrow": "CALCULATEUR DE CULTURE",
+   "head": "Obtenez les *gènes parfaits*"
+  },
+  "server-details": {
+   "eyebrow": "SUIVI DES WIPES",
+   "head": "Wipe, carte et classement *d'un coup d'œil*"
+  },
+  "item-details": {
+   "eyebrow": "LOOT ET FABRICATION",
+   "head": "Où il tombe, *ce qu'il fabrique*"
+  },
+  "monument-details": {
+   "eyebrow": "GUIDE DES MONUMENTS",
+   "head": "Connaissez chaque monument *à fond*"
+  },
+  "raids": {
+   "eyebrow": "PLANIFICATEUR DE RAIDS",
+   "head": "Planifiez vos raids *en équipe*"
+  },
+  "items": {
+   "eyebrow": "BASE D'OBJETS",
+   "head": "Chaque objet de Rust *dans votre poche*"
+  }
+ },
+ "es": {
+  "servers": {
+   "eyebrow": "NAVEGADOR DE SERVIDORES",
+   "head": "Encuentra tu próximo *servidor de Rust*"
+  },
+  "electricity": {
+   "eyebrow": "PLANIFICADOR ELÉCTRICO",
+   "head": "Cablea tu base *antes de construir*"
+  },
+  "farming": {
+   "eyebrow": "CALCULADORA DE CULTIVO",
+   "head": "Cría los *genes perfectos*"
+  },
+  "server-details": {
+   "eyebrow": "SEGUIMIENTO DE WIPES",
+   "head": "Wipe, mapa y ranking *de un vistazo*"
+  },
+  "item-details": {
+   "eyebrow": "BOTÍN Y FABRICACIÓN",
+   "head": "Dónde cae y *qué fabrica*"
+  },
+  "monument-details": {
+   "eyebrow": "GUÍA DE MONUMENTOS",
+   "head": "Conoce cada monumento *a fondo*"
+  },
+  "raids": {
+   "eyebrow": "PLANIFICADOR DE INCURSIONES",
+   "head": "Planifica incursiones *con tu equipo*"
+  },
+  "items": {
+   "eyebrow": "BASE DE OBJETOS",
+   "head": "Cada objeto de Rust *en tu bolsillo*"
+  }
+ },
+ "pt": {
+  "servers": {
+   "eyebrow": "NAVEGADOR DE SERVIDORES",
+   "head": "Encontre o seu próximo *servidor de Rust*"
+  },
+  "electricity": {
+   "eyebrow": "PLANEJADOR ELÉTRICO",
+   "head": "Planeje a fiação *antes de construir*"
+  },
+  "farming": {
+   "eyebrow": "CALCULADORA DE CULTIVO",
+   "head": "Crie os *genes perfeitos*"
+  },
+  "server-details": {
+   "eyebrow": "RASTREIO DE WIPES",
+   "head": "Wipe, mapa e ranking *num relance*"
+  },
+  "item-details": {
+   "eyebrow": "LOOT E FABRICO",
+   "head": "Onde cai e *o que fabrica*"
+  },
+  "monument-details": {
+   "eyebrow": "GUIA DE MONUMENTOS",
+   "head": "Conheça cada monumento *a fundo*"
+  },
+  "raids": {
+   "eyebrow": "PLANEJADOR DE INCURSÕES",
+   "head": "Planeje incursões *com a sua equipe*"
+  },
+  "items": {
+   "eyebrow": "BASE DE ITENS",
+   "head": "Cada item de Rust *no seu bolso*"
+  }
+ },
+ "ru": {
+  "servers": {
+   "eyebrow": "БРАУЗЕР СЕРВЕРОВ",
+   "head": "Найдите свой следующий *сервер Rust*"
+  },
+  "electricity": {
+   "eyebrow": "ПЛАНИРОВЩИК ЭЛЕКТРИКИ",
+   "head": "Проведите электрику *до постройки*"
+  },
+  "farming": {
+   "eyebrow": "КАЛЬКУЛЯТОР ФЕРМЫ",
+   "head": "Выведите *идеальные гены*"
+  },
+  "server-details": {
+   "eyebrow": "ОТСЛЕЖИВАНИЕ ВАЙПОВ",
+   "head": "Вайп, карта и рейтинг *сразу*"
+  },
+  "item-details": {
+   "eyebrow": "ЛУТ И КРАФТ",
+   "head": "Откуда падает и *что даёт*"
+  },
+  "monument-details": {
+   "eyebrow": "ГИД ПО МОНУМЕНТАМ",
+   "head": "Изучите *каждый монумент*"
+  },
+  "raids": {
+   "eyebrow": "ПЛАНИРОВЩИК РЕЙДОВ",
+   "head": "Планируйте рейды *с командой*"
+  },
+  "items": {
+   "eyebrow": "БАЗА ПРЕДМЕТОВ",
+   "head": "Все предметы Rust *под рукой*"
+  }
+ },
+ "uk": {
+  "servers": {
+   "eyebrow": "БРАУЗЕР СЕРВЕРІВ",
+   "head": "Знайдіть свій наступний *сервер Rust*"
+  },
+  "electricity": {
+   "eyebrow": "ПЛАНУВАЛЬНИК ЕЛЕКТРИКИ",
+   "head": "Проведіть електрику *до будівництва*"
+  },
+  "farming": {
+   "eyebrow": "КАЛЬКУЛЯТОР ФЕРМИ",
+   "head": "Виведіть *ідеальні гени*"
+  },
+  "server-details": {
+   "eyebrow": "ВІДСТЕЖЕННЯ ВАЙПІВ",
+   "head": "Вайп, карта й рейтинг *одразу*"
+  },
+  "item-details": {
+   "eyebrow": "ЛУТ І КРАФТ",
+   "head": "Звідки випадає і *що дає*"
+  },
+  "monument-details": {
+   "eyebrow": "ГІД ПО МОНУМЕНТАХ",
+   "head": "Вивчіть *кожен монумент*"
+  },
+  "raids": {
+   "eyebrow": "ПЛАНУВАЛЬНИК РЕЙДІВ",
+   "head": "Плануйте рейди *з командою*"
+  },
+  "items": {
+   "eyebrow": "БАЗА ПРЕДМЕТІВ",
+   "head": "Усі предмети Rust *під рукою*"
+  }
+ }
 }

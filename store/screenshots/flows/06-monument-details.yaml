@@ -1,0 +1,22 @@
+# Monument details of Launch Site, Attributes tab. MONUMENT is its name in the
+# run's language (shoot.py, from the mock's catalog): shown once loaded. On a
+# tablet the list stays beside the details, so the wait is on content only.
+appId: ${APP_ID}
+---
+- runFlow: _start.yaml
+- extendedWaitUntil:
+    visible:
+      id: monument_details_root
+    timeout: 60000
+- extendedWaitUntil:
+    visible:
+      text: ${MONUMENT}
+    timeout: 20000
+# A list refreshing on open shows its loading indicator until the data lands.
+- extendedWaitUntil:
+    notVisible:
+      id: pull_refresh_indicator
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: 06-monument-details

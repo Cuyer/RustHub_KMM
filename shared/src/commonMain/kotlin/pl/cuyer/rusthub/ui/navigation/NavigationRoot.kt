@@ -86,6 +86,7 @@ import pl.cuyer.rusthub.ui.navigation.toEntries
 import pl.cuyer.rusthub.ui.designsystem.GlobalBottomBannerAdSlot
 import pl.cuyer.rusthub.ui.theme.LocalOpenSettings
 import pl.cuyer.rusthub.ui.util.rememberIsShortWindow
+import pl.cuyer.rusthub.ui.util.automationScreen
 import pl.cuyer.rusthub.common.user.UserEvent
 import pl.cuyer.rusthub.common.user.UserEventController
 import pl.cuyer.rusthub.domain.model.BaseSegment
@@ -142,8 +143,11 @@ fun NavigationRoot(
     val consoleSelected = rememberSaveable { mutableStateOf(false) }
     val remoteConfig: RemoteConfig = koinInject()
     // Read once: a Remote Config fetch mid-session never swaps the bar under the reader.
-    val plannerEnabled = remember(remoteConfig) {
-        remoteConfig.getBoolean(RemoteConfigKeys.ELECTRICITY_PLANNER_ENABLED)
+    // A store-screenshot run (AutomationScreen) always shows the planner, whatever Remote
+    // Config says, so the frames do not depend on the live rollout.
+    val screenshotRun = automationScreen() != null
+    val plannerEnabled = remember(remoteConfig, screenshotRun) {
+        screenshotRun || remoteConfig.getBoolean(RemoteConfigKeys.ELECTRICITY_PLANNER_ENABLED)
     }
     val analytics: AppAnalytics = koinInject()
     // A ViewModel of the host rather than state of this root: see ScreenViewTracker.
@@ -230,6 +234,9 @@ fun NavigationRoot(
             deepLinks.value = null
         }
     }
+
+    // Store screenshots: an automated run opens straight on its frame's screen.
+    AutomationScreenEffect(navigationState, navigator)
 
     // Single integration point for screen tracking: `currentKey` is already a
     // derivedStateOf, so this fires once per destination change for every

@@ -934,6 +934,7 @@
     <string name="electricity_copy_name">%s (копія)</string>
     <string name="electricity_new_plan_name">Новий план</string>
     <string name="electricity_new_plan_name_numbered">Новий план %1$d</string>
+    <string name="electricity_showcase_plan_name">Сонячна база</string>
     <string name="electricity_create_failed">Не вдалося створити план.</string>
     <string name="electricity_catalog_offline">Не вдалося завантажити список деталей. Перевірте з’єднання.</string>
     <string name="base_tab">База</string>

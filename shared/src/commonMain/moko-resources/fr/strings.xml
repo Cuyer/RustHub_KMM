@@ -934,6 +934,7 @@
     <string name="electricity_copy_name">%s (copie)</string>
     <string name="electricity_new_plan_name">Nouveau plan</string>
     <string name="electricity_new_plan_name_numbered">Nouveau plan %1$d</string>
+    <string name="electricity_showcase_plan_name">Base solaire</string>
     <string name="electricity_create_failed">Impossible de créer un plan.</string>
     <string name="electricity_catalog_offline">Impossible de charger la liste des pièces. Vérifiez votre connexion.</string>
     <string name="base_tab">Base</string>

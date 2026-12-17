@@ -89,6 +89,14 @@ expect fun rememberOssLicensesOpener(): (String) -> Boolean
 expect fun isAutomatedRun(): Boolean
 
 /**
+ * Store screenshots: the screen an automated run opens on, such as `item/1234`
+ * (see `AutomationScreen` for the vocabulary). Null outside an automated run, and
+ * when the driver named none.
+ */
+@Composable
+expect fun automationScreen(): String?
+
+/**
  * Android: `testTagsAsResourceId = true`, exposing Compose testTags to
  * UIAutomator via `By.res(...)`. iOS: identity — XCUITest reads testTag
  * through accessibility identifiers already.

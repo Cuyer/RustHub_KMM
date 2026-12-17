@@ -1,0 +1,27 @@
+# Electricity planner: the showcase circuit, seeded and opened by the app itself,
+# everything powered at noon.
+appId: ${APP_ID}
+---
+- runFlow: _start.yaml
+- extendedWaitUntil:
+    visible:
+      id: electricity_editor_root
+    timeout: 60000
+# iOS keeps animations on: wait out the push (the plan list gone) and the
+# circuit's load (the summary strip's clock up).
+- extendedWaitUntil:
+    notVisible:
+      id: electricity_plan_row
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: electricity_clock
+    timeout: 20000
+# A list refreshing on open shows its loading indicator until the data lands.
+- extendedWaitUntil:
+    notVisible:
+      id: pull_refresh_indicator
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: 02-electricity

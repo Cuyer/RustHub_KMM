@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.input.TextFieldState
@@ -72,6 +73,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -94,6 +96,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.coroutines.flow.first
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.about_minutes
 import pl.cuyer.rusthub.add_all
@@ -183,6 +186,8 @@ import pl.cuyer.rusthub.presentation.features.farming.FarmingState
 import kotlin.math.roundToInt
 import pl.cuyer.rusthub.ui.util.format1
 import pl.cuyer.rusthub.ui.util.prefersReducedMotion
+import pl.cuyer.rusthub.ui.navigation.AutomationScreen
+import pl.cuyer.rusthub.ui.util.automationScreen
 
 private val SectionAccentWidth = 3.dp
 
@@ -247,7 +252,31 @@ fun FarmingScreen(
         }
     ) { innerPadding ->
         val current = state.value
+        // A store-screenshot run of farming (AutomationScreen) opens on a clone library
+        // and its plan, written by the view model (SeedDemoClones), and frames the plan:
+        // its card, the list's last item, is followed to the top while it grows in.
+        // Never in normal use.
+        val screenshot = automationScreen() == AutomationScreen.FARMING
+        val seedDemo = screenshot && !current.isLoading && current.plan == null
+        LaunchedEffect(seedDemo) { if (seedDemo) onAction(FarmingAction.SeedDemoClones) }
+        val listState = rememberLazyListState()
+        val framePlan = screenshot && current.plan != null
+        LaunchedEffect(framePlan) {
+            if (!framePlan) return@LaunchedEffect
+            // Not before the list's first measure: until then it has no items.
+            snapshotFlow { listState.layoutInfo.totalItemsCount }.first { it > 0 }
+            // Frame by frame, so the plan is in place before the driver sees it.
+            var settled = 0
+            while (true) {
+                listState.scrollToItem(listState.layoutInfo.totalItemsCount - 1)
+                withFrameNanos { }
+                val size = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.size ?: 0
+                if (size > 0 && size == settled) break
+                settled = size
+            }
+        }
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding)
@@ -864,7 +893,7 @@ private fun BreedingPlanCard(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().testTag(TestTags.FARMING_PLAN),
         verticalArrangement = Arrangement.spacedBy(spacing.xmedium),
     ) {
         FarmingSectionHeader(title = stringResource(SharedRes.strings.breeding_plan))

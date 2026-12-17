@@ -1,0 +1,17 @@
+# Farming calculator: the app seeds six clones, solves their breeding plan and
+# scrolls the plan to the top (FarmingScreen, under the automation flag).
+appId: ${APP_ID}
+---
+- runFlow: _start.yaml
+- extendedWaitUntil:
+    visible:
+      id: farming_plan
+    timeout: 60000
+# A list refreshing on open shows its loading indicator until the data lands.
+- extendedWaitUntil:
+    notVisible:
+      id: pull_refresh_indicator
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: 03-farming

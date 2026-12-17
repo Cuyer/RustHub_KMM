@@ -1,0 +1,97 @@
+[
+ {
+  "id": "demo-raid-1",
+  "name": {
+   "$i18n": {
+    "en": "Rocket raid on the hill base",
+    "pl": "Rajd rakietami na bazę na wzgórzu",
+    "de": "Raketen-Raid auf die Hügelbasis",
+    "fr": "Raid à la roquette sur la base de la colline",
+    "es": "Raideo con cohetes a la base de la colina",
+    "pt": "Raid com foguetes na base da colina",
+    "ru": "Рейд ракетами на базу на холме",
+    "uk": "Рейд ракетами на базу на пагорбі"
+   }
+  },
+  "dateTime": {
+   "$now": "+1d@19:00"
+  },
+  "steamIds": [],
+  "description": {
+   "$i18n": {
+    "en": "Bring 8 rockets and 40 explosive ammo. Meet at the Outpost first.",
+    "pl": "Weźcie 8 rakiet i 40 amunicji wybuchowej. Zbiórka najpierw w Outpoście.",
+    "de": "Bringt 8 Raketen und 40 Explosivmunition mit. Treffpunkt zuerst am Outpost.",
+    "fr": "Prenez 8 roquettes et 40 munitions explosives. Rendez-vous d'abord à l'Outpost.",
+    "es": "Trae 8 cohetes y 40 de munición explosiva. Nos vemos primero en el Outpost.",
+    "pt": "Tragam 8 foguetes e 40 munições explosivas. Encontro primeiro no Outpost.",
+    "ru": "Возьмите 8 ракет и 40 разрывных патронов. Сбор сначала у Аванпоста.",
+    "uk": "Візьміть 8 ракет і 40 вибухових набоїв. Збір спершу біля Аванпосту."
+   }
+  },
+  "raidStartReminderEnabled": true
+ },
+ {
+  "id": "demo-raid-2",
+  "name": {
+   "$i18n": {
+    "en": "Sulfur run before wipe",
+    "pl": "Farma siarki przed wipe'em",
+    "de": "Schwefel farmen vor dem Wipe",
+    "fr": "Récolte de soufre avant le wipe",
+    "es": "Azufre antes del wipe",
+    "pt": "Coleta de enxofre antes do wipe",
+    "ru": "Сбор серы перед вайпом",
+    "uk": "Збір сірки перед вайпом"
+   }
+  },
+  "dateTime": {
+   "$now": "+3d@19:00"
+  },
+  "steamIds": [],
+  "description": {
+   "$i18n": {
+    "en": "Quarry, then the bandit camp for the last stacks.",
+    "pl": "Kopalnia, potem obóz bandytów po ostatnie stacki.",
+    "de": "Erst der Steinbruch, dann das Banditenlager für die letzten Stacks.",
+    "fr": "La carrière, puis le camp des bandits pour les derniers stacks.",
+    "es": "La cantera y luego el campamento bandido para los últimos stacks.",
+    "pt": "A pedreira e depois o acampamento dos bandidos pelos últimos stacks.",
+    "ru": "Сначала карьер, потом лагерь бандитов за последними стаками.",
+    "uk": "Спершу кар'єр, потім табір бандитів по останні стаки."
+   }
+  },
+  "raidStartReminderEnabled": true
+ },
+ {
+  "id": "demo-raid-3",
+  "name": {
+   "$i18n": {
+    "en": "Counter-raid at the Airfield",
+    "pl": "Kontrrajd przy Lotnisku",
+    "de": "Gegenraid am Flugplatz",
+    "fr": "Contre-raid à l'aérodrome",
+    "es": "Contrarraideo en el Aeródromo",
+    "pt": "Contra-raid no Aeródromo",
+    "ru": "Контррейд у Аэродрома",
+    "uk": "Контррейд біля Аеродрому"
+   }
+  },
+  "dateTime": {
+   "$now": "+5d@19:00"
+  },
+  "steamIds": [],
+  "description": {
+   "$i18n": {
+    "en": "Their base is open on the east wall since the last fight.",
+    "pl": "Od ostatniej walki ich baza ma otwartą wschodnią ścianę.",
+    "de": "Ihre Basis ist seit dem letzten Kampf an der Ostwand offen.",
+    "fr": "Leur base est ouverte sur le mur est depuis le dernier combat.",
+    "es": "Su base tiene el muro este abierto desde la última pelea.",
+    "pt": "A base deles está aberta na parede leste desde a última luta.",
+    "ru": "У их базы с прошлого боя открыта восточная стена.",
+    "uk": "У їхній базі з минулого бою відкрита східна стіна."
+   }
+  }
+ }
+]

@@ -8,4 +8,10 @@ sealed interface ElectricityPlansAction {
 
     /** Debug builds only: adds the 100-element test plan (Ruling 13). */
     data object AddStressPlan : ElectricityPlansAction
+
+    /**
+     * Automated runs only (store screenshots): fills an empty list with the showcase
+     * circuit, the way the raid scheduler seeds demo raids. The screen sends it.
+     */
+    data object SeedDemoPlan : ElectricityPlansAction
 }

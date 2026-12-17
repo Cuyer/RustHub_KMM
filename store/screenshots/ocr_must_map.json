@@ -8,5 +8,7 @@
   "Preferences": "preferences",
   "Welcome to RustHub": "welcome_to_rusthub",
   "Raids": "raids",
-  "My clones": "my_clones"
+  "My clones": "my_clones",
+  "Solar base": "electricity_showcase_plan_name",
+  "Breeding plan": "breeding_plan"
 }
