@@ -2326,3 +2326,25 @@ changes. This section covers what it reads and how; simulation mode comes with P
   `updateEligibility`, so Pro and "remove ads" turn it off.
 - **On the phone** (2026-12-16): leaving after a move and a run showed the test interstitial
   (`outcome=shown`); deleting a plan two minutes later logged `outcome=cooldown`.
+
+### 10.11 Tour
+
+- **What:** a guided tour built on Reveal (`com.svenjacobs.reveal:reveal-core`). Each step
+  dims the screen around one control and shows a card beside it with Skip and Next (Done on
+  the last step). A tap on the dimmed area or on the control is Next; Skip and Back end it.
+  - **Editor tour**, the first time a plan opens on this install, once the catalog is in:
+    the palette button, the Wire button, the summary strip and ▶.
+  - **Simulation tour**, the first time a run starts: the speeds, the chart (only when the
+    plan has a battery or a water store) and the collapse chevron (phones only).
+  - A step whose control is not on screen is left out; the last one left says Done.
+- **When:** the view model puts the tour in `ElectricityEditorState.tour`; the screen's
+  `EditorTourHost` starts it 500 ms later, once no sheet, dialog or log is open and its
+  first control is on screen, and reports `TourShown`. Starting a run drops an editor tour;
+  ending one drops its simulation tour.
+- **Once per install:** `TourShown` marks the tour seen in the user preferences
+  (`electricity_editor_tour_seen`, `electricity_simulation_tour_seen`), so a tour cut short
+  does not come back, and a tour never shown does. They stay out of the portable backup.
+- **Replay:** "Show guide" in the plan menu runs the editor tour again.
+- **Automated runs** (`isAutomatedRun()`: store screenshots, benchmarks) never show it.
+- **Analytics:** `electricity_tour_finished` with `tour` (`editor` / `simulation`) and
+  `skipped`.
