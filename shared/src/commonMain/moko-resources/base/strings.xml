@@ -1301,6 +1301,9 @@
     <string name="electricity_category_logic">Logic</string>
     <string name="electricity_category_consumers">Consumers</string>
     <string name="electricity_category_water">Water</string>
+    <string name="electricity_category_test">Test</string>
+    <string name="electricity_category_test_note">Not obtainable in the game. For testing circuits.</string>
+    <string name="electricity_palette_power_draw">uses %1$d rW</string>
     <string name="electricity_no_parts_found">No parts match “%s”.</string>
     <string name="electricity_setting_label">Label</string>
     <string name="electricity_add_label">+ Label</string>

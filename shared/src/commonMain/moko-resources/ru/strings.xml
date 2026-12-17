@@ -966,6 +966,9 @@
     <string name="electricity_category_logic">Логика</string>
     <string name="electricity_category_consumers">Потребители</string>
     <string name="electricity_category_water">Вода</string>
+    <string name="electricity_category_test">Тестовые</string>
+    <string name="electricity_category_test_note">Нельзя получить в игре. Для проверки схем.</string>
+    <string name="electricity_palette_power_draw">потребляет %1$d rW</string>
     <string name="electricity_no_parts_found">Нет деталей по запросу «%s».</string>
     <string name="electricity_setting_label">Подпись</string>
     <string name="electricity_add_label">+ Подпись</string>

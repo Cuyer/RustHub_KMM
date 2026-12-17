@@ -966,6 +966,9 @@
     <string name="electricity_category_logic">Logique</string>
     <string name="electricity_category_consumers">Consommateurs</string>
     <string name="electricity_category_water">Eau</string>
+    <string name="electricity_category_test">Test</string>
+    <string name="electricity_category_test_note">Impossible à obtenir dans le jeu. Pour tester des circuits.</string>
+    <string name="electricity_palette_power_draw">consomme %1$d rW</string>
     <string name="electricity_no_parts_found">Aucune pièce ne correspond à « %s ».</string>
     <string name="electricity_setting_label">Étiquette</string>
     <string name="electricity_add_label">+ Étiquette</string>
