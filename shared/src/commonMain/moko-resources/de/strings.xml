@@ -1069,4 +1069,6 @@
     <string name="electricity_simulation_log_empty">Bisher ist nichts passiert.</string>
     <string name="electricity_simulation_chart">Batterie und Wasser, letzte und nächste 12 Stunden</string>
     <string name="electricity_plan_conflict_name">%1$s (Konflikt)</string>
+    <string name="electricity_plan_not_synced">Noch nicht synchronisiert</string>
+    <string name="electricity_plan_over_limit">Nur auf diesem Telefon: %1$d Pläne sind in der Cloud</string>
 </resources>

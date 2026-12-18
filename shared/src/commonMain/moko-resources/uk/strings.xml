@@ -1069,4 +1069,6 @@
     <string name="electricity_simulation_log_empty">Поки нічого не сталося.</string>
     <string name="electricity_simulation_chart">Батарея і вода: останні й наступні 12 годин</string>
     <string name="electricity_plan_conflict_name">%1$s (конфлікт)</string>
+    <string name="electricity_plan_not_synced">Ще не синхронізовано</string>
+    <string name="electricity_plan_over_limit">Лише на цьому телефоні (ліміт у хмарі: %1$d)</string>
 </resources>

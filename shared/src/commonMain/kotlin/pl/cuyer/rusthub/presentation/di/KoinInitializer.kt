@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.presentation.di
 
+import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityPlanSyncUseCase
 import pl.cuyer.rusthub.util.ElectricityPlanSyncScheduler
 import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
@@ -333,6 +334,7 @@ val appModule = module {
     single<ElectricityPlanSyncRepository> { ElectricityPlanSyncClientImpl(get()) }
     factory { ElectricityPlanSyncWork(get(), get(), get()) }
     single { RequestElectricityPlanSyncUseCase(get(), get()) }
+    single { ObserveElectricityPlanSyncUseCase(get(), get<ConnectivityObserver>().isConnected) }
     // Thresholds stay at their defaults rather than being resolved from the graph.
     // The glyph classifier is platform-provided; only Android binds one today.
     single { EmailValidator(get()) }

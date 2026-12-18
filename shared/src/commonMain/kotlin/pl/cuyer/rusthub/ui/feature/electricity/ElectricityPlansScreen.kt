@@ -1,5 +1,10 @@
 package pl.cuyer.rusthub.ui.feature.electricity
 
+import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.PhoneAndroid
+import pl.cuyer.rusthub.electricity_plan_not_synced
+import pl.cuyer.rusthub.electricity_plan_over_limit
+import pl.cuyer.rusthub.presentation.features.electricity.plans.PlanCloudBadge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -224,6 +229,7 @@ fun ElectricityPlansScreen(
                         PlanRow(
                             plan = plan,
                             nowMs = rememberNow(current.plans),
+                            planLimit = current.planLimit,
                             onClick = { onAction(ElectricityPlansAction.OpenPlan(plan.id)) },
                             modifier = Modifier
                                 .animateItem()
@@ -245,6 +251,7 @@ private fun rememberNow(plans: ImmutableList<PlanRowUi>): Long =
 private fun PlanRow(
     plan: PlanRowUi,
     nowMs: Long,
+    planLimit: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -257,12 +264,31 @@ private fun PlanRow(
         add(count)
         add(editedAgo(updatedAtMs = plan.updatedAtMs, nowMs = nowMs))
         if (plan.imported) add(stringResource(SharedRes.strings.electricity_from_link))
+        if (plan.cloud == PlanCloudBadge.OVER_LIMIT) {
+            add(stringResource(SharedRes.strings.electricity_plan_over_limit, planLimit))
+        }
     }
     AppListItem(
         onClick = onClick,
         modifier = modifier.testTag(TestTags.ELECTRICITY_PLAN_ROW),
         leadingContent = {
             Icon(imageVector = Icons.Filled.ElectricBolt, contentDescription = null)
+        },
+        trailingContent = when (plan.cloud) {
+            PlanCloudBadge.NONE -> null
+            PlanCloudBadge.NOT_SYNCED -> {
+                {
+                    Icon(
+                        imageVector = Icons.Filled.CloudOff,
+                        contentDescription =
+                            stringResource(SharedRes.strings.electricity_plan_not_synced),
+                    )
+                }
+            }
+            // The supporting line says it in words; the icon only marks the row.
+            PlanCloudBadge.OVER_LIMIT -> {
+                { Icon(imageVector = Icons.Filled.PhoneAndroid, contentDescription = null) }
+            }
         },
         supportingContent = {
             Text(text = parts.joinToString(" · "), maxLines = 2, overflow = TextOverflow.Ellipsis)

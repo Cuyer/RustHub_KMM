@@ -1,5 +1,9 @@
 package pl.cuyer.rusthub.presentation.features.electricity.plans
 
+import kotlinx.coroutines.flow.combine
+import pl.cuyer.rusthub.domain.model.electricity.PlanSyncState
+import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityPlanSyncUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.PlanSyncStatus
 import pl.cuyer.rusthub.domain.usecase.electricity.RequestElectricityPlanSyncUseCase
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.channels.Channel
@@ -49,6 +53,7 @@ class ElectricityPlansViewModel(
     private val currentLanguage: () -> Language,
     private val isDebug: Boolean = BuildType.isDebug,
     private val requestSync: RequestElectricityPlanSyncUseCase,
+    private val observeSync: ObserveElectricityPlanSyncUseCase,
 ) : BaseViewModel() {
 
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
@@ -74,11 +79,12 @@ class ElectricityPlansViewModel(
             }
         }
         coroutineScope.launch {
-            observePlans().collect { summaries ->
+            combine(observePlans(), observeSync(), ::Pair).collect { (summaries, sync) ->
                 _state.update { state ->
                     state.copy(
-                        plans = summaries.map { it.toRow() }.toImmutableList(),
+                        plans = summaries.map { it.toRow(sync) }.toImmutableList(),
                         plansLoaded = true,
+                        planLimit = sync.checkpoint.planLimit,
                     )
                 }
             }
@@ -209,6 +215,19 @@ class ElectricityPlansViewModel(
         )
     }
 
-    private fun ElectricityPlanSummary.toRow() =
-        PlanRowUi(id, name, elementCount, updatedAtMs, imported)
+    private fun ElectricityPlanSummary.toRow(sync: PlanSyncStatus) =
+        PlanRowUi(id, name, elementCount, updatedAtMs, imported, cloudBadge(syncState, sync))
+
+    // A pending plan uploads within seconds; it is marked only when that is not happening.
+    private fun cloudBadge(state: PlanSyncState, sync: PlanSyncStatus) = when (state) {
+        PlanSyncState.SYNCED -> PlanCloudBadge.NONE
+        PlanSyncState.OVER_LIMIT -> PlanCloudBadge.OVER_LIMIT
+        PlanSyncState.INVALID -> PlanCloudBadge.NOT_SYNCED
+        PlanSyncState.PENDING ->
+            if (!sync.online || sync.checkpoint.lastAttemptFailed) {
+                PlanCloudBadge.NOT_SYNCED
+            } else {
+                PlanCloudBadge.NONE
+            }
+    }
 }

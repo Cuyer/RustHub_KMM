@@ -95,6 +95,8 @@ Their copy is Polish placeholder text. Real copy comes from string resources in 
 - **Plants.** Water stops at the sprinkler. The planner does not model planters, growth or
   Farming genetics.
 - **Accounts and sync.** Plans live on the phone; a link is the only way to move one.
+  (Superseded on 2026-12-18: plans now sync with the account; see
+  `docs/superpowers/specs/2026-12-18-electricity-plan-sync-design.md`.)
 - **Live collaboration.** A shared link is a snapshot copy, not a shared document.
 - **Revoking a shared link** in v1.
 - **Base building.** There are no walls, foundations, distances or wire length limits; the

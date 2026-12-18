@@ -1,5 +1,7 @@
 package pl.cuyer.rusthub.presentation.di
 
+import kotlinx.coroutines.flow.flowOf
+import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
 import pl.cuyer.rusthub.util.ElectricityPlanSyncScheduler
 import pl.cuyer.rusthub.domain.usecase.electricity.FakePlanSyncScheduler
@@ -78,6 +80,7 @@ class ElectricityDependencyGraphTest {
         single<ElectricityPlanSyncScheduler> { syncScheduler }
         // The real one needs the platform's secure storage; plan sync only reads the account.
         single<AuthDataSource> { mockk(relaxed = true) }
+        single<ConnectivityObserver> { mockk { every { isConnected } returns flowOf(true) } }
     }
 
     private val syncScheduler = FakePlanSyncScheduler()

@@ -246,6 +246,7 @@ actual fun platformModule(passphrase: String): Module = module {
             stringProvider = get(),
             currentLanguage = { getCurrentAppLanguage() },
             requestSync = get(),
+            observeSync = get(),
         )
     }
     factory { (planId: String) ->

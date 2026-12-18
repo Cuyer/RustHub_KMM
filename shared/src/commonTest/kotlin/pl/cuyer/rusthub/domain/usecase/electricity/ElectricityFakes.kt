@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.domain.usecase.electricity
 
+import pl.cuyer.rusthub.domain.model.electricity.PlanSyncState
 import pl.cuyer.rusthub.util.ElectricityPlanSyncScheduler
 import pl.cuyer.rusthub.domain.repository.electricity.local.ElectricityPlanSyncStore
 import pl.cuyer.rusthub.domain.repository.electricity.local.PlanSyncCheckpoint
@@ -28,6 +29,9 @@ import kotlin.time.Instant
 class FakePlanDataSource : ElectricityPlanDataSource {
     val plans = LinkedHashMap<String, Pair<PlanDecodeResult, Boolean>>()
 
+    /** Sync state per plan id, as the sync store keeps it; PENDING when absent. */
+    val syncStates = mutableMapOf<String, PlanSyncState>()
+
     /** Every plan [update] was asked to write, in order, found or not. */
     val updateCalls = mutableListOf<ElectricityPlan>()
 
@@ -48,6 +52,7 @@ class FakePlanDataSource : ElectricityPlanDataSource {
                         plan.updatedAtMs,
                         plan.elements.size,
                         imported,
+                        syncStates[plan.id] ?: PlanSyncState.PENDING,
                     )
                 }
             }

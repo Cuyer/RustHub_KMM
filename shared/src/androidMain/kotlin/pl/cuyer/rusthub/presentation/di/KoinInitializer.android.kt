@@ -122,6 +122,7 @@ internal val electricityViewModelModule: Module = module {
             // Null only in host tests, which never start the app.
             isDebug = AndroidEnvironmentConfigHolder.getConfigOrNull()?.isDebug == true,
             requestSync = get(),
+            observeSync = get(),
         )
     }
     viewModel { (planId: String) ->

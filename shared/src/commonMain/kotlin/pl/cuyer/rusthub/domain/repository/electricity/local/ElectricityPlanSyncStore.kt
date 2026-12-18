@@ -13,8 +13,13 @@ data class PlanSyncCheckpoint(
     /** When a pull last reached the end of the server's changes; 0 for never. */
     val lastPullAtMs: Long = 0,
     val lastAttemptFailed: Boolean = false,
-    val planLimit: Int = 100,
-)
+    val planLimit: Int = DEFAULT_PLAN_LIMIT,
+) {
+    companion object {
+        /** The backend's limit until a sync reports the account's own. */
+        const val DEFAULT_PLAN_LIMIT = 100
+    }
+}
 
 /** One taken push entry with the hash of the payload it sent; null for a delete. */
 data class PushedPlan(val entry: PlanPushEntry, val hash: String?)

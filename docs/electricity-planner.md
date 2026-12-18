@@ -1934,6 +1934,7 @@ The planner's data layer (Plan 2). Paths under `shared/...` are in the app; path
 - **Table:** `electricityPlanEntity` has `id`, `name`, `updated_at`, `element_count`,
   `imported` (the plan came from a link, Plan 4) and `payload`, the plan's JSON from
   `ElectricityPlanCodec`. The plans list reads the other columns only, newest change first.
+  Sync adds `server_version`, `sync_state` and `unacked_hashes` (§9.6).
 - **Decoding** (`shared/.../domain/model/electricity/ElectricityPlanCodec.kt`) gives one of
   three results:
   - `Decoded`: the plan.
@@ -1982,6 +1983,46 @@ The planner's data layer (Plan 2). Paths under `shared/...` are in the app; path
   check.
 - **When they apply:** `GetElectricityRulesUseCase` reads them when a run starts, so a value
   fetched mid-session applies to the next run.
+
+### 9.6 Sync
+
+Design: `docs/superpowers/specs/2026-12-18-electricity-plan-sync-design.md`. Every plan syncs
+with the signed-in account through `POST /electricity/plans/sync` (thedome), up to the
+account's limit (100 plans, sent back with every answer).
+
+- **Bookkeeping** (database version 38): per plan, `server_version` (the version the phone
+  last agreed with the server, null before the first upload), `sync_state` (`SYNCED`,
+  `PENDING`, `OVER_LIMIT`, `INVALID`) and `unacked_hashes` (hashes of up to 5 uploads whose
+  answer never came). `electricityPlanDeleteEntity` keeps deletes the server has not
+  confirmed; `electricityPlanSyncStateEntity` keeps the cursor, the owning account, the last
+  full pull, whether the last attempt failed, and the limit.
+- **When:** 15 seconds after the last edit (`ElectricityPlanSyncScheduler.schedule`), and right
+  away when the editor closes, the plans list opens or the app starts with an account
+  (`RequestElectricityPlanSyncUseCase`: only when the phone owes the server changes or the
+  last full pull is 5 minutes old). Android runs it as the unique WorkManager job
+  `electricity_plan_sync`; iOS as `IosBackgroundWorkKind.ELECTRICITY_PLAN_SYNC`. Both need a
+  network.
+- **One run** (`ElectricityPlanSyncWork`): at most 20 plans or 1 MiB per request, 1 second
+  between requests, 40 requests per run; 409, 429, 404 and network errors retry later. A
+  batch the server rejects whole marks its plans `INVALID` and goes on.
+- **Answers** (`PlanReconciliation.kt`, executed by `ElectricityPlanSyncStoreImpl`):
+  - The server's newer version of an unedited plan replaces it; a plan edited on both phones
+    keeps the server's version under its id and saves the phone's as "Name (conflict)" (the
+    `electricity_plan_conflict` analytics event, no plan content).
+  - A conflict that is the phone's own upload whose answer was lost (its hash is in
+    `unacked_hashes`) counts as applied, so a retry makes no copy.
+  - A delete that lost to an edit on another phone brings the edit back.
+  - A plan saved by a newer app is stored as it came and never rewritten here.
+- **The open editor** holds its plan (`ElectricityPlanEditGuard`): when a pull replaces or
+  deletes it, the editor's later saves go to a conflict copy instead of over the other
+  phone's version.
+- **Accounts:** sign-out first gives sync 10 seconds. A full account then takes its synced
+  plans along and leaves unsynced ones on the phone; they upload to whichever account signs
+  in next. A guest keeps every plan. Deleting the account deletes every plan on the phone.
+- **Plans list:** a row is marked only when something is wrong: a cloud with a line through
+  it when the phone is offline, the last attempt failed or the server refused the plan; a
+  phone and "Only on this phone" when the account is at its limit.
+- **Privacy:** Crashlytics and analytics get plan ids and counts, never plan content.
 
 ## 10. Editor
 
