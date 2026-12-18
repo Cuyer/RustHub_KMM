@@ -1,5 +1,13 @@
 package pl.cuyer.rusthub.presentation.di
 
+import kotlinx.coroutines.flow.flowOf
+import pl.cuyer.rusthub.util.ConnectivityObserver
+import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
+import pl.cuyer.rusthub.util.ElectricityPlanSyncScheduler
+import pl.cuyer.rusthub.domain.usecase.electricity.FakePlanSyncScheduler
+import pl.cuyer.rusthub.domain.repository.electricity.local.ElectricityPlanSyncStore
+import pl.cuyer.rusthub.data.sync.background.ElectricityPlanSyncWork
+import pl.cuyer.rusthub.domain.usecase.electricity.RequestElectricityPlanSyncUseCase
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import io.ktor.client.HttpClient
@@ -69,7 +77,13 @@ class ElectricityDependencyGraphTest {
         single<StringProvider> { mockk(relaxed = true) }
         // userPreferencesModule's binding; the editor asks it which tours were seen.
         single<UserPreferencesRepository> { FakeUserPreferencesRepository() }
+        single<ElectricityPlanSyncScheduler> { syncScheduler }
+        // The real one needs the platform's secure storage; plan sync only reads the account.
+        single<AuthDataSource> { mockk(relaxed = true) }
+        single<ConnectivityObserver> { mockk { every { isConnected } returns flowOf(true) } }
     }
+
+    private val syncScheduler = FakePlanSyncScheduler()
 
     @Test
     fun appModuleResolvesTheElectricityUseCasesAgainstOneDatabase() = runBlocking<Unit> {
@@ -90,6 +104,11 @@ class ElectricityDependencyGraphTest {
             koin.get<RenameElectricityPlanUseCase>()
             koin.get<DuplicateElectricityPlanUseCase>()
             koin.get<DeleteElectricityPlanUseCase>()
+            // Creating the plan above asked for a sync once edits go quiet.
+            assertEquals(1, syncScheduler.scheduled)
+            koin.get<ElectricityPlanSyncStore>()
+            koin.get<ElectricityPlanSyncWork>()
+            koin.get<RequestElectricityPlanSyncUseCase>()
         } finally {
             application.close()
             db.close()

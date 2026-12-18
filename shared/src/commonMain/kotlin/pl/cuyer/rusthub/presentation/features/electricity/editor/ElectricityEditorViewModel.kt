@@ -121,7 +121,10 @@ class ElectricityEditorViewModel(
                 .filter { it.planId == planId }
                 .collect { onAutosaved(it.result) }
         }
-        coroutineScope.launch { load() }
+        coroutineScope.launch {
+            autosaver.open(planId)
+            load()
+        }
     }
 
     fun onAction(action: ElectricityEditorAction) {
@@ -303,7 +306,7 @@ class ElectricityEditorViewModel(
     }
 
     override fun onCleared() {
-        if (!deleting) autosaver.flushAsync(planId)
+        autosaver.release(planId, discard = deleting)
         super.onCleared()
     }
 

@@ -1,5 +1,15 @@
 package pl.cuyer.rusthub.presentation.di
 
+import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityPlanSyncUseCase
+import pl.cuyer.rusthub.util.ElectricityPlanSyncScheduler
+import pl.cuyer.rusthub.util.AppAnalytics
+import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
+import pl.cuyer.rusthub.data.local.electricity.ElectricityPlanSyncStoreImpl
+import pl.cuyer.rusthub.domain.repository.electricity.local.ElectricityPlanSyncStore
+import pl.cuyer.rusthub.domain.repository.electricity.ElectricityPlanSyncRepository
+import pl.cuyer.rusthub.data.network.electricity.ElectricityPlanSyncClientImpl
+import pl.cuyer.rusthub.data.sync.background.ElectricityPlanSyncWork
+import pl.cuyer.rusthub.domain.usecase.electricity.RequestElectricityPlanSyncUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Dispatchers
@@ -198,6 +208,10 @@ import pl.cuyer.rusthub.domain.usecase.electricity.StartElectricitySimulationUse
 import pl.cuyer.rusthub.domain.usecase.electricity.RefreshElectricityCatalogUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.RenameElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.SaveElectricityPlanUseCase
+import pl.cuyer.rusthub.domain.model.electricity.sync.ElectricityPlanEditGuard
+import pl.cuyer.rusthub.util.StringProvider
+import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.electricity_plan_conflict_name
 import pl.cuyer.rusthub.domain.usecase.electricity.SetBaseSegmentUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.SetElectricityTourSeenUseCase
 import pl.cuyer.rusthub.domain.usecase.farming.ClearClonesUseCase
@@ -300,7 +314,34 @@ val appModule = module {
     single { CrossbreedSolver(get()) }
     singleOf(::ElectricityCatalogClientImpl) bind ElectricityCatalogRepository::class
     singleOf(::ElectricityCatalogDataSourceImpl) bind ElectricityCatalogDataSource::class
-    singleOf(::ElectricityPlanDataSourceImpl) bind ElectricityPlanDataSource::class
+    single<ElectricityPlanDataSource> {
+        // Lazy: the scheduler comes from the platform module and is needed only on a write.
+        val scheduler = lazy { get<ElectricityPlanSyncScheduler>() }
+        ElectricityPlanDataSourceImpl(get(), onLocalChange = { scheduler.value.schedule() })
+    }
+    single<ElectricityPlanSyncStore> {
+        val strings = get<StringProvider>()
+        val analytics = lazy { get<AppAnalytics>() }
+        ElectricityPlanSyncStoreImpl(
+            db = get(),
+            guard = get(),
+            conflictName = { name ->
+                strings.get(SharedRes.strings.electricity_plan_conflict_name, name)
+            },
+            onConflict = { analytics.value.log(AnalyticsEvent.ElectricityPlanConflict) },
+        )
+    }
+    single<ElectricityPlanSyncRepository> { ElectricityPlanSyncClientImpl(get()) }
+    factory { ElectricityPlanSyncWork(get(), get(), get()) }
+    single {
+        val auth = lazy { get<AuthDataSource>() }
+        RequestElectricityPlanSyncUseCase(
+            store = get(),
+            scheduler = get(),
+            currentAccountId = { auth.value.getUserOnce()?.obfuscatedId },
+        )
+    }
+    single { ObserveElectricityPlanSyncUseCase(get(), get<ConnectivityObserver>().isConnected) }
     // Thresholds stay at their defaults rather than being resolved from the graph.
     // The glyph classifier is platform-provided; only Android binds one today.
     single { EmailValidator(get()) }
@@ -339,7 +380,17 @@ val appModule = module {
     single { ObserveElectricityPlansUseCase(get()) }
     single { GetElectricityPlanUseCase(get()) }
     single { CreateElectricityPlanUseCase(get()) }
-    single { SaveElectricityPlanUseCase(get()) }
+    single { ElectricityPlanEditGuard() }
+    single {
+        val strings = get<StringProvider>()
+        SaveElectricityPlanUseCase(
+            dataSource = get(),
+            guard = get(),
+            conflictName = { name ->
+                strings.get(SharedRes.strings.electricity_plan_conflict_name, name)
+            },
+        )
+    }
     single { RenameElectricityPlanUseCase(get()) }
     single { DuplicateElectricityPlanUseCase(get()) }
     single { DeleteElectricityPlanUseCase(get()) }
@@ -351,9 +402,12 @@ val appModule = module {
     single { SetElectricityTourSeenUseCase(get()) }
     // One for the app, in a scope of its own: a write outlives the editor that scheduled it.
     single {
+        val scheduler = lazy { get<ElectricityPlanSyncScheduler>() }
         ElectricityPlanAutosaver(
             save = get(),
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+            guard = get(),
+            onReleased = { scheduler.value.syncNow() },
         )
     }
     single { GetFiltersUseCase(get()) }
@@ -401,8 +455,20 @@ val appModule = module {
     single { SetWipeAlertPromptShownUseCase(get()) }
     single { SetWidgetPinOfferedUseCase(get()) }
     single { SetUseSystemColorsPreferenceUseCase(get()) }
-    single { LogoutUserUseCase(get(), get()) }
-    single { DeleteAccountUseCase(get(), get()) }
+    single {
+        LogoutUserUseCase(
+            repository = get(),
+            dataSource = get(),
+            syncPlansBeforeSignOut = { get<ElectricityPlanSyncWork>().run() },
+        )
+    }
+    single {
+        DeleteAccountUseCase(
+            repository = get(),
+            dataSource = get(),
+            clearPlans = { get<ElectricityPlanSyncStore>().clearAll() },
+        )
+    }
     single { ChangePasswordUseCase(get()) }
     single { RequestPasswordResetUseCase(get()) }
     single { UpgradeAccountUseCase(get(), get(), get(), get()) }

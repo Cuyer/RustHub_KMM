@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.domain.usecase.electricity
 
+import pl.cuyer.rusthub.domain.model.electricity.sync.ElectricityPlanEditGuard
 import kotlinx.coroutines.runBlocking
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
 import pl.cuyer.rusthub.domain.model.electricity.IoKind
@@ -47,6 +48,19 @@ class ElectricityPlanUseCasesTest {
     fun `create refuses a blank name`() = runBlocking {
         assertNull(CreateElectricityPlanUseCase(plans, clock, newId)("  "))
         assertTrue(plans.plans.isEmpty())
+    }
+
+    @Test
+    fun `a save with no redirect updates the plan as before`() = runBlocking {
+        plans.insert(stored, imported = false)
+        val guard = ElectricityPlanEditGuard()
+        guard.open("p")
+
+        val saved = SaveElectricityPlanUseCase(plans, clock, guard, { "$it (conflict)" })(stored)
+
+        assertEquals(PlanWriteResult.SAVED, saved)
+        assertEquals(listOf(stored.copy(updatedAtMs = 5_000)), plans.updateCalls)
+        assertEquals(setOf("p"), plans.plans.keys)
     }
 
     @Test

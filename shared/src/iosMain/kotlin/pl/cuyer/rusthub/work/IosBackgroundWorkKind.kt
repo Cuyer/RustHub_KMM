@@ -33,6 +33,9 @@ enum class IosBackgroundWorkKind(
 
     /** `MonumentsScheduler`: the catalogue sync, now and every 7 days. */
     MONUMENTS_SYNC(replacesQueuedRun = true, periodSeconds = 7L * DAY_SECONDS),
+
+    /** `ElectricityPlanSyncScheduler`: plan sync after edits, on open and at start. */
+    ELECTRICITY_PLAN_SYNC(replacesQueuedRun = true),
 }
 
 private const val DAY_SECONDS = 24L * 60L * 60L

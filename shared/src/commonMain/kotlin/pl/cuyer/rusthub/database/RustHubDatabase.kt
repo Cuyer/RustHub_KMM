@@ -15,6 +15,8 @@ import database.ConsoleSearchQueryEntity
 import database.ConsoleServerEntity
 import database.ElectricityComponentEntity
 import database.ElectricityPlanEntity
+import database.ElectricityPlanDeleteEntity
+import database.ElectricityPlanSyncStateEntity
 import database.FavouriteSyncEntity
 import database.FiltersEntity
 import database.FiltersOptionsEntity
@@ -72,8 +74,10 @@ import pl.cuyer.rusthub.data.local.model.ServerStatusEntity
         ConsoleSearchQueryEntity::class,
         ElectricityComponentEntity::class,
         ElectricityPlanEntity::class,
+        ElectricityPlanDeleteEntity::class,
+        ElectricityPlanSyncStateEntity::class,
     ],
-    version = 37,
+    version = 38,
     exportSchema = true,
 )
 @ColumnTypeConverters(RustHubTypeConverters::class)
@@ -104,6 +108,7 @@ abstract class RustHubDatabase : RoomDatabase() {
     abstract fun consoleSearchQueryDao(): ConsoleSearchQueryDao
     abstract fun electricityComponentDao(): ElectricityComponentDao
     abstract fun electricityPlanDao(): ElectricityPlanDao
+    abstract fun electricityPlanSyncDao(): ElectricityPlanSyncDao
 }
 
 @Suppress("KotlinNoActualForExpect")

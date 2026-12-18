@@ -1,5 +1,11 @@
 package pl.cuyer.rusthub.presentation.features.electricity.plans
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import pl.cuyer.rusthub.domain.model.electricity.PlanSyncState
+import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityPlanSyncUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.FakePlanSyncScheduler
+import pl.cuyer.rusthub.domain.usecase.electricity.FakePlanSyncStore
+import pl.cuyer.rusthub.domain.usecase.electricity.RequestElectricityPlanSyncUseCase
 import dev.icerock.moko.resources.StringResource
 import io.mockk.every
 import io.mockk.mockk
@@ -48,6 +54,10 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ElectricityPlansViewModelTest {
+    private val syncStore = FakePlanSyncStore()
+    private val syncScheduler = FakePlanSyncScheduler()
+    private val online = MutableStateFlow(true)
+
 
     private val analytics = mockk<AppAnalytics>(relaxed = true)
     private val strings = mockk<StringProvider>(relaxed = true)
@@ -102,6 +112,12 @@ class ElectricityPlansViewModelTest {
             stringProvider = strings,
             currentLanguage = { Language.GERMAN },
             isDebug = isDebug,
+            requestSync = RequestElectricityPlanSyncUseCase(
+                syncStore,
+                syncScheduler,
+                FixedClock(3_000),
+            ),
+            observeSync = ObserveElectricityPlanSyncUseCase(syncStore, online),
         )
         val states = mutableListOf<ElectricityPlansState>()
         val events = mutableListOf<UiEvent>()
@@ -119,6 +135,74 @@ class ElectricityPlansViewModelTest {
     private fun store(id: String, name: String, updatedAtMs: Long = 1, imported: Boolean = false) {
         val plan = ElectricityPlan(id, name, createdAtMs = 1, updatedAtMs = updatedAtMs)
         plans.plans[id] = PlanDecodeResult.Decoded(plan) to imported
+    }
+
+    private fun cloudOf(screen: Screen, id: String) =
+        screen.state.plans.single { it.id == id }.cloud
+
+    @Test
+    fun `a pending plan shows no badge while the phone is online and sync works`() = runTest {
+        store("p", "Base")
+
+        val screen = open()
+
+        assertEquals(PlanCloudBadge.NONE, cloudOf(screen, "p"))
+    }
+
+    @Test
+    fun `a pending plan shows not synced when the phone is offline`() = runTest {
+        store("p", "Base")
+        store("s", "Synced")
+        plans.syncStates["s"] = PlanSyncState.SYNCED
+        val screen = open()
+
+        online.value = false
+        advanceUntilIdle()
+
+        assertEquals(PlanCloudBadge.NOT_SYNCED, cloudOf(screen, "p"))
+        assertEquals(PlanCloudBadge.NONE, cloudOf(screen, "s"))
+    }
+
+    @Test
+    fun `a pending plan shows not synced after a failed attempt`() = runTest {
+        store("p", "Base")
+        val screen = open()
+
+        syncStore.checkpointState.value =
+            syncStore.checkpointState.value.copy(lastAttemptFailed = true)
+        advanceUntilIdle()
+
+        assertEquals(PlanCloudBadge.NOT_SYNCED, cloudOf(screen, "p"))
+    }
+
+    @Test
+    fun `an invalid plan shows not synced`() = runTest {
+        store("p", "Base")
+        plans.syncStates["p"] = PlanSyncState.INVALID
+
+        val screen = open()
+
+        assertEquals(PlanCloudBadge.NOT_SYNCED, cloudOf(screen, "p"))
+    }
+
+    @Test
+    fun `a plan over the limit shows the limit`() = runTest {
+        store("p", "Base")
+        plans.syncStates["p"] = PlanSyncState.OVER_LIMIT
+
+        val screen = open()
+
+        assertEquals(PlanCloudBadge.OVER_LIMIT, cloudOf(screen, "p"))
+        assertEquals(100, screen.state.planLimit)
+    }
+
+    @Test
+    fun `opening the list asks for a sync`() = runTest {
+        syncStore.pending = true
+
+        open()
+
+        assertEquals(1, syncScheduler.syncedNow)
     }
 
     @Test

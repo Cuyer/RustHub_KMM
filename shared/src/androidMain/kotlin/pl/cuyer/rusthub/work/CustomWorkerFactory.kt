@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.work
 
+import pl.cuyer.rusthub.data.sync.background.ElectricityPlanSyncWork
 import android.content.Context
 import androidx.work.ListenableWorker
 import androidx.work.WorkerFactory
@@ -40,6 +41,7 @@ class CustomWorkerFactory(
         val userRepository: UserRepository,
         val authDataSource: AuthDataSource,
         val raidReminderWork: RaidReminderWork,
+        val electricityPlanSyncWork: ElectricityPlanSyncWork,
     )
 
     override fun createWorker(
@@ -114,6 +116,14 @@ class CustomWorkerFactory(
                     workerParameters,
                     dependencies.registrationManager,
                     dependencies.authDataSource,
+                )
+            }
+            ElectricityPlanSyncWorker::class.qualifiedName -> {
+                val dependencies = dependenciesProvider()
+                ElectricityPlanSyncWorker(
+                    appContext,
+                    workerParameters,
+                    dependencies.electricityPlanSyncWork,
                 )
             }
             else -> null

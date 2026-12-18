@@ -1,5 +1,7 @@
 package pl.cuyer.rusthub.presentation.di
 
+import pl.cuyer.rusthub.util.ElectricityPlanSyncScheduler
+import pl.cuyer.rusthub.util.AndroidElectricityPlanSyncScheduler
 import pl.cuyer.rusthub.presentation.features.console.ConsoleServerViewModel
 import pl.cuyer.rusthub.presentation.features.console.ConsoleServerDetailsViewModel
 import android.os.StrictMode.allowThreadDiskReads
@@ -119,6 +121,8 @@ internal val electricityViewModelModule: Module = module {
             currentLanguage = { getCurrentAppLanguage() },
             // Null only in host tests, which never start the app.
             isDebug = AndroidEnvironmentConfigHolder.getConfigOrNull()?.isDebug == true,
+            requestSync = get(),
+            observeSync = get(),
         )
     }
     viewModel { (planId: String) ->
@@ -200,6 +204,9 @@ actual fun platformModule(passphrase: String): Module {
         single { MonumentsScheduler(get()) }
         single { PurchaseSyncScheduler(get()) }
         single { UserSyncScheduler(get()) }
+        single<ElectricityPlanSyncScheduler> {
+            AndroidElectricityPlanSyncScheduler(androidContext())
+        }
         single { RaidReminderScheduler(get()) }
         single { AlarmScheduler(get()) }
         // Plain constructions: no side effects at resolution time. Anything
@@ -253,6 +260,7 @@ actual fun platformModule(passphrase: String): Module {
                 ensureMessagingRegistrationUseCase = get(),
                 syncForceWipeTopicsUseCase = get(),
                 refreshAppLimitsUseCase = get(),
+                requestElectricityPlanSync = get(),
             )
         }
         viewModel {

@@ -383,3 +383,41 @@ object Room36To37Migration : Migration(36, 37) {
         )
     }
 }
+
+/**
+ * Adds plan sync bookkeeping: three columns on the plans, the pending deletes and the sync
+ * checkpoint. The plans table is rebuilt rather than altered so its stored SQL is exactly
+ * the exported 38.json (Room37To38SchemaParityTest holds it to that). Every existing plan
+ * becomes PENDING, so plans already on phones upload after the update.
+ */
+object Room37To38Migration : Migration(37, 38) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        connection.execSQL(
+            "ALTER TABLE `electricityPlanEntity` RENAME TO `electricityPlanEntity_v37`"
+        )
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `electricityPlanEntity` (`id` TEXT NOT NULL, " +
+                "`name` TEXT NOT NULL, `updated_at` INTEGER NOT NULL, " +
+                "`element_count` INTEGER NOT NULL, `imported` INTEGER NOT NULL, " +
+                "`payload` TEXT NOT NULL, `server_version` INTEGER, " +
+                "`sync_state` TEXT NOT NULL, `unacked_hashes` TEXT, PRIMARY KEY(`id`))"
+        )
+        connection.execSQL(
+            "INSERT INTO `electricityPlanEntity` (`id`, `name`, `updated_at`, " +
+                "`element_count`, `imported`, `payload`, `server_version`, `sync_state`, " +
+                "`unacked_hashes`) SELECT `id`, `name`, `updated_at`, `element_count`, " +
+                "`imported`, `payload`, NULL, 'PENDING', NULL FROM `electricityPlanEntity_v37`"
+        )
+        connection.execSQL("DROP TABLE `electricityPlanEntity_v37`")
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `electricityPlanDeleteEntity` (`id` TEXT NOT NULL, " +
+                "`server_version` INTEGER, `unacked_hashes` TEXT, PRIMARY KEY(`id`))"
+        )
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `electricityPlanSyncStateEntity` " +
+                "(`id` INTEGER NOT NULL, `owner_id` TEXT, `cursor` INTEGER NOT NULL, " +
+                "`last_pull_at` INTEGER NOT NULL, `last_attempt_failed` INTEGER NOT NULL, " +
+                "`plan_limit` INTEGER NOT NULL, PRIMARY KEY(`id`))"
+        )
+    }
+}

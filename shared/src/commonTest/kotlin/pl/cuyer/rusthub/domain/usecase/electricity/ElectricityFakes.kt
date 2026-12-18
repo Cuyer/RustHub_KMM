@@ -1,5 +1,12 @@
 package pl.cuyer.rusthub.domain.usecase.electricity
 
+import pl.cuyer.rusthub.domain.model.electricity.PlanSyncState
+import pl.cuyer.rusthub.util.ElectricityPlanSyncScheduler
+import pl.cuyer.rusthub.domain.repository.electricity.local.ElectricityPlanSyncStore
+import pl.cuyer.rusthub.domain.repository.electricity.local.PlanSyncCheckpoint
+import pl.cuyer.rusthub.domain.repository.electricity.local.PushedPlan
+import pl.cuyer.rusthub.domain.model.electricity.sync.PlanPushOutcome
+import pl.cuyer.rusthub.domain.model.electricity.sync.RemotePlan
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
@@ -22,6 +29,9 @@ import kotlin.time.Instant
 class FakePlanDataSource : ElectricityPlanDataSource {
     val plans = LinkedHashMap<String, Pair<PlanDecodeResult, Boolean>>()
 
+    /** Sync state per plan id, as the sync store keeps it; PENDING when absent. */
+    val syncStates = mutableMapOf<String, PlanSyncState>()
+
     /** Every plan [update] was asked to write, in order, found or not. */
     val updateCalls = mutableListOf<ElectricityPlan>()
 
@@ -42,6 +52,7 @@ class FakePlanDataSource : ElectricityPlanDataSource {
                         plan.updatedAtMs,
                         plan.elements.size,
                         imported,
+                        syncStates[plan.id] ?: PlanSyncState.PENDING,
                     )
                 }
             }
@@ -81,6 +92,19 @@ class FakePlanDataSource : ElectricityPlanDataSource {
         plans.remove(id)
         changes.value++
     }
+
+    override suspend fun saveCopy(
+        plan: ElectricityPlan,
+        copyId: String,
+        name: String,
+    ): PlanWriteResult {
+        val stored = (plans[copyId]?.first as? PlanDecodeResult.Decoded)?.plan
+        plans[copyId] = PlanDecodeResult.Decoded(
+            plan.copy(id = copyId, name = stored?.name ?: name),
+        ) to false
+        changes.value++
+        return PlanWriteResult.SAVED
+    }
 }
 
 /** The cached catalog; a replace emits again, like Room's flow. */
@@ -116,4 +140,76 @@ class FakeCatalogRepository(
 @OptIn(ExperimentalTime::class)
 class FixedClock(private val ms: Long) : Clock {
     override fun now(): Instant = Instant.fromEpochMilliseconds(ms)
+}
+
+/** Counts sync requests, as the scheduler hosts would see them. */
+class FakePlanSyncScheduler : ElectricityPlanSyncScheduler {
+    var scheduled = 0
+    var syncedNow = 0
+    var cancelled = 0
+
+    override fun schedule() {
+        scheduled++
+    }
+
+    override fun syncNow() {
+        syncedNow++
+    }
+
+    override fun cancel() {
+        cancelled++
+    }
+}
+
+/** The sync store's checkpoint and pending flag; the rest belongs to the Room tests. */
+class FakePlanSyncStore(
+    checkpoint: PlanSyncCheckpoint = PlanSyncCheckpoint(),
+    var pending: Boolean = false,
+) : ElectricityPlanSyncStore {
+    val checkpointState = MutableStateFlow(checkpoint)
+    var cleared = 0
+    var droppedSynced = 0
+
+    override suspend fun checkpoint(): PlanSyncCheckpoint = checkpointState.value
+
+    override fun observeCheckpoint(): Flow<PlanSyncCheckpoint> = checkpointState
+
+    override suspend fun adoptAccount(ownerId: String): Long = 0
+
+    override fun syncEpoch(): Long = 0
+
+    override suspend fun nextPush(maxCount: Int, maxBytes: Int): List<PushedPlan> = emptyList()
+
+    override suspend fun applyResults(
+        pushed: List<PushedPlan>,
+        results: List<PlanPushOutcome>,
+        epoch: Long?,
+    ) = Unit
+
+    override suspend fun applyChanges(changes: List<RemotePlan>, epoch: Long?) = Unit
+
+    override suspend fun finishPage(
+        cursor: Long,
+        hasMore: Boolean,
+        livePlans: Int,
+        limit: Int,
+        nowMs: Long,
+        epoch: Long?,
+    ) = Unit
+
+    override suspend fun markAttempt(failed: Boolean, epoch: Long?) {
+        checkpointState.value = checkpointState.value.copy(lastAttemptFailed = failed)
+    }
+
+    override suspend fun markInvalid(ids: List<String>) = Unit
+
+    override suspend fun hasPendingWork(): Boolean = pending
+
+    override suspend fun dropSyncedPlans(leavingOwnerId: String) {
+        droppedSynced++
+    }
+
+    override suspend fun clearAll() {
+        cleared++
+    }
 }

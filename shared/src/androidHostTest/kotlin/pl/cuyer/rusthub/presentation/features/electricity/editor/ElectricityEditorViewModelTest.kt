@@ -1,5 +1,7 @@
 package pl.cuyer.rusthub.presentation.features.electricity.editor
 
+import pl.cuyer.rusthub.domain.model.electricity.sync.ElectricityPlanEditGuard
+import androidx.lifecycle.ViewModelStore
 import dev.icerock.moko.resources.StringResource
 import io.mockk.every
 import io.mockk.mockk
@@ -114,13 +116,15 @@ class ElectricityEditorViewModelTest {
     private fun TestScope.open(
         planId: String = "p",
         getRules: GetElectricityRulesUseCase = GetElectricityRulesUseCase(mockk(relaxed = true)),
+        guard: ElectricityPlanEditGuard = ElectricityPlanEditGuard(),
     ): Editor {
         val vm = ElectricityEditorViewModel(
             planId = planId,
             getPlan = GetElectricityPlanUseCase(plans),
             autosaver = ElectricityPlanAutosaver(
-                SaveElectricityPlanUseCase(plans, FixedClock(500)),
+                SaveElectricityPlanUseCase(plans, FixedClock(500), guard),
                 backgroundScope,
+                guard = guard,
             ),
             renamePlan = RenameElectricityPlanUseCase(plans, FixedClock(600)),
             duplicatePlan = DuplicateElectricityPlanUseCase(plans, FixedClock(700)) { "copy-1" },
@@ -152,6 +156,19 @@ class ElectricityEditorViewModelTest {
 
     private fun store(plan: ElectricityPlan) {
         plans.plans[plan.id] = PlanDecodeResult.Decoded(plan) to false
+    }
+
+    @Test
+    fun `the editor holds its plan open until it is cleared`() = runTest {
+        store(sourceToConsumer)
+        val guard = ElectricityPlanEditGuard()
+        val editor = open(guard = guard)
+        assertTrue(guard.withLock { guard.isOpen("p") })
+
+        ViewModelStore().apply { put("editor", editor.vm) }.clear()
+        advanceUntilIdle()
+
+        assertFalse(guard.withLock { guard.isOpen("p") })
     }
 
     @Test

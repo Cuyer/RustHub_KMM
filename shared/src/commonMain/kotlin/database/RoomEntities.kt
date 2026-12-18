@@ -372,7 +372,12 @@ data class ElectricityComponentEntity(
     val payload: String,
 )
 
-/** One saved plan: [payload] is ElectricityPlanCodec's JSON; the rest feeds the plans list. */
+/**
+ * One saved plan: [payload] is ElectricityPlanCodec's JSON; the rest feeds the plans list.
+ * [server_version] is the version the server last confirmed (null: never synced),
+ * [sync_state] a `PlanSyncState` name, and [unacked_hashes] the comma-separated hashes of
+ * pushes the server has not answered yet, newest last.
+ */
 @Entity(tableName = "electricityPlanEntity")
 data class ElectricityPlanEntity(
     @PrimaryKey val id: String,
@@ -381,6 +386,9 @@ data class ElectricityPlanEntity(
     val element_count: Long,
     val imported: Boolean,
     val payload: String,
+    val server_version: Long? = null,
+    val sync_state: String = "PENDING",
+    val unacked_hashes: String? = null,
 )
 
 /** A plans-list row: the list never loads the payloads. */
@@ -390,4 +398,24 @@ data class ElectricityPlanRow(
     val updated_at: Long,
     val element_count: Long,
     val imported: Boolean,
+    val sync_state: String,
+)
+
+/** A plan deleted on this phone that the server still has to hear about. */
+@Entity(tableName = "electricityPlanDeleteEntity")
+data class ElectricityPlanDeleteEntity(
+    @PrimaryKey val id: String,
+    val server_version: Long?,
+    val unacked_hashes: String?,
+)
+
+/** Where plan sync stands for the account [owner_id]; a single row with [id] 0. */
+@Entity(tableName = "electricityPlanSyncStateEntity")
+data class ElectricityPlanSyncStateEntity(
+    @PrimaryKey val id: Int = 0,
+    val owner_id: String?,
+    val cursor: Long,
+    val last_pull_at: Long,
+    val last_attempt_failed: Boolean,
+    val plan_limit: Int,
 )

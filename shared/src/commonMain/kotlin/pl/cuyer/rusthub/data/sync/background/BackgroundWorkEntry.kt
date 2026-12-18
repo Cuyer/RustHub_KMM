@@ -23,9 +23,12 @@ data class BackgroundWorkEntry(
 
     fun isDue(now: Long): Boolean = nextDueAt?.let { it <= now } ?: false
 
-    /** `ExistingWorkPolicy.REPLACE`: due now, with the backoff starting over. */
-    fun enqueueReplacing(now: Long): BackgroundWorkEntry =
-        copy(oneTimeDueAt = now, attempts = 0)
+    /**
+     * `ExistingWorkPolicy.REPLACE`: due after [delaySeconds] (`setInitialDelay`), with the
+     * backoff starting over.
+     */
+    fun enqueueReplacing(now: Long, delaySeconds: Long = 0): BackgroundWorkEntry =
+        copy(oneTimeDueAt = now + delaySeconds, attempts = 0)
 
     /** `ExistingWorkPolicy.KEEP`: a run already queued keeps its time and backoff. */
     fun enqueueKeeping(now: Long): BackgroundWorkEntry =

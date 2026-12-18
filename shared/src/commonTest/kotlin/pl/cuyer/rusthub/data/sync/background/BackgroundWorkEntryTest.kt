@@ -9,6 +9,16 @@ import kotlin.test.assertTrue
 class BackgroundWorkEntryTest {
 
     @Test
+    fun aDelayedReplaceIsDueAfterTheDelay() {
+        val entry = BackgroundWorkEntry(oneTimeDueAt = 50L, attempts = 2)
+            .enqueueReplacing(now = 100L, delaySeconds = 15L)
+
+        assertFalse(entry.isDue(114L))
+        assertTrue(entry.isDue(115L))
+        assertEquals(0, entry.attempts)
+    }
+
+    @Test
     fun replacingEnqueueIsDueNowAndStartsTheBackoffOver() {
         val entry = BackgroundWorkEntry(oneTimeDueAt = 500L, attempts = 3)
             .enqueueReplacing(now = 100L)

@@ -36,4 +36,10 @@ interface ElectricityPlanDataSource {
     suspend fun rename(id: String, name: String, updatedAtMs: Long): PlanWriteResult
 
     suspend fun delete(id: String)
+
+    /**
+     * The editor's save after sync replaced or deleted the open plan: [plan] goes under
+     * [copyId] named [name] as a new pending plan; once that copy exists, like [update] on it.
+     */
+    suspend fun saveCopy(plan: ElectricityPlan, copyId: String, name: String): PlanWriteResult
 }

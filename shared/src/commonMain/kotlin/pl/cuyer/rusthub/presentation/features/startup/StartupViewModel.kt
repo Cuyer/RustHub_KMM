@@ -1,5 +1,7 @@
 package pl.cuyer.rusthub.presentation.features.startup
 
+import kotlinx.coroutines.flow.filterNotNull
+import pl.cuyer.rusthub.domain.usecase.electricity.RequestElectricityPlanSyncUseCase
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
@@ -68,6 +70,7 @@ class StartupViewModel(
     private val ensureMessagingRegistrationUseCase: EnsureMessagingRegistrationUseCase,
     private val syncForceWipeTopicsUseCase: SyncForceWipeTopicsUseCase,
     private val refreshAppLimitsUseCase: RefreshAppLimitsUseCase,
+    private val requestElectricityPlanSync: RequestElectricityPlanSyncUseCase,
 ) : BaseViewModel() {
 
     private val initializationJob = coroutineScope.launch(start = CoroutineStart.LAZY) {
@@ -93,6 +96,7 @@ class StartupViewModel(
     init {
         observePreferences()
         observeMonumentsScheduling()
+        observeElectricityPlanSync()
         observeAdsEntitlement()
         // The single place the whole app binds a signed-in account to
         // RevenueCat and pulls the server's verdict back down. Started here
@@ -141,6 +145,26 @@ class StartupViewModel(
                 }
             }
             .catchAndLog { }
+            .launchIn(coroutineScope)
+    }
+
+    /**
+     * Plans the phone owes the server, and what other phones changed, for every account that
+     * signs in, a guest switch included. Its own flow, so a failure never stops monuments.
+     */
+    private fun observeElectricityPlanSync() {
+        getUserUseCase()
+            .map { it?.obfuscatedId }
+            .distinctUntilChanged()
+            .filterNotNull()
+            .onEach {
+                try {
+                    requestElectricityPlanSync()
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    CrashReporter.recordException(e)
+                }
+            }
             .launchIn(coroutineScope)
     }
 

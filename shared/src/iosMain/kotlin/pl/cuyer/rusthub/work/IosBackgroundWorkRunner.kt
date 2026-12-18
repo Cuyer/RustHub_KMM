@@ -93,13 +93,20 @@ class IosBackgroundWorkRunner(
         }
     }
 
-    /** A one-time run of [kind], replacing or keeping a queued one per the kind. */
-    fun enqueue(kind: IosBackgroundWorkKind) = onMain {
+    /**
+     * A one-time run of [kind], replacing or keeping a queued one per the kind. A replacing run
+     * may wait [delaySeconds] (`setInitialDelay`); a keeping one is due now.
+     */
+    fun enqueue(kind: IosBackgroundWorkKind, delaySeconds: Long = 0) = onMain {
         val now = nowSeconds()
         val entry = store.read(kind)
         store.write(
             kind,
-            if (kind.replacesQueuedRun) entry.enqueueReplacing(now) else entry.enqueueKeeping(now),
+            if (kind.replacesQueuedRun) {
+                entry.enqueueReplacing(now, delaySeconds)
+            } else {
+                entry.enqueueKeeping(now)
+            },
         )
         // REPLACE restarts a run in flight too, like WorkManager: a favourite drain
         // that has already read its operations would otherwise miss the new one.

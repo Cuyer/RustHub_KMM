@@ -1,5 +1,8 @@
 package pl.cuyer.rusthub.presentation.di
 
+import pl.cuyer.rusthub.util.ElectricityPlanSyncScheduler
+import pl.cuyer.rusthub.util.IosElectricityPlanSyncScheduler
+import pl.cuyer.rusthub.data.sync.background.ElectricityPlanSyncWork
 import pl.cuyer.rusthub.presentation.features.electricity.editor.ElectricityEditorViewModel
 import pl.cuyer.rusthub.presentation.features.electricity.plans.ElectricityPlansViewModel
 import pl.cuyer.rusthub.util.getCurrentAppLanguage
@@ -126,6 +129,7 @@ actual fun platformModule(passphrase: String): Module = module {
                         MessagingRegistrationWork(get(), get())
                     IosBackgroundWorkKind.MONUMENTS_SYNC ->
                         MonumentsSyncWork(get(), get(), get(), get())
+                    IosBackgroundWorkKind.ELECTRICITY_PLAN_SYNC -> get<ElectricityPlanSyncWork>()
                 }
             },
             connectivityObserver = get(),
@@ -138,6 +142,7 @@ actual fun platformModule(passphrase: String): Module = module {
     single { MonumentsScheduler(get()) }
     single { PurchaseSyncScheduler() }
     single { UserSyncScheduler(get()) }
+    single<ElectricityPlanSyncScheduler> { IosElectricityPlanSyncScheduler(get()) }
     single { RaidReminderScheduler(get()) }
     single { AlarmScheduler() }
     // Plain constructions: no side effects at resolution time. Anything
@@ -214,6 +219,7 @@ actual fun platformModule(passphrase: String): Module = module {
             ensureMessagingRegistrationUseCase = get(),
             syncForceWipeTopicsUseCase = get(),
             refreshAppLimitsUseCase = get(),
+            requestElectricityPlanSync = get(),
         )
     }
     factory {
@@ -239,6 +245,8 @@ actual fun platformModule(passphrase: String): Module = module {
             snackbarController = get(),
             stringProvider = get(),
             currentLanguage = { getCurrentAppLanguage() },
+            requestSync = get(),
+            observeSync = get(),
         )
     }
     factory { (planId: String) ->

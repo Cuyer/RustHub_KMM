@@ -3,6 +3,7 @@ package pl.cuyer.rusthub.data.local.electricity
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import database.ElectricityPlanEntity
+import database.ElectricityPlanDeleteEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.first
@@ -13,9 +14,11 @@ import org.robolectric.annotation.Config
 import pl.cuyer.rusthub.database.RustHubDatabase
 import pl.cuyer.rusthub.database.RustHubDatabaseConstructor
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
+import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlanCodec
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlanSummary
 import pl.cuyer.rusthub.domain.model.electricity.PlacedElement
 import pl.cuyer.rusthub.domain.model.electricity.PlanDecodeResult
+import pl.cuyer.rusthub.domain.model.electricity.PlanSyncState
 import pl.cuyer.rusthub.domain.model.electricity.PlanWriteResult
 import pl.cuyer.rusthub.domain.usecase.electricity.FixedClock
 import pl.cuyer.rusthub.domain.usecase.electricity.RenameElectricityPlanUseCase
@@ -41,8 +44,10 @@ class ElectricityPlanDataSourceImplTest {
             .setDriver(BundledSQLiteDriver())
             .setQueryCoroutineContext(Dispatchers.IO)
             .build()
-        source = ElectricityPlanDataSourceImpl(db)
+        source = ElectricityPlanDataSourceImpl(db, onLocalChange = { localChanges++ })
     }
+
+    private var localChanges = 0
 
     @AfterTest
     fun tearDown() {
@@ -163,5 +168,104 @@ class ElectricityPlanDataSourceImplTest {
     @Test
     fun getPlanOfAnUnknownIdIsNull() = runBlocking {
         assertNull(source.getPlan("nope"))
+    }
+
+    private suspend fun seed(
+        id: String,
+        state: PlanSyncState,
+        serverVersion: Long?,
+        unacked: String? = null,
+    ) {
+        db.electricityPlanDao().insert(
+            ElectricityPlanEntity(
+                id = id,
+                name = id,
+                updated_at = 100,
+                element_count = 0,
+                imported = false,
+                payload = ElectricityPlanCodec.encode(plan(id, 100)),
+                server_version = serverVersion,
+                sync_state = state.name,
+                unacked_hashes = unacked,
+            ),
+        )
+    }
+
+    private suspend fun stored(id: String) = db.electricityPlanDao().get(id)
+
+    @Test
+    fun aNewPlanStartsPending() = runBlocking {
+        source.insert(plan("p", 100), imported = false)
+
+        assertEquals(PlanSyncState.PENDING, source.observePlans().first().single().syncState)
+        assertNull(stored("p")?.server_version)
+    }
+
+    @Test
+    fun anAutosaveMarksASyncedPlanPending() = runBlocking {
+        seed("p", PlanSyncState.SYNCED, serverVersion = 3)
+
+        source.update(plan("p", 300, elements = 1))
+
+        assertEquals(PlanSyncState.PENDING.name, stored("p")?.sync_state)
+        assertEquals(3L, stored("p")?.server_version)
+    }
+
+    @Test
+    fun aRenameMarksASyncedPlanPending() = runBlocking {
+        seed("p", PlanSyncState.SYNCED, serverVersion = 3, unacked = "h1")
+
+        source.rename("p", "New", updatedAtMs = 300)
+
+        assertEquals(PlanSyncState.PENDING.name, stored("p")?.sync_state)
+        assertEquals(3L, stored("p")?.server_version)
+        assertEquals("h1", stored("p")?.unacked_hashes)
+    }
+
+    @Test
+    fun deletingAPlanTheServerKnowsLeavesAPendingDelete() = runBlocking {
+        seed("p", PlanSyncState.SYNCED, serverVersion = 3, unacked = "h1")
+
+        source.delete("p")
+
+        assertNull(stored("p"))
+        assertEquals(
+            ElectricityPlanDeleteEntity("p", 3, "h1"),
+            db.electricityPlanDao().getPendingDelete("p"),
+        )
+    }
+
+    @Test
+    fun deletingAPlanWhosePushIsUnacknowledgedLeavesAPendingDelete() = runBlocking {
+        seed("p", PlanSyncState.PENDING, serverVersion = null, unacked = "h1")
+
+        source.delete("p")
+
+        assertEquals(
+            ElectricityPlanDeleteEntity("p", null, "h1"),
+            db.electricityPlanDao().getPendingDelete("p"),
+        )
+    }
+
+    @Test
+    fun deletingAPlanThatNeverReachedTheServerLeavesNothing() = runBlocking {
+        seed("p", PlanSyncState.PENDING, serverVersion = null)
+
+        source.delete("p")
+
+        assertNull(stored("p"))
+        assertNull(db.electricityPlanDao().getPendingDelete("p"))
+    }
+
+    @Test
+    fun everyPlayerWriteReportsALocalChangeAndAFailedOneDoesNot() = runBlocking {
+        source.insert(plan("p", 100), imported = false)
+        source.update(plan("p", 200))
+        source.rename("p", "New", updatedAtMs = 300)
+        source.delete("p")
+        assertEquals(4, localChanges)
+
+        assertEquals(PlanWriteResult.GONE, source.update(plan("p", 400)))
+        assertEquals(4, localChanges)
     }
 }
