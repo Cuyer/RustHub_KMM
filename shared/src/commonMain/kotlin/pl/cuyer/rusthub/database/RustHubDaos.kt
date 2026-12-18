@@ -716,8 +716,8 @@ interface ElectricityComponentDao {
 @Dao
 interface ElectricityPlanDao {
     @Query(
-        "SELECT id, name, updated_at, element_count, imported FROM electricityPlanEntity " +
-            "ORDER BY updated_at DESC"
+        "SELECT id, name, updated_at, element_count, imported, sync_state " +
+            "FROM electricityPlanEntity ORDER BY updated_at DESC"
     )
     fun observeRows(): Flow<List<ElectricityPlanRow>>
 
