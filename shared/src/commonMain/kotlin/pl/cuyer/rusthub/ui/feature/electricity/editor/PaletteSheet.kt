@@ -331,15 +331,24 @@ private fun PaletteTile(
 @Composable
 internal fun PaletteIcon(entry: PaletteEntry, modifier: Modifier = Modifier) {
     Box(
-        modifier = modifier
-            .size(TileIconBox)
-            .background(
-                MaterialTheme.colorScheme.surfaceContainerHighest,
-                MaterialTheme.shapes.medium,
-            )
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium),
+        modifier = modifier.size(TileIconBox),
         contentAlignment = Alignment.Center,
     ) {
+        // The frame is a layer of its own: Modifier.border draws over a Box's children, and
+        // its line would cut through the power pill that sits on the corner.
+        Box(
+            Modifier
+                .matchParentSize()
+                .background(
+                    MaterialTheme.colorScheme.surfaceContainerHighest,
+                    MaterialTheme.shapes.medium,
+                )
+                .border(
+                    1.dp,
+                    MaterialTheme.colorScheme.outlineVariant,
+                    MaterialTheme.shapes.medium,
+                ),
+        )
         AppAsyncImage(
             imageUrl = entry.iconUrl,
             contentDescription = null,

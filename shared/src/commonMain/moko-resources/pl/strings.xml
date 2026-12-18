@@ -1295,7 +1295,7 @@
     <string name="electricity_category_test_note">Niedostępne w grze. Do testowania obwodów.</string>
     <string name="electricity_palette_power_draw">pobiera %1$d rW</string>
     <string name="electricity_tour_add">Tu dodasz części. Dotknij jednej, aby postawić ją na środku planu, albo przytrzymaj ją i przeciągnij na miejsce.</string>
-    <string name="electricity_tour_wire">Tryb kabla: dotknij gniazda, a potem gniazda, do którego ma iść kabel.</string>
+    <string name="electricity_tour_wire">Tryb kabla: dotknij po kolei dwóch gniazd, aby połączyć je kablem.</string>
     <string name="electricity_tour_summary">Wytwarzana i pobierana moc oraz ewentualne problemy. Dotknij zegara, aby ustawić godzinę startu.</string>
     <string name="electricity_tour_simulate">Uruchom obwód i zobacz, jak działa w dzień i w nocy.</string>
     <string name="electricity_tour_speed">Jak szybko płynie czas gry.</string>

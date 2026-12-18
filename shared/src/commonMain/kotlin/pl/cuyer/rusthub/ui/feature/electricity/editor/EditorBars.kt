@@ -78,6 +78,7 @@ internal fun EditorTopBar(
     onAction: (ElectricityEditorAction) -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit,
+    onShowGuide: () -> Unit,
 ) {
     TopAppBar(
         colors = appTopAppBarColors(),
@@ -165,7 +166,12 @@ internal fun EditorTopBar(
                         contentDescription = stringResource(SharedRes.strings.electricity_simulate),
                     )
                 }
-                PlanMenu(onAction = onAction, onRename = onRename, onDelete = onDelete)
+                PlanMenu(
+                    onAction = onAction,
+                    onRename = onRename,
+                    onDelete = onDelete,
+                    onShowGuide = onShowGuide,
+                )
             }
         },
     )
@@ -176,6 +182,7 @@ private fun PlanMenu(
     onAction: (ElectricityEditorAction) -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit,
+    onShowGuide: () -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
@@ -215,7 +222,7 @@ private fun PlanMenu(
                 text = { Text(text = stringResource(SharedRes.strings.electricity_show_tour)) },
                 onClick = {
                     open = false
-                    onAction(ElectricityEditorAction.ShowTour)
+                    onShowGuide()
                 },
             )
             DropdownMenuItem(

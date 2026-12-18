@@ -31,6 +31,24 @@ fun nextTourStep(steps: List<TourStep>, current: TourStep?, onScreen: Set<Any>):
     return steps.drop(from).firstOrNull { it in onScreen }
 }
 
+/**
+ * Reveals the first step after [current] that [tryReveal] takes, passing over a step whose
+ * control left the screen since [onScreen] was read. Returns it, or null when none is left.
+ */
+suspend fun revealNextStep(
+    steps: List<TourStep>,
+    current: TourStep?,
+    onScreen: () -> Set<Any>,
+    tryReveal: suspend (TourStep) -> Boolean,
+): TourStep? {
+    var candidate = nextTourStep(steps, current, onScreen())
+    while (candidate != null) {
+        if (tryReveal(candidate)) return candidate
+        candidate = nextTourStep(steps, candidate, onScreen())
+    }
+    return null
+}
+
 /** Whether [current] is the last step there is to show: its button says "Done". */
 fun isLastTourStep(steps: List<TourStep>, current: TourStep, onScreen: Set<Any>): Boolean =
     nextTourStep(steps, current, onScreen) == null

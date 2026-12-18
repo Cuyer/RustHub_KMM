@@ -57,6 +57,14 @@ import pl.cuyer.rusthub.ui.theme.spacing
 /** Long enough for the screen's enter animation to settle before the screen dims. */
 private const val TOUR_START_DELAY_MS = 500L
 
+/** A pause before looking again, when Reveal turned down every control on screen. */
+private const val TOUR_RETRY_MS = 100L
+
+/** Set when the tour ends on purpose, so its hiding is not taken for a control leaving. */
+private class TourWalk {
+    var ending = false
+}
+
 private val CardMaxWidth = 360.dp
 
 /**
@@ -85,29 +93,58 @@ internal fun EditorTourHost(
     val latestOnFinished by rememberUpdatedState(onFinished)
     val steps = tour?.steps.orEmpty()
     val latestSteps by rememberUpdatedState(steps)
+    val walk = remember { TourWalk() }
 
     val finish: (Boolean) -> Unit = { skipped ->
+        walk.ending = true
         scope.launch {
             state.hide()
             latestOnFinished(skipped)
         }
     }
     val advance: (Key) -> Unit = { key ->
-        val next = nextTourStep(latestSteps, key as? TourStep, state.revealableKeys)
-        if (next == null) finish(false) else scope.launch { state.reveal(next) }
+        scope.launch {
+            val next = revealNextStep(
+                steps = latestSteps,
+                current = key as? TourStep,
+                onScreen = { state.revealableKeys },
+                tryReveal = { step -> state.tryReveal(step) },
+            )
+            if (next == null) finish(false)
+        }
     }
 
     LaunchedEffect(tour, enabled) {
+        walk.ending = false
         if (tour == null || !enabled) {
             state.hide()
             return@LaunchedEffect
         }
         delay(TOUR_START_DELAY_MS)
-        val first = snapshotFlow { nextTourStep(tour.steps, null, state.revealableKeys) }
-            .filterNotNull()
-            .first()
-        state.reveal(first)
-        latestOnShown()
+        var shown = false
+        while (true) {
+            snapshotFlow { nextTourStep(tour.steps, null, state.revealableKeys) }
+                .filterNotNull()
+                .first()
+            val first = revealNextStep(
+                steps = tour.steps,
+                current = null,
+                onScreen = { state.revealableKeys },
+                tryReveal = { step -> state.tryReveal(step) },
+            )
+            if (first == null) {
+                delay(TOUR_RETRY_MS)
+                continue
+            }
+            if (!shown) {
+                shown = true
+                latestOnShown()
+            }
+            // Reveal hides itself when the control it points at leaves the screen, as the
+            // panels swap on a rotation: the walk starts over rather than end unannounced.
+            snapshotFlow { state.isVisible }.first { !it }
+            if (walk.ending) return@LaunchedEffect
+        }
     }
 
     NavigationBackHandler(

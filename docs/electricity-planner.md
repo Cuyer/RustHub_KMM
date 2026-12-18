@@ -2344,7 +2344,10 @@ changes. This section covers what it reads and how; simulation mode comes with P
 - **Once per install:** `TourShown` marks the tour seen in the user preferences
   (`electricity_editor_tour_seen`, `electricity_simulation_tour_seen`), so a tour cut short
   does not come back, and a tour never shown does. They stay out of the portable backup.
-- **Replay:** "Show guide" in the plan menu runs the editor tour again.
+- **Replay:** "Show guide" in the plan menu closes any open sheet and runs the editor tour
+  again.
+- **A control leaving the screen** (the panels swap on a rotation) hides Reveal's dimming;
+  the walk then starts over from the first step on screen.
 - **Automated runs** (`isAutomatedRun()`: store screenshots, benchmarks) never show it.
 - **Analytics:** `electricity_tour_finished` with `tour` (`editor` / `simulation`) and
   `skipped`.

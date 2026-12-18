@@ -971,7 +971,7 @@
     <string name="electricity_category_test_note">Не можна отримати в грі. Для перевірки схем.</string>
     <string name="electricity_palette_power_draw">споживає %1$d rW</string>
     <string name="electricity_tour_add">Тут додаються деталі. Торкніться деталі, щоб поставити її в центр плану, або утримуйте й перетягніть на місце.</string>
-    <string name="electricity_tour_wire">Режим дроту: торкніться роз’єму, потім роз’єму, куди йде дріт.</string>
+    <string name="electricity_tour_wire">Режим дроту: торкніться по черзі двох роз’ємів, щоб з’єднати їх.</string>
     <string name="electricity_tour_summary">Вироблена й спожита енергія та можливі проблеми. Торкніться годинника, щоб задати час старту.</string>
     <string name="electricity_tour_simulate">Запустіть схему на день і ніч.</string>
     <string name="electricity_tour_speed">З якою швидкістю плине ігровий час.</string>

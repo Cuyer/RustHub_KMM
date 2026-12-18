@@ -23,6 +23,8 @@ import pl.cuyer.rusthub.database.RustHubDatabase
 import pl.cuyer.rusthub.database.RustHubDatabaseConstructor
 import pl.cuyer.rusthub.domain.model.Language
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityRules
+import pl.cuyer.rusthub.domain.repository.user.UserPreferencesRepository
+import pl.cuyer.rusthub.domain.usecase.FakeUserPreferencesRepository
 import pl.cuyer.rusthub.domain.usecase.electricity.CreateElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.DeleteElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.DuplicateElectricityPlanUseCase
@@ -65,6 +67,8 @@ class ElectricityDependencyGraphTest {
         single<RemoteConfig> { mockk { every { getString(any()) } returns "" } }
         single<AppAnalytics> { mockk(relaxed = true) }
         single<StringProvider> { mockk(relaxed = true) }
+        // userPreferencesModule's binding; the editor asks it which tours were seen.
+        single<UserPreferencesRepository> { FakeUserPreferencesRepository() }
     }
 
     @Test
