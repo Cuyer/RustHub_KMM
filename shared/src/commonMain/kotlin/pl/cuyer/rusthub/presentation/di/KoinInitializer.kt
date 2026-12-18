@@ -446,8 +446,20 @@ val appModule = module {
     single { SetWipeAlertPromptShownUseCase(get()) }
     single { SetWidgetPinOfferedUseCase(get()) }
     single { SetUseSystemColorsPreferenceUseCase(get()) }
-    single { LogoutUserUseCase(get(), get()) }
-    single { DeleteAccountUseCase(get(), get()) }
+    single {
+        LogoutUserUseCase(
+            repository = get(),
+            dataSource = get(),
+            syncPlansBeforeSignOut = { get<ElectricityPlanSyncWork>().run() },
+        )
+    }
+    single {
+        DeleteAccountUseCase(
+            repository = get(),
+            dataSource = get(),
+            clearPlans = { get<ElectricityPlanSyncStore>().clearAll() },
+        )
+    }
     single { ChangePasswordUseCase(get()) }
     single { RequestPasswordResetUseCase(get()) }
     single { UpgradeAccountUseCase(get(), get(), get(), get()) }

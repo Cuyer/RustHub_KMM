@@ -68,6 +68,8 @@ class AuthDataSourceImplConsoleTeardownTest {
             restoreCredentialStore = mockk(relaxed = true),
             consoleServerCacheDataSource = consoleCache,
             consoleSearchQueryDataSource = consoleSearch,
+            planSyncStore = mockk(relaxed = true),
+            planSyncScheduler = mockk(relaxed = true),
         )
 
         auth.clearLocalUserData()

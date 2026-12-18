@@ -1,5 +1,7 @@
 package pl.cuyer.rusthub.data.local.auth
 
+import pl.cuyer.rusthub.domain.repository.electricity.local.ElectricityPlanSyncStore
+import pl.cuyer.rusthub.util.ElectricityPlanSyncScheduler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
@@ -60,6 +62,8 @@ class AuthDataSourceImpl(
     private val restoreCredentialStore: RestoreCredentialStore,
     private val consoleServerCacheDataSource: ConsoleServerCacheDataSource,
     private val consoleSearchQueryDataSource: ConsoleSearchQueryDataSource,
+    private val planSyncStore: ElectricityPlanSyncStore,
+    private val planSyncScheduler: ElectricityPlanSyncScheduler,
 ) : AuthDataSource, Queries(db) {
     private val authDao = db.authDao()
     private val sessionPersistence = PersistedAuthSessionDataSource(db, secureTokenStorage)
@@ -99,9 +103,10 @@ class AuthDataSourceImpl(
 
     override suspend fun deleteUser() {
         withContext(Dispatchers.IO) {
+            val leaving = getUserOnce()
             AuthLogoutLogger.debug(
                 event = "local.deleteUser.start",
-                details = AuthLogoutLogger.userSnapshot(getUserOnce())
+                details = AuthLogoutLogger.userSnapshot(leaving)
             )
             deleteStep("clear_restore_credential") { restoreCredentialStore.clear() }
             deleteStep("delete_user_row") { authDao.deleteUser() }
@@ -111,6 +116,13 @@ class AuthDataSourceImpl(
             // A user refresh queued by a failed /me before the sign-out would
             // otherwise keep running against no account; see UserSyncWork.
             deleteStep("cancel_user_sync") { userSyncScheduler.cancel() }
+            deleteStep("cancel_plan_sync") { planSyncScheduler.cancel() }
+            // Electricity plans the server holds leave with a full account and come back with
+            // it; plans it does not hold stay for whoever signs in next. A guest (or an account
+            // we cannot read) keeps every plan: nobody can sign back in to a guest.
+            if (leaving != null && leaving.provider != AuthProvider.ANONYMOUS) {
+                deleteStep("drop_synced_plans") { planSyncStore.dropSyncedPlans() }
+            }
             deleteStep("clear_token_refresher") { tokenRefresher.clear() }
             CrashReporter.setUserId(null)
             AuthLogoutLogger.debug(
