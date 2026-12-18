@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.apple_sign_in_disabled
@@ -28,6 +29,7 @@ import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.domain.exception.AppCheckUnavailableException
+import pl.cuyer.rusthub.presentation.features.auth.DeviceIntegrityFix
 import pl.cuyer.rusthub.presentation.features.auth.withDeviceVerificationHint
 import pl.cuyer.rusthub.domain.model.isPasswordBased
 import pl.cuyer.rusthub.domain.usecase.CheckEmailConfirmedUseCase
@@ -51,6 +53,7 @@ import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.GoogleAuthClient
 import pl.cuyer.rusthub.util.GoogleSignInResult
+import pl.cuyer.rusthub.util.IntegrityRemediator
 import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.RemoteConfigKeys
 import pl.cuyer.rusthub.util.AppAnalytics
@@ -91,7 +94,9 @@ class CredentialsViewModel(
     private val remoteConfig: RemoteConfig,
     private val stringProvider: StringProvider,
     private val connectivityObserver: ConnectivityObserver,
+    integrityRemediator: IntegrityRemediator,
 ) : BaseViewModel() {
+    private val deviceIntegrityFix = DeviceIntegrityFix(integrityRemediator::remediate)
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
     val uiEvent = _uiEvent.receiveAsFlow()
 
@@ -517,11 +522,18 @@ class CredentialsViewModel(
     /**
      * An App Check failure keeps its own copy (it names what went wrong with the
      * verification) and offers to try again; anything else shows [message].
+     *
+     * One the device can repair goes to Play's fix-it dialog first, and a fix
+     * retries at once (see [DeviceIntegrityFix]). The dialog waits for the failed
+     * attempt to wind down, and so does the retry: [submit] and
+     * [startSocialLogin] ignore a call while their job is still active.
      */
     private fun showAuthError(error: Throwable, message: String?, retry: () -> Unit) {
         if (error !is AppCheckUnavailableException) return showErrorSnackbar(message)
-        val copy = error.toUserMessage(stringProvider) ?: message ?: return
         coroutineScope.launch {
+            if (error.isRemediable) listOfNotNull(submitJob, socialAuthJob).joinAll()
+            if (deviceIntegrityFix.fix(error)) return@launch retry()
+            val copy = error.toUserMessage(stringProvider) ?: message ?: return@launch
             snackbarController.sendEvent(
                 SnackbarEvent(
                     message = copy,

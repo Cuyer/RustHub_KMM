@@ -19,4 +19,15 @@ class AppCheckUnavailableException(
      * reads it where one reason covers two populations.
      */
     val detail: String = "",
-) : ConnectivityException(message)
+    /**
+     * The platform error behind this failure, when the platform can offer the
+     * user a fix for it (Play Integrity's own dialog on Android). Null otherwise.
+     */
+    cause: Throwable? = null,
+    /**
+     * Whether [cause] is an error the platform's fix-it dialog can repair, such
+     * as an outdated Play Store or no Google account. `IntegrityRemediator` is
+     * what acts on it.
+     */
+    val isRemediable: Boolean = false,
+) : ConnectivityException(message, cause)

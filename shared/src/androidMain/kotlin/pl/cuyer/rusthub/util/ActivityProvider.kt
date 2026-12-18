@@ -5,7 +5,11 @@ import android.app.Application
 import android.content.MutableContextWrapper
 import android.os.Bundle
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withTimeoutOrNull
 import java.lang.ref.WeakReference
 
 /**
@@ -75,6 +79,22 @@ class ActivityProvider(
      */
     fun resumedActivity(): Activity? = resumedRef.value?.get()
         ?.takeUnless { it.isFinishing || it.isDestroyed }
+
+    /**
+     * [resumedActivity], once there is one, or null after [timeoutMillis].
+     *
+     * For a flow that continues after a foreign Activity hands control back:
+     * Play's fix-it dialog reports its result before its own Activity has
+     * finished and ours has resumed, so asking [resumedActivity] at that
+     * moment finds nothing in front.
+     */
+    suspend fun awaitResumedActivity(timeoutMillis: Long): Activity? =
+        withTimeoutOrNull(timeoutMillis) {
+            resumedRef
+                .map { ref -> ref?.get()?.takeUnless { it.isFinishing || it.isDestroyed } }
+                .filterNotNull()
+                .first()
+        }
 
     private fun isOurs(activity: Activity): Boolean =
         activity.javaClass.name.startsWith(HOST_PACKAGE)

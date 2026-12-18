@@ -278,7 +278,7 @@ actual class AppCheckTokenProvider actual constructor() {
             when (current) {
                 // Most specific wins: an integrity code says exactly what is
                 // wrong with the device, so return as soon as one is found.
-                is IntegrityServiceException -> return fromIntegrityErrorCode(current.errorCode)
+                is IntegrityServiceException -> return fromIntegrityException(current)
                 // The SDK could not parse what firebaseappcheck.googleapis.com
                 // sent back - an HTML error page from the edge, a captive
                 // portal - and has already put its own RetryManager into
@@ -315,6 +315,23 @@ actual class AppCheckTokenProvider actual constructor() {
                 reason = AppCheckFailureReason.UNKNOWN,
                 detail = error::class.simpleName ?: "unknown",
             )
+    }
+
+    /**
+     * Keeps the exception itself when Play says it can fix it: the outdated
+     * Play Store or services, the missing Google account, a Play network error.
+     * Play's fix-it dialog (`IntegrityRemediator`) needs that very exception,
+     * so it rides to the sign-in screen as the failure's cause.
+     */
+    private fun fromIntegrityException(
+        error: IntegrityServiceException,
+    ): AppCheckTokenResult.Failure {
+        val failure = fromIntegrityErrorCode(error.errorCode)
+        if (!error.isRemediable) return failure
+        return failure.copy(
+            detail = "${failure.detail}$REMEDIABLE_DETAIL_SUFFIX",
+            remediableCause = error,
+        )
     }
 
     /**
@@ -459,6 +476,9 @@ actual class AppCheckTokenProvider actual constructor() {
 
         /** Keeps a diagnostic detail loggable rather than a response dump. */
         private const val MAX_DETAIL_LENGTH = 200
+
+        /** Marks, in logs, an integrity error Play offered to fix. */
+        private const val REMEDIABLE_DETAIL_SUFFIX = ":remediable"
 
         /**
          * Literal from `com.google.firebase.appcheck.internal.NetworkClient`,
