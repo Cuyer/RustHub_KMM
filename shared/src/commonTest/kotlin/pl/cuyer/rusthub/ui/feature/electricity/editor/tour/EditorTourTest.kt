@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.ui.feature.electricity.editor.tour
 
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityTour
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -53,5 +54,28 @@ class EditorTourTest {
         val onScreen: Set<Any> = setOf(TourStep.SIMULATE, TourStep.SPEED)
         assertEquals(TourStep.SIMULATE, nextTourStep(ElectricityTour.EDITOR.steps, null, onScreen))
         assertNull(nextTourStep(ElectricityTour.EDITOR.steps, TourStep.SIMULATE, onScreen))
+    }
+
+    @Test
+    fun `a step Reveal refuses is passed over`() = runTest {
+        val steps = ElectricityTour.EDITOR.steps
+        val onScreen: Set<Any> = steps.toSet()
+        val asked = mutableListOf<TourStep>()
+
+        val shown = revealNextStep(steps, TourStep.ADD, { onScreen }) { step ->
+            asked += step
+            step != TourStep.WIRE
+        }
+
+        assertEquals(TourStep.SUMMARY, shown)
+        assertEquals(listOf(TourStep.WIRE, TourStep.SUMMARY), asked)
+    }
+
+    @Test
+    fun `nothing is revealed when every step left is refused`() = runTest {
+        val steps = ElectricityTour.SIMULATION.steps
+        val onScreen: Set<Any> = steps.toSet()
+
+        assertNull(revealNextStep(steps, null, { onScreen }) { false })
     }
 }

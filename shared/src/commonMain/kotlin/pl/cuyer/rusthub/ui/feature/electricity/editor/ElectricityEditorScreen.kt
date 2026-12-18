@@ -411,6 +411,11 @@ private fun EditorReady(
                     onAction = onAction,
                     onRename = { dialog = EditorDialog.RENAME },
                     onDelete = { dialog = EditorDialog.DELETE },
+                    // The tour waits for a closed sheet; asked for, it closes the sheet itself.
+                    onShowGuide = {
+                        closeSheet()
+                        onAction(ElectricityEditorAction.ShowTour)
+                    },
                 )
             },
             bottomBar = {
