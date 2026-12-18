@@ -156,5 +156,11 @@ sealed interface AppCheckTokenResult {
          * to fail again, because the SDK is already backing off from it.
          */
         val retryable: Boolean = reason.isTransient,
+        /**
+         * The platform error, kept only when the platform can offer the user a
+         * fix for it: on Android, a Play Integrity error that `isRemediable()`.
+         * Travels to the screen on `AppCheckUnavailableException.cause`.
+         */
+        val remediableCause: Throwable? = null,
     ) : AppCheckTokenResult
 }

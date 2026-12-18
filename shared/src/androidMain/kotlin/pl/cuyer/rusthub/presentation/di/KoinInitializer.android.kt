@@ -67,6 +67,7 @@ import pl.cuyer.rusthub.util.RaidReminderScheduler
 import pl.cuyer.rusthub.util.AlarmScheduler
 import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.AppCheckTokenProvider
+import pl.cuyer.rusthub.util.IntegrityRemediator
 import pl.cuyer.rusthub.util.AppleAuthClient
 import pl.cuyer.rusthub.util.BannerAdSlotManager
 import pl.cuyer.rusthub.util.ClipboardHandler
@@ -155,6 +156,7 @@ actual fun platformModule(passphrase: String): Module {
         }
         single<SecureTokenStorage> { AndroidSecureTokenStorage(androidContext(), get()) }
         single { AppCheckTokenProvider() }
+        single { IntegrityRemediator(androidContext(), get<ActivityProvider>()) }
         single {
             val previous = allowThreadDiskReads()
             try {
@@ -269,6 +271,7 @@ actual fun platformModule(passphrase: String): Module {
                 remoteConfig = get(),
                 connectivityObserver = get(),
                 analytics = get(),
+                integrityRemediator = get(),
             )
         }
         viewModel { (email: String, exists: Boolean, provider: AuthProvider?) ->
@@ -295,6 +298,7 @@ actual fun platformModule(passphrase: String): Module {
                 stringProvider = get(),
                 connectivityObserver = get(),
                 analytics = get(),
+                integrityRemediator = get(),
             )
         }
         viewModel {

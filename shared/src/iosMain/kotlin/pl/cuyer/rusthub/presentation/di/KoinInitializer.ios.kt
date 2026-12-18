@@ -64,6 +64,7 @@ import pl.cuyer.rusthub.util.RaidReminderScheduler
 import pl.cuyer.rusthub.util.AlarmScheduler
 import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.AppCheckTokenProvider
+import pl.cuyer.rusthub.util.IntegrityRemediator
 import pl.cuyer.rusthub.util.AppleAuthClient
 import pl.cuyer.rusthub.util.ClipboardHandler
 import pl.cuyer.rusthub.util.ConnectivityObserver
@@ -102,6 +103,7 @@ actual fun platformModule(passphrase: String): Module = module {
     single<RestoreCredentialStore> { NoRestoreCredentialStore }
     single<SecureTokenStorage> { IosSecureTokenStorage(json = get()) }
     single { AppCheckTokenProvider() }
+    single { IntegrityRemediator() }
     single { HttpClientFactory(get(), get(), get(), get()).create() }
     single { TokenRefresher() }
     single { ClipboardHandler() }
@@ -332,6 +334,7 @@ actual fun platformModule(passphrase: String): Module = module {
             remoteConfig = get(),
             connectivityObserver = get(),
             analytics = get(),
+            integrityRemediator = get(),
         )
     }
     factory { (email: String, exists: Boolean, provider: AuthProvider?) ->
@@ -358,6 +361,7 @@ actual fun platformModule(passphrase: String): Module = module {
             stringProvider = get(),
             connectivityObserver = get(),
             analytics = get(),
+            integrityRemediator = get(),
         )
     }
     factory {
