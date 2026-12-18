@@ -36,6 +36,7 @@ private fun PlanPushResultDto.toDomain(): PlanPushOutcome? {
         status = known,
         version = version,
         current = current?.toDomain(),
+        reason = reason,
     )
 }
 

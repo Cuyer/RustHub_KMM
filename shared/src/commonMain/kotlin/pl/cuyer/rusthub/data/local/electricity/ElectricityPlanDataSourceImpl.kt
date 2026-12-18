@@ -134,6 +134,36 @@ class ElectricityPlanDataSourceImpl(
         if (deleted) onLocalChange()
     }
 
+    override suspend fun saveCopy(
+        plan: ElectricityPlan,
+        copyId: String,
+        name: String,
+    ): PlanWriteResult {
+        return withContext(Dispatchers.IO) {
+            safeQueryAsync(PlanWriteResult.FAILED) {
+                writeTransaction {
+                    val stored = planDao.get(copyId)
+                    if (stored == null) {
+                        val copy = plan.copy(id = copyId, name = name)
+                        planDao.insert(
+                            ElectricityPlanEntity(
+                                id = copyId,
+                                name = name,
+                                updated_at = copy.updatedAtMs,
+                                element_count = copy.elements.size.toLong(),
+                                imported = false,
+                                payload = ElectricityPlanCodec.encode(copy),
+                            ),
+                        )
+                    } else {
+                        rewrite(plan.copy(id = copyId, name = stored.name))
+                    }
+                    PlanWriteResult.SAVED
+                }
+            }
+        }.also { if (it == PlanWriteResult.SAVED) onLocalChange() }
+    }
+
     private suspend fun rewrite(plan: ElectricityPlan) {
         planDao.update(
             id = plan.id,

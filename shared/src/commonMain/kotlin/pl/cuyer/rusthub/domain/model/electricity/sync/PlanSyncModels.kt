@@ -28,6 +28,8 @@ data class PlanPushOutcome(
     val status: PlanPushStatus,
     val version: Long?,
     val current: RemotePlan?,
+    /** The server's words for an INVALID answer; never plan content. */
+    val reason: String? = null,
 )
 
 /** One sync response: push results plus up to a page of changes above the sent cursor. */

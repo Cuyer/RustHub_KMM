@@ -108,6 +108,7 @@ abstract class RustHubDatabase : RoomDatabase() {
     abstract fun consoleSearchQueryDao(): ConsoleSearchQueryDao
     abstract fun electricityComponentDao(): ElectricityComponentDao
     abstract fun electricityPlanDao(): ElectricityPlanDao
+    abstract fun electricityPlanSyncDao(): ElectricityPlanSyncDao
 }
 
 @Suppress("KotlinNoActualForExpect")

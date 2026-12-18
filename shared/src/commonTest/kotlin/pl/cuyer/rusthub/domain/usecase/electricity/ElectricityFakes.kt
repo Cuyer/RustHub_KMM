@@ -81,6 +81,19 @@ class FakePlanDataSource : ElectricityPlanDataSource {
         plans.remove(id)
         changes.value++
     }
+
+    override suspend fun saveCopy(
+        plan: ElectricityPlan,
+        copyId: String,
+        name: String,
+    ): PlanWriteResult {
+        val stored = (plans[copyId]?.first as? PlanDecodeResult.Decoded)?.plan
+        plans[copyId] = PlanDecodeResult.Decoded(
+            plan.copy(id = copyId, name = stored?.name ?: name),
+        ) to false
+        changes.value++
+        return PlanWriteResult.SAVED
+    }
 }
 
 /** The cached catalog; a replace emits again, like Room's flow. */

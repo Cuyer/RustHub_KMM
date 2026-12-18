@@ -57,12 +57,14 @@ class ElectricityPlanSyncClientTest {
         },
     )
 
-    private fun MockRequestHandleScope.json(body: String, status: HttpStatusCode = HttpStatusCode.OK) =
-        respond(
-            content = body,
-            status = status,
-            headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
-        )
+    private fun MockRequestHandleScope.json(
+        body: String,
+        status: HttpStatusCode = HttpStatusCode.OK,
+    ) = respond(
+        content = body,
+        status = status,
+        headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+    )
 
     private fun MockRequestHandleScope.status(code: Int) =
         respond(content = "", status = HttpStatusCode.fromValue(code))
@@ -98,7 +100,8 @@ class ElectricityPlanSyncClientTest {
                 """{"results":[
                     {"id":"a","status":"APPLIED","version":4},
                     {"id":"b","status":"CONFLICT",
-                     "current":{"id":"b","version":9,"deleted":false,"plan":{ "id": "b", "x": 1.0 }}},
+                     "current":{"id":"b","version":9,"deleted":false,
+                                "plan":{ "id": "b", "x": 1.0 }}},
                     {"id":"c","status":"LIMIT"},
                     {"id":"d","status":"INVALID","reason":"too big"}],
                   "changes":[{"id":"e","version":10,"deleted":true}],
@@ -118,7 +121,7 @@ class ElectricityPlanSyncClientTest {
                             RemotePlan("b", 9, false, """{"id":"b","x":1.0}"""),
                         ),
                         PlanPushOutcome("c", PlanPushStatus.LIMIT, null, null),
-                        PlanPushOutcome("d", PlanPushStatus.INVALID, null, null),
+                        PlanPushOutcome("d", PlanPushStatus.INVALID, null, null, "too big"),
                     ),
                     changes = listOf(RemotePlan("e", 10, true, null)),
                     cursor = 10,
@@ -141,7 +144,10 @@ class ElectricityPlanSyncClientTest {
         }.sync(cursor = 0, push = emptyList())
 
         val page = assertIs<PlanSyncOutcome.Page>(outcome).page
-        assertEquals(PlanPushOutcome("a", PlanPushStatus.CONFLICT, null, null), page.results.single())
+        assertEquals(
+            PlanPushOutcome("a", PlanPushStatus.CONFLICT, null, null),
+            page.results.single(),
+        )
     }
 
     @Test

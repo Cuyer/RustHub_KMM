@@ -13,6 +13,7 @@ import database.ConsoleServerEntity
 import database.ElectricityComponentEntity
 import database.ElectricityPlanDeleteEntity
 import database.ElectricityPlanEntity
+import database.ElectricityPlanSyncStateEntity
 import database.ElectricityPlanRow
 import database.FavouriteSyncEntity
 import database.FiltersEntity
@@ -754,4 +755,88 @@ interface ElectricityPlanDao {
 
     @Query("SELECT * FROM electricityPlanDeleteEntity WHERE id = :id")
     suspend fun getPendingDelete(id: String): ElectricityPlanDeleteEntity?
+}
+
+/** Plan sync's bookkeeping, used by `ElectricityPlanSyncStoreImpl`. */
+@Dao
+interface ElectricityPlanSyncDao {
+    @Query("SELECT * FROM electricityPlanEntity WHERE id = :id")
+    suspend fun getPlan(id: String): ElectricityPlanEntity?
+
+    @Upsert
+    suspend fun upsertPlan(entity: ElectricityPlanEntity)
+
+    @Query("DELETE FROM electricityPlanEntity WHERE id = :id")
+    suspend fun deletePlan(id: String)
+
+    @Query(
+        "SELECT id FROM electricityPlanEntity WHERE sync_state = 'PENDING' " +
+            "ORDER BY updated_at ASC, id ASC"
+    )
+    suspend fun pendingPlanIds(): List<String>
+
+    @Query("UPDATE electricityPlanEntity SET sync_state = :state WHERE id = :id")
+    suspend fun setState(id: String, state: String)
+
+    @Query("UPDATE electricityPlanEntity SET unacked_hashes = :hashes WHERE id = :id")
+    suspend fun setUnacked(id: String, hashes: String?)
+
+    @Query(
+        "UPDATE electricityPlanEntity SET server_version = :version, sync_state = :state, " +
+            "unacked_hashes = NULL WHERE id = :id"
+    )
+    suspend fun markServerVersion(id: String, version: Long?, state: String)
+
+    @Query("UPDATE electricityPlanEntity SET sync_state = 'INVALID' WHERE id IN (:ids)")
+    suspend fun markInvalid(ids: List<String>)
+
+    @Query(
+        "UPDATE electricityPlanEntity SET sync_state = 'PENDING' WHERE sync_state = 'OVER_LIMIT'"
+    )
+    suspend fun releaseOverLimit()
+
+    @Query(
+        "UPDATE electricityPlanEntity SET server_version = NULL, unacked_hashes = NULL, " +
+            "sync_state = 'PENDING'"
+    )
+    suspend fun forgetServerState()
+
+    @Query("DELETE FROM electricityPlanEntity WHERE sync_state = 'SYNCED'")
+    suspend fun deleteSyncedPlans()
+
+    @Query("DELETE FROM electricityPlanEntity")
+    suspend fun deleteAllPlans()
+
+    @Query(
+        "SELECT (SELECT COUNT(*) FROM electricityPlanDeleteEntity) + " +
+            "(SELECT COUNT(*) FROM electricityPlanEntity WHERE sync_state = 'PENDING')"
+    )
+    suspend fun pendingCount(): Int
+
+    @Query("SELECT * FROM electricityPlanDeleteEntity ORDER BY id ASC")
+    suspend fun pendingDeletes(): List<ElectricityPlanDeleteEntity>
+
+    @Query("SELECT * FROM electricityPlanDeleteEntity WHERE id = :id")
+    suspend fun getPendingDelete(id: String): ElectricityPlanDeleteEntity?
+
+    @Upsert
+    suspend fun upsertPendingDelete(entity: ElectricityPlanDeleteEntity)
+
+    @Query("DELETE FROM electricityPlanDeleteEntity WHERE id = :id")
+    suspend fun deletePendingDelete(id: String)
+
+    @Query("DELETE FROM electricityPlanDeleteEntity")
+    suspend fun deleteAllPendingDeletes()
+
+    @Query("SELECT * FROM electricityPlanSyncStateEntity WHERE id = 0")
+    suspend fun getCheckpoint(): ElectricityPlanSyncStateEntity?
+
+    @Query("SELECT * FROM electricityPlanSyncStateEntity WHERE id = 0")
+    fun observeCheckpoint(): Flow<ElectricityPlanSyncStateEntity?>
+
+    @Upsert
+    suspend fun upsertCheckpoint(entity: ElectricityPlanSyncStateEntity)
+
+    @Query("DELETE FROM electricityPlanSyncStateEntity")
+    suspend fun deleteCheckpoint()
 }

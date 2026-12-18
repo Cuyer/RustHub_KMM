@@ -198,6 +198,10 @@ import pl.cuyer.rusthub.domain.usecase.electricity.StartElectricitySimulationUse
 import pl.cuyer.rusthub.domain.usecase.electricity.RefreshElectricityCatalogUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.RenameElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.SaveElectricityPlanUseCase
+import pl.cuyer.rusthub.domain.model.electricity.sync.ElectricityPlanEditGuard
+import pl.cuyer.rusthub.util.StringProvider
+import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.electricity_plan_conflict_name
 import pl.cuyer.rusthub.domain.usecase.electricity.SetBaseSegmentUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.SetElectricityTourSeenUseCase
 import pl.cuyer.rusthub.domain.usecase.farming.ClearClonesUseCase
@@ -339,7 +343,17 @@ val appModule = module {
     single { ObserveElectricityPlansUseCase(get()) }
     single { GetElectricityPlanUseCase(get()) }
     single { CreateElectricityPlanUseCase(get()) }
-    single { SaveElectricityPlanUseCase(get()) }
+    single { ElectricityPlanEditGuard() }
+    single {
+        val strings = get<StringProvider>()
+        SaveElectricityPlanUseCase(
+            dataSource = get(),
+            guard = get(),
+            conflictName = { name ->
+                strings.get(SharedRes.strings.electricity_plan_conflict_name, name)
+            },
+        )
+    }
     single { RenameElectricityPlanUseCase(get()) }
     single { DuplicateElectricityPlanUseCase(get()) }
     single { DeleteElectricityPlanUseCase(get()) }
