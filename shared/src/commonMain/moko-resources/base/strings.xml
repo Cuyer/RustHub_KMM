@@ -1305,7 +1305,7 @@
     <string name="electricity_category_test_note">Not obtainable in the game. For testing circuits.</string>
     <string name="electricity_palette_power_draw">uses %1$d rW</string>
     <string name="electricity_tour_add">Add parts here. Tap one to place it in the middle of the plan, or hold it and drag it into place.</string>
-    <string name="electricity_tour_wire">Wire mode: tap a socket, then the socket the wire goes to.</string>
+    <string name="electricity_tour_wire">Wire mode: tap two sockets, one after the other, to connect them.</string>
     <string name="electricity_tour_summary">Power made and used, and any problems. Tap the clock to set the start time.</string>
     <string name="electricity_tour_simulate">Run the circuit through the day and night.</string>
     <string name="electricity_tour_speed">How fast game time runs.</string>

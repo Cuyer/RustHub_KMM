@@ -970,7 +970,7 @@
     <string name="electricity_category_test_note">No se puede conseguir en el juego. Para probar circuitos.</string>
     <string name="electricity_palette_power_draw">consume %1$d rW</string>
     <string name="electricity_tour_add">Aquí añades piezas. Toca una para colocarla en el centro del plan, o mantenla pulsada y arrástrala a su sitio.</string>
-    <string name="electricity_tour_wire">Modo cable: toca un enchufe y luego el enchufe al que va el cable.</string>
+    <string name="electricity_tour_wire">Modo cable: toca dos enchufes, uno tras otro, para conectarlos.</string>
     <string name="electricity_tour_summary">Energía generada y consumida, y los problemas que haya. Toca el reloj para fijar la hora de inicio.</string>
     <string name="electricity_tour_simulate">Haz funcionar el circuito de día y de noche.</string>
     <string name="electricity_tour_speed">Lo rápido que pasa el tiempo del juego.</string>

@@ -969,7 +969,7 @@
     <string name="electricity_category_test_note">Não pode ser obtido no jogo. Para testar circuitos.</string>
     <string name="electricity_palette_power_draw">consome %1$d rW</string>
     <string name="electricity_tour_add">Adicione peças aqui. Toque em uma para colocá-la no centro do plano, ou segure e arraste até o lugar.</string>
-    <string name="electricity_tour_wire">Modo fio: toque em um soquete e depois no soquete para onde vai o fio.</string>
+    <string name="electricity_tour_wire">Modo fio: toque em dois soquetes, um depois do outro, para ligá-los.</string>
     <string name="electricity_tour_summary">Energia gerada e consumida, e eventuais problemas. Toque no relógio para definir a hora de início.</string>
     <string name="electricity_tour_simulate">Rode o circuito durante o dia e a noite.</string>
     <string name="electricity_tour_speed">A velocidade com que passa o tempo do jogo.</string>

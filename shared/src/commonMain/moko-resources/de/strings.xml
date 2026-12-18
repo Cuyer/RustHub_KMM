@@ -970,7 +970,7 @@
     <string name="electricity_category_test_note">Im Spiel nicht erhältlich. Zum Testen von Schaltungen.</string>
     <string name="electricity_palette_power_draw">verbraucht %1$d rW</string>
     <string name="electricity_tour_add">Hier fügst du Teile hinzu. Tippe auf eines, um es in die Mitte des Plans zu setzen, oder halte es gedrückt und zieh es an seinen Platz.</string>
-    <string name="electricity_tour_wire">Kabelmodus: Tippe auf eine Buchse, dann auf die Buchse, zu der das Kabel führt.</string>
+    <string name="electricity_tour_wire">Kabelmodus: Tippe nacheinander auf zwei Buchsen, um sie zu verbinden.</string>
     <string name="electricity_tour_summary">Erzeugter und verbrauchter Strom und etwaige Probleme. Tippe auf die Uhr, um die Startzeit festzulegen.</string>
     <string name="electricity_tour_simulate">Lass die Schaltung durch Tag und Nacht laufen.</string>
     <string name="electricity_tour_speed">Wie schnell die Spielzeit vergeht.</string>
