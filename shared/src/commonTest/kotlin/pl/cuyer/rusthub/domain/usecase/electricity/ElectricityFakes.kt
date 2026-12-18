@@ -174,14 +174,19 @@ class FakePlanSyncStore(
 
     override fun observeCheckpoint(): Flow<PlanSyncCheckpoint> = checkpointState
 
-    override suspend fun adoptAccount(ownerId: String) = Unit
+    override suspend fun adoptAccount(ownerId: String): Long = 0
+
+    override fun syncEpoch(): Long = 0
 
     override suspend fun nextPush(maxCount: Int, maxBytes: Int): List<PushedPlan> = emptyList()
 
-    override suspend fun applyResults(pushed: List<PushedPlan>, results: List<PlanPushOutcome>) =
-        Unit
+    override suspend fun applyResults(
+        pushed: List<PushedPlan>,
+        results: List<PlanPushOutcome>,
+        epoch: Long?,
+    ) = Unit
 
-    override suspend fun applyChanges(changes: List<RemotePlan>) = Unit
+    override suspend fun applyChanges(changes: List<RemotePlan>, epoch: Long?) = Unit
 
     override suspend fun finishPage(
         cursor: Long,
@@ -189,9 +194,10 @@ class FakePlanSyncStore(
         livePlans: Int,
         limit: Int,
         nowMs: Long,
+        epoch: Long?,
     ) = Unit
 
-    override suspend fun markAttempt(failed: Boolean) {
+    override suspend fun markAttempt(failed: Boolean, epoch: Long?) {
         checkpointState.value = checkpointState.value.copy(lastAttemptFailed = failed)
     }
 
@@ -199,7 +205,7 @@ class FakePlanSyncStore(
 
     override suspend fun hasPendingWork(): Boolean = pending
 
-    override suspend fun dropSyncedPlans() {
+    override suspend fun dropSyncedPlans(leavingOwnerId: String) {
         droppedSynced++
     }
 

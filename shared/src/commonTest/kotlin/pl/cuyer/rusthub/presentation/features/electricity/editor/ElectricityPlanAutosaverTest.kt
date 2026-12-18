@@ -1,5 +1,9 @@
 package pl.cuyer.rusthub.presentation.features.electricity.editor
 
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlin.test.assertNotNull
 import pl.cuyer.rusthub.domain.model.electricity.sync.ElectricityPlanEditGuard
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -200,4 +204,28 @@ class ElectricityPlanAutosaverTest {
         assertFalse(guard.withLock { guard.isOpen("p") })
         assertEquals(0, released)
     }
+
+    @Test
+    fun `reopening a plan waits for the closing editor and starts without its redirect`() =
+        runTest {
+            val guard = ElectricityPlanEditGuard()
+            val autosaver = ElectricityPlanAutosaver(
+                save = SaveElectricityPlanUseCase(source, FixedClock(500), guard),
+                scope = backgroundScope,
+                guard = guard,
+            )
+            autosaver.open("p")
+            guard.withLock { guard.redirect("p", "copy") }
+            autosaver.schedule(plan(startHour = 6.0))
+
+            autosaver.release("p")
+            // The new editor opens before the closing one's release got to run.
+            val reopened = async(start = CoroutineStart.UNDISPATCHED) { autosaver.open("p") }
+            advanceUntilIdle()
+            reopened.await()
+
+            assertNotNull(source.stored("copy"))
+            assertNull(guard.withLock { guard.copyIdFor("p") })
+            assertTrue(guard.withLock { guard.isOpen("p") })
+        }
 }

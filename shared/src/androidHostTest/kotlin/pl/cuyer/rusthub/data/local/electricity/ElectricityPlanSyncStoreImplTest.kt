@@ -404,7 +404,7 @@ class ElectricityPlanSyncStoreImplTest {
         db.electricityPlanDao().upsertPendingDelete(ElectricityPlanDeleteEntity("gone", 2, null))
         store.finishPage(cursor = 9, hasMore = false, livePlans = 2, limit = 100, nowMs = 50)
 
-        store.dropSyncedPlans()
+        store.dropSyncedPlans("me")
 
         assertNull(row("synced"))
         assertEquals(2L, row("pending")?.server_version)
@@ -499,5 +499,50 @@ class ElectricityPlanSyncStoreImplTest {
         assertEquals(theirs, decoded("a"))
         assertEquals(2, decoded("copy1")?.elements?.size)
         assertEquals(1, conflicts)
+    }
+
+    @Test
+    fun aPageThatLandsAfterSignOutLeavesTheResetCursor() = runBlocking {
+        val run = store.adoptAccount("me")
+        seed(plan("a"), SYNCED, serverVersion = 4)
+
+        store.dropSyncedPlans("me")
+        store.applyChanges(listOf(live(plan("b"), 7)), epoch = run)
+        store.finishPage(cursor = 9, hasMore = false, livePlans = 2, limit = 100, nowMs = 50,
+            epoch = run)
+        store.markAttempt(failed = true, epoch = run)
+
+        assertEquals(0, store.checkpoint().cursor)
+        assertFalse(store.checkpoint().lastAttemptFailed)
+        assertNull(row("b"))
+    }
+
+    @Test
+    fun answersThatLandAfterClearingAreDropped() = runBlocking {
+        val run = store.adoptAccount("me")
+        seed(plan("a"), PENDING, serverVersion = null)
+        val pushed = store.nextPush(maxCount = 20, maxBytes = 1_048_576)
+
+        store.clearAll()
+        store.applyResults(
+            pushed,
+            listOf(PlanPushOutcome("a", PlanPushStatus.APPLIED, 3, null)),
+            epoch = run,
+        )
+        store.applyChanges(listOf(live(plan("b"), 7)), epoch = run)
+
+        assertNull(row("a"))
+        assertNull(row("b"))
+    }
+
+    @Test
+    fun signingOutOfAnAccountThatDoesNotOwnThePlansDropsNothing() = runBlocking {
+        store.adoptAccount("guest")
+        seed(plan("a"), SYNCED, serverVersion = 4)
+        store.finishPage(cursor = 9, hasMore = false, livePlans = 1, limit = 100, nowMs = 50)
+
+        store.dropSyncedPlans("full")
+
+        assertEquals(4L, row("a")?.server_version)
     }
 }
