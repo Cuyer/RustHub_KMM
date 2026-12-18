@@ -333,7 +333,14 @@ val appModule = module {
     }
     single<ElectricityPlanSyncRepository> { ElectricityPlanSyncClientImpl(get()) }
     factory { ElectricityPlanSyncWork(get(), get(), get()) }
-    single { RequestElectricityPlanSyncUseCase(get(), get()) }
+    single {
+        val auth = lazy { get<AuthDataSource>() }
+        RequestElectricityPlanSyncUseCase(
+            store = get(),
+            scheduler = get(),
+            currentAccountId = { auth.value.getUserOnce()?.obfuscatedId },
+        )
+    }
     single { ObserveElectricityPlanSyncUseCase(get(), get<ConnectivityObserver>().isConnected) }
     // Thresholds stay at their defaults rather than being resolved from the graph.
     // The glyph classifier is platform-provided; only Android binds one today.

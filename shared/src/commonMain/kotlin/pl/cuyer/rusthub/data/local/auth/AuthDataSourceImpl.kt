@@ -119,9 +119,11 @@ class AuthDataSourceImpl(
             deleteStep("cancel_plan_sync") { planSyncScheduler.cancel() }
             // Electricity plans the server holds leave with a full account and come back with
             // it; plans it does not hold stay for whoever signs in next. A guest (or an account
-            // we cannot read) keeps every plan: nobody can sign back in to a guest.
-            if (leaving != null && leaving.provider != AuthProvider.ANONYMOUS) {
-                deleteStep("drop_synced_plans") { planSyncStore.dropSyncedPlans() }
+            // we cannot read) keeps every plan: nobody can sign back in to a guest. The store
+            // also keeps plans synced with an account other than the one leaving.
+            val leavingAccount = leaving?.obfuscatedId
+            if (leavingAccount != null && leaving.provider != AuthProvider.ANONYMOUS) {
+                deleteStep("drop_synced_plans") { planSyncStore.dropSyncedPlans(leavingAccount) }
             }
             deleteStep("clear_token_refresher") { tokenRefresher.clear() }
             CrashReporter.setUserId(null)

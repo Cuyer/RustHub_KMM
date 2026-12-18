@@ -87,9 +87,10 @@ class AuthDataSourceImplPlanTest {
         unmockkStatic(FirebaseCrashlytics::class)
     }
 
-    private suspend fun signIn(provider: AuthProvider) = auth.insertUser(
-        email = null, username = "player", accessToken = "access", refreshToken = "refresh",
-        obfuscatedId = "account", provider = provider, subscribed = false,
+    private suspend fun signIn(provider: AuthProvider, account: String = "account") =
+        auth.insertUser(
+        email = null, username = account, accessToken = "access", refreshToken = "refresh",
+        obfuscatedId = account, provider = provider, subscribed = false,
         emailConfirmed = true, accountDurability = AccountDurability.Unknown,
         anonymousExpiresAt = null,
     )
@@ -110,8 +111,8 @@ class AuthDataSourceImplPlanTest {
         )
     }
 
-    private suspend fun seedSyncedAndUnsynced() {
-        store.adoptAccount("account")
+    private suspend fun seedSyncedAndUnsynced(owner: String = "account") {
+        store.adoptAccount(owner)
         seed("synced", PlanSyncState.SYNCED, serverVersion = 3)
         seed("edited", PlanSyncState.PENDING, serverVersion = 4)
         seed("new", PlanSyncState.PENDING, serverVersion = null)
@@ -148,6 +149,21 @@ class AuthDataSourceImplPlanTest {
         assertNotNull(row("new"))
         assertEquals(1, scheduler.cancelled)
     }
+
+    @Test
+    fun `a full account that never synced leaves a guest's plans alone on sign-out`() =
+        runBlocking {
+            signIn(AuthProvider.ANONYMOUS, account = "guest")
+            seedSyncedAndUnsynced(owner = "guest")
+            auth.clearLocalUserData()
+            signIn(AuthProvider.GOOGLE, account = "full")
+
+            auth.deleteUser()
+
+            assertNotNull(row("synced"))
+            assertNotNull(row("edited"))
+            assertNotNull(row("new"))
+        }
 
     @Test
     fun `switching away from a guest leaves plans for the next account`() = runBlocking {

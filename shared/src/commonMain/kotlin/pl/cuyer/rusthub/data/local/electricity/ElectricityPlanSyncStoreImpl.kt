@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.data.local.electricity
 
+import kotlin.concurrent.Volatile
 import database.ElectricityPlanDeleteEntity
 import database.ElectricityPlanEntity
 import database.ElectricityPlanSyncStateEntity
@@ -50,6 +51,15 @@ class ElectricityPlanSyncStoreImpl(
 
     private val dao = db.electricityPlanSyncDao()
 
+    // Changed only inside write transactions, which run one at a time.
+    @Volatile
+    private var epoch = 0L
+
+    override fun syncEpoch(): Long = epoch
+
+    /** Inside a write transaction only: whether [runEpoch] may still write. */
+    private fun current(runEpoch: Long?): Boolean = runEpoch == null || runEpoch == epoch
+
     override suspend fun checkpoint(): PlanSyncCheckpoint = io {
         dao.getCheckpoint()?.toCheckpoint() ?: PlanSyncCheckpoint()
     }
@@ -57,12 +67,15 @@ class ElectricityPlanSyncStoreImpl(
     override fun observeCheckpoint(): Flow<PlanSyncCheckpoint> =
         dao.observeCheckpoint().map { it?.toCheckpoint() ?: PlanSyncCheckpoint() }
 
-    override suspend fun adoptAccount(ownerId: String) = io {
+    override suspend fun adoptAccount(ownerId: String): Long = io {
         writeTransaction {
-            if (dao.getCheckpoint()?.owner_id == ownerId) return@writeTransaction
-            dao.forgetServerState()
-            dao.deleteAllPendingDeletes()
-            dao.upsertCheckpoint(PlanSyncCheckpoint(ownerId = ownerId).toEntity())
+            if (dao.getCheckpoint()?.owner_id != ownerId) {
+                epoch++
+                dao.forgetServerState()
+                dao.deleteAllPendingDeletes()
+                dao.upsertCheckpoint(PlanSyncCheckpoint(ownerId = ownerId).toEntity())
+            }
+            epoch
         }
     }
 
@@ -100,11 +113,16 @@ class ElectricityPlanSyncStoreImpl(
         }
     }
 
-    override suspend fun applyResults(pushed: List<PushedPlan>, results: List<PlanPushOutcome>) {
+    override suspend fun applyResults(
+        pushed: List<PushedPlan>,
+        results: List<PlanPushOutcome>,
+        epoch: Long?,
+    ) {
         val byId = pushed.associateBy { it.entry.id }
         io {
             guard.withLock {
                 writeTransaction {
+                    if (!current(epoch)) return@writeTransaction
                     for (result in results) {
                         val sent = byId[result.id] ?: continue
                         if (sent.entry.deleted) {
@@ -118,9 +136,10 @@ class ElectricityPlanSyncStoreImpl(
         }
     }
 
-    override suspend fun applyChanges(changes: List<RemotePlan>) = io {
+    override suspend fun applyChanges(changes: List<RemotePlan>, epoch: Long?) = io {
         guard.withLock {
             writeTransaction {
+                if (!current(epoch)) return@writeTransaction
                 for (change in changes) settle(change, fromConflict = false)
             }
         }
@@ -132,8 +151,10 @@ class ElectricityPlanSyncStoreImpl(
         livePlans: Int,
         limit: Int,
         nowMs: Long,
+        epoch: Long?,
     ) = io {
         writeTransaction {
+            if (!current(epoch)) return@writeTransaction
             val stored = dao.getCheckpoint()?.toCheckpoint() ?: PlanSyncCheckpoint()
             val updated = stored.copy(
                 cursor = cursor,
@@ -145,8 +166,9 @@ class ElectricityPlanSyncStoreImpl(
         }
     }
 
-    override suspend fun markAttempt(failed: Boolean) = io {
+    override suspend fun markAttempt(failed: Boolean, epoch: Long?) = io {
         writeTransaction {
+            if (!current(epoch)) return@writeTransaction
             val stored = dao.getCheckpoint()?.toCheckpoint() ?: PlanSyncCheckpoint()
             dao.upsertCheckpoint(stored.copy(lastAttemptFailed = failed).toEntity())
         }
@@ -158,16 +180,20 @@ class ElectricityPlanSyncStoreImpl(
 
     override suspend fun hasPendingWork(): Boolean = io { dao.pendingCount() > 0 }
 
-    override suspend fun dropSyncedPlans() = io {
+    override suspend fun dropSyncedPlans(leavingOwnerId: String) = io {
         writeTransaction {
-            dao.deleteSyncedPlans()
+            epoch++
             val stored = dao.getCheckpoint()?.toCheckpoint() ?: PlanSyncCheckpoint()
+            // Synced with another account (or never): not the leaving account's to take.
+            if (stored.ownerId != leavingOwnerId) return@writeTransaction
+            dao.deleteSyncedPlans()
             dao.upsertCheckpoint(stored.copy(cursor = 0, lastPullAtMs = 0).toEntity())
         }
     }
 
     override suspend fun clearAll() = io {
         writeTransaction {
+            epoch++
             dao.deleteAllPlans()
             dao.deleteAllPendingDeletes()
             dao.deleteCheckpoint()

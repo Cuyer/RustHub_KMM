@@ -150,7 +150,7 @@ class ElectricityPlanSyncWorkTest {
     @Test
     fun aBusyOrThrottledServerMeansRetryLater() = runTest {
         plans.insert(plan("a"), imported = false)
-        repository.script += { _, _ -> PlanSyncOutcome.RetryLater }
+        repository.script.add { _, _ -> PlanSyncOutcome.RetryLater }
 
         assertEquals(BackgroundWorkResult.RETRY, work().run())
 
@@ -162,7 +162,7 @@ class ElectricityPlanSyncWorkTest {
     @Test
     fun aSignedOutAnswerEndsTheRunQuietly() = runTest {
         plans.insert(plan("a"), imported = false)
-        repository.script += { _, _ -> PlanSyncOutcome.SignedOut }
+        repository.script.add { _, _ -> PlanSyncOutcome.SignedOut }
 
         assertEquals(BackgroundWorkResult.SUCCESS, work().run())
 
@@ -173,7 +173,7 @@ class ElectricityPlanSyncWorkTest {
     @Test
     fun aRejectedBatchMarksItsPlansInvalidAndGoesOn() = runTest {
         plans.insert(plan("a"), imported = false)
-        repository.script += { _, _ -> PlanSyncOutcome.Rejected }
+        repository.script.add { _, _ -> PlanSyncOutcome.Rejected }
 
         assertEquals(BackgroundWorkResult.SUCCESS, work().run())
 
@@ -188,7 +188,7 @@ class ElectricityPlanSyncWorkTest {
         plans.insert(plan("a"), imported = false)
         work().run()
         plans.delete("a")
-        repository.script += { _, _ -> PlanSyncOutcome.Rejected }
+        repository.script.add { _, _ -> PlanSyncOutcome.Rejected }
 
         assertEquals(BackgroundWorkResult.RETRY, work().run())
 
@@ -200,7 +200,7 @@ class ElectricityPlanSyncWorkTest {
     fun aLostResponseDoesNotMakeAConflictCopy() = runTest {
         plans.insert(plan("a"), imported = false)
         // The server stores the push, then the answer never arrives.
-        repository.script += { cursor, push ->
+        repository.script.add { cursor, push ->
             server.sync(cursor, push)
             PlanSyncOutcome.RetryLater
         }
@@ -252,6 +252,21 @@ class ElectricityPlanSyncWorkTest {
     }
 
     @Test
+    fun aSignOutDuringARunEndsItAndKeepsTheCursorReset() = runTest {
+        plans.insert(plan("a"), imported = false)
+        repository.script.add { cursor, push ->
+            store.dropSyncedPlans("me")
+            server.sync(cursor, push)
+        }
+
+        assertEquals(BackgroundWorkResult.SUCCESS, work().run())
+
+        assertEquals(1, repository.calls.size)
+        assertEquals(0, store.checkpoint().cursor)
+        assertEquals(PlanSyncState.PENDING.name, state("a"))
+    }
+
+    @Test
     fun requestsArePaced() = runTest {
         server.pageSize = 1
         server.put("s1", json(plan("s1")))
@@ -268,7 +283,7 @@ class ElectricityPlanSyncWorkTest {
 
     @Test
     fun aRunThatNeverSettlesStopsAtItsRequestBudget() = runTest {
-        val endless: (Long, List<PlanPushEntry>) -> PlanSyncOutcome = { cursor, _ ->
+        val endless: suspend (Long, List<PlanPushEntry>) -> PlanSyncOutcome = { cursor, _ ->
             PlanSyncOutcome.Page(
                 PlanSyncPage(emptyList(), emptyList(), cursor, true, 0, 100),
             )
@@ -295,7 +310,7 @@ class ElectricityPlanSyncWorkTest {
 
     /** Answers from [script] first, then from [server]; records every call. */
     private class ScriptedRepository(var server: FakeServer) : ElectricityPlanSyncRepository {
-        val script = ArrayDeque<(Long, List<PlanPushEntry>) -> PlanSyncOutcome>()
+        val script = ArrayDeque<suspend (Long, List<PlanPushEntry>) -> PlanSyncOutcome>()
         val calls = mutableListOf<Call>()
         var now: () -> Long = { 0 }
 

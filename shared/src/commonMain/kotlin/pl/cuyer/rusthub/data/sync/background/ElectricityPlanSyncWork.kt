@@ -32,30 +32,34 @@ class ElectricityPlanSyncWork(
     override suspend fun run(): BackgroundWorkResult {
         val owner = authDataSource.getUserOnce()?.obfuscatedId
             ?: return BackgroundWorkResult.SUCCESS
-        store.adoptAccount(owner)
+        val epoch = store.adoptAccount(owner)
         repeat(maxRequests) { request ->
             if (request > 0) delay(paceMs)
             val pushed = store.nextPush(MAX_PUSH_ENTRIES, MAX_PUSH_BYTES)
             val cursor = store.checkpoint().cursor
-            when (val outcome = repository.sync(cursor, pushed.map { it.entry })) {
+            val outcome = repository.sync(cursor, pushed.map { it.entry })
+            // The account signed out, switched or was deleted while the request was out.
+            if (store.syncEpoch() != epoch) return BackgroundWorkResult.SUCCESS
+            when (outcome) {
                 is PlanSyncOutcome.Page -> {
                     val page = outcome.page
-                    store.applyResults(pushed, page.results)
-                    store.applyChanges(page.changes)
+                    store.applyResults(pushed, page.results, epoch)
+                    store.applyChanges(page.changes, epoch)
                     store.finishPage(
                         cursor = page.cursor,
                         hasMore = page.hasMore,
                         livePlans = page.livePlans,
                         limit = page.limit,
                         nowMs = clock.now().toEpochMilliseconds(),
+                        epoch = epoch,
                     )
                     if (!page.hasMore && !store.hasPendingWork()) {
-                        store.markAttempt(failed = false)
+                        store.markAttempt(failed = false, epoch = epoch)
                         return BackgroundWorkResult.SUCCESS
                     }
                 }
                 PlanSyncOutcome.RetryLater -> {
-                    store.markAttempt(failed = true)
+                    store.markAttempt(failed = true, epoch = epoch)
                     return BackgroundWorkResult.RETRY
                 }
                 // Session handling signs the player out; unsynced plans stay (§6.5).
@@ -63,7 +67,7 @@ class ElectricityPlanSyncWork(
                 PlanSyncOutcome.Rejected -> {
                     val planIds = pushed.filterNot { it.entry.deleted }.map { it.entry.id }
                     if (planIds.isEmpty()) {
-                        store.markAttempt(failed = true)
+                        store.markAttempt(failed = true, epoch = epoch)
                         return BackgroundWorkResult.RETRY
                     }
                     store.markInvalid(planIds)
