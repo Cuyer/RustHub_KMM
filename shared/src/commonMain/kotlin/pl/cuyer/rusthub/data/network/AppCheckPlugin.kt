@@ -231,11 +231,7 @@ val AppCheckPlugin = createClientPlugin("AppCheckPlugin", ::AppCheckPluginConfig
         // "forbidden" where failing here keeps the diagnosable reason. What
         // changes for PREPARING is everything downstream of the throw — the
         // copy, the analytics reason, and the absence of a Crashlytics report.
-        throw AppCheckUnavailableException(
-            reason = failure.reason,
-            message = "App Check token unavailable (${failure.reason.code}): ${failure.detail}",
-            detail = failure.detail,
-        )
+        throw appCheckUnavailable(failure)
     }
 
     // A 403 from the backend is an attestation (or origin) verdict on the
@@ -295,6 +291,23 @@ private suspend fun rejected(
         detail = outcome,
     )
 }
+
+/**
+ * The exception a request fails with when no token could be attached.
+ *
+ * Keeps the platform error when the platform can fix it, so a sign-in screen
+ * can hand it to Play's own fix-it dialog (`IntegrityRemediator`) instead of
+ * only telling the user what went wrong.
+ */
+internal fun appCheckUnavailable(
+    failure: AppCheckTokenResult.Failure,
+): AppCheckUnavailableException = AppCheckUnavailableException(
+    reason = failure.reason,
+    message = "App Check token unavailable (${failure.reason.code}): ${failure.detail}",
+    detail = failure.detail,
+    cause = failure.remediableCause,
+    isRemediable = failure.remediableCause != null,
+)
 
 /**
  * Reduce a token attempt to the failure the user will be told about.

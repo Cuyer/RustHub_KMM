@@ -6,6 +6,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class AppCheckPluginTest {
@@ -72,6 +74,39 @@ class AppCheckPluginTest {
         val result = appCheckFailureFor(null, waitedMillis = 60_500L + 4_999L)
 
         assertEquals(AppCheckFailureReason.TIMEOUT, result.reason)
+    }
+
+    @Test
+    fun remediableFailureKeepsItsCauseOnTheException() {
+        // Play's fix-it dialog needs the very exception Play Integrity threw;
+        // the sign-in screens only ever see the exception the plugin builds.
+        val playError = IllegalStateException("play")
+
+        val exception = appCheckUnavailable(
+            AppCheckTokenResult.Failure(
+                reason = AppCheckFailureReason.PLAY_SERVICES_MISSING,
+                detail = "integrity:-6:remediable",
+                remediableCause = playError,
+            )
+        )
+
+        assertTrue(exception.isRemediable)
+        assertSame(playError, exception.cause)
+        assertEquals(AppCheckFailureReason.PLAY_SERVICES_MISSING, exception.reason)
+        assertEquals("integrity:-6:remediable", exception.detail)
+    }
+
+    @Test
+    fun failureWithoutRemediableCauseIsNotRemediable() {
+        val exception = appCheckUnavailable(
+            AppCheckTokenResult.Failure(
+                reason = AppCheckFailureReason.APP_INSTALL_UNVERIFIED,
+                detail = "firebase:App attestation failed",
+            )
+        )
+
+        assertFalse(exception.isRemediable)
+        assertNull(exception.cause)
     }
 
     @Test
