@@ -1392,4 +1392,5 @@
     <string name="electricity_simulation_log_title">Dziennik zdarzeń</string>
     <string name="electricity_simulation_log_empty">Nic się jeszcze nie wydarzyło.</string>
     <string name="electricity_simulation_chart">Bateria i woda: ostatnie i najbliższe 12 godzin</string>
+    <string name="electricity_plan_conflict_name">%1$s (konflikt)</string>
 </resources>

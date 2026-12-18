@@ -1068,4 +1068,5 @@
     <string name="electricity_simulation_log_title">Ereignisprotokoll</string>
     <string name="electricity_simulation_log_empty">Bisher ist nichts passiert.</string>
     <string name="electricity_simulation_chart">Batterie und Wasser, letzte und nächste 12 Stunden</string>
+    <string name="electricity_plan_conflict_name">%1$s (Konflikt)</string>
 </resources>

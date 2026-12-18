@@ -235,6 +235,12 @@ sealed class AnalyticsEvent(
         )
 
     /**
+     * Plan sync found a plan changed on this phone and elsewhere and kept both: the other
+     * version under the plan's id and this phone's edit as a "(conflict)" copy.
+     */
+    data object ElectricityPlanConflict : AnalyticsEvent(name = "electricity_plan_conflict")
+
+    /**
      * The player left the electricity editor after a session that changed the plan or ran a
      * simulation: an interstitial opportunity. [outcome] is the pacing verdict, as Farming's.
      */

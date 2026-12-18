@@ -1068,4 +1068,5 @@
     <string name="electricity_simulation_log_title">Журнал событий</string>
     <string name="electricity_simulation_log_empty">Пока ничего не произошло.</string>
     <string name="electricity_simulation_chart">Батарея и вода: последние и следующие 12 часов</string>
+    <string name="electricity_plan_conflict_name">%1$s (конфликт)</string>
 </resources>
