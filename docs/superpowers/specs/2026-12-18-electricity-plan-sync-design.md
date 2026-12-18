@@ -27,8 +27,12 @@ Goals
 Non-goals
 - Live collaboration, sharing by link, plan history or undo across devices.
 - Merging two edits of one plan element by element.
-- Moving plans between two accounts on the server (a plan follows the phone into a new account,
-  §6.3, but the server never copies between accounts).
+- Moving plans between two accounts on the server (an unsynced plan follows the phone into the
+  next account, §6.5, but the server never copies between accounts).
+- Two phones signed in to one account at the same time (owner decision). The backend keeps one
+  refresh token per account, so signing in on a second phone signs the first out within about an
+  hour; that stays as it is. Conflicts (G3) still arise, from a phone that edited offline before
+  the account moved on.
 
 Anti-goals (a failure even if sync "works")
 - Autosave or the editor slowed down or blocked by the network.
@@ -45,8 +49,11 @@ Backend (thedome)
 - Per-route body caps (`contentLength` + `readRemaining` → `PayloadTooLargeException` → 413).
 - One shared limiter: 60 requests per 60 s per account.
 - Account teardown is `AuthService.tearDownDeletedAccount`; unconfirmed LOCAL accounts are deleted
-  by `UserCleanupService.deleteUnconfirmedAccounts` without teardown, so plans also need an
-  orphan sweep in `CleanupService.cleanup`.
+  by `UserCleanupService.deleteUnconfirmedAccounts` (24 h after the confirmation mail, unless
+  subscribed) without teardown, so plans also need an orphan sweep in `CleanupService.cleanup`.
+- One refresh token per account (`User.refreshToken`): a sign-in elsewhere or a password reset
+  signs this phone out at its next refresh, and the app then runs `SessionInvalidator` →
+  `deleteUser()` → `clearUserScopedData()` with no dialog.
 - Tests mock `MongoCollection` (MockK + `SimpleFindPublisher`), routes use `testApplication`.
 
 App (RustHub_KMM)
@@ -125,10 +132,16 @@ Server rules
 - Deletes leave a tombstone (`deleted: true`, no plan body) that is kept as long as the account
   exists, so a phone that was offline for months still learns about the delete. Tombstones are a
   few dozen bytes each; they do not count against the limit.
-- Collection `electricity_plans`: `{ _id: plan id, ownerId, version, deleted, plan, updatedAt }`,
-  index `{ ownerId: 1, version: 1 }`; the per-owner counter lives in its own small collection. No TTL.
+- Collection `electricity_plans`: `{ ownerId, planId, version, deleted, plan, updatedAt }`, unique on
+  `{ ownerId, planId }` (a plan id is unique per account, not globally: an abandoned guest keeps its
+  copies of plans that moved on with the phone), index `{ ownerId: 1, version: 1 }`; the per-owner
+  counter lives in its own small collection. No TTL.
 - Teardown: `tearDownDeletedAccount` deletes the owner's plans and counter; `CleanupService` daily
-  deletes plans whose owner no longer exists (covers unconfirmed-account deletion).
+  deletes plans whose owner no longer exists, as a safety net.
+- Unconfirmed accounts (owner decision): `deleteUnconfirmedAccounts` skips an account that holds live
+  plans or that was a durable guest before it set an email and password. Such an account stays,
+  unconfirmed, with its data; this also protects the favourites and raids such guests lose today.
+  The durable-guest mark has to survive the upgrade (builder: choose where it lives).
 - The first applied push makes a guest durable (`anonymousDurabilityUpdates`), as raids do, so the
   guest reaper never removes an account that holds plans.
 
@@ -149,7 +162,8 @@ Server rules
   after the update.
 - A new table records pending deletes of plans the server knows (`server_version` not null); a plan
   deleted before it ever synced leaves no trace.
-- The account's sync cursor is stored next to the plans and cleared with them.
+- The account's sync cursor and the id of the account it belongs to (`obfuscatedId`, which stays
+  the same when a guest upgrades) are stored next to the plans.
 - Every write that changes a plan (create, autosave, rename, duplicate, import later) sets
   `PENDING` in the same transaction as the write.
 
@@ -176,16 +190,24 @@ Server rules
   player's finger. (Builder: pick the simplest mechanism that guarantees this.)
 
 ### 6.5 Accounts
-- Guest upgrades to a full account: nothing happens to plans; the server keeps them under the same `_id`.
-- Logout: run a sync first; if pending plans remain (offline, server down), the logout dialog says how
-  many plans are only on this phone and will be removed; then plans, the pending-delete table and the
-  cursor are cleared with the other user-scoped data. Signing in again pulls them back.
-- A guest signing in to a different, existing account: the guest's local plans are kept, their
-  server versions dropped and all marked `PENDING`, so they upload into the account being signed in
-  to (same ids; UUIDs do not collide). Plans the guest had only on the server and not on this phone
-  are not moved.
-- Account deletion: the server deletes the plans; the phone clears them with the rest of the
-  account's data.
+
+One rule covers every way the phone leaves an account: **a plan that has reached the server may
+leave the phone, a plan that has not never does.**
+
+- Any sign-out (logout from Settings, a session the server ended, a guest signing in to another
+  account): try one sync first when online; then delete the plans that are `SYNCED` (they come back
+  on sign-in) and keep every other plan with its pending deletes.
+- Next sign-in to the same account (same `obfuscatedId`): sync as usual; the kept plans push with
+  their server versions, so a real conflict still makes a conflict copy and nothing duplicates.
+- Next sign-in to a different account, including the new guest that onboarding makes after a
+  logout: the kept plans drop their server versions, become `PENDING` and upload into that account;
+  the pending deletes are dropped (they belonged to the other account). The cursor resets.
+- Guest upgrades to a full account: nothing happens to plans; the server keeps them under the same
+  `_id` and `obfuscatedId` does not change.
+- Account deletion: the player asked for the data to go, so the server deletes the plans and the
+  phone clears all of them, synced or not.
+- The plans list shows kept, not-yet-synced plans with the same cloud-off icon as any pending plan;
+  no extra dialog at logout.
 
 ## 7. Rollout and housekeeping
 - Backend ships first; the app's sync work treats a 404 from the endpoint as "not yet" and retries later.
