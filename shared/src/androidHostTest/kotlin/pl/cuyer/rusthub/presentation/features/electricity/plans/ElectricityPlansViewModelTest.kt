@@ -1,5 +1,8 @@
 package pl.cuyer.rusthub.presentation.features.electricity.plans
 
+import pl.cuyer.rusthub.domain.usecase.electricity.FakePlanSyncScheduler
+import pl.cuyer.rusthub.domain.usecase.electricity.FakePlanSyncStore
+import pl.cuyer.rusthub.domain.usecase.electricity.RequestElectricityPlanSyncUseCase
 import dev.icerock.moko.resources.StringResource
 import io.mockk.every
 import io.mockk.mockk
@@ -48,6 +51,9 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ElectricityPlansViewModelTest {
+    private val syncStore = FakePlanSyncStore()
+    private val syncScheduler = FakePlanSyncScheduler()
+
 
     private val analytics = mockk<AppAnalytics>(relaxed = true)
     private val strings = mockk<StringProvider>(relaxed = true)
@@ -102,6 +108,11 @@ class ElectricityPlansViewModelTest {
             stringProvider = strings,
             currentLanguage = { Language.GERMAN },
             isDebug = isDebug,
+            requestSync = RequestElectricityPlanSyncUseCase(
+                syncStore,
+                syncScheduler,
+                FixedClock(3_000),
+            ),
         )
         val states = mutableListOf<ElectricityPlansState>()
         val events = mutableListOf<UiEvent>()
@@ -119,6 +130,15 @@ class ElectricityPlansViewModelTest {
     private fun store(id: String, name: String, updatedAtMs: Long = 1, imported: Boolean = false) {
         val plan = ElectricityPlan(id, name, createdAtMs = 1, updatedAtMs = updatedAtMs)
         plans.plans[id] = PlanDecodeResult.Decoded(plan) to imported
+    }
+
+    @Test
+    fun `opening the list asks for a sync`() = runTest {
+        syncStore.pending = true
+
+        open()
+
+        assertEquals(1, syncScheduler.syncedNow)
     }
 
     @Test

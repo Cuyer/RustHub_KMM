@@ -74,6 +74,7 @@ abstract class RustHubApplication : Application() {
                         userRepository = get(),
                         authDataSource = get(),
                         raidReminderWork = get(),
+                        electricityPlanSyncWork = get(),
                     )
                 },
             )

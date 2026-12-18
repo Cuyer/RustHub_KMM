@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.presentation.features.startup
 
+import pl.cuyer.rusthub.domain.usecase.electricity.RequestElectricityPlanSyncUseCase
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
@@ -68,6 +69,7 @@ class StartupViewModel(
     private val ensureMessagingRegistrationUseCase: EnsureMessagingRegistrationUseCase,
     private val syncForceWipeTopicsUseCase: SyncForceWipeTopicsUseCase,
     private val refreshAppLimitsUseCase: RefreshAppLimitsUseCase,
+    private val requestElectricityPlanSync: RequestElectricityPlanSyncUseCase,
 ) : BaseViewModel() {
 
     private val initializationJob = coroutineScope.launch(start = CoroutineStart.LAZY) {
@@ -137,6 +139,8 @@ class StartupViewModel(
                         } else {
                             monumentsScheduler.schedule()
                         }
+                        // Plans the phone owes the server, and what other phones changed.
+                        requestElectricityPlanSync()
                     }
                 }
             }

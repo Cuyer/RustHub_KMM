@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.presentation.features.electricity.plans
 
+import pl.cuyer.rusthub.domain.usecase.electricity.RequestElectricityPlanSyncUseCase
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
@@ -47,6 +48,7 @@ class ElectricityPlansViewModel(
     private val stringProvider: StringProvider,
     private val currentLanguage: () -> Language,
     private val isDebug: Boolean = BuildType.isDebug,
+    private val requestSync: RequestElectricityPlanSyncUseCase,
 ) : BaseViewModel() {
 
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
@@ -64,6 +66,7 @@ class ElectricityPlansViewModel(
     private var refreshFailed = false
 
     init {
+        coroutineScope.launch { requestSync() }
         coroutineScope.launch {
             observeCatalog().collect {
                 catalog = it
