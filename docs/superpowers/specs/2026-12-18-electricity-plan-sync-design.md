@@ -145,6 +145,33 @@ Server rules
 - The first applied push makes a guest durable (`anonymousDurabilityUpdates`), as raids do, so the
   guest reaper never removes an account that holds plans.
 
+### 5.1 Protocol details settled while planning
+
+These refine the rules above; where they differ, these win.
+- **One sync at a time per account.** The server takes a 30-second per-account lease for the
+  whole request; a second request meanwhile gets 409 `ElectricityPlanSyncBusyException` and
+  retries later. This keeps every pull a complete prefix of the change numbers, so a cursor
+  never skips a change that another request was still writing.
+- **Conflicts carry the server's state in the result:** a `CONFLICT` result has `current`
+  (`{version, deleted, plan}`), or `current: null` when the server has no such plan, which means
+  "push it again as a new plan". `changes` never repeats a plan already reported in `results`
+  of the same response (this also keeps a just-applied plan from echoing back).
+- **Retries are harmless.** An upsert whose plan is identical to the stored live plan is
+  `APPLIED` with the stored version and no new change; a delete of a plan the server does not
+  hold, or holds as a tombstone, is `APPLIED` with the stored version (or null).
+- **Response also returns** `livePlans` (live plans on the account after this push) and `limit`,
+  so the phone knows when an `OVER_LIMIT` plan can be retried.
+- **Pages** stop at 50 changes or about 1 MiB of plan JSON, whichever comes first.
+- **A cursor above the account's latest change number** (a phone holding a cursor from another
+  account) is treated as 0: the response is a full resync.
+- **Ids:** 1-64 characters of `A-Z a-z 0-9 -`; the same id twice in one push makes the second
+  `INVALID`. Plans are stored as compact JSON text, so a newer schema passes through byte-stable.
+- **A JWT whose account no longer exists** gets 401, so the app's session handling signs out.
+- **The unconfirmed-account exemption** reads two latches on the user document, both never
+  cleared: `anonDurable` (already kept through a guest's upgrade) and a new
+  `hasElectricityPlans`, set before the account's first plan write. A squatted email is still
+  recoverable: password reset finds an account by email whether or not it is confirmed.
+
 ## 6. App behaviour
 
 ### 6.1 What the player sees
