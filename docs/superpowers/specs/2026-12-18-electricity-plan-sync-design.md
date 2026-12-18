@@ -235,6 +235,33 @@ leave the phone, a plan that has not never does.**
   phone clears all of them, synced or not.
 - The plans list shows kept, not-yet-synced plans with the same cloud-off icon as any pending plan;
   no extra dialog at logout.
+- Leaving a **guest** for another account (signing in to an existing account): the guest's synced
+  plans stay on a guest account the player can no longer reach, so dropping them from the phone
+  would lose them. Leaving a guest therefore keeps **all** plans, synced ones re-marked `PENDING`,
+  and they upload into the account signed in to. Leaving a full account follows the rule above,
+  since signing back in restores its plans. (Builder's call after the backend review; the cost is
+  duplicate plans if the player ever returns to the same guest.)
+
+### 6.6 Rules from the backend review
+
+The backend cannot tell these cases apart, so the app must:
+
+- **Lost response.** Keep the canonical text of the last pushed payload (or its hash) per plan, and
+  any pending delete, until a response acknowledges it. A `CONFLICT` whose `current.plan` equals
+  that payload is the phone's own write landing: take its version and mark the plan `SYNCED`, with
+  no conflict copy. A plan deleted locally while a push of it is unacknowledged records a pending
+  delete, so the next pull cannot bring it back.
+- **Echo of a push.** A pushed plan can come back in `changes` on a later page. A pulled version
+  equal to or lower than the plan's stored server version is a no-op, even for a `PENDING` plan.
+- **Account change.** Reset the cursor to 0 on every account change: a cursor from another account
+  that is not ahead of this account's counter cannot be detected by the server.
+- **Pacing.** A full resync of 100 large plans takes about 25 requests against a limit of 60 a
+  minute per account. Pace page requests and treat 429 and 409 (another sync running, or the
+  server at its sync limit) as "retry later".
+- **Fresh tokens.** Upgrading a guest renames the account; use the tokens the upgrade returns, since
+  a JWT carrying the old username gets 401.
+- **Request size.** A push holds at most 20 plans and 2 MiB, and JSON nested deeper than 64 levels
+  is refused, so batch by bytes as well as by count.
 
 ## 7. Rollout and housekeeping
 - Backend ships first; the app's sync work treats a 404 from the endpoint as "not yet" and retries later.
