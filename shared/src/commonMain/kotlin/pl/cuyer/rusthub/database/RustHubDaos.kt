@@ -11,6 +11,7 @@ import database.ConsoleResultEntity
 import database.ConsoleSearchQueryEntity
 import database.ConsoleServerEntity
 import database.ElectricityComponentEntity
+import database.ElectricityPlanDeleteEntity
 import database.ElectricityPlanEntity
 import database.ElectricityPlanRow
 import database.FavouriteSyncEntity
@@ -729,11 +730,13 @@ interface ElectricityPlanDao {
 
     /**
      * Rewrites an existing plan and leaves `imported` alone. An UPDATE and not an upsert: an
-     * autosave that lands after the plan was deleted changes nothing (returns 0).
+     * autosave that lands after the plan was deleted changes nothing (returns 0). The plan
+     * becomes PENDING and keeps its server version, which the next push sends as its base.
      */
     @Query(
         "UPDATE electricityPlanEntity SET name = :name, updated_at = :updatedAt, " +
-            "element_count = :elementCount, payload = :payload WHERE id = :id"
+            "element_count = :elementCount, payload = :payload, sync_state = 'PENDING' " +
+            "WHERE id = :id"
     )
     suspend fun update(
         id: String,
@@ -745,4 +748,10 @@ interface ElectricityPlanDao {
 
     @Query("DELETE FROM electricityPlanEntity WHERE id = :id")
     suspend fun delete(id: String)
+
+    @Upsert
+    suspend fun upsertPendingDelete(entity: ElectricityPlanDeleteEntity)
+
+    @Query("SELECT * FROM electricityPlanDeleteEntity WHERE id = :id")
+    suspend fun getPendingDelete(id: String): ElectricityPlanDeleteEntity?
 }

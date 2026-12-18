@@ -11,4 +11,5 @@ data class ElectricityPlanSummary(
     val elementCount: Int,
     /** The plan came from a share link (Plan 4). */
     val imported: Boolean,
+    val syncState: PlanSyncState = PlanSyncState.PENDING,
 )
