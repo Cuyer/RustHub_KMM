@@ -2854,3 +2854,53 @@ runs each queued entity's `RunJob`.
   - A copy of a run (§8.11) holds the queue and each conveyor's state.
 
 No keys. Test: §11.4's `moves run on the industrial queue in the game's order`.
+
+### 11.7 Events, readings and the forecast
+
+The planner's view of the industrial parts. None of it is a game rule: the game shows
+containers and conveyors through their own menus, so this section has no game class.
+
+- **Transfers:** each run logs its moves as `ItemTransfer` (§11.4): one record per item and
+  pair of containers, with the run's time. `Simulation.transfers` keeps them;
+  `takeTransfers` hands them on and forgets them, as `takeEvents` does.
+- **Container level:** a container's `levelPercent` is how many of its slots hold a stack, as
+  a percent rounded down (`ItemContainer.fillPercent`). The watches (§8.11) then log `FULL`
+  when the last slot fills and `EMPTY` when the last stack leaves, at the move's time, and the
+  level samples carry it. `PlanTotals` stays batteries and water only.
+- **`LIMIT_REACHED`:** logged for the conveyor when a filter's Max in destination first stops
+  a move to a destination: either check in §11.4 step 4. The event names the destination as
+  `relatedId`, and the filter as `filterIndex`, its first place in the plan's list. It is
+  logged again only after a move under that filter to that destination. Turning the conveyor
+  off or on does not reset it.
+- **Readings:** `ElementReading.contents` is a container's stacks in slot order, null for
+  every other part. `ElementReading.conveyor` is a conveyor's `ConveyorReading`:
+  - `lastMoved` is the last run's moves summed by item, in the order they moved;
+  - `idle` is null after a run that moved something, and before the first run since the
+    conveyor turned on; otherwise the first reason that applies, in this order: no power, off
+    (both as they are now), then what the last run found: no source, no destination,
+    nothing passes the filters, a destination full or refusing the item, a Max reached. A run
+    whose only stacks were already in their destination, or held back by Keep or Buffer,
+    reads as nothing passing.
+  - Switching off clears the last run, so an off conveyor reads only `OFF`.
+- **Forecast:** `ForecastResult.storages` includes the containers with no new code: each
+  one's first empty and full time. `ForecastResult.limits` holds the first `LIMIT_REACHED` of
+  each conveyor, destination and filter as a `LimitForecast`. The forecast reads no
+  transfers.
+- **Copies:** a copy (§8.11) carries each container's stacks and each conveyor's buffers, last
+  run, logged limits and filter outputs, and the storage lists. Its transfer log starts empty,
+  as its event log does.
+
+No keys. Golden rows, in `IndustrialResultsTest`:
+
+| Test | Scenario |
+|---|---|
+| `each move is one transfer record` | Metal Ore, Sulfur Ore and Metal Ore stacks: the first run logs 256 Metal Ore and 128 Sulfur Ore, and a minute later the records add up to what box "b" holds |
+| `a container that fills logs full and one that empties logs empty` | 128 Metal Ore into a box with 17 stacks of Stones: the source logs `EMPTY` and the box `FULL`, at the move's time, once |
+| `max in destination logs limit reached once until a move happens again` | Max 300: `LIMIT_REACHED` (destination "b", filter 0) once; a second conveyor takes 128 from "b", the first refills it, and the event comes once more |
+| `a container reading carries its contents and fill` | Metal Ore and Wood: the stacks in slot order and 11 % (2 of 18 slots), before and after a move; other parts read null |
+| `a conveyor reading says what it moved last run or why it is idle` | nothing before the first run, then 128 of each item; each `ConveyorIdle` from its own plan, a furnace refusing Stones as a full destination |
+| `the forecast records when containers empty or fill and when each max is reached` | two chains: the forecast's empty, full and limit times equal the live run's |
+| `a replay after a day equals the live run` | the industrial copy rig, copied at frame 0 and replayed with the live run's actions for a day: every container's contents, the transfers and the events match |
+
+Performance (§8.11): `forecast of a hundred elements with ten conveyors over one day is fast`,
+on `hundredElementsIndustrialPlan`, keeps the 200 ms budget.

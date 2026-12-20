@@ -1041,6 +1041,7 @@
     <string name="electricity_event_switched_off">éteint</string>
     <string name="electricity_event_rain_started">Il commence à pleuvoir</string>
     <string name="electricity_event_rain_stopped">La pluie s'est arrêtée</string>
+    <string name="electricity_event_limit_reached">a atteint une limite de filtre</string>
     <string name="electricity_action_toggle">Basculer</string>
     <string name="electricity_action_press">Appuyer</string>
     <string name="electricity_simulate">Simuler</string>

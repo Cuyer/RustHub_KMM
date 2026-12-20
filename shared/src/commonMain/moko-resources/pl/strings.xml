@@ -1365,6 +1365,7 @@
     <string name="electricity_event_switched_off">wyłączony</string>
     <string name="electricity_event_rain_started">Zaczęło padać</string>
     <string name="electricity_event_rain_stopped">Przestało padać</string>
+    <string name="electricity_event_limit_reached">osiągnął limit filtra</string>
     <string name="electricity_action_toggle">Przełącz</string>
     <string name="electricity_action_press">Naciśnij</string>
     <string name="electricity_simulate">Symuluj</string>

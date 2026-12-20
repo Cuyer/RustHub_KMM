@@ -1041,6 +1041,7 @@
     <string name="electricity_event_switched_off">apagado</string>
     <string name="electricity_event_rain_started">Empezó a llover</string>
     <string name="electricity_event_rain_stopped">Dejó de llover</string>
+    <string name="electricity_event_limit_reached">alcanzó un límite de filtro</string>
     <string name="electricity_action_toggle">Alternar</string>
     <string name="electricity_action_press">Pulsar</string>
     <string name="electricity_simulate">Simular</string>

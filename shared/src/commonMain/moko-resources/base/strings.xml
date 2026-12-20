@@ -1376,6 +1376,7 @@
     <string name="electricity_event_switched_off">switched off</string>
     <string name="electricity_event_rain_started">Rain started</string>
     <string name="electricity_event_rain_stopped">Rain stopped</string>
+    <string name="electricity_event_limit_reached">reached a filter limit</string>
     <string name="electricity_action_toggle">Toggle</string>
     <string name="electricity_action_press">Press</string>
     <string name="electricity_simulate">Simulate</string>

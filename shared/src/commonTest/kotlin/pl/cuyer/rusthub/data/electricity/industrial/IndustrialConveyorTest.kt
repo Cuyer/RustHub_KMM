@@ -15,15 +15,12 @@ import pl.cuyer.rusthub.data.electricity.PlanBuilder
 import pl.cuyer.rusthub.data.electricity.TestStorage
 import pl.cuyer.rusthub.data.electricity.engine.IoEntity
 import pl.cuyer.rusthub.data.electricity.engine.Simulation
-import pl.cuyer.rusthub.data.electricity.engine.entity.IndustrialStorageAdaptor
-import pl.cuyer.rusthub.data.electricity.engine.industrial.ItemContainer
 import pl.cuyer.rusthub.data.electricity.simOf
 import pl.cuyer.rusthub.data.electricity.step
 import pl.cuyer.rusthub.domain.model.electricity.ConveyorFilter
 import pl.cuyer.rusthub.domain.model.electricity.ConveyorMode
 import pl.cuyer.rusthub.domain.model.electricity.ConveyorSettings
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
-import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
 import pl.cuyer.rusthub.domain.model.electricity.ElementSettings
 import pl.cuyer.rusthub.domain.model.electricity.ItemTransfer
 import pl.cuyer.rusthub.domain.model.electricity.PlayerAction
@@ -35,7 +32,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
-import kotlin.test.fail
 
 /** Doc §11.4–§11.6. */
 class IndustrialConveyorTest {
@@ -411,30 +407,6 @@ class IndustrialConveyorTest {
         fun outputs(): Pair<Int, Int> = sim.wire(pass) to sim.wire(fail)
     }
 
-    /**
-     * Box "a" → conveyor "cv" → box "b". "src" feeds the conveyor 100 rW unless [powered] is
-     * false, and the conveyor is set to start on unless [startOn] is false.
-     */
-    private fun boxToBox(
-        source: List<SlotStack>,
-        settings: ConveyorSettings = ConveyorSettings(),
-        destination: ElectricityComponent = woodBox,
-        destinationContents: List<SlotStack> = emptyList(),
-        sourceBox: ElectricityComponent = woodBox,
-        powered: Boolean = true,
-        startOn: Boolean = true,
-        more: PlanBuilder.() -> Unit = {},
-    ): ElectricityPlan = PlanBuilder().apply {
-        add(genericSource, "src")
-        add(sourceBox, "a", ElementSettings(contents = source))
-        add(industrialConveyor, "cv", ElementSettings(switchedOn = startOn, conveyor = settings))
-        add(destination, "b", ElementSettings(contents = destinationContents))
-        if (powered) wire("src", "Power Out A", "cv", "Power In")
-        wire("a", "Industrial Out", "cv", "Industrial Input")
-        wire("cv", "Industrial Output", "b", "Industrial In")
-        more()
-    }.build()
-
     /** Whether box "a"'s Metal Ore reaches box "b" within 30 s through [filters]. */
     private fun movesOre(filters: List<ConveyorFilter>): Boolean {
         val settings = ConveyorSettings(filters = filters)
@@ -454,41 +426,7 @@ class IndustrialConveyorTest {
 
     private fun Simulation.conveyor(): IoEntity = assertNotNull(entity("cv"))
 
-    private fun Simulation.container(id: String): ItemContainer =
-        (entity(id) as IndustrialStorageAdaptor).container
-
-    private fun Simulation.amount(id: String, item: String = ORE): Int =
-        container(id).stacks().filter { it.item == item }.sumOf { it.amount }
-
     private fun Simulation.wire(id: String): Int = snapshot().wires.getValue(id).amount
 
     private val Simulation.moved: List<Int> get() = transfers.map { it.amount }
-
-    /** Steps until the conveyor is on; returns that frame. */
-    private fun Simulation.untilOn(): Long {
-        repeat(LIMIT) {
-            stepFrame()
-            if (conveyor().isOn) return frame
-        }
-        fail("the conveyor never turned on")
-    }
-
-    /** Steps to the next run that moves something; returns its frame. */
-    private fun Simulation.untilMove(): Long {
-        val before = transfers.size
-        repeat(LIMIT) {
-            stepFrame()
-            if (transfers.size > before) return frame
-        }
-        fail("nothing moved")
-    }
-
-    private companion object {
-        const val ORE = "metal.ore"
-        const val SULFUR_ORE = "sulfur.ore"
-        const val STONES = "stones"
-        const val WOOD = "wood"
-        const val HATCHET = "hatchet"
-        const val LIMIT = 3_000
-    }
 }

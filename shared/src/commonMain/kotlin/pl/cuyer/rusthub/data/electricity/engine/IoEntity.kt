@@ -1,10 +1,12 @@
 package pl.cuyer.rusthub.data.electricity.engine
 
+import pl.cuyer.rusthub.domain.model.electricity.ConveyorReading
 import pl.cuyer.rusthub.domain.model.electricity.ElementReading
 import pl.cuyer.rusthub.domain.model.electricity.IoKind
 import pl.cuyer.rusthub.domain.model.electricity.PlayerAction
 import pl.cuyer.rusthub.domain.model.electricity.PlayerActionKind
 import pl.cuyer.rusthub.domain.model.electricity.RuleKeys
+import pl.cuyer.rusthub.domain.model.electricity.SlotStack
 import pl.cuyer.rusthub.domain.model.electricity.WaterSource
 import kotlin.jvm.JvmName
 
@@ -346,6 +348,12 @@ open class IoEntity(val spec: EntitySpec) {
     /** Water made (+) or used (−) now, in ml per game-second; zero for power parts. */
     open fun waterPerSecond(): Double = 0.0
 
+    /** A container's stacks (§11.7); null for every other part. */
+    open fun contents(): List<SlotStack>? = null
+
+    /** A conveyor's last run (§11.7); null for every other part. */
+    open fun conveyorReading(): ConveyorReading? = null
+
     /** A consumer reports its power and needs some; sources, gates and stores do not. */
     val isConsumer: Boolean
         get() = logsPower && consumptionAmount() > 0
@@ -359,6 +367,8 @@ open class IoEntity(val spec: EntitySpec) {
         levelPercent = levelPercent(),
         stored = stored(),
         waterPerSecond = waterPerSecond(),
+        contents = contents(),
+        conveyor = conveyorReading(),
     )
 
     protected fun rule(key: String): Double = spec.rules.param(key)

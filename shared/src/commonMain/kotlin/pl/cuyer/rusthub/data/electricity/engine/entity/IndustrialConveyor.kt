@@ -6,13 +6,17 @@ import pl.cuyer.rusthub.data.electricity.engine.PartMap
 import pl.cuyer.rusthub.data.electricity.engine.industrial.ContainerInputOutput
 import pl.cuyer.rusthub.data.electricity.engine.industrial.findContainerSource
 import pl.cuyer.rusthub.domain.model.electricity.ConveyorFilter
+import pl.cuyer.rusthub.domain.model.electricity.ConveyorIdle
 import pl.cuyer.rusthub.domain.model.electricity.ConveyorMode
+import pl.cuyer.rusthub.domain.model.electricity.ConveyorReading
 import pl.cuyer.rusthub.domain.model.electricity.ConveyorSettings
 import pl.cuyer.rusthub.domain.model.electricity.IoKind
+import pl.cuyer.rusthub.domain.model.electricity.ItemAmount
 import pl.cuyer.rusthub.domain.model.electricity.ItemTransfer
 import pl.cuyer.rusthub.domain.model.electricity.PlayerAction
 import pl.cuyer.rusthub.domain.model.electricity.PlayerActionKind
 import pl.cuyer.rusthub.domain.model.electricity.RuleKeys
+import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType.LIMIT_REACHED
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType.SWITCHED_OFF
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType.SWITCHED_ON
 import kotlin.math.min
@@ -44,10 +48,16 @@ class IndustrialConveyor(spec: EntitySpec) : IoEntity(spec) {
     /** `quickItemCategoryLookup`: the first usable filter for each category. */
     private val categoryFilters = LinkedHashMap<String, ConveyorFilter>()
 
+    /** Each filter's first place in the plan's list, which events name it by (§11.7). */
+    private val filterIndices = LinkedHashMap<ConveyorFilter, Int>()
+
     init {
         val settings = spec.element.settings.conveyor ?: ConveyorSettings()
         mode = settings.mode
         filters = keptFilters(settings.filters)
+        settings.filters.forEachIndexed { index, filter ->
+            filterIndices.getOrPut(filter) { index }
+        }
         for (filter in filters) {
             if (!isUsable(filter)) continue
             filter.item?.let { itemFilters.getOrPut(it) { filter } }
@@ -66,6 +76,12 @@ class IndustrialConveyor(spec: EntitySpec) : IoEntity(spec) {
     private var filterFail = false
     private val activeBuffers = mutableListOf<ActiveBuffer>()
 
+    /** The last run since the conveyor turned on: what it moved, or why it moved nothing. */
+    private var lastRun: ConveyorReading? = null
+
+    /** Max limits logged as reached, until a move under the filter to that destination. */
+    private val limitsLogged = LinkedHashSet<LimitKey>()
+
     override val playerAction: PlayerActionKind get() = PlayerActionKind.TOGGLE
 
     override fun copyStateFrom(source: IoEntity, parts: PartMap) {
@@ -77,6 +93,9 @@ class IndustrialConveyor(spec: EntitySpec) : IoEntity(spec) {
         filterFail = source.filterFail
         activeBuffers.clear()
         source.activeBuffers.mapTo(activeBuffers) { ActiveBuffer(it.filter, it.remaining) }
+        lastRun = source.lastRun
+        limitsLogged.clear()
+        limitsLogged.addAll(source.limitsLogged)
     }
 
     /** `UpdateHasPower` is empty: only Power In sets the powered flag, in [ioStateChanged]. */
@@ -120,6 +139,21 @@ class IndustrialConveyor(spec: EntitySpec) : IoEntity(spec) {
 
     override fun shouldDrainBattery(battery: IoEntity): Boolean = isOn
 
+    /**
+     * The last run's moves; without any, the first reason that applies (§11.7): power and On
+     * as they are now, then what the last run found.
+     */
+    override fun conveyorReading(): ConveyorReading {
+        val run = lastRun
+        if (run != null && run.lastMoved.isNotEmpty()) return run
+        val idle = when {
+            !hasPower -> ConveyorIdle.NO_POWER
+            !isOn -> ConveyorIdle.OFF
+            else -> run?.idle
+        }
+        return ConveyorReading(emptyList(), idle)
+    }
+
     /** `SvSwitch`; the game's menu offers switching on only with power (§11.4). */
     override fun onPlayerAction(action: PlayerAction) {
         if (action !is PlayerAction.Toggle) return
@@ -147,6 +181,7 @@ class IndustrialConveyor(spec: EntitySpec) : IoEntity(spec) {
         if (!wantsOn) lastFilterState = null
         ensureOutputsUpdated = true
         activeBuffers.clear()
+        lastRun = null
         markDirty()
         host.emit(this, if (wantsOn) SWITCHED_ON else SWITCHED_OFF)
     }
@@ -164,20 +199,21 @@ class IndustrialConveyor(spec: EntitySpec) : IoEntity(spec) {
             input = false,
             maxStackSize = maxStackSizePerMove,
         )
+        val stops = Stops()
         var hasItems = checkIfAnyInputPassesFilters(sources)
         if ((lastFilterState == null || hasItems != lastFilterState) && !hasItems) {
             updateFilterPassthroughs(hasItems)
         }
-        if (!hasItems) return
-        val passList = passList(sources)
-        if (passList.isEmpty()) return
+        val passList = if (hasItems) passList(sources) else emptyList()
+        if (passList.isEmpty()) {
+            lastRun = ConveyorReading(emptyList(), idle(sources, destinations, stops))
+            return
+        }
+        stops.matched = true
         val moved = LinkedHashMap<Triple<IoEntity, IoEntity, String>, Int>()
-        var maxReached = false
         for (destination in destinations) {
             for (pass in passList) {
-                val inserted = move(pass, destination.storage, destinations.size) {
-                    maxReached = true
-                }
+                val inserted = move(pass, destination.storage, destinations.size, stops)
                 if (inserted <= 0) continue
                 val key = Triple(pass.source, destination.storage, pass.item)
                 moved[key] = (moved[key] ?: 0) + inserted
@@ -186,25 +222,60 @@ class IndustrialConveyor(spec: EntitySpec) : IoEntity(spec) {
                 if (maxStacksPerTick <= 1) break
             }
         }
-        if (moved.isEmpty() && maxReached) hasItems = false
+        if (moved.isEmpty() && stops.limit) hasItems = false
         if (lastFilterState == null || hasItems != lastFilterState) {
             updateFilterPassthroughs(hasItems)
         }
+        val byItem = LinkedHashMap<String, Int>()
         for ((key, amount) in moved) {
             val (from, to, item) = key
             host.recordTransfer(ItemTransfer(host.gameSeconds, id, from.id, to.id, item, amount))
+            byItem[item] = (byItem[item] ?: 0) + amount
+        }
+        lastRun = if (byItem.isEmpty()) {
+            ConveyorReading(emptyList(), idle(sources, destinations, stops))
+        } else {
+            ConveyorReading(byItem.map { (item, amount) -> ItemAmount(item, amount) }, null)
+        }
+    }
+
+    /** Why a powered run moved nothing: the first that applies, in [ConveyorIdle]'s order. */
+    private fun idle(
+        sources: List<ContainerInputOutput>,
+        destinations: List<ContainerInputOutput>,
+        stops: Stops,
+    ): ConveyorIdle = when {
+        sources.isEmpty() -> ConveyorIdle.NO_SOURCE
+        destinations.isEmpty() -> ConveyorIdle.NO_DESTINATION
+        !stops.matched -> ConveyorIdle.NOTHING_MATCHES
+        stops.full -> ConveyorIdle.DESTINATION_FULL
+        stops.limit -> ConveyorIdle.LIMIT_REACHED
+        // Only stacks already in their destination, or held back by Keep or Buffer.
+        else -> ConveyorIdle.NOTHING_MATCHES
+    }
+
+    /** `LIMIT_REACHED`, once until a move under [filter] to [target] happens (§11.7). */
+    private fun limitReached(
+        target: IndustrialStorageAdaptor,
+        filter: ConveyorFilter,
+        stops: Stops,
+    ) {
+        stops.limit = true
+        val index = filterIndices[filter] ?: return
+        if (limitsLogged.add(LimitKey(target.id, index))) {
+            host.emit(this, LIMIT_REACHED, relatedId = target.id, filterIndex = index)
         }
     }
 
     /**
      * One stack of the pass list into [target], found among [found] destinations; returns what
-     * moved, calling [onMaxReached] where the game sets its Max flag.
+     * moved, noting in [stops] what stopped it.
      */
     private fun move(
         pass: Pass,
         target: IndustrialStorageAdaptor,
         found: Int,
-        onMaxReached: () -> Unit,
+        stops: Stops,
     ): Int {
         val from = pass.source
         val source = from.container
@@ -215,13 +286,16 @@ class IndustrialConveyor(spec: EntitySpec) : IoEntity(spec) {
         val into = target.inputSlotRange()
         val destination = target.container
         val stack = source.stackSize(item)
-        if (destination.isFull() && (stack == 1 || !destination.hasAnyWithSpace(item))) return 0
+        if (destination.isFull() && (stack == 1 || !destination.hasAnyWithSpace(item))) {
+            stops.full = true
+            return 0
+        }
         // Only Any and All give a stack a filter, so its limits apply only there.
         val filter = pass.filter
         if (filter != null && filter.item != null && filter.maxInDestination > 0 &&
             destination.totalAmount(item, into) >= filter.maxInDestination
         ) {
-            onMaxReached()
+            limitReached(target, filter, stops)
             return 0
         }
         var amount = min(maxStackSizePerMove, stack) / found
@@ -247,15 +321,25 @@ class IndustrialConveyor(spec: EntitySpec) : IoEntity(spec) {
                 val held = destination.totalCategoryAmount(filter.category, into)
                 amount = min(amount, filter.maxInDestination - held)
             }
-            if (amount <= 0) onMaxReached()
+            if (amount <= 0) limitReached(target, filter, stops)
         }
         amount = min(inStack, amount)
         if (amount <= 0) return 0
         // QuickIndustrialPreCheck and the move: nothing fits, nothing moves.
         val inserted = destination.insert(item, amount, into)
-        if (inserted <= 0) return 0
+        if (inserted <= 0) {
+            // No slot takes it: the destination refuses the item or has no room left.
+            stops.full = true
+            return 0
+        }
         source.remove(pass.slot, inserted)
-        if (filter != null) deductBufferRemaining(filter, inserted)
+        if (filter != null) {
+            deductBufferRemaining(filter, inserted)
+            filterIndices[filter]?.let { limitsLogged.remove(LimitKey(target.id, it)) }
+        }
+        // Both containers' fill may have changed: their watches check it after the frame.
+        host.onWatchedChange(from)
+        host.onWatchedChange(target)
         return inserted
     }
 
@@ -412,6 +496,21 @@ class IndustrialConveyor(spec: EntitySpec) : IoEntity(spec) {
 
     /** `ActiveBufferTransfer`: what a filter's buffer still lets through. */
     private class ActiveBuffer(val filter: ConveyorFilter, var remaining: Int)
+
+    /** What stopped a run's moves, for [idle]. */
+    private class Stops {
+        /** Something passed the filters. */
+        var matched = false
+
+        /** A destination was full or refused an item. */
+        var full = false
+
+        /** A filter's Max in destination stopped a move. */
+        var limit = false
+    }
+
+    /** A filter's Max reached in a destination; the filter by its place in the plan's list. */
+    private data class LimitKey(val destinationId: String, val filterIndex: Int)
 
     /** One stack of the pass list: where it was when the run began, and its filter. */
     private class Pass(

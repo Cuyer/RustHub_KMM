@@ -1,15 +1,26 @@
 package pl.cuyer.rusthub.data.electricity
 
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures.ceilinglight
+import pl.cuyer.rusthub.data.electricity.CatalogFixtures.furnace
+import pl.cuyer.rusthub.data.electricity.CatalogFixtures.industrialCombiner
+import pl.cuyer.rusthub.data.electricity.CatalogFixtures.industrialConveyor
+import pl.cuyer.rusthub.data.electricity.CatalogFixtures.industrialSplitter
+import pl.cuyer.rusthub.data.electricity.CatalogFixtures.largeFurnace
+import pl.cuyer.rusthub.data.electricity.CatalogFixtures.largeWoodBox
+import pl.cuyer.rusthub.data.electricity.CatalogFixtures.woodBox
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures.electricRfBroadcaster
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures.electricRfReceiver
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures.waterCatcherSmall
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures.waterPurifier
 import pl.cuyer.rusthub.data.electricity.engine.Simulation
+import pl.cuyer.rusthub.domain.model.electricity.ConveyorFilter
+import pl.cuyer.rusthub.domain.model.electricity.ConveyorSettings
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
+import pl.cuyer.rusthub.domain.model.electricity.ElementSettings
 import pl.cuyer.rusthub.domain.model.electricity.IoKind
 import pl.cuyer.rusthub.domain.model.electricity.PlayerAction
+import pl.cuyer.rusthub.domain.model.electricity.SlotStack
 
 // Rigs for the simulation copy tests: every catalog part wired up and stirred by actions.
 
@@ -101,6 +112,52 @@ fun radioAndPurifierRig(): ElectricityPlan = PlanBuilder().apply {
     wire("c", "Water Out", "purifier", "Water In")
     wire("purifier", "Water Out", "t", "Water In")
 }.build(startHour = 18.0)
+
+/**
+ * Conveyor "x" (doc §11): two boxes through a combiner into it, and out through a splitter
+ * to a box and two furnaces; conveyor "y" takes that box's items back to the second source.
+ * "x" filters Metal Ore with a buffer, a keep and a max, and the rest by category; 37 s and
+ * 53 s pulses on its Turn On and Turn Off, and a ceiling light on its Passthrough.
+ */
+fun industrialCopyRig(): ElectricityPlan = PlanBuilder().apply {
+    add(CatalogFixtures.genericSource, "g")
+    add(TestPulseSource.component37, "p0")
+    add(TestPulseSource.component53, "p1")
+    val filters = listOf(
+        ConveyorFilter("metal.ore", maxInDestination = 3000, buffer = 256, keepInSource = 100),
+        ConveyorFilter(category = "Resources", maxInDestination = 2500),
+    )
+    val conveyor = ConveyorSettings(filters = filters)
+    add(industrialConveyor, "x", ElementSettings(switchedOn = true, conveyor = conveyor))
+    add(industrialConveyor, "y", ElementSettings(switchedOn = true))
+    add(largeWoodBox, "a1", ElementSettings(contents = stacks("metal.ore" to 6, "wood" to 4)))
+    add(woodBox, "a2", ElementSettings(contents = stacks("stones" to 5, "sulfur.ore" to 3)))
+    add(industrialCombiner, "cb")
+    add(industrialSplitter, "sp")
+    add(woodBox, "b1")
+    add(furnace, "b2")
+    add(largeFurnace, "b3")
+    add(ceilinglight, "l0")
+    wire("g", "Power Out A", "x", "Power In")
+    wire("g", "Power Out B", "y", "Power In")
+    wire("p0", "Power Out", "x", "Turn On")
+    wire("p1", "Power Out", "x", "Turn Off")
+    wire("x", "Passthrough", "l0", "Power In")
+    wire("a1", "Industrial Out", "cb", "Industrial In 1")
+    wire("a2", "Industrial Out", "cb", "Industrial In 2")
+    wire("cb", "Industrial Out", "x", "Industrial Input")
+    wire("x", "Industrial Output", "sp", "Industrial In")
+    wire("sp", "Industrial Out 1", "b1", "Industrial In")
+    wire("sp", "Industrial Out 2", "b2", "Industrial In")
+    wire("sp", "Industrial Out 3", "b3", "Industrial In")
+    wire("b1", "Industrial Out", "y", "Industrial Input")
+    wire("y", "Industrial Output", "a2", "Industrial In")
+}.build(startHour = 18.0)
+
+/** Full stacks of 1000, in order from slot 0: [count] of each item. */
+private fun stacks(vararg counts: Pair<String, Int>): List<SlotStack> =
+    counts.flatMap { (item, count) -> List(count) { item } }
+        .mapIndexed { slot, item -> SlotStack(slot, item, 1000) }
 
 /** At their frames: toggles and presses of "x", a pause of the first pulse, and rain. */
 val copyRigActions: List<Pair<Long, PlayerAction>> = buildList {

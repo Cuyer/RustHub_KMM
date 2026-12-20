@@ -6,6 +6,7 @@ import pl.cuyer.rusthub.data.electricity.copyRigActions
 import pl.cuyer.rusthub.data.electricity.copyRigItems
 import pl.cuyer.rusthub.data.electricity.copyRigSim
 import pl.cuyer.rusthub.data.electricity.hundredElementsPlan
+import pl.cuyer.rusthub.data.electricity.industrialCopyRig
 import pl.cuyer.rusthub.data.electricity.radioAndPurifierRig
 import pl.cuyer.rusthub.data.electricity.simOf
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
@@ -27,6 +28,11 @@ class SimulationCopyFieldsTest {
     fun `a copy holds every field of the live run, for every part`() {
         assertTrue(copyRigItems.size > 80)
         for (item in copyRigItems) assertCopiesHoldEveryField(copyRig(item), item.shortName)
+    }
+
+    @Test
+    fun `a copy holds every field of the live run, with industrial parts`() {
+        assertCopiesHoldEveryField(industrialCopyRig(), "industrial")
     }
 
     @Test

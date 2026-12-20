@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.data.electricity.engine
 
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityRules
 import pl.cuyer.rusthub.domain.model.electricity.ItemTransfer
+import pl.cuyer.rusthub.domain.model.electricity.SimulationEvent
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType
 import kotlin.random.Random
 
@@ -48,7 +49,13 @@ interface IoHost {
 
     fun isInvoking(entity: IoEntity, method: String): Boolean
 
-    fun emit(entity: IoEntity, type: SimulationEventType)
+    /** Logs [type] for [entity]; [relatedId] and [filterIndex] as [SimulationEvent] says. */
+    fun emit(
+        entity: IoEntity,
+        type: SimulationEventType,
+        relatedId: String? = null,
+        filterIndex: Int? = null,
+    )
 
     /** `IndustrialEntity.Queue.Add`: [entity]'s job runs once at this frame's industrial step. */
     fun enqueueIndustrial(entity: IoEntity)

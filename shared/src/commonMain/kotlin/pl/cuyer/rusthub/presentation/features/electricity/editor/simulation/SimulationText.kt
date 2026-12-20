@@ -4,6 +4,7 @@ import dev.icerock.moko.resources.StringResource
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.electricity_event_empty
 import pl.cuyer.rusthub.electricity_event_full
+import pl.cuyer.rusthub.electricity_event_limit_reached
 import pl.cuyer.rusthub.electricity_event_power_lost
 import pl.cuyer.rusthub.electricity_event_power_restored
 import pl.cuyer.rusthub.electricity_event_rain_started
@@ -30,4 +31,5 @@ fun eventText(event: SimulationEvent): StringResource = when (event.type) {
     SimulationEventType.SWITCHED_OFF -> SharedRes.strings.electricity_event_switched_off
     SimulationEventType.RAIN_STARTED -> SharedRes.strings.electricity_event_rain_started
     SimulationEventType.RAIN_STOPPED -> SharedRes.strings.electricity_event_rain_stopped
+    SimulationEventType.LIMIT_REACHED -> SharedRes.strings.electricity_event_limit_reached
 }

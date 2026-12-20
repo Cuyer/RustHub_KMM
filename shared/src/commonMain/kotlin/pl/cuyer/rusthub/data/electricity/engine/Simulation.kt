@@ -370,7 +370,12 @@ class Simulation private constructor(
         changedWatches += watch
     }
 
-    override fun emit(entity: IoEntity, type: SimulationEventType) = log(entity.id, type)
+    override fun emit(
+        entity: IoEntity,
+        type: SimulationEventType,
+        relatedId: String?,
+        filterIndex: Int?,
+    ) = log(entity.id, type, relatedId, filterIndex)
 
     override fun enqueueIndustrial(entity: IoEntity) {
         industrialQueue.addLast(entity)
@@ -380,8 +385,13 @@ class Simulation private constructor(
         transferLog += transfer
     }
 
-    private fun log(elementId: String?, type: SimulationEventType) {
-        eventLog += SimulationEvent(gameSeconds, elementId, type)
+    private fun log(
+        elementId: String?,
+        type: SimulationEventType,
+        relatedId: String? = null,
+        filterIndex: Int? = null,
+    ) {
+        eventLog += SimulationEvent(gameSeconds, elementId, type, relatedId, filterIndex)
     }
 
     private fun isQuiet(): Boolean = queuedTotal == 0 && industrialQueue.isEmpty()

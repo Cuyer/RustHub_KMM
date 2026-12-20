@@ -9,6 +9,7 @@ import pl.cuyer.rusthub.domain.model.electricity.ContainerRules
 import pl.cuyer.rusthub.domain.model.electricity.IndustrialParts
 import pl.cuyer.rusthub.domain.model.electricity.IoKind
 import pl.cuyer.rusthub.domain.model.electricity.RuleKeys
+import pl.cuyer.rusthub.domain.model.electricity.SlotStack
 
 /** The container node (doc §11.2): IndustrialStorageAdaptor over the container it sits on. */
 class IndustrialStorageAdaptor(spec: EntitySpec) : IoEntity(spec) {
@@ -35,6 +36,11 @@ class IndustrialStorageAdaptor(spec: EntitySpec) : IoEntity(spec) {
         return start until minOf(start + oven.output, container.capacity)
     }
 
+    /** How many of its slots hold a stack (§11.7): the watch logs FULL and EMPTY from it. */
+    override fun levelPercent(): Int = container.fillPercent()
+
+    override fun contents(): List<SlotStack> = container.stacks()
+
     /** `GetPassthroughAmount`: everything past its own draw, on every output, undivided. */
     override fun getPassthroughAmount(outputSlot: Int): Int = getCurrentEnergy()
 
@@ -43,17 +49,18 @@ class IndustrialStorageAdaptor(spec: EntitySpec) : IoEntity(spec) {
         container.copyFrom((source as IndustrialStorageAdaptor).container)
     }
 
-    private fun ovenSlots(): OvenSlots? = when (IndustrialParts.containers[spec.component.shortName]) {
-        ContainerRules.FURNACE -> OvenSlots(
-            fuel = rule(RuleKeys.FURNACE_FUEL_SLOTS).toInt(),
-            input = rule(RuleKeys.FURNACE_INPUT_SLOTS).toInt(),
-            output = rule(RuleKeys.FURNACE_OUTPUT_SLOTS).toInt(),
-        )
-        ContainerRules.LARGE_FURNACE -> OvenSlots(
-            fuel = rule(RuleKeys.LARGE_FURNACE_FUEL_SLOTS).toInt(),
-            input = rule(RuleKeys.LARGE_FURNACE_INPUT_SLOTS).toInt(),
-            output = rule(RuleKeys.LARGE_FURNACE_OUTPUT_SLOTS).toInt(),
-        )
-        ContainerRules.PLAIN, null -> null
-    }
+    private fun ovenSlots(): OvenSlots? =
+        when (IndustrialParts.containers[spec.component.shortName]) {
+            ContainerRules.FURNACE -> OvenSlots(
+                fuel = rule(RuleKeys.FURNACE_FUEL_SLOTS).toInt(),
+                input = rule(RuleKeys.FURNACE_INPUT_SLOTS).toInt(),
+                output = rule(RuleKeys.FURNACE_OUTPUT_SLOTS).toInt(),
+            )
+            ContainerRules.LARGE_FURNACE -> OvenSlots(
+                fuel = rule(RuleKeys.LARGE_FURNACE_FUEL_SLOTS).toInt(),
+                input = rule(RuleKeys.LARGE_FURNACE_INPUT_SLOTS).toInt(),
+                output = rule(RuleKeys.LARGE_FURNACE_OUTPUT_SLOTS).toInt(),
+            )
+            ContainerRules.PLAIN, null -> null
+        }
 }
