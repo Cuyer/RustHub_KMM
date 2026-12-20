@@ -17,6 +17,7 @@ import pl.cuyer.rusthub.data.electricity.engine.entity.FluidSwitch
 import pl.cuyer.rusthub.data.electricity.engine.entity.FuelGenerator
 import pl.cuyer.rusthub.data.electricity.engine.entity.GenericSource
 import pl.cuyer.rusthub.data.electricity.engine.entity.HBHFSensor
+import pl.cuyer.rusthub.data.electricity.engine.entity.IndustrialConveyor
 import pl.cuyer.rusthub.data.electricity.engine.entity.IndustrialStorageAdaptor
 import pl.cuyer.rusthub.data.electricity.engine.entity.LaserDetector
 import pl.cuyer.rusthub.data.electricity.engine.entity.LiquidContainer
@@ -110,6 +111,8 @@ object IoEntityFactory {
         // §11.2: plain IO entities in the game, with no class of their own
         IndustrialParts.SPLITTER to ::IoEntity,
         IndustrialParts.COMBINER to ::IoEntity,
+        // §11.4
+        IndustrialParts.CONVEYOR to ::IndustrialConveyor,
     )
 
     /**

@@ -49,6 +49,7 @@ data class ElectricityRules(val params: Map<String, Double>) {
             RuleKeys.BATTERY_DISCHARGE_MINIMUM_CHARGE,
             RuleKeys.BATTERY_OUTPUT_MINIMUM_CHARGE,
             RuleKeys.SOLAR_DOT_MINIMUM,
+            RuleKeys.CONVEYOR_MOVE_RANDOM_FRACTION,
         )
 
         val Default = ElectricityRules(
@@ -204,6 +205,13 @@ data class ElectricityRules(val params: Map<String, Double>) {
                 RuleKeys.CONTAINER_SOURCE_DEPTH to 32.0,
                 RuleKeys.CONTAINER_SOURCE_MAX_FOUND to 32.0,
                 RuleKeys.CONTAINER_SOURCE_MAX_PER_STORAGE to 2.0,
+                // §11.4
+                RuleKeys.CONVEYOR_MAX_STACK_SIZE_PER_MOVE to 128.0,
+                RuleKeys.CONVEYOR_MAX_FILTER_SIZE to 30.0,
+                RuleKeys.CONVEYOR_FILTERS_MAX_READ to 60.0,
+                RuleKeys.CONVEYOR_MOVE_FREQUENCY to 5.0,
+                RuleKeys.CONVEYOR_MOVE_RANDOM_FRACTION to 0.5,
+                RuleKeys.CONVEYOR_MAX_STACKS_PER_TICK to 12.0,
             ),
         )
     }
@@ -294,6 +302,12 @@ object RuleKeys {
     const val CONTAINER_SOURCE_DEPTH = "IndustrialConveyor.MaxContainerDepth"
     const val CONTAINER_SOURCE_MAX_FOUND = "IOEntity.containerSourceMaxFound"
     const val CONTAINER_SOURCE_MAX_PER_STORAGE = "IOEntity.containerSourceMaxPerStorage"
+    const val CONVEYOR_MAX_STACK_SIZE_PER_MOVE = "IndustrialConveyor.MaxStackSizePerMove"
+    const val CONVEYOR_MAX_FILTER_SIZE = "IndustrialConveyor.MAX_FILTER_SIZE"
+    const val CONVEYOR_FILTERS_MAX_READ = "IndustrialConveyor.changeFiltersMaxRead"
+    const val CONVEYOR_MOVE_FREQUENCY = "Server.conveyorMoveFrequency"
+    const val CONVEYOR_MOVE_RANDOM_FRACTION = "IndustrialConveyor.moveRandomFraction"
+    const val CONVEYOR_MAX_STACKS_PER_TICK = "Server.maxItemStacksMovedPerTickIndustrial"
 
     /** A per-item key, `<shortName>.<field>`. */
     fun item(shortName: String, field: String): String = "$shortName.$field"

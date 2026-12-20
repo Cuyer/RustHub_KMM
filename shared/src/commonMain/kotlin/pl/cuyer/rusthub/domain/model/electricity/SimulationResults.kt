@@ -47,6 +47,20 @@ data class SimulationSnapshot(
     val totals: PlanTotals = PlanTotals(),
 )
 
+/**
+ * One conveyor run's moves of [item] from [fromId] to [toId], in items (doc §11.4); a run
+ * merges its moves of one item between the same two containers.
+ */
+@Immutable
+data class ItemTransfer(
+    val gameSeconds: Double,
+    val conveyorId: String,
+    val fromId: String,
+    val toId: String,
+    val item: String,
+    val amount: Int,
+)
+
 enum class SimulationEventType {
     POWER_LOST, POWER_RESTORED, EMPTY, FULL, TRIGGERED, RELEASED,
     SWITCHED_ON, SWITCHED_OFF, RAIN_STARTED, RAIN_STOPPED,

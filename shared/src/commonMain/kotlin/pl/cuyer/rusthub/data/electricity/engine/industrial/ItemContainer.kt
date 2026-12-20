@@ -75,6 +75,40 @@ class ItemContainer(
         return 0
     }
 
+    /** The item in [slot], or null. */
+    fun itemAt(slot: Int): String? = slotItem.getOrNull(slot)
+
+    fun amountAt(slot: Int): Int = if (slot in 0 until capacity) slotAmount[slot] else 0
+
+    /** When the stack in [slot] entered: a later stack in the same slot has a later entry. */
+    fun entryAt(slot: Int): Int = if (slot in 0 until capacity) slotEntry[slot] else -1
+
+    /** The slots in [range] that hold a stack, in `itemList` order: the order they entered. */
+    fun slotsInEntryOrder(range: IntRange): List<Int> =
+        range.filter { itemAt(it) != null }.sortedBy { slotEntry[it] }
+
+    /** `IsFull`: every slot holds a stack. */
+    fun isFull(): Boolean = usedSlots >= capacity
+
+    /** `HasAnyWithSpace`: a stack of [item] below its stack size anywhere in the container. */
+    fun hasAnyWithSpace(item: String): Boolean {
+        val stack = stackSize(item)
+        return (0 until capacity).any { slotItem[it] == item && slotAmount[it] in 1 until stack }
+    }
+
+    /** `GetTotalItemAmount`: how much of [item] the slots in [range] hold. */
+    fun totalAmount(item: String, range: IntRange): Int =
+        range.sumOf { if (itemAt(it) == item) slotAmount[it] else 0 }
+
+    /** `GetTotalCategoryAmount`: how much of [category] the slots in [range] hold. */
+    fun totalCategoryAmount(category: String, range: IntRange): Int = range.sumOf { slot ->
+        val item = itemAt(slot)
+        if (item != null && category(item) == category) slotAmount[slot] else 0
+    }
+
+    /** The item's `ItemCategory`, from the storage lists; null when they do not know it. */
+    fun category(item: String): String? = items[item]?.category
+
     /** Takes up to [amount] from [slot]; returns what was taken. */
     fun remove(slot: Int, amount: Int): Int {
         if (slot !in 0 until capacity || amount <= 0 || slotItem[slot] == null) return 0

@@ -336,6 +336,9 @@ open class IoEntity(val spec: EntitySpec) {
 
     open fun onPlayerAction(action: PlayerAction) {}
 
+    /** `IndustrialEntity.RunJob`: what the industrial queue runs (doc §11.6). */
+    open fun runIndustrialJob() {}
+
     open fun levelPercent(): Int? = null
 
     open fun stored(): Int? = null

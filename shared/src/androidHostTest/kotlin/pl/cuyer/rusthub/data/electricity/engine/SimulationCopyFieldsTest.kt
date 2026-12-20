@@ -157,7 +157,7 @@ class SimulationCopyFieldsTest {
         const val ENGINE_PACKAGE = "pl.cuyer.rusthub.data.electricity"
 
         /** A copy starts its logs empty by design. */
-        val SIMULATION_LOGS = setOf("actionLog", "eventLog", "sampleLog")
+        val SIMULATION_LOGS = setOf("actionLog", "eventLog", "sampleLog", "transferLog")
 
         @Suppress("UNCHECKED_CAST")
         fun <T> Any.field(name: String): T {

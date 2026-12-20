@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.data.electricity.engine
 
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityRules
+import pl.cuyer.rusthub.domain.model.electricity.ItemTransfer
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType
 import kotlin.random.Random
 
@@ -31,11 +32,29 @@ interface IoHost {
         repeatSeconds: Double,
     )
 
+    /**
+     * `InvokeRandomized`: like [invokeRepeating], each repeat moved by up to [randomSeconds]
+     * either way, drawn from [random] (doc §11.4).
+     */
+    fun invokeRandomized(
+        entity: IoEntity,
+        method: String,
+        delaySeconds: Double,
+        repeatSeconds: Double,
+        randomSeconds: Double,
+    )
+
     fun cancelInvoke(entity: IoEntity, method: String)
 
     fun isInvoking(entity: IoEntity, method: String): Boolean
 
     fun emit(entity: IoEntity, type: SimulationEventType)
+
+    /** `IndustrialEntity.Queue.Add`: [entity]'s job runs once at this frame's industrial step. */
+    fun enqueueIndustrial(entity: IoEntity)
+
+    /** One conveyor move, for the transfer log. */
+    fun recordTransfer(transfer: ItemTransfer)
 
     /** A new id for one `SendChangedToRoot` walk, which marks the entities it passes. */
     fun nextRootWalk(): Long

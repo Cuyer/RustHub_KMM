@@ -2660,3 +2660,197 @@ true, stack size 0) and its outputs for destinations (`input` false, stack size
 | `a storage is found at most twice` | a synthetic storage on all three splitter outputs: found twice |
 | `the walk stops at depth 32 and at 32 storages` | box, combiner, box, … in a chain: 16 found; a splitter with a chain of 31 boxes and two more boxes: 33 found |
 | `a pipe loop ends and follows the code` | conveyor, combiner, splitter, box A, box B, the splitter's second output back into the combiner: A and B, each 42 |
+
+### 11.4 `IndustrialConveyor`
+
+`industrial.conveyor` (1 rW): every 5 s while it is on, it moves stacks from the storages on its
+Industrial Input pipe to the storages on its Industrial Output pipe (§11.3), through its
+filters.
+
+- **Rule:**
+  - *Power and On* (`IOStateChanged`, `SetSwitch`):
+    - Power In decides the powered flag (`Reserved8`): input at least `ConsumptionAmount` and
+      above 0. `UpdateHasPower` is empty, so no other input touches it. The energy becomes
+      Power In's input.
+    - An on conveyor that loses power remembers it (`wasOnWhenPowerLost`) and turns off once
+      the input is 0. When power comes back, one that was on turns on again.
+    - Turn On turns a powered conveyor on, and Turn Off turns it off, each when its input is
+      above 0.
+    - *Quirk:* Turn On and Turn Off are electric inputs with no `CalculateCurrentEnergy`
+      override, so `IOEntity.UpdateFromInput` sets the energy to their input. Their
+      `IOStateChanged` then runs only if that changed the energy. A Turn On carrying exactly
+      what Power In carries is ignored. After a pulse the energy is the pulse's (0 once it
+      ends) until Power In changes, so Passthrough and the filter outputs read 0 while the
+      conveyor keeps moving. A switch that is off sends its 0 when it powers up, so a
+      conveyor whose Turn On it feeds shows 0 on Passthrough from the start.
+    - `SetSwitch` sets On, clears Filter Pass, Filter Fail and the active buffers, and turning
+      off forgets the last filter state.
+  - *Moves* (`OnFlagsChanged`, `ScheduleMove`, `RunJob`):
+    - Turning on starts `InvokeRandomized(ScheduleMove, f, f, f × 0.5)` with f =
+      `Server.conveyorMoveFrequency`, and turning off cancels it.
+    - Facepunch's `InvokeHandlerBase` (decompiled with the server) runs the first call after
+      exactly f. Each repeat's due time moves by `Random.Range(-f × 0.5, f × 0.5)`, so moves
+      come 2.5 to 7.5 s apart, 5 s on average.
+    - `ScheduleMove` queues the conveyor on the industrial queue (§11.6), which runs
+      `RunConveyor`. `RunConveyor` checks neither power nor On.
+  - *`RunConveyor`:*
+    1. Sources and destinations come from `FindContainerSource` over the inputs and the
+       outputs (§11.3), found again whenever the pipes change.
+    2. `CheckIfAnyInputPassesFilters` (below) says whether anything may move. If not, the
+       filter outputs switch to Filter Fail, unless that was already the last state, and the
+       run ends.
+    3. *The pass list:* every stack in a source's output slot range, in `itemList` order,
+       once even when its storage was found twice.
+       - With no filters, every stack passes.
+       - Any and All take a stack that `FilterHasItem` finds: item filters first, then
+         category filters, and the first filter for an item or a category wins.
+       - Except takes a stack it does not find.
+       - When nothing passes, the run ends without touching the filter outputs.
+    4. *Each destination* in walk order, then each listed stack in order:
+       - It skips a stack already in this destination or no longer in its source (one moved
+         whole earlier in the run).
+       - It skips when every slot of the destination is used (`IsFull`) and the item does not
+         stack or has no partial stack there (`HasAnyWithSpace`).
+       - Any and All, item filter with Max in destination: it skips, and marks Max reached,
+         when the destination's input range already holds Max of the item.
+       - *The amount* is `Min(MaxStackSizePerMove, stack size) / destinations found`, rounded
+         down. The count is the length of the found list. The walk's divided stack size
+         (§11.3) is computed but never read here.
+       - Any and All with Keep in source: at most the source's total of the item in its output
+         range, less Keep. A category filter counts the category over the destination's input
+         range numbers, applied to the source container, as decompiled. 0 or less skips the
+         stack.
+       - A stack of one, or an amount of 0 while items remain, moves 1.
+       - Any and All with Buffer: at most what the filter's active buffer has left, 0 without
+         one.
+       - Any and All with Max in destination: at most Max less what the destination's input
+         range holds of the item (or the category). 0 or less marks Max reached.
+       - At most the stack's amount; 0 skips.
+       - *The insert* (§11.1): a destination that takes none skips the stack
+         (`QuickIndustrialPreCheck`). What moved leaves the source and comes off the filter's
+         active buffer.
+    5. `maxItemStacksMovedPerTickIndustrial` is checked against a counter that starts at 0 for
+       each stack, and a stack moves at most once per destination. The cap of 12 never binds.
+    6. When nothing moved and Max was reached, the run counts as nothing passing. If that
+       differs from the last state, `UpdateFilterPassthroughs` sets Filter Pass when something
+       passes and Filter Fail when nothing does.
+  - *`CheckIfAnyInputPassesFilters`:*
+    - With no filters: true when any source holds a stack in its output range.
+    - Otherwise each filter in turn, over each source's output-range stacks (`FilterMatches`,
+      inverted in Except mode):
+      - Buffer above 0: it counts the matching items. It passes when the filter still has an
+        active buffer, or when the count reaches Buffer plus Keep. In Any and Except that
+        starts an active buffer of Buffer.
+      - Keep above 0: it passes when one source holds more than Keep plus Buffer.
+      - Neither: it passes at the first match.
+      - Any and Except return true at the first pass.
+      - A filter with an active buffer and no matching items left loses the buffer.
+    - All: true when the passes, counted once per filter per source, reach the filter count
+      or the active buffer count. On such a run with no active buffers, every filter gets one
+      of its Buffer. A filter passing in two sources counts twice (quirk).
+  - *Filters* (`RPC_ChangeFilters`): the first 60 entries are read, at most `MAX_FILTER_SIZE`
+    are kept, and a filter with neither an item nor a category, or equal to one already kept,
+    is dropped. The limits are not clamped: Max 0 or less means none, and a negative Buffer
+    or Keep never passes (no branch of `CheckIfAnyInputPassesFilters` counts it). The RPC's
+    `MaxRepeatedElements(30)` attribute is not checked in its decompiled dispatch.
+  - *Outputs* (`GetPassthroughAmount`): Passthrough sends the energy past the conveyor's own
+    1 rW. Filter Pass and Filter Fail send `Min(1, that)` while their flag is set, and the
+    Industrial Output sends nothing.
+  - `WantsPower` only on Power In; `ShouldDrainBattery` while on.
+- **Planner:**
+  - *Starting on:* `ElementSettings.switchedOn` marks a conveyor the player turned on before
+    the run. It starts as one that was on when it lost power, so it turns on once Power In is
+    powered. The game's own default is off.
+  - *A tap* (`SvSwitch`) turns an on conveyor off, and a powered one on. The server's RPC does
+    not check power; the planner follows the game's menu, which offers the switch only with
+    power. Low confidence until the in-game check.
+  - Turning on or off logs `SWITCHED_ON` or `SWITCHED_OFF`, as a switch does.
+  - *Bad filters:* a filter with both an item and a category, or one naming an item the
+    storage lists do not know, stays in the list and matches nothing. The planner cannot tell
+    which of the two the player meant, and an item newer than the lists is one the game knows,
+    so neither lets anything through in Any or All mode.
+  - *Categories:* a category filter matches the storage list's category
+    (`StorageItem.category`), low confidence until the in-game check.
+  - Blueprints, item redirects and item condition are left out: planner items have none.
+  - `Busy` and `Unbusy` (a 0.5 s lock for the menu) and the network updates are left out.
+  - *Transfers:* each run's moves are logged as `ItemTransfer` (time, conveyor, from, to,
+    item, amount). Moves of one item between the same two containers in one run are merged,
+    as the game's `AddTransfer` merges a run's moves per item.
+  - *An emptied stack* leaves its container at once. The game keeps it in `itemList`, at
+    position −1, until `ItemManager.DoRemoves`, so `IsFull` on a box that is both a source
+    and a destination of one conveyor may count it a moment longer.
+  - The multi-frame transfer (`strictMode`, `multiFrameTransferInProcess`) is left out
+    (§11.6).
+
+| Key | Value | Source | Confidence |
+|---|---|---|---|
+| `IndustrialConveyor.MaxStackSizePerMove` | 128 | `MaxStackSizePerMove` | high |
+| `IndustrialConveyor.MAX_FILTER_SIZE` | 30 | `MAX_FILTER_SIZE`, `RPC_ChangeFilters` | high |
+| `IndustrialConveyor.changeFiltersMaxRead` | 60 | `RPC_ChangeFilters`, `Mathf.Min(filters.Count, 60)` | high |
+| `Server.conveyorMoveFrequency` | 5 | `ConVar.Server.conveyorMoveFrequency` | high |
+| `IndustrialConveyor.moveRandomFraction` | 0.5 | `OnFlagsChanged`, `conveyorMoveFrequency * 0.5f`; `InvokeHandlerBase.DoTick` | high; the argument order of `InvokeRandomized`, not decompiled, medium |
+| `Server.maxItemStacksMovedPerTickIndustrial` | 12 | `ConVar.Server.maxItemStacksMovedPerTickIndustrial` | high |
+
+Slots: inputs 0 `Industrial Input`, 1 `Power In`, 2 `Turn On`, 3 `Turn Off`; outputs 0
+`Industrial Output`, 1 `Passthrough`, 2 `Filter Fail`, 3 `Filter Pass`. `ioType` is Electric,
+as on the adaptor (§11.2).
+
+| Test | Expected |
+|---|---|
+| `a conveyor without power moves nothing` | set to start on, no power, tapped: off, nothing moves |
+| `a powered conveyor moves 128 of a stack every 5 s` | box to box, Any, no filters, 1 000 Metal Ore: the first move 5 s after it turns on, 128; the second 2.5–7.5 s later, 256; the gaps vary |
+| `turn off stops the moves and turn on resumes them` | buttons on Turn On and Turn Off, fed 50 rW each from a splitter on a second source; Power In 100: on moves, off stops, on resumes |
+| `turn on is ignored when it carries what power in carries` | a switch, on from the start, carries 100 rW to Turn On with Power In 100: off, Passthrough 99; switched off: Passthrough 0, still powered; switched on: on, Passthrough 99, moves |
+| `a splitter to two furnaces divides each move` | 128 / 2: each furnace gets 64, the box keeps 872 |
+| `max in destination stops a flow at the limit` | Max 300: moves of 128, 128, 44, then none |
+| `buffer waits for its amount and keep in source leaves that much behind` | Buffer 300: 200 waits; 400 moves 128, 128, 44 and waits with 100. Keep 900: 100 moves, 900 stay |
+| `all mode moves only when every filter passes` | All, Metal Ore and Sulfur Ore: ore alone waits, both move; Metal Ore in two boxes moves alone (counted twice) |
+| `except mode moves everything but the filters` | Except Stones: Metal Ore moves, Stones stay |
+| `a full destination keeps the items in the source` | a box full of Stones: the Metal Ore stays, and the runs light Filter Pass |
+| `a furnace refuses stones and they stay in the box` | box of Stones to a furnace: nothing moves, and the runs light Filter Pass |
+| `filter pass and filter fail follow what the filters see` | Metal Ore filter: ore lights Filter Pass, Stones light Filter Fail; Max reached lights Filter Fail |
+| `the twelve-stack cap never binds as decompiled` | 20 stacks of Metal Ore into an empty box: all 20 move in the first run, 2 512 in all (two moves stop at 104, where a destination stack fills) |
+| `a filter on an unknown item matches nothing` | an unknown item, or both item and category: nothing moves; a filter with neither is dropped, so All with it and Metal Ore moves the ore |
+| `filter limits are clamped as the game clamps them` | a 31st filter is ignored, a duplicate does not count, entries past 60 are not read, a negative Buffer or Keep never passes, a negative Max is no limit |
+| `a category filter matches the item's category` | Resources moves the ore and leaves a Tool; Tool moves the hatchet |
+| `moves run on the industrial queue in the game's order` | the first move runs in the frame its invoke is due; Filter Pass changes the frame after |
+| `a copy moves on exactly as the live run` | a copy taken mid-buffer runs on with the same moves and contents |
+
+### 11.5 `IndustrialSplitter` and `IndustrialCombiner`
+
+`industrial.splitter` and `industrial.combiner` are plain `IOEntity` prefabs with industrial
+slots; neither has a class of its own.
+
+- **Rule:** a conveyor's walk passes through them (§11.3); they hold nothing and take no
+  power. A splitter feeding two storages makes the conveyor find two destinations, which
+  halves each move (§11.4).
+- **Planner:** both build as `IoEntity` (§11.2), with no main power input.
+
+Slots: as in §11.2. No keys. No rows of their own: §11.2's `industrial splitters and combiners
+take no power`, §11.3's walk rows and §11.4's `a splitter to two furnaces divides each move`
+cover them.
+
+### 11.6 The industrial queue
+
+`IndustrialEntity.Queue`, an `IndustrialProcessQueue` (`ObjectWorkQueue<IndustrialEntity>`),
+runs each queued entity's `RunJob`.
+
+- **Rule:**
+  - `ServerMgr.Update` runs `IOEntity.ProcessQueue` and later, in the same update,
+    `IndustrialEntity.Queue.RunQueue(Server.industrialFrameBudgetMs)`. Industrial jobs run
+    after the IO queues of their frame.
+  - A conveyor is queued by its move invoke (§11.4).
+  - The game stops the queue when a frame's budget (0.5 ms) is spent. A conveyor in
+    `strictMode` also stops a transfer that runs past three budgets and finishes it on later
+    runs (`multiFrameTransferInProcess`).
+- **Planner:**
+  - A frame runs the due invokes, the IO queues, every queued industrial job, then the
+    watches.
+  - *Never split:* there is no budget. Every queued job runs in its frame, and every transfer
+    finishes there. The budget is server load, not a rule (spec B3).
+  - A conveyor queues itself only from its move invoke, so it is never queued twice in a
+    frame. Facepunch's queue skips duplicates too, but it is not decompiled, so nothing relies
+    on that.
+  - A copy of a run (§8.11) holds the queue and each conveyor's state.
+
+No keys. Test: §11.4's `moves run on the industrial queue in the game's order`.
