@@ -365,6 +365,11 @@ private fun EditorReady(
                 uiSheet = EditorSheet.NONE
                 onAction(ElectricityEditorAction.FocusProblem(problem))
             },
+            // The sheet steps aside so the fitted view shows the new parts.
+            onInsertCircuit = { id ->
+                uiSheet = EditorSheet.NONE
+                onAction(ElectricityEditorAction.InsertCircuit(id))
+            },
             onAction = onAction,
         )
     }
@@ -627,6 +632,7 @@ private fun EditorSheetContent(
     onLift: () -> Unit,
     onDrop: () -> Unit,
     onFocusProblem: (PlanProblem) -> Unit,
+    onInsertCircuit: (String) -> Unit,
     onAction: (ElectricityEditorAction) -> Unit,
 ) {
     val unknown = stringResource(SharedRes.strings.electricity_unknown_element)
@@ -634,10 +640,13 @@ private fun EditorSheetContent(
         EditorSheet.NONE -> Spacer(modifier = Modifier.height(1.dp))
         EditorSheet.PALETTE -> PaletteSheet(
             palette = state.palette,
+            catalog = state.catalog,
+            rules = state.rules,
             drag = paletteDrag,
             onPlace = onPlace,
             onLift = onLift,
             onDrop = onDrop,
+            onInsertCircuit = onInsertCircuit,
             fillHeight = panel,
         )
         EditorSheet.ELEMENT -> {

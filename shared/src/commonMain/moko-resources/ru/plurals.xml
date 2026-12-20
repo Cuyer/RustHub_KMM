@@ -61,10 +61,10 @@
         <item quantity="other">%s проблемы</item>
     </plural>
     <plural name="electricity_circuit_parts">
-        <item quantity="one">%s часть</item>
-        <item quantity="few">%s части</item>
-        <item quantity="many">%s частей</item>
-        <item quantity="other">%s части</item>
+        <item quantity="one">%s деталь</item>
+        <item quantity="few">%s детали</item>
+        <item quantity="many">%s деталей</item>
+        <item quantity="other">%s детали</item>
     </plural>
     <plural name="electricity_circuit_wires">
         <item quantity="one">%s провод</item>
@@ -73,9 +73,15 @@
         <item quantity="other">%s провода</item>
     </plural>
     <plural name="electricity_circuit_parts_left_out">
-        <item quantity="one">Нет в каталоге: %s часть.</item>
-        <item quantity="few">Нет в каталоге: %s части.</item>
-        <item quantity="many">Нет в каталоге: %s частей.</item>
-        <item quantity="other">Нет в каталоге: %s части.</item>
+        <item quantity="one">Нет в каталоге: %s деталь.</item>
+        <item quantity="few">Нет в каталоге: %s детали.</item>
+        <item quantity="many">Нет в каталоге: %s деталей.</item>
+        <item quantity="other">Нет в каталоге: %s детали.</item>
+    </plural>
+    <plural name="electricity_circuit_parts_missing">
+        <item quantity="one">Не хватает: %s деталь</item>
+        <item quantity="few">Не хватает: %s детали</item>
+        <item quantity="many">Не хватает: %s деталей</item>
+        <item quantity="other">Не хватает: %s детали</item>
     </plural>
 </resources>

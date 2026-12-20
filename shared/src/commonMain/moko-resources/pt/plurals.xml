@@ -52,4 +52,8 @@
         <item quantity="one">%s peça não estava no catálogo.</item>
         <item quantity="other">%s peças não estavam no catálogo.</item>
     </plural>
+    <plural name="electricity_circuit_parts_missing">
+        <item quantity="one">Falta %s peça</item>
+        <item quantity="other">Faltam %s peças</item>
+    </plural>
 </resources>

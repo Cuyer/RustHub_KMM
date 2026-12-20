@@ -29,6 +29,12 @@ class PaletteTest {
         shortNames.forEach { assertEquals(category, entry(it).category, it) }
 
     @Test
+    fun `palette never assigns a part to circuits`() {
+        assertEquals(PaletteCategory.CIRCUITS, PaletteCategory.entries.first())
+        assertTrue(palette.none { it.category == PaletteCategory.CIRCUITS })
+    }
+
+    @Test
     fun `sources, batteries and routing are Power`() {
         assertCategory(
             PaletteCategory.POWER,
@@ -124,7 +130,11 @@ class PaletteTest {
             .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name }
 
         assertEquals(palette.sortedWith(order), palette)
-        assertEquals(PaletteCategory.entries, palette.map { it.category }.distinct())
+        // Every part tab holds parts; Circuits holds circuits, never a part.
+        assertEquals(
+            PaletteCategory.entries - PaletteCategory.CIRCUITS,
+            palette.map { it.category }.distinct(),
+        )
     }
 
     @Test

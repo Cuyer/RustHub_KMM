@@ -1088,4 +1088,13 @@
     <string name="electricity_circuit_smart_lights_name">Luces con Smart Switch</string>
     <string name="electricity_circuit_smart_lights_description">Enciende las luces desde la app Rust+.</string>
     <string name="electricity_circuit_inserted">Insertado «%1$s»: %2$s, %3$s.</string>
+    <string name="electricity_category_circuits">Circuitos</string>
+    <string name="electricity_circuits_note">Circuitos listos y cableados. Toca uno para ver qué hace.</string>
+    <string name="electricity_circuit_what_it_does">Qué hace</string>
+    <string name="electricity_circuit_parts_title">Piezas</string>
+    <string name="electricity_circuit_not_in_catalog">No está en el catálogo</string>
+    <string name="electricity_circuit_insert">Insertar en el plan</string>
+    <string name="electricity_circuit_insert_note">Aparece junto a tu plan, ya cableado. Deshacer lo quita en un paso.</string>
+    <string name="electricity_search_circuits">Buscar circuitos</string>
+    <string name="electricity_no_circuits_found">Ningún circuito coincide con «%s».</string>
 </resources>

@@ -1423,4 +1423,13 @@
     <string name="electricity_circuit_smart_lights_name">Lights on a smart switch</string>
     <string name="electricity_circuit_smart_lights_description">Turn the lights on from the Rust+ app.</string>
     <string name="electricity_circuit_inserted">Inserted “%1$s”: %2$s, %3$s.</string>
+    <string name="electricity_category_circuits">Circuits</string>
+    <string name="electricity_circuits_note">Ready, wired circuits. Tap one to see what it does.</string>
+    <string name="electricity_circuit_what_it_does">What it does</string>
+    <string name="electricity_circuit_parts_title">Parts</string>
+    <string name="electricity_circuit_not_in_catalog">Not in the catalog</string>
+    <string name="electricity_circuit_insert">Insert into the plan</string>
+    <string name="electricity_circuit_insert_note">Lands next to your plan, wired. Undo takes it back in one step.</string>
+    <string name="electricity_search_circuits">Search circuits</string>
+    <string name="electricity_no_circuits_found">No circuits match “%s”.</string>
 </resources>

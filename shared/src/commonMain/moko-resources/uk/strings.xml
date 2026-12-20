@@ -1088,4 +1088,13 @@
     <string name="electricity_circuit_smart_lights_name">Світло на Smart Switch</string>
     <string name="electricity_circuit_smart_lights_description">Вмикайте світло із застосунку Rust+.</string>
     <string name="electricity_circuit_inserted">Вставлено «%1$s»: %2$s, %3$s.</string>
+    <string name="electricity_category_circuits">Схеми</string>
+    <string name="electricity_circuits_note">Готові схеми з дротами. Торкніться схеми, щоб дізнатися, що вона робить.</string>
+    <string name="electricity_circuit_what_it_does">Що робить</string>
+    <string name="electricity_circuit_parts_title">Деталі</string>
+    <string name="electricity_circuit_not_in_catalog">Немає в каталозі</string>
+    <string name="electricity_circuit_insert">Вставити в план</string>
+    <string name="electricity_circuit_insert_note">З’явиться поруч із планом, з дротами. «Скасувати» прибирає її за один крок.</string>
+    <string name="electricity_search_circuits">Пошук схем</string>
+    <string name="electricity_no_circuits_found">Немає схем за запитом «%s».</string>
 </resources>

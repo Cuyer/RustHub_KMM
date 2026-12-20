@@ -1412,4 +1412,13 @@
     <string name="electricity_circuit_smart_lights_name">Światła na Smart Switch</string>
     <string name="electricity_circuit_smart_lights_description">Włączasz światła z aplikacji Rust+.</string>
     <string name="electricity_circuit_inserted">Wstawiono „%1$s”: %2$s, %3$s.</string>
+    <string name="electricity_category_circuits">Obwody</string>
+    <string name="electricity_circuits_note">Gotowe, połączone układy. Dotknij, by zobaczyć, co robi.</string>
+    <string name="electricity_circuit_what_it_does">Co robi</string>
+    <string name="electricity_circuit_parts_title">Części</string>
+    <string name="electricity_circuit_not_in_catalog">Nie ma w katalogu</string>
+    <string name="electricity_circuit_insert">Wstaw do planu</string>
+    <string name="electricity_circuit_insert_note">Stanie obok planu, z kablami. Cofnij zabiera go jednym ruchem.</string>
+    <string name="electricity_search_circuits">Szukaj obwodów</string>
+    <string name="electricity_no_circuits_found">Brak obwodów pasujących do „%s”.</string>
 </resources>
