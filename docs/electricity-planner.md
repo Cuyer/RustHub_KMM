@@ -2250,9 +2250,10 @@ changes. This section covers what it reads and how; simulation mode comes with P
     Logic;
   - generators, batteries and routing (branch, splitter, root combiner, blocker) are Power;
   - everything else is Consumers.
-- **Tabs:** Test comes last. The tabs take their natural width and scroll sideways, since
-  five equal tabs do not fit a phone in every language. The Test tab says in one line that
-  its parts cannot be obtained in the game.
+- **Tabs:** Circuits comes first (§10.12) and holds ready-made circuits, never a part; the
+  palette still opens on Power. Test comes last. The tabs take their natural width and
+  scroll sideways, since six equal tabs do not fit a phone in every language. The Test tab
+  says in one line that its parts cannot be obtained in the game.
 - **Order and search:** by category, then by name. A search matches the name, ignoring case
   and surrounding spaces, across every category.
 - **Power pill:** a bolt and the draw in rW mark parts with an electric input that consume
@@ -2394,3 +2395,43 @@ changes. This section covers what it reads and how; simulation mode comes with P
 - **Automated runs** (`isAutomatedRun()`: store screenshots, benchmarks) never show it.
 - **Analytics:** `electricity_tour_finished` with `tour` (`editor` / `simulation`) and
   `skipped`.
+
+### 10.12 Circuits
+
+- **What:** eight ready, wired circuits on the palette's first tab
+  (`ElectricityCircuits.all`, bundled data: parts, positions, settings and wires by the
+  catalog's English port names). A card shows up to four of its parts' icons, the name, one
+  line on what it does and how many parts it has, with "N parts missing" when the cached
+  catalog lacks some. While the tab is open the search matches circuit names.
+- **Preview:** a tap opens it in place of the palette: the circuit drawn read-only with the
+  board's own drawing, fitted into 280 dp (tall enough for every circuit at the board's
+  smallest scale), "What it does", the parts with counts and power pills (a part the
+  catalog lacks is greyed, "Not in the catalog"), and "Insert into the plan".
+- **Insert** (`CircuitInsert.insert`, `ElectricityEditorAction.InsertCircuit`):
+  - the circuit's top-left lands `CircuitInsert.GAP` (250 board units) right of the plan's
+    rightmost element, level with its topmost; an empty plan gets it at the origin;
+  - new ids continue after the highest in use (`e8` after `e7`);
+  - each part starts with its defaults (`ElementSettingsSpec.defaults`) plus the circuit's
+    overrides (switched on, branch amount, timer length);
+  - a part the catalog lacks is left out with its wires, and the snackbar says how many;
+    an insert that would add nothing does nothing;
+  - it is one undo step, refused in simulation mode like any edit;
+  - the sheet closes and the view fits the new parts only
+    (`ElectricityEditorState.fitElementIds`); Fit to view fits the whole plan again;
+  - the snackbar ("Inserted “Night lights”: 6 parts, 6 wires.") offers Undo while the plan
+    is still the one the insert made, by identity, so it never takes back a later edit;
+  - analytics: `electricity_circuit_inserted` with `circuit` and `parts_left_out`.
+- **The circuits**, each checked in the engine by `CircuitClaimsTest`:
+
+| id | Parts | What it does, as tested | Test |
+|---|---|---|---|
+| `night_lights` | Large Solar Panel, Branch, Small Battery, Blocker, Simple Light ×2 | Off at 14:00, on at 22:00: by day the branch holds the blocker shut. | `night lights stay off by day and come on after dark` |
+| `solar_battery` | Large Solar Panel ×2, Root Combiner, Medium Battery, Splitter, Ceiling Light ×2 | Lights on at 23:00 and at 05:00. | `solar battery keeps the lights on through the night` |
+| `turret_defense` | Wind Turbine, Large Battery, Branch (25), SAM Site, Splitter, Auto Turret ×2 | All three powered after ten minutes. | `turret defense powers both turrets and the sam site` |
+| `hbhf_alarm` | Large Solar Panel, Small Battery, HBHF Sensor, Siren Light | Off; on once the sensor is triggered. | `hbhf alarm lights the siren when triggered` |
+| `pad_trap` | Small Generator (on), Pressure Pad, Tesla Coil | Off; on while the pad is pressed. | `pad trap fires the coil while the pad is pressed` |
+| `button_toggle` | Small Generator (on), Splitter, Button, Memory Cell, Ceiling Light | A press turns it on, the next off. | `one button toggles the light on and off` |
+| `timer_light` | Small Generator (on), Splitter, Button, Timer (30 s), Ceiling Light | On after a press, off 31 s later. | `timer light stays on for thirty seconds` |
+| `smart_lights` | Large Solar Panel, Medium Battery, Smart Switch, Splitter, Ceiling Light ×3 | Off; on once the switch is toggled. | `smart lights come on when the switch is toggled` |
+
+- **If the engine contradicts a claim,** the circuit is fixed, never the test.
