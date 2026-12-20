@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.data.electricity
 
+import pl.cuyer.rusthub.data.electricity.engine.ProblemFinder
 import pl.cuyer.rusthub.data.electricity.engine.Simulation
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityRules
@@ -7,6 +8,7 @@ import pl.cuyer.rusthub.domain.model.electricity.PlayerAction
 import pl.cuyer.rusthub.presentation.features.electricity.circuits.CircuitInsert
 import pl.cuyer.rusthub.presentation.features.electricity.circuits.ElectricityCircuits
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -36,9 +38,22 @@ class CircuitClaimsTest {
         sim.runTo(14.0)
         assertFalse(sim.powered(ids[4]), "first light at 14:00")
         assertFalse(sim.powered(ids[5]), "second light at 14:00")
-        sim.runTo(22.0)
-        assertTrue(sim.powered(ids[4]), "first light at 22:00")
-        assertTrue(sim.powered(ids[5]), "second light at 22:00")
+        for (hour in listOf(22.0, 28.0)) {
+            sim.runTo(hour)
+            assertTrue(sim.powered(ids[4]), "first light at $hour")
+            assertTrue(sim.powered(ids[5]), "second light at $hour")
+        }
+    }
+
+    @Test
+    fun `every circuit runs without problems`() {
+        for (circuit in ElectricityCircuits.all) {
+            val (sim, _) = build(circuit.id)
+            for (hour in listOf(12.0 + 2.0 / 3600, 14.0, 22.0, 28.0)) {
+                sim.runTo(hour)
+                assertEquals(emptyList(), ProblemFinder.find(sim), "${circuit.id} at $hour")
+            }
+        }
     }
 
     @Test

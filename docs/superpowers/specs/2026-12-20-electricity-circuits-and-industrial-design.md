@@ -200,7 +200,7 @@ Version 1 bundles eight circuits:
 
 | id | Name (en / pl) | Parts | What it does, as tested |
 |---|---|---|---|
-| `night_lights` | Night lights / Światła na noc | Large Solar Panel, Electrical Branch, Small Rechargeable Battery, Blocker, Simple Light ×2 | By day the panel charges the battery and the branch holds the blocker shut; after dark the lights run on the battery. Off at 14:00, on at 22:00. |
+| `night_lights` | Night lights / Światła na noc | Large Solar Panel, Electrical Branch, Small Rechargeable Battery, Blocker, Ceiling Light ×2 (the owner's call: players use it most) | By day the panel charges the battery and the branch holds the blocker shut; after dark the lights run on the battery. Off at 14:00, on at 22:00. |
 | `solar_battery` | Solar with a battery / Solar z baterią | Large Solar Panel ×2, Root Combiner, Medium Rechargeable Battery, Splitter, Ceiling Light ×2 | Two panels charge one battery; the lights stay on through the night. On at 23:00 and at 05:00. |
 | `turret_defense` | Turrets on a battery / Turrety na baterii | Wind Turbine, Large Rechargeable Battery, Electrical Branch (25), SAM Site, Splitter, Auto Turret ×2 | A wind turbine keeps a large battery charged; the branch feeds the SAM site its 25 rW and the splitter the two turrets. All three powered after ten minutes. |
 | `hbhf_alarm` | HBHF alarm / Alarm HBHF | Large Solar Panel, Small Rechargeable Battery, HBHF Sensor, Siren Light | The siren lights when someone comes near. Off; on once the sensor is triggered. |

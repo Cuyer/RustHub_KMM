@@ -139,33 +139,67 @@ class BoardGeometryTest {
     }
 
     @Test
-    fun `a wire sags downwards, more for longer wires, up to a limit`() {
-        fun sag(length: Float): Float {
-            val curve = wireCurve(Offset(0f, 0f), Offset(length, 0f))
-            return curve.control.y - (curve.start.y + curve.end.y) / 2
-        }
+    fun `a wire leaves its output downwards and enters its input from above`() {
+        val curve = wireCurve(Offset(0f, 0f), Offset(200f, 150f))
 
-        assertTrue(sag(100f) > 0f)
-        assertTrue(sag(200f) > sag(100f))
-        assertEquals(80f, sag(1_000f))
-        assertEquals(80f, sag(5_000f))
-        assertEquals(Offset(0f, 0f), wireCurve(Offset.Zero, Offset(100f, 0f)).point(0f))
-        assertEquals(Offset(100f, 0f), wireCurve(Offset.Zero, Offset(100f, 0f)).point(1f))
+        assertEquals(Offset(0f, 0f), curve.point(0f))
+        assertEquals(Offset(200f, 150f), curve.point(1f))
+        assertEquals(0f, curve.control1.x)
+        assertTrue(curve.control1.y > 0f)
+        assertEquals(200f, curve.control2.x)
+        assertTrue(curve.control2.y < 150f)
     }
 
     @Test
-    fun `a wire is hit near its sagging curve, not near its straight chord`() {
+    fun `a wire's ends reach out with its length, within limits`() {
+        fun reach(length: Float) = wireCurve(Offset.Zero, Offset(0f, length)).control1.y
+
+        assertEquals(40f, reach(20f))
+        assertTrue(reach(300f) > reach(200f))
+        assertEquals(120f, reach(2_000f))
+    }
+
+    @Test
+    fun `a wire into an input above its output loops out to the side`() {
+        val curve = wireCurve(Offset(0f, 300f), Offset(0f, 0f))
+
+        assertTrue((1..9).all { curve.point(it / 10f).x > 0f })
+    }
+
+    @Test
+    fun `a wire into one of two inputs keeps clear of the other`() {
+        val branch = PlacedElement("br", "test.source", 0f, 190f)
+        val blocker = PlacedElement("bl", "test.blocker", 250f, 380f)
+        val catalog = mapOf(
+            "test.source" to CatalogFixtures.genericSource,
+            "test.blocker" to CatalogFixtures.electricBlocker,
+        )
+        val wire = Wire("w", "br", "Power Out B", "bl", "Block Passthrough", IoKind.ELECTRIC)
+        val board = plan(branch, blocker, wires = listOf(wire))
+        val curve = assertNotNull(wireCurve(board, catalog, wire))
+        val otherInput = portPosition(
+            blocker,
+            CatalogFixtures.electricBlocker,
+            CatalogFixtures.electricBlocker.inputs.first { it.name == "Power In" },
+        )
+
+        val nearest = (0..100).minOf { (curve.point(it / 100f) - otherInput).getDistance() }
+        assertTrue(nearest > 24f, "$nearest")
+    }
+
+    @Test
+    fun `a wire is hit near its curve, not near its straight chord`() {
         val source = PlacedElement("s", "test.source", 0f, 0f)
         val lamp = PlacedElement("c", "test.consumer", 600f, 0f)
         val wire = Wire("w1", "s", "Power Out A", "c", "Power In", IoKind.ELECTRIC)
         val board = plan(source, lamp, wires = listOf(wire))
         val curve = assertNotNull(wireCurve(board, catalog, wire))
-        val middle = curve.point(0.5f)
-        val chord = (curve.start + curve.end) / 2f
+        val onCurve = curve.point(0.25f)
+        val onChord = curve.start * 0.75f + curve.end * 0.25f
 
-        assertEquals("w1", hitWire(board, catalog, middle + Offset(0f, 20f), 1f))
-        assertNull(hitWire(board, catalog, chord, 1f))
-        assertNull(hitWire(board, catalog, middle + Offset(0f, 20f), 2f))
+        assertEquals("w1", hitWire(board, catalog, onCurve + Offset(0f, 8f), 1f))
+        assertNull(hitWire(board, catalog, onChord, 1f))
+        assertNull(hitWire(board, catalog, onCurve + Offset(0f, 20f), 2f))
     }
 
     @Test
@@ -238,7 +272,7 @@ class BoardGeometryTest {
         assertTrue(isVisible(labelInView, view))
         assertFalse(isVisible(farAbove, view))
         assertTrue(isVisible(wireCurve(Offset(-50f, 10f), Offset(500f, 10f)), view))
-        assertFalse(isVisible(wireCurve(Offset(-50f, 400f), Offset(500f, 400f)), view))
+        assertFalse(isVisible(wireCurve(Offset(-50f, 600f), Offset(500f, 600f)), view))
     }
 
     // The view runs 0..600 dp and keeps a 16 dp margin, so a node must sit within 16..584.

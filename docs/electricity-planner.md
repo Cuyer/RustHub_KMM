@@ -335,14 +335,17 @@ second the roots push in frame 60, at 1.0 s.
 
 `ProblemFinder` lists what the planner marks on the board: the build problems first, then each
 element's in plan order. A child's problems are its parent's (§3.10). It reads the run as it
-stands, so a consumer reads unpowered until the roots start at 1 s (§3.5).
+stands, so a consumer reads unpowered, though not underpowered, until the roots start at 1 s
+(§3.5).
 
 - **Consumers:** an element that reports its power (`logsPower`) and consumes more than 0.
   Sources, gates, batteries and containers are not consumers; the pump (§7.39) and the powered
   purifier (§7.41) are.
 - `INPUT_UNCONNECTED`: a consumer whose main power input has no wire.
-- `UNDERPOWERED`: a consumer whose main power input is wired but whose power flag is off
-  (`HasPower`, §3.2).
+- `UNDERPOWERED`: a consumer whose main power input is wired and carries power, too little
+  for its power flag (`HasPower`, §3.2). One that gets nothing is off, not underpowered: a
+  switch, a sensor or a blocker upstream may hold it off on purpose, and the readings show
+  it unpowered.
 - `NON_ROOT_SOURCE`: a Root Combiner input wired from an entity that is not a root (§7.8).
 - `NO_FLUID_SOURCE`: an element that needs water (sprinklers, purifiers) that holds none and has
   no water source upstream through water inputs. A container is a source while it holds water;
@@ -354,6 +357,7 @@ stands, so a consumer reads unpowered until the roots start at 1 s (§3.5).
 |---|---|
 | `INPUT_UNCONNECTED is reported` | an element missing from the catalog, an unwired consumer and an unwired barrel: `UNKNOWN_ELEMENT`, then `INPUT_UNCONNECTED` for the consumer |
 | `UNDERPOWERED is reported` | 4 rW into a 5 rW consumer, and a barrel under an empty barrel: `UNDERPOWERED` for the consumer only |
+| `a consumer that gets nothing is off, not underpowered` | a source, a switch left off, a consumer: no problem |
 | `NON_ROOT_SOURCE is reported` | a branch into a Root Combiner |
 | `NO_FLUID_SOURCE is reported` | a sprinkler under an empty barrel; not an unpowered purifier holding salt water, nor a sprinkler under its empty store |
 | `NOT_WORKING is reported` | a memory cell with both outputs wired back into it |
@@ -2129,8 +2133,13 @@ changes. This section covers what it reads and how; simulation mode comes with P
     spread evenly left to right in catalog order (`portPosition`).
   - A port the catalog no longer lists sits on the rim's fallback point, so its wire still
     draws and shows `UNKNOWN_PORT`.
-- **Wires** are quadratic curves from output to input (`wireCurve`). Power wires take their
-  colour (§6); water pipes are thicker and have none.
+- **Wires** are cubic curves from output to input (`wireCurve`): each leaves its output
+  straight down and enters its input from straight above, its ends reaching out by 0.4 of
+  its length, within 40 and 120 board units. A wire that met its port from the side ran
+  across the port beside it and seemed to share it. A wire up into an input above its
+  output, and within that reach to either side, loops out to the side it heads to (right
+  when straight up), not back through its parts. Power wires take their colour (§6); water
+  pipes are thicker and have none.
 - **Hits:** a port or a wire is hit within 24 dp on screen, whatever the zoom; the nearer of
   a port and the node's centre wins a press.
 - **Culling:** nodes, labels and wires outside the view are not drawn (`isVisible`). Fit to
@@ -2425,7 +2434,7 @@ changes. This section covers what it reads and how; simulation mode comes with P
 
 | id | Parts | What it does, as tested | Test |
 |---|---|---|---|
-| `night_lights` | Large Solar Panel, Branch, Small Battery, Blocker, Simple Light ×2 | Off at 14:00, on at 22:00: by day the branch holds the blocker shut. | `night lights stay off by day and come on after dark` |
+| `night_lights` | Large Solar Panel, Branch, Small Battery, Blocker, Ceiling Light ×2 | Off at 14:00, on at 22:00 and 04:00: by day the branch holds the blocker shut. | `night lights stay off by day and come on after dark` |
 | `solar_battery` | Large Solar Panel ×2, Root Combiner, Medium Battery, Splitter, Ceiling Light ×2 | Lights on at 23:00 and at 05:00. | `solar battery keeps the lights on through the night` |
 | `turret_defense` | Wind Turbine, Large Battery, Branch (25), SAM Site, Splitter, Auto Turret ×2 | All three powered after ten minutes. | `turret defense powers both turrets and the sam site` |
 | `hbhf_alarm` | Large Solar Panel, Small Battery, HBHF Sensor, Siren Light | Off; on once the sensor is triggered. | `hbhf alarm lights the siren when triggered` |
@@ -2435,6 +2444,13 @@ changes. This section covers what it reads and how; simulation mode comes with P
 | `smart_lights` | Large Solar Panel, Medium Battery, Smart Switch, Splitter, Ceiling Light ×3 | Off; on once the switch is toggled. | `smart lights come on when the switch is toggled` |
 
 - **If the engine contradicts a claim,** the circuit is fixed, never the test.
+- **Every circuit runs clean:** no problem at 12:00 plus 2 s, 14:00, 22:00 or 04:00
+  (`every circuit runs without problems`). Parts that a switch, a sensor or a blocker holds
+  off are off, not underpowered (§3.11).
+- **Layout** (`CircuitLayoutTest`): every wire runs down the board, an input at least a node
+  radius below its output; no wire passes within a node radius plus 8 of a part it does not
+  join; parts keep four node radii apart. The palette's light is the Ceiling Light, the one
+  players use most.
 
 ---
 

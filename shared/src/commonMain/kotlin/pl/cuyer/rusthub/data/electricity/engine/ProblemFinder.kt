@@ -36,7 +36,9 @@ object ProblemFinder {
         if (consumer && main != null && main.connectedTo == null) {
             add(PlanProblemType.INPUT_UNCONNECTED)
         }
-        if (consumer && main?.connectedTo != null && !entity.hasPower) {
+        // Some power arrives, too little: one that gets none is off, maybe on purpose.
+        val starved = !entity.hasPower && entity.currentEnergy > 0
+        if (consumer && main?.connectedTo != null && starved) {
             add(PlanProblemType.UNDERPOWERED)
         }
         if (entity is ElectricalCombiner && entity.hasNonRootSource()) {

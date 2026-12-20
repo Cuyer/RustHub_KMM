@@ -152,6 +152,7 @@ class BoardInteraction(
         is BoardGesture.Connecting -> BoardOverlay(
             connectFrom = position(gesture.from),
             connectTo = gesture.at,
+            connectFromInput = direction(gesture.from) == PortDirection.INPUT,
             lit = gesture.lit,
             hover = gesture.hover,
             named = gesture.hover,

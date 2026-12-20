@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.data.electricity.engine
 
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures.electricGeneratorSmall
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures.electricSprinkler
+import pl.cuyer.rusthub.data.electricity.CatalogFixtures.electricSwitch
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures.electricalBranch
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures.electricalCombiner
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures.electricalMemorycell
@@ -59,6 +60,19 @@ class ProblemFinderTest {
         }
 
         assertEquals(listOf(PlanProblem(UNDERPOWERED, elementId = "c")), problems)
+    }
+
+    @Test
+    fun `a consumer that gets nothing is off, not underpowered`() {
+        val problems = problemsAfter(2.0) {
+            add(genericSource, "g")
+            add(electricSwitch, "off")
+            add(genericConsumer, "c")
+            wire("g", "Power Out A", "off", "Power In")
+            wire("off", "Power Out", "c", "Power In")
+        }
+
+        assertEquals(emptyList(), problems)
     }
 
     @Test

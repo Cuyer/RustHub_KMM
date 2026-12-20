@@ -88,6 +88,8 @@ data class BoardOverlay(
     /** A connection being dragged, from its port to the finger. */
     val connectFrom: Offset? = null,
     val connectTo: Offset? = null,
+    /** Whether that port is an input, which the curve then enters from above. */
+    val connectFromInput: Boolean = false,
     /** The ports a connection in progress may end on. */
     val lit: ImmutableSet<PortRef> = persistentSetOf(),
     val hover: PortRef? = null,
@@ -439,7 +441,14 @@ private fun buildScene(
 private fun Path.trace(curve: WireCurve) {
     reset()
     moveTo(curve.start.x, curve.start.y)
-    quadraticTo(curve.control.x, curve.control.y, curve.end.x, curve.end.y)
+    cubicTo(
+        curve.control1.x,
+        curve.control1.y,
+        curve.control2.x,
+        curve.control2.y,
+        curve.end.x,
+        curve.end.y,
+    )
 }
 
 /** Every stroke the board uses, flow phases included, made once per cache. */
@@ -892,7 +901,7 @@ private fun DrawScope.drawConnectLine(
 ) {
     val from = overlay.connectFrom ?: return
     val to = overlay.connectTo ?: return
-    scratch.trace(wireCurve(from, to))
+    scratch.trace(if (overlay.connectFromInput) wireCurve(to, from) else wireCurve(from, to))
     drawPath(scratch, BoardPalette.WireOutline, style = strokes.wireOutline)
     drawPath(scratch, BoardPalette.Accent, style = strokes.connect)
 }

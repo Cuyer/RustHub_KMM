@@ -48,7 +48,7 @@ class ReadElectricityPlanUseCaseTest {
         // 10 game-seconds (a solar panel's first sun reading) is 8 game-minutes: midnight, not
         // noon.
         assertTrue(readings.snapshot.hourOfDay < 0.2, "${readings.snapshot.hourOfDay}")
-        assertEquals(PlanProblemType.UNDERPOWERED, readings.problems.single().type)
+        assertEquals(0, readings.snapshot.elements.getValue("s").output)
     }
 
     @Test
