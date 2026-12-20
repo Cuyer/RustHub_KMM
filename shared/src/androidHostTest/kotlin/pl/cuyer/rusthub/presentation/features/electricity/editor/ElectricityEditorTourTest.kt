@@ -45,6 +45,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityStorageCatalogUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.FakeStorageCatalogDataSource
+import pl.cuyer.rusthub.data.electricity.TestStorage
 
 /** When the editor asks for its guided tours, and what it remembers about them. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -52,6 +55,7 @@ class ElectricityEditorTourTest {
 
     private val analytics = mockk<AppAnalytics>(relaxed = true)
     private val strings = mockk<StringProvider>(relaxed = true)
+    private val storage = FakeStorageCatalogDataSource(TestStorage.catalog)
     private val plans = FakePlanDataSource()
 
     private val sourceToConsumer = ElectricityPlan(
@@ -103,6 +107,7 @@ class ElectricityEditorTourTest {
             duplicatePlan = DuplicateElectricityPlanUseCase(plans, FixedClock(700)) { "copy-1" },
             deletePlan = DeleteElectricityPlanUseCase(plans),
             observeCatalog = ObserveElectricityCatalogUseCase(catalog),
+            observeStorage = ObserveElectricityStorageCatalogUseCase(storage),
             readPlan = ReadElectricityPlanUseCase(),
             startSimulation = StartElectricitySimulationUseCase(),
             observeToursSeen = ObserveElectricityToursSeenUseCase(preferences),

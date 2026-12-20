@@ -33,6 +33,7 @@ import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.fore
 import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.simulationChart
 import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.storeKinds
 import kotlin.math.ceil
+import pl.cuyer.rusthub.domain.model.electricity.StorageCatalog
 
 /**
  * The editor's simulation mode (doc §10.9; plan 3b rulings 3, 6, 7 and 9): one live run,
@@ -92,12 +93,13 @@ internal class EditorSimulation(
         plan: ElectricityPlan,
         catalog: Map<String, ElectricityComponent>,
         rules: ElectricityRules,
+        storage: StorageCatalog,
     ) {
         if (active) return
         val generation = ++run
         startJob = scope.launch {
             val (started, frame) = withContext(engine) {
-                val created = startSimulation(plan, catalog, rules)
+                val created = startSimulation(plan, catalog, rules, storage)
                 created to created.frame()
             }
             if (generation != run) return@launch

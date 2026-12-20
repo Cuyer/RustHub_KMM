@@ -72,6 +72,7 @@ import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityRules
 import pl.cuyer.rusthub.electricity_category_circuits
 import pl.cuyer.rusthub.electricity_category_consumers
+import pl.cuyer.rusthub.electricity_category_industrial
 import pl.cuyer.rusthub.electricity_category_logic
 import pl.cuyer.rusthub.electricity_category_power
 import pl.cuyer.rusthub.electricity_category_test
@@ -493,6 +494,7 @@ private fun PaletteCategory.label(): StringResource = when (this) {
     PaletteCategory.LOGIC -> SharedRes.strings.electricity_category_logic
     PaletteCategory.CONSUMERS -> SharedRes.strings.electricity_category_consumers
     PaletteCategory.WATER -> SharedRes.strings.electricity_category_water
+    PaletteCategory.INDUSTRIAL -> SharedRes.strings.electricity_category_industrial
     PaletteCategory.TEST -> SharedRes.strings.electricity_category_test
 }
 

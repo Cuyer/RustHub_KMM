@@ -134,6 +134,7 @@ internal val electricityViewModelModule: Module = module {
             duplicatePlan = get(),
             deletePlan = get(),
             observeCatalog = get(),
+            observeStorage = get(),
             readPlan = get(),
             startSimulation = get(),
             observeToursSeen = get(),

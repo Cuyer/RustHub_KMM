@@ -967,6 +967,7 @@
     <string name="electricity_category_logic">Логіка</string>
     <string name="electricity_category_consumers">Споживачі</string>
     <string name="electricity_category_water">Вода</string>
+    <string name="electricity_category_industrial">Індустріал</string>
     <string name="electricity_category_test">Тестові</string>
     <string name="electricity_category_test_note">Не можна отримати в грі. Для перевірки схем.</string>
     <string name="electricity_palette_power_draw">споживає %1$d rW</string>

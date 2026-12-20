@@ -18,6 +18,7 @@ import pl.cuyer.rusthub.domain.model.electricity.SimulationEvent
 import pl.cuyer.rusthub.domain.model.electricity.SimulationSpeed
 import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.ForecastVerdict
 import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.SimulationChart
+import pl.cuyer.rusthub.domain.model.electricity.StorageCatalog
 
 /** Whether the plan could be opened, and if not, why (docs/electricity-planner.md §10). */
 enum class EditorStatus { LOADING, READY, NEWER_SCHEMA, UNREADABLE, MISSING }
@@ -41,6 +42,8 @@ data class ElectricityEditorState(
     /** The cached catalog by short name. */
     val catalog: ImmutableMap<String, ElectricityComponent> = persistentMapOf(),
     val palette: ImmutableList<PaletteEntry> = persistentListOf(),
+    /** The storage lists: containers and items, for the industrial sheets (doc §10.13). */
+    val storage: StorageCatalog = StorageCatalog.Empty,
     /** Lags an edit by a moment, and a move never changes it. */
     val readings: PlanReadings? = null,
     val selection: EditorSelection = EditorSelection.None,

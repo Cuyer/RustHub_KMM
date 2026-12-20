@@ -70,6 +70,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityStorageCatalogUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.FakeStorageCatalogDataSource
+import pl.cuyer.rusthub.data.electricity.TestStorage
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ElectricityEditorViewModelTest {
@@ -81,6 +84,7 @@ class ElectricityEditorViewModelTest {
         UserPreferences(electricityToursSeen = ElectricityTour.entries.toSet()),
     )
     private val catalog = FakeCatalogDataSource(CatalogFixtures.all.values.toList())
+    private val storage = FakeStorageCatalogDataSource(TestStorage.catalog)
 
     private val sourceToConsumer = plan(
         elements = listOf(element("e1", "test.source"), element("e2", "test.consumer", x = 200f)),
@@ -149,6 +153,7 @@ class ElectricityEditorViewModelTest {
             duplicatePlan = DuplicateElectricityPlanUseCase(plans, FixedClock(700)) { "copy-1" },
             deletePlan = DeleteElectricityPlanUseCase(plans),
             observeCatalog = ObserveElectricityCatalogUseCase(catalog),
+            observeStorage = ObserveElectricityStorageCatalogUseCase(storage),
             readPlan = ReadElectricityPlanUseCase(),
             startSimulation = StartElectricitySimulationUseCase(),
             // Both tours seen: these tests are about editing and running, not the tours.

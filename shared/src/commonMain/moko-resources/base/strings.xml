@@ -1302,6 +1302,7 @@
     <string name="electricity_category_logic">Logic</string>
     <string name="electricity_category_consumers">Consumers</string>
     <string name="electricity_category_water">Water</string>
+    <string name="electricity_category_industrial">Industrial</string>
     <string name="electricity_category_test">Test</string>
     <string name="electricity_category_test_note">Not obtainable in the game. For testing circuits.</string>
     <string name="electricity_palette_power_draw">uses %1$d rW</string>

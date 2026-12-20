@@ -54,6 +54,16 @@ object IndustrialParts {
     val shortNames: Set<String> = setOf(CONVEYOR, SPLITTER, COMBINER) + containers.keys
 
     /**
+     * The editor's catalog: [io] plus each allow-listed container of [storage] as a part
+     * (doc §11.2). The adaptor stays in for the engine; the palette hides it.
+     */
+    fun withContainers(
+        io: Collection<ElectricityComponent>,
+        storage: StorageCatalog,
+    ): List<ElectricityComponent> =
+        io.toList() + containerComponents(storage, io.associateBy { it.shortName })
+
+    /**
      * Each allow-listed container in [storage] as a placeable part: the container's short name,
      * name and icon, with the adaptor's ports and consumption from [catalog]. Empty when the
      * catalog has no `storageadaptor` (doc §11.2).

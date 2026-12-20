@@ -1291,6 +1291,7 @@
     <string name="electricity_category_logic">Logika</string>
     <string name="electricity_category_consumers">Odbiorniki</string>
     <string name="electricity_category_water">Woda</string>
+    <string name="electricity_category_industrial">Industrial</string>
     <string name="electricity_category_test">Testowe</string>
     <string name="electricity_category_test_note">Niedostępne w grze. Do testowania obwodów.</string>
     <string name="electricity_palette_power_draw">pobiera %1$d rW</string>

@@ -64,6 +64,9 @@ import pl.cuyer.rusthub.util.CrashReporter
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.plural
 import kotlin.time.TimeSource
+import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityStorageCatalogUseCase
+import pl.cuyer.rusthub.domain.model.electricity.IndustrialParts
+import kotlinx.coroutines.flow.combine
 
 /**
  * The board editor (docs/electricity-planner.md §10). Every change goes through [edit], which
@@ -79,6 +82,7 @@ class ElectricityEditorViewModel(
     private val duplicatePlan: DuplicateElectricityPlanUseCase,
     private val deletePlan: DeleteElectricityPlanUseCase,
     private val observeCatalog: ObserveElectricityCatalogUseCase,
+    private val observeStorage: ObserveElectricityStorageCatalogUseCase,
     private val readPlan: ReadElectricityPlanUseCase,
     startSimulation: StartElectricitySimulationUseCase,
     private val observeToursSeen: ObserveElectricityToursSeenUseCase,
@@ -250,7 +254,7 @@ class ElectricityEditorViewModel(
                 elementCount = plan.elements.size,
             ),
         )
-        simulation.start(plan, current.catalog, rules)
+        simulation.start(plan, current.catalog, rules, current.storage)
         offerSimulationTour()
     }
 
@@ -329,24 +333,27 @@ class ElectricityEditorViewModel(
             PlanDecodeResult.Invalid -> return setStatus(EditorStatus.UNREADABLE)
             null -> return setStatus(EditorStatus.MISSING)
         }
-        observeCatalog().collect { components ->
-            val opening = _state.value.status == EditorStatus.LOADING
-            _state.update {
-                it.copy(
-                    status = if (opening) EditorStatus.READY else it.status,
-                    plan = it.plan ?: plan,
-                    catalog = components.associateBy(ElectricityComponent::shortName)
-                        .toImmutableMap(),
-                    palette = buildPalette(components).toImmutableList(),
-                    rules = rules,
-                )
+        combine(observeCatalog(), observeStorage()) { io, storage -> io to storage }
+            .collect { (io, storage) ->
+                val components = IndustrialParts.withContainers(io, storage)
+                val opening = _state.value.status == EditorStatus.LOADING
+                _state.update {
+                    it.copy(
+                        status = if (opening) EditorStatus.READY else it.status,
+                        plan = it.plan ?: plan,
+                        catalog = components.associateBy(ElectricityComponent::shortName)
+                            .toImmutableMap(),
+                        palette = buildPalette(components).toImmutableList(),
+                        storage = storage,
+                        rules = rules,
+                    )
+                }
+                if (opening) {
+                    analytics.log(AnalyticsEvent.ElectricityPlanOpened(plan.elements.size))
+                    offerEditorTour()
+                }
+                refreshReadings(debounce = !opening)
             }
-            if (opening) {
-                analytics.log(AnalyticsEvent.ElectricityPlanOpened(plan.elements.size))
-                offerEditorTour()
-            }
-            refreshReadings(debounce = !opening)
-        }
     }
 
     private fun setStatus(status: EditorStatus) = _state.update { it.copy(status = status) }
@@ -516,10 +523,13 @@ class ElectricityEditorViewModel(
         // The live run owns the readings while simulation mode is on.
         if (simulation.active) return
         val catalog = current.catalog
+        val storage = current.storage
         val rules = rules
         readingsJob = coroutineScope.launch {
             if (debounce) delay(READINGS_DEBOUNCE_MS)
-            val readings = withContext(computeDispatcher) { readPlan(plan, catalog, rules) }
+            val readings = withContext(computeDispatcher) {
+                readPlan(plan, catalog, rules, storage)
+            }
             // A newer edit cancelled this run while it computed: its readings are stale.
             ensureActive()
             _state.update { it.copy(readings = readings) }

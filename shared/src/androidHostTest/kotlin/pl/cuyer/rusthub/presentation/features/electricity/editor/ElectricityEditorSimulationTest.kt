@@ -66,6 +66,11 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityStorageCatalogUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.FakeStorageCatalogDataSource
+import pl.cuyer.rusthub.data.electricity.TestStorage
+import pl.cuyer.rusthub.domain.model.electricity.SlotStack
+import pl.cuyer.rusthub.domain.model.electricity.PlanProblemType
 
 /** Simulation mode in the editor (doc §10.9; plan 3b, Task 6). */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -78,6 +83,7 @@ class ElectricityEditorSimulationTest {
         UserPreferences(electricityToursSeen = ElectricityTour.entries.toSet()),
     )
     private val catalog = FakeCatalogDataSource(CatalogFixtures.all.values.toList())
+    private val storage = FakeStorageCatalogDataSource(TestStorage.catalog)
 
     /** A source feeding a ceiling light through a switch that starts on. */
     private val switchedLamp = plan(
@@ -89,6 +95,31 @@ class ElectricityEditorSimulationTest {
         wires = listOf(
             Wire("w1", "src", "Power Out A", "sw", "Power In", IoKind.ELECTRIC),
             Wire("w2", "sw", "Power Out", "lamp", "Power In", IoKind.ELECTRIC),
+        ),
+    )
+
+    /** A conveyor moving Metal Ore from box a to box b. */
+    private val boxToBox = plan(
+        elements = listOf(
+            element("src", "test.source"),
+            element(
+                "a",
+                "box.wooden",
+                x = 0f,
+                settings = ElementSettings(contents = listOf(SlotStack(0, "metal.ore", 1000))),
+            ),
+            element(
+                "cv",
+                "industrial.conveyor",
+                x = 100f,
+                settings = ElementSettings(switchedOn = true),
+            ),
+            element("b", "box.wooden", x = 200f),
+        ),
+        wires = listOf(
+            Wire("w1", "src", "Power Out A", "cv", "Power In", IoKind.ELECTRIC),
+            Wire("w2", "a", "Industrial Out", "cv", "Industrial Input", IoKind.INDUSTRIAL),
+            Wire("w3", "cv", "Industrial Output", "b", "Industrial In", IoKind.INDUSTRIAL),
         ),
     )
 
@@ -155,6 +186,7 @@ class ElectricityEditorSimulationTest {
             duplicatePlan = DuplicateElectricityPlanUseCase(plans, FixedClock(700)) { "copy-1" },
             deletePlan = DeleteElectricityPlanUseCase(plans),
             observeCatalog = ObserveElectricityCatalogUseCase(catalog),
+            observeStorage = ObserveElectricityStorageCatalogUseCase(storage),
             readPlan = ReadElectricityPlanUseCase(),
             startSimulation = startSimulation,
             // Both tours seen: these tests are about editing and running, not the tours.
@@ -199,6 +231,23 @@ class ElectricityEditorSimulationTest {
         }
 
     @Test
+    fun `a plan with a box, a conveyor and a box moves items in simulation`() = runTest {
+        val editor = open(boxToBox)
+        val readings = assertNotNull(editor.state.readings)
+        assertTrue(readings.problems.none { it.type == PlanProblemType.UNKNOWN_ELEMENT })
+
+        editor.act(ElectricityEditorAction.StartSimulation)
+        runCurrent()
+        repeat(3) {
+            editor.act(ElectricityEditorAction.SimulationTick(0.5))
+            runCurrent()
+        }
+
+        val b = assertNotNull(editor.state.readings).snapshot.elements.getValue("b")
+        assertTrue(assertNotNull(b.contents).sumOf { it.amount } >= 128)
+    }
+
+    @Test
     fun `a tick advances the clock by the speed`() = runTest {
         val editor = started(switchedLamp)
 
@@ -241,7 +290,7 @@ class ElectricityEditorSimulationTest {
             callOriginal()
         }
         val start = mockk<StartElectricitySimulationUseCase>()
-        every { start(any(), any(), any()) } returns session
+        every { start(any(), any(), any(), any()) } returns session
         editor = open(switchedLamp, start)
         editor.act(ElectricityEditorAction.StartSimulation)
         runCurrent()
@@ -461,7 +510,7 @@ class ElectricityEditorSimulationTest {
             }
             every { session.forecastJob() } returns broken
             val start = mockk<StartElectricitySimulationUseCase>()
-            every { start(any(), any(), any()) } returns session
+            every { start(any(), any(), any(), any()) } returns session
             val editor = open(battery, start, reportError = { reported += it })
             editor.act(ElectricityEditorAction.StartSimulation)
             runCurrent()
@@ -511,7 +560,7 @@ class ElectricityEditorSimulationTest {
             callOriginal()
         }
         val start = mockk<StartElectricitySimulationUseCase>()
-        every { start(any(), any(), any()) } returns session
+        every { start(any(), any(), any(), any()) } returns session
         editor = open(switchedLamp, start)
         editor.act(ElectricityEditorAction.StartSimulation)
         runCurrent()
