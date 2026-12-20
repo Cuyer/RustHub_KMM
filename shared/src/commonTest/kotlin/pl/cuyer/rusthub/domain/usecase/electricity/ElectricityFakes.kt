@@ -20,6 +20,7 @@ import pl.cuyer.rusthub.domain.model.electricity.PlanDecodeResult
 import pl.cuyer.rusthub.domain.model.electricity.PlanWriteResult
 import pl.cuyer.rusthub.domain.model.electricity.StorageCatalog
 import pl.cuyer.rusthub.domain.repository.electricity.ElectricityCatalogRepository
+import pl.cuyer.rusthub.domain.repository.electricity.local.ElectricityStorageCatalogDataSource
 import pl.cuyer.rusthub.domain.repository.electricity.local.ElectricityCatalogDataSource
 import pl.cuyer.rusthub.domain.repository.electricity.local.ElectricityPlanDataSource
 import kotlin.time.Clock
@@ -122,6 +123,23 @@ class FakeCatalogDataSource(cached: List<ElectricityComponent>) : ElectricityCat
 
     override suspend fun replaceCatalog(components: List<ElectricityComponent>) {
         cached = components
+    }
+}
+
+/** The cached storage lists; a replace emits again, like Room's flow. */
+class FakeStorageCatalogDataSource(
+    cached: StorageCatalog = StorageCatalog.Empty,
+) : ElectricityStorageCatalogDataSource {
+    private val state = MutableStateFlow(cached)
+    var replaced = 0
+
+    val cached: StorageCatalog get() = state.value
+
+    override fun observeStorage(): Flow<StorageCatalog> = state
+
+    override suspend fun replaceStorage(catalog: StorageCatalog) {
+        replaced++
+        state.value = catalog
     }
 }
 
