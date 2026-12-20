@@ -10,6 +10,9 @@ import pl.cuyer.rusthub.domain.model.electricity.PlacedElement
 import pl.cuyer.rusthub.domain.model.electricity.PortDirection
 import pl.cuyer.rusthub.presentation.features.electricity.editor.ElementSettingsSpec
 import pl.cuyer.rusthub.presentation.features.electricity.editor.SettingKind
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * What a socket does for its part: carries power or water, commands the part (a trigger), or
@@ -85,4 +88,39 @@ private val lamps: Map<String, LampGlow> = buildMap {
     blinking(GlowTint.AMBER, "electric.flasherlight")
     blinking(GlowTint.RED, "electric.sirenlight")
     blinking(GlowTint.COOL, "strobelight")
+}
+
+/** Whether a sprinkler is spraying: the engine has it On while its water covers its use. */
+fun isSpraying(shortName: String, reading: ElementReading?): Boolean =
+    shortName == SPRINKLER && reading?.on == true
+
+/** One drop of a sprinkler's spray, relative to its centre, and how opaque it is. */
+@Immutable
+data class SprayDrop(val offset: Offset, val alpha: Float)
+
+private const val SPRINKLER = "electric.sprinkler"
+private const val SPRAY_DROPS = 3
+
+/** Jet directions in screen degrees, y down: 270 is straight up, where the pipe comes in. */
+private val sprayJetDegrees = floatArrayOf(160f, 200f, 245f, 295f, 340f, 20f)
+
+/**
+ * Every flow phase's spray, made once. Six jets fan over the top and the sides, clear of the
+ * label below; on each, three drops a third apart move out from the rim and fade, so the
+ * spray streams while water flows. Each jet's first drop starts at the rim at phase 0.
+ */
+val sprayFrames: List<List<SprayDrop>> = List(BoardPalette.FLOW_PHASES) { phase ->
+    sprayJetDegrees.flatMap { degrees ->
+        val radians = degrees * PI.toFloat() / 180f
+        val direction = Offset(cos(radians), sin(radians))
+        List(SPRAY_DROPS) { slot ->
+            val travel = (phase.toFloat() / BoardPalette.FLOW_PHASES +
+                slot.toFloat() / SPRAY_DROPS) % 1f
+            SprayDrop(
+                offset = direction *
+                    (NODE_RADIUS + BoardPalette.SPRAY_GAP + travel * BoardPalette.SPRAY_REACH),
+                alpha = 1f - travel,
+            )
+        }
+    }
 }

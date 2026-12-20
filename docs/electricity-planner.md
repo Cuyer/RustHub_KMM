@@ -2169,6 +2169,10 @@ changes. This section covers what it reads and how; simulation mode comes with P
   - **Switch light:** a part whose sheet offers "Switched on" (Switch, Smart Switch, Fluid
     Switch & Pump, Small Generator) shows a light at its node's 3 o'clock, which no socket
     takes: green when the reading says on, grey when off, the start setting before a reading.
+  - **Sprinkler spray:** a sprinkler the engine has On sprays: six jets fan over the top and
+    the sides, clear of its label, each with three drops that leave the rim, travel 22 units
+    and fade, stepping with the flow phase (`sprayFrames`, `isSpraying`). The spray draws
+    over the wires and under the pills and nodes; the board animates while one sprays.
   - **Lamp glow:** a lamp whose reading is powered and that receives power glows in its
     tint: warm (the chandelier and most lamps), cool (fluorescent, strobe), red, green or
     blue (the industrial wall lights, the siren red), amber (flasher) or pink (neon signs).

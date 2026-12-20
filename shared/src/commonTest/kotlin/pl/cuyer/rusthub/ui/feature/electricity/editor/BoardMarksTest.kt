@@ -133,4 +133,36 @@ class BoardMarksTest {
         assertNull(lampGlow("electric.igniter", reading(powered = true, input = 2)))
         assertNull(lampGlow("electric.teslacoil", reading(powered = true, input = 25)))
     }
+
+    @Test
+    fun `a sprinkler sprays while the engine has it on`() {
+        assertTrue(isSpraying("electric.sprinkler", reading(powered = true, input = 2, on = true)))
+        assertFalse(isSpraying("electric.sprinkler", reading(powered = false, input = 1)))
+        assertFalse(isSpraying("electric.sprinkler", null))
+        assertFalse(isSpraying("ceilinglight", reading(powered = true, input = 2, on = true)))
+    }
+
+    @Test
+    fun `spray drops leave the rim, reach no further than the spray and stay above the label`() {
+        val nearest = NODE_RADIUS + BoardPalette.SPRAY_GAP
+        val furthest = nearest + BoardPalette.SPRAY_REACH
+        for (phase in 0 until BoardPalette.FLOW_PHASES) {
+            for (drop in sprayFrames[phase]) {
+                val distance = drop.offset.getDistance()
+                assertTrue(distance >= nearest - 0.01f, "phase $phase: $drop")
+                assertTrue(distance <= furthest + 0.01f, "phase $phase: $drop")
+                assertTrue(drop.offset.y < NODE_RADIUS, "phase $phase: $drop")
+            }
+        }
+    }
+
+    @Test
+    fun `a drop moves out and fades through a flow period`() {
+        val drop = sprayFrames.map { it.first() }
+        for (phase in 1 until BoardPalette.FLOW_PHASES) {
+            val distance = drop[phase].offset.getDistance()
+            assertTrue(distance > drop[phase - 1].offset.getDistance(), "phase $phase")
+            assertTrue(drop[phase].alpha < drop[phase - 1].alpha, "phase $phase")
+        }
+    }
 }
