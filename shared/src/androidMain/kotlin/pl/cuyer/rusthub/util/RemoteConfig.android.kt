@@ -44,7 +44,7 @@ actual class RemoteConfig actual constructor() {
                 // console can still turn it off.
                 RemoteConfigKeys.ELECTRICITY_PLANNER_ENABLED to true,
                 // Off until the owner has built the reference industrial circuits in game.
-                RemoteConfigKeys.ELECTRICITY_INDUSTRIAL_ENABLED to false,
+                RemoteConfigKeys.ELECTRICITY_INDUSTRIAL_ENABLED to true,
             )
         )
         fetchAndActivate().addOnCompleteListener { task ->
