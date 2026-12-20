@@ -2184,8 +2184,9 @@ changes. This section covers what it reads and how; simulation mode comes with P
     Out", a name every power output shares, so a name rule cannot mark it.
 - **Values** (`NodeValues.kt`): under each node, the first that applies: the water it makes
   or uses, a store's level (with a battery's trend), what a source generates, what a
-  consumer gets of what it needs, else what it passes on. A wire's pill shows rW, or ml/min
-  for a pipe, and turns red when a problem names the wire. An element whose item left the
+  consumer gets of what it needs, else what it passes on, in ml/min for a part whose every
+  output is a pipe (a fluid splitter showed "12 rW" before). A wire's pill shows rW, or
+  ml/min for a pipe, and turns red when a problem names the wire. An element whose item left the
   catalog draws as "unknown element", keeps its wires, and has no readings.
 
 ### 10.5 Gestures
@@ -2417,8 +2418,8 @@ changes. This section covers what it reads and how; simulation mode comes with P
   line on what it does and how many parts it has, with "N parts missing" when the cached
   catalog lacks some. While the tab is open the search matches circuit names.
 - **Preview:** a tap opens it in place of the palette: the circuit drawn read-only with the
-  board's own drawing, fitted into 280 dp (tall enough for every circuit at the board's
-  smallest scale), "What it does", the parts with counts and power pills (a part the
+  board's own drawing, fitted whole into 280 dp, below the board's smallest scale when a
+  circuit is too tall for it (`circuitPreviewTransform`), "What it does", the parts with counts and power pills (a part the
   catalog lacks is greyed, "Not in the catalog"), and "Insert into the plan".
 - **Insert** (`CircuitInsert.insert`, `ElectricityEditorAction.InsertCircuit`):
   - the circuit's top-left lands `CircuitInsert.GAP` (250 board units) right of the plan's

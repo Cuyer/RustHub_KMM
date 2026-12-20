@@ -39,6 +39,10 @@ sealed interface NodeValue {
     @Immutable
     data class Passing(val rw: Int) : NodeValue
 
+    /** A part whose every output is a pipe: the water it passes on. */
+    @Immutable
+    data class PassingWater(val mlPerMinute: Int) : NodeValue
+
     /** No catalog entry or no reading yet. */
     @Immutable
     data object Unknown : NodeValue
@@ -52,8 +56,8 @@ data class WirePill(val text: String, val state: PillState)
 /**
  * What [component] shows, first match wins: water it makes or uses now, the level of a store
  * that uses no power, what a source that uses no power generates, what a power consumer
- * gets, and else what it passes on. A pump is all of these at once: it shows its water while
- * it pumps and the power it lacks while it cannot.
+ * gets, and else what it passes on, in ml/min when all its outputs are pipes. A pump is all
+ * of these at once: it shows its water while it pumps and the power it lacks while it cannot.
  */
 fun nodeValue(component: ElectricityComponent?, reading: ElementReading?): NodeValue {
     if (component == null || reading == null) return NodeValue.Unknown
@@ -73,6 +77,9 @@ fun nodeValue(component: ElectricityComponent?, reading: ElementReading?): NodeV
         )
         component.generation != null && !usesPower -> NodeValue.Generating(reading.output)
         usesPower -> NodeValue.Demand(min(reading.input, reading.needed), reading.needed)
+        // A fluid link moves its amount every game-second (doc §10.1).
+        component.outputs.isNotEmpty() && component.outputs.all { it.kind == IoKind.FLUID } ->
+            NodeValue.PassingWater(reading.output * SECONDS_PER_MINUTE)
         else -> NodeValue.Passing(reading.output)
     }
 }
@@ -109,5 +116,6 @@ fun NodeValue.text(charging: String, draining: String): String = when (this) {
         else -> "0 ml/min"
     }
     is NodeValue.Passing -> "$rw rW"
+    is NodeValue.PassingWater -> "$mlPerMinute ml/min"
     NodeValue.Unknown -> ""
 }

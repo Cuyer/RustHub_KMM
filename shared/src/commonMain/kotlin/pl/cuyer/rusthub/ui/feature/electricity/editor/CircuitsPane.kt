@@ -235,7 +235,7 @@ private fun CircuitDrawing(plan: ElectricityPlan, board: ElectricityEditorState)
     var size by remember { mutableStateOf(Size.Zero) }
     BoardCanvas(
         state = board,
-        transform = { fitTransform(plan, size, padding = PreviewPadding) },
+        transform = { circuitPreviewTransform(plan, size) },
         overlay = { BoardOverlay.None },
         modifier = Modifier
             .fillMaxWidth()
@@ -302,7 +302,17 @@ private fun CircuitPartIcon(iconUrl: String?) {
 private val PreviewPlan =
     ElectricityPlan(id = "preview", name = "", createdAtMs = 0, updatedAtMs = 0)
 
-/** Tall enough for every bundled circuit at the board's smallest scale. */
-private val PreviewHeight = 280.dp
+/** The preview's height, in dp. */
+const val CIRCUIT_PREVIEW_HEIGHT = 280f
+
+/**
+ * How a preview fits its circuit into a [viewport] in dp: whole, below the board's smallest
+ * scale when the circuit is too tall for it, since nobody zooms a preview.
+ */
+fun circuitPreviewTransform(plan: ElectricityPlan, viewport: Size): BoardTransform =
+    fitTransform(plan, viewport, padding = PreviewPadding, minScale = PreviewMinScale)
+
+private val PreviewHeight = CIRCUIT_PREVIEW_HEIGHT.dp
 private const val PreviewPadding = 8f
+private const val PreviewMinScale = 0.05f
 private const val MissingAlpha = 0.5f

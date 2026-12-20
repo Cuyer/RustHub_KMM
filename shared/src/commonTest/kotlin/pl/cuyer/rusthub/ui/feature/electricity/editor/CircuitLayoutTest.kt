@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.ui.feature.electricity.editor
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityRules
@@ -63,6 +64,25 @@ class CircuitLayoutTest {
                 val gap = (Offset(a.x, a.y) - Offset(b.x, b.y)).getDistance()
                 val name = "${circuit.id}: ${a.shortName} and ${b.shortName}"
                 assertTrue(gap >= 4 * NODE_RADIUS, name)
+            }
+        }
+    }
+
+    @Test
+    fun `every ready circuit fits whole in its preview`() {
+        // The narrowest sheet: a 360 dp phone less the sheet's side padding.
+        val viewport = Size(328f, CIRCUIT_PREVIEW_HEIGHT)
+        for (circuit in ElectricityCircuits.all) {
+            val plan = inserted(circuit)
+            val transform = circuitPreviewTransform(plan, viewport)
+            for (element in plan.elements) {
+                val centre = Offset(element.x, element.y)
+                val topLeft = transform.toScreen(centre - Offset(NODE_RADIUS, NODE_RADIUS))
+                val bottomRight = transform.toScreen(centre + Offset(NODE_RADIUS, NODE_RADIUS))
+                val name = "${circuit.id}: ${element.shortName} at $topLeft..$bottomRight"
+                assertTrue(topLeft.x >= 0f && topLeft.y >= 0f, name)
+                assertTrue(bottomRight.x <= viewport.width, name)
+                assertTrue(bottomRight.y <= viewport.height, name)
             }
         }
     }
