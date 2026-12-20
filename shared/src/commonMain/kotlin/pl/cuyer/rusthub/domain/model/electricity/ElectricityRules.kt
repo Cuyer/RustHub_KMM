@@ -200,6 +200,10 @@ data class ElectricityRules(val params: Map<String, Double>) {
                 RuleKeys.LARGE_FURNACE_FUEL_SLOTS to 2.0,
                 RuleKeys.LARGE_FURNACE_INPUT_SLOTS to 5.0,
                 RuleKeys.LARGE_FURNACE_OUTPUT_SLOTS to 10.0,
+                // §11.3
+                RuleKeys.CONTAINER_SOURCE_DEPTH to 32.0,
+                RuleKeys.CONTAINER_SOURCE_MAX_FOUND to 32.0,
+                RuleKeys.CONTAINER_SOURCE_MAX_PER_STORAGE to 2.0,
             ),
         )
     }
@@ -287,6 +291,9 @@ object RuleKeys {
     const val LARGE_FURNACE_FUEL_SLOTS = "furnace.large.fuelSlots"
     const val LARGE_FURNACE_INPUT_SLOTS = "furnace.large.inputSlots"
     const val LARGE_FURNACE_OUTPUT_SLOTS = "furnace.large.outputSlots"
+    const val CONTAINER_SOURCE_DEPTH = "IndustrialConveyor.MaxContainerDepth"
+    const val CONTAINER_SOURCE_MAX_FOUND = "IOEntity.containerSourceMaxFound"
+    const val CONTAINER_SOURCE_MAX_PER_STORAGE = "IOEntity.containerSourceMaxPerStorage"
 
     /** A per-item key, `<shortName>.<field>`. */
     fun item(shortName: String, field: String): String = "$shortName.$field"

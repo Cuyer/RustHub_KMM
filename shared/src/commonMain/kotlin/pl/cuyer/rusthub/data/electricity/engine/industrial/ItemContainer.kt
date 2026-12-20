@@ -17,8 +17,8 @@ class ItemContainer(
     private val slotAmount = IntArray(capacity)
 
     /** When each stack entered: the game's `itemList` order, which picks the stack to top up. */
-    private val slotEntry = LongArray(capacity)
-    private var nextEntry = 0L
+    private val slotEntry = IntArray(capacity)
+    private var nextEntry = 0
 
     var usedSlots: Int = 0
         private set

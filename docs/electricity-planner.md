@@ -2537,3 +2537,102 @@ One container's slots, stacking and acceptance: `ItemContainer`, `Item.MoveToCon
 | `fill counts used slots of all slots` | 3 stacks in 18 slots: 3 used, fill 16; one removed: 2 used |
 | `start contents that do not fit are skipped or clamped` | a furnace loaded with each case above holds 1 000 Wood in 0 and 50 Metal Ore in 1 |
 | `a copy holds the same stacks and moves on its own` | a copy topped up leaves the original as it was, and keeps the entry order |
+
+### 11.2 `IndustrialStorageAdaptor` and the container node
+
+`box.wooden`, `box.wooden.large`, `furnace` and `furnace.large`, each built from the
+`storageadaptor` row (1 rW).
+
+- **Rule:**
+  - *Power:* it consumes `ConsumptionAmount` (the catalog's 1 rW) from Power In and passes the
+    rest on: `GetPassthroughAmount` is `GetCurrentEnergy()` on every output, undivided. Items
+    move without power: only sorting (`RequestSort`) checks `IsPowered`, and conveyors never
+    ask.
+  - *Slot ranges* (`IIndustrialStorage`): `InputSlotRange` is where conveyors put items and
+    `OutputSlotRange` where they take them from. The adaptor asks its parent. An oven answers
+    with its own ranges (`BaseOven.InputSlotRange` and `OutputSlotRange`: fuel and input slots
+    in, output slots out, §11.1). Plain storage gets every slot both ways (`0..capacity-1`).
+- **Planner:**
+  - A container element is one node: the adaptor, whose `container` is the parent's
+    `ItemContainer` (§11.1), loaded with the element's start contents when the run is built.
+    A restart builds the run again, so it reloads them.
+  - Each container part is the `storageadaptor` row under the container's short name, name and
+    icon (`IndustrialParts.containerComponents`). With no adaptor row in the catalog there are
+    no container parts.
+  - `ioType` is Electric. The row's first port is industrial, which would make the default
+    Industrial and leave Power In dead. The main power input is Power In.
+  - An industrial slot never carries power (`UpdateFromInput` ignores it), so an entity whose
+    `ioType` is Industrial has no main power input. The Industrial Splitter and Combiner, plain
+    IO entities in the game, so show no power problem.
+  - The problem finder skips containers: an unpowered container still moves items.
+  - A container that the storage lists do not know builds as an unknown element, and the rest
+    of the run goes on.
+  - Sorting (`SortSettings`) is left out.
+- **Allow-list** (`IndustrialParts.containers`):
+
+  | Containers | Game class | Slot ranges |
+  |---|---|---|
+  | Wood Storage Box, Large Wood Box | `StorageContainer` | every slot both ways |
+  | Furnace, Large Furnace | `BaseOven` | fuel and input in, output out (§11.1) |
+
+  Lockers wait: `Locker.GetIndustrialSlotRange` picks the slots from where the adaptor sits on
+  the locker, which a plan does not record. Drop boxes wait too, for their own slot rules: in
+  through the drop slot, out from every slot. So does every other adaptor container.
+
+Slots: the container node has inputs 0 `Industrial In` and 1 `Power In`, outputs 0 `Industrial
+Out` and 1 `Passthrough`. The Industrial Splitter has input 0 `Industrial In` and outputs 0–2
+`Industrial Out 1`–`3`; the Industrial Combiner inputs 0–2 `Industrial In 1`–`3` and output 0
+`Industrial Out`. No keys.
+
+| Test | Expected |
+|---|---|
+| `the adaptor needs 1 rW and passes the rest through` | 100 rW into Power In, both outputs wired: the box takes 1 and its Passthrough sends 99 |
+| `an adaptor on a box offers every slot both ways` | Wood Storage Box: in 0–17, out 0–17 |
+| `an adaptor on a furnace takes in through fuel and input and gives out from its outputs` | Furnace: in 0–2, out 3–5; Large Furnace: in 0–6, out 7–16 |
+| `a container without storage data is unknown and the rest still runs` | no storage lists: the furnace is an unknown element, the source still powers its consumer |
+| `a container starts with its start contents` | the element's contents are in its container |
+| `an unpowered container is no problem` | a box with nothing on Power In reports no problem |
+| `industrial splitters and combiners take no power` | both build, with no main power input and no problem |
+
+### 11.3 `FindContainerSource`
+
+`IOEntity.FindContainerSource(found, depth, input, ignoreList, parentId, stackSize)` lists the
+storages a conveyor reaches through pipes. A conveyor walks its inputs for sources (`input`
+true, stack size 0) and its outputs for destinations (`input` false, stack size
+`MaxStackSizePerMove`), each walk with a fresh ignore list and a depth of 32.
+
+- **Rule:**
+  - It returns at once when `depth` is 0 or `found` holds 32 or more. The count is checked only
+    when a call starts, so one call's later slots may still add past 32.
+  - Walking outputs, the stack size is divided by the entity's industrial outputs, connected
+    or not; walking inputs, by 1.
+  - For each industrial slot on the walked side whose pipe leads to an entity not on the ignore
+    list:
+    - a storage (`IIndustrialStorage`) is added with the divided stack size, unless `found`
+      already holds it twice (`GetExistingCount`);
+    - anything else goes on the ignore list;
+    - the walk goes on into it with `depth - 1` and the divided stack size, unless it is a
+      conveyor, or a storage that is not an adaptor. It goes on into adaptors whether they were
+      added or not.
+- **Planner:**
+  - The parent index and sibling count the game also records are left out: the conveyor never
+    reads them.
+  - In stage 1 every storage is an adaptor with one industrial input and one output, and each
+    slot takes one pipe, so in practice a storage is found at most once. The twice rule is for
+    storages with more industrial slots (the Industrial Crafter, stage 2); its test uses a
+    synthetic one.
+
+| Key | Value | Source | Confidence |
+|---|---|---|---|
+| `IndustrialConveyor.MaxContainerDepth` | 32 | `MaxContainerDepth`, the walk's `depth` | high |
+| `IOEntity.containerSourceMaxFound` | 32 | `FindContainerSource`, `found.Count >= 32` | high |
+| `IOEntity.containerSourceMaxPerStorage` | 2 | `GetExistingCount(storage) < 2` | high |
+
+| Test | Expected |
+|---|---|
+| `a conveyor finds the box on its input pipe` | a box into the conveyor's Industrial Input: the inputs walk finds it, stack size 0 |
+| `a splitter divides the stack size by its industrial outputs` | conveyor, splitter, boxes on two of its three outputs: both found with 128 / 3 = 42 |
+| `the walk passes combiners and splitters and stops at a conveyor` | conveyor, combiner, splitter, box A, and a second conveyor before box B: A only |
+| `a storage is found at most twice` | a synthetic storage on all three splitter outputs: found twice |
+| `the walk stops at depth 32 and at 32 storages` | box, combiner, box, … in a chain: 16 found; a splitter with a chain of 31 boxes and two more boxes: 33 found |
+| `a pipe loop ends and follows the code` | conveyor, combiner, splitter, box A, box B, the splitter's second output back into the combiner: A and B, each 42 |

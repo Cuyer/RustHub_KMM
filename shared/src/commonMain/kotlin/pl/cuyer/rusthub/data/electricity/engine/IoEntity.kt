@@ -68,12 +68,14 @@ open class IoEntity(val spec: EntitySpec) {
 
     /**
      * Stands in for the prefab's `IOSlot.mainPowerSlot`: the first input of [ioType] named
-     * “Power”, else the first input of [ioType] (doc §2).
+     * “Power”, else the first input of [ioType] (doc §2). None when [ioType] is industrial: an
+     * industrial slot never carries power (doc §11.2).
      */
     open fun mainPowerInput(): IoSlot? = defaultMainPowerInput
 
     // Slots never change, and root walks ask for it often: found once.
     private val defaultMainPowerInput: IoSlot? by lazy(LazyThreadSafetyMode.NONE) {
+        if (ioType == IoKind.INDUSTRIAL) return@lazy null
         inputs.firstOrNull { it.kind == ioType && it.name.contains("power", ignoreCase = true) }
             ?: inputs.firstOrNull { it.kind == ioType }
     }

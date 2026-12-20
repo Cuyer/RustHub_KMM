@@ -52,6 +52,27 @@ object IndustrialParts {
 
     /** The short names that make a plan schema 2: the three parts and the containers. */
     val shortNames: Set<String> = setOf(CONVEYOR, SPLITTER, COMBINER) + containers.keys
+
+    /**
+     * Each allow-listed container in [storage] as a placeable part: the container's short name,
+     * name and icon, with the adaptor's ports and consumption from [catalog]. Empty when the
+     * catalog has no `storageadaptor` (doc §11.2).
+     */
+    fun containerComponents(
+        storage: StorageCatalog,
+        catalog: Map<String, ElectricityComponent>,
+    ): List<ElectricityComponent> {
+        val adaptor = catalog[ADAPTOR] ?: return emptyList()
+        return containers.keys.mapNotNull { shortName ->
+            storage.containers[shortName]?.let { container ->
+                adaptor.copy(
+                    shortName = container.shortName,
+                    name = container.name,
+                    iconUrl = container.iconUrl,
+                )
+            }
+        }
+    }
 }
 
 /**
