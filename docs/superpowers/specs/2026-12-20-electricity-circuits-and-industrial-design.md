@@ -196,7 +196,8 @@ Their copy is Polish placeholder text. Where this design and a mock differ, this
 - `parts`: short name, position relative to the circuit's top-left, settings;
 - `wires`: from part index and output port name, to part index and input port name.
 
-Version 1 bundles eleven circuits, eight for power and three for water (the water ones added at the owner's request during execution):
+Version 1 bundles eleven circuits, eight for power and three for water (the water ones added
+at the owner's request during execution):
 
 | id | Name (en / pl) | Parts | What it does, as tested |
 |---|---|---|---|
@@ -449,7 +450,10 @@ doc §11 "Industrial", with the protocol of Plan 1's component tasks:
 **B7. Stage 2, an outline only** (its own design once stage 1 ships):
 
 - smelting, which needs burnable and cookable data in the catalog;
-- the Industrial Crafter, the Hopper and the Electric Furnace;
+- the Industrial Crafter, the Hopper and the Electric Furnace. The Electric Furnace (the
+  owner asked, 2026-12-20) already takes power (3 rW). The catalog lists only its Power In,
+  so its pipe ports need catalog data first: the game's furnace takes pipes into its input
+  slots and out of its output slots, and cooks only while powered;
 - several adaptors on one container;
 - lockers and drop boxes.
 

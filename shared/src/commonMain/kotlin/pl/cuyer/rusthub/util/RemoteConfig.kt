@@ -83,6 +83,13 @@ object RemoteConfigKeys {
      * on in every build; the shell reads it once per composition.
      */
     const val ELECTRICITY_PLANNER_ENABLED = "ELECTRICITY_PLANNER_ENABLED"
+
+    /**
+     * Shows the Industrial tab in the electricity palette. Off by default until the owner has
+     * built the reference industrial circuits in game (docs/electricity-planner.md §11.8).
+     * Plans that already hold industrial parts open and run either way.
+     */
+    const val ELECTRICITY_INDUSTRIAL_ENABLED = "ELECTRICITY_INDUSTRIAL_ENABLED"
 }
 
 // Apple first on iOS by App Store convention; the remote-config gate keeps it

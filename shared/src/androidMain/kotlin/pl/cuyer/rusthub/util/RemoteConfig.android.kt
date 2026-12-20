@@ -43,6 +43,8 @@ actual class RemoteConfig actual constructor() {
                 // On in every build since the planner's release (owner, 2026-12-16); the
                 // console can still turn it off.
                 RemoteConfigKeys.ELECTRICITY_PLANNER_ENABLED to true,
+                // Off until the owner has built the reference industrial circuits in game.
+                RemoteConfigKeys.ELECTRICITY_INDUSTRIAL_ENABLED to false,
             )
         )
         fetchAndActivate().addOnCompleteListener { task ->

@@ -2028,6 +2028,41 @@ account's limit (100 plans, sent back with every answer).
   phone and "Only on this phone" when the account is at its limit.
 - **Privacy:** Crashlytics and analytics get plan ids and counts, never plan content.
 
+### 9.7 Storage lists
+
+The industrial parts' data (Industrial 1): the containers a Storage Adaptor fits, and every
+item with its stack size and category.
+
+- **Endpoint:** `GET api.rusthub.me/items/storage?language=…`, served by `getStorageItems` in
+  `thedome/.../services/ItemsService.kt`. One response holds both lists:
+  - `containers`: every item document with `schema_version` 2 whose
+    `storage.storage_adaptor` is true, with its slots and adaptor sockets;
+  - `items`: every item document with `schema_version` 2, with its stack size and
+    categories.
+  - Names as in §9.1. Each language's response is cached in memory for an hour, as the io
+    list is, and `utils/RateLimiting.kt` lists the path with the public reads.
+- **Mapping** (`shared/.../data/network/electricity/mapper/ElectricityStorageMapper.kt`):
+  - a container drops out without a short name or without slots; a missing socket count
+    reads as 1;
+  - an item drops out without a short name; a stack size below 1 reads as 1, so a container
+    can always hold it;
+  - the category is the item's first thedome category under the game's `ItemCategory` name,
+    which conveyor filters store (§11.4): `Weapons` → `Weapon`, `Ammo` → `Ammunition`,
+    `Clothes` → `Attire`, `Tools` → `Tool`, `Components` → `Component`, the rest as they are.
+    A category the game does not have reads as none.
+  - Of two rows with one short name, the first wins.
+- **Cache** (database version 39): `electricityContainerEntity` and `electricityItemEntity`,
+  one row per short name with a JSON payload, as in §9.3. A refresh replaces both tables in one
+  transaction, so an open editor never sees one list swapped and not the other.
+- **Refresh:** after each successful catalog swap (§9.3), `RefreshElectricityCatalogUseCase`
+  refreshes the storage lists too (`RefreshElectricityStorageCatalogUseCase`), Polish asking
+  for English. Its result never fails the catalog refresh: the planner works without the
+  lists, and only the industrial parts wait for them. An answer with no containers or no
+  items keeps the old copy and is an error, as for the catalog.
+- **Without the lists** (before the first download, or a backend without the endpoint): a
+  container builds as an unknown element (§11.2), and a filter's item matches nothing
+  (§11.4).
+
 ## 10. Editor
 
 The board editor (Plan 3a) runs the engine in edit mode and keeps the plan saved as it
@@ -2311,6 +2346,11 @@ changes. This section covers what it reads and how; simulation mode comes with P
   tab change.
 - **The editor** is single pane, and hides the navigation bar and the banner with it.
 
+- **The industrial flag:** `ELECTRICITY_INDUSTRIAL_ENABLED` (Remote Config) defaults to off in
+  every build. It gates only the palette's Industrial tab (Industrial 2). Plans that already
+  hold industrial parts open and run whatever it says, and ready circuits need no flag. It
+  goes on once the owner has built §11.8's circuits in game.
+
 ### 10.9 Simulation mode
 
 - **Entry:** ▶ in the top bar, between redo and the menu, starts a run of the plan as it is,
@@ -2414,13 +2454,14 @@ changes. This section covers what it reads and how; simulation mode comes with P
 
 - **What:** eleven ready, wired circuits on the palette's first tab, eight for power and
   three for water (`ElectricityCircuits.all`, bundled data: parts, positions, settings and
-  wires by the catalog's English port names). A card shows up to four of its parts' icons, the name, one
-  line on what it does and how many parts it has, with "N parts missing" when the cached
-  catalog lacks some. While the tab is open the search matches circuit names.
+  wires by the catalog's English port names). A card shows up to four of its parts' icons,
+  the name, one line on what it does and how many parts it has, with "N parts missing" when
+  the cached catalog lacks some. While the tab is open the search matches circuit names.
 - **Preview:** a tap opens it in place of the palette: the circuit drawn read-only with the
   board's own drawing, fitted whole into 280 dp, below the board's smallest scale when a
-  circuit is too tall for it (`circuitPreviewTransform`), "What it does", the parts with counts and power pills (a part the
-  catalog lacks is greyed, "Not in the catalog"), and "Insert into the plan".
+  circuit is too tall for it (`circuitPreviewTransform`), "What it does", the parts with
+  counts and power pills (a part the catalog lacks is greyed, "Not in the catalog"), and
+  "Insert into the plan".
 - **Insert** (`CircuitInsert.insert`, `ElectricityEditorAction.InsertCircuit`):
   - the circuit's top-left lands `CircuitInsert.GAP` (250 board units) right of the plan's
     rightmost element, level with its topmost; an empty plan gets it at the origin;
@@ -2904,3 +2945,72 @@ No keys. Golden rows, in `IndustrialResultsTest`:
 
 Performance (§8.11): `forecast of a hundred elements with ten conveyors over one day is fast`,
 on `hundredElementsIndustrialPlan`, keeps the 200 ms budget.
+
+### 11.8 Reference industrial circuits
+
+These circuits are for the in-game check of the industrial parts. The owner builds these in
+game before `ELECTRICITY_INDUSTRIAL_ENABLED` goes on. Each is a test in
+`ReferenceIndustrialCircuitsTest`, named after its heading. The counts come from §11.1–§11.7,
+not from a run. A count the game does not show is fixed in the engine and in the cited rule,
+never in the count alone.
+
+- **Where:** a server where items are free, as in §8. Each conveyor takes Output 1 of a Test
+  Generator (100 rW) into Power In, and is switched on by hand once its pipes are in.
+- **Time 0** is the moment the conveyor turns on. Its first move comes at 5 s; each later one
+  comes 2.5 to 7.5 s after the one before (§11.4). So the counts below follow a numbered
+  move, not a time.
+- **Parts:** boxes are Wood Storage Boxes (18 slots), and furnaces stay unlit.
+- **Reading:** open the container and count. A Counter in its display mode on an output shows
+  what it carries (§8).
+
+#### 11.8.1 Box to box
+
+- **Build:** box a holds one stack of 1 000 Metal Ore; a → conveyor cv (no filters) → box b.
+- **After the first move:** a 872, b 128.
+- **After the eighth:** a empty, b one stack of 1 000: seven moves of 128, then 104.
+
+#### 11.8.2 A splitter to two furnaces
+
+- **Build:** a holds 1 000 Metal Ore; a → cv → Industrial Splitter; its Out 1 → furnace f1, its
+  Out 2 → furnace f2.
+- **After the first move:** f1 and f2 hold 64 each, in their first ore slot; a 872. A move's
+  128 is split by the two destinations (§11.4 step 4).
+- **After the fourth:** f1 and f2 256 each; a 488.
+
+#### 11.8.3 Max in destination
+
+- **Build:** a holds 1 000 Metal Ore; a → cv → b. cv's filter: Metal Ore, Max in destination
+  300. Counters on Filter Pass and Filter Fail.
+- **The moves:** 128, 128 and 44, then none. b 300, a 700.
+- **Outputs:** Filter Pass 1 from the first run. At the run after the third move, Filter Pass
+  goes to 0 and Filter Fail to 1 (§11.4 step 6).
+
+#### 11.8.4 Buffer
+
+- **Build:** a holds 200 Metal Ore; a → cv → b. cv's filter: Metal Ore, Buffer 300.
+- **With 200:** nothing moves for a minute.
+- **Then 200 more into a's stack (400):** the moves are 128, 128 and 44, then none. a 100,
+  b 300 (§11.4, `CheckIfAnyInputPassesFilters`).
+
+#### 11.8.5 All mode
+
+- **Build:** a → cv → b. cv in All mode, with the filters Metal Ore and Sulfur Ore.
+- **a with 1 000 Metal Ore only:** nothing moves for a minute.
+- **a with 1 000 Metal Ore and 1 000 Sulfur Ore:** the first move takes 128 of each.
+- **Metal Ore alone in two boxes, a1 and a2 with 1 000 each, through an Industrial Combiner into
+  cv:** it moves, 128 from each box (b 256 after the first move). The game counts a passing
+  filter once per box, and two count as both filters passing (§11.4).
+
+#### 11.8.6 Filter Pass and Fail
+
+- **Build:** a → cv → b. cv's filter: Metal Ore. Counters on Filter Pass and Filter Fail.
+- **a with 1 000 Metal Ore:** from the first run, Filter Pass 1 and Filter Fail 0.
+- **a with 1 000 Stones only:** from the first run, Filter Pass 0 and Filter Fail 1.
+
+#### 11.8.7 A category filter
+
+- **Build:** a holds 1 000 Metal Ore and a Hatchet; a → cv → b. cv's one filter: the category
+  Resources.
+- **After the first move:** b 128 Metal Ore. The Hatchet stays in a, then and later.
+- Category matching is low confidence (§11.4): the planner takes each item's category from
+  the storage lists. A Hatchet that moves, or Metal Ore that does not, is a mapping bug.
