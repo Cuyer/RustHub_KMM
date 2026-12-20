@@ -5,6 +5,7 @@ import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityRules
 import pl.cuyer.rusthub.domain.model.electricity.IoKind
 import pl.cuyer.rusthub.domain.model.electricity.PlacedElement
+import pl.cuyer.rusthub.domain.model.electricity.WaterSource
 import pl.cuyer.rusthub.domain.model.electricity.Wire
 import pl.cuyer.rusthub.presentation.features.electricity.editor.PlanEdits
 import kotlin.test.Test
@@ -47,11 +48,12 @@ class CircuitInsertTest {
     }
 
     @Test
-    fun `there are eight circuits with unique ids`() {
+    fun `there are eleven circuits with unique ids`() {
         assertEquals(
             listOf(
                 "night_lights", "solar_battery", "turret_defense", "hbhf_alarm", "pad_trap",
-                "button_toggle", "timer_light", "smart_lights",
+                "button_toggle", "timer_light", "smart_lights", "farm_sprinklers", "sea_water",
+                "sprinkler_switch",
             ),
             ElectricityCircuits.all.map { it.id },
         )
@@ -109,5 +111,24 @@ class CircuitInsertTest {
         val settings = result.plan.elements.associate { it.shortName to it.settings }
         assertEquals(30, settings.getValue("electric.timer").timerSeconds)
         assertTrue(settings.getValue("electric.fuelgenerator.small").switchedOn)
+    }
+
+    @Test
+    fun `a part's start level and water source carry over`() {
+        val sprinklers = CircuitInsert.insert(
+            empty(),
+            ElectricityCircuits.byId("sprinkler_switch")!!,
+            catalog,
+            rules,
+        ).plan.elements.associate { it.shortName to it.settings }
+        val sea = CircuitInsert.insert(
+            empty(),
+            ElectricityCircuits.byId("sea_water")!!,
+            catalog,
+            rules,
+        ).plan.elements.associate { it.shortName to it.settings }
+
+        assertEquals(100, sprinklers.getValue("water.barrel").startLevelPercent)
+        assertEquals(WaterSource.SALT, sea.getValue("waterpump").waterSource)
     }
 }

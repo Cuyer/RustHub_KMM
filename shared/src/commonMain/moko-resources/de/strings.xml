@@ -1087,6 +1087,12 @@
     <string name="electricity_circuit_timer_light_description">Ein Druck schaltet die Lampe für 30 Sekunden ein.</string>
     <string name="electricity_circuit_smart_lights_name">Licht am Smart Switch</string>
     <string name="electricity_circuit_smart_lights_description">Schalte das Licht in der Rust+-App ein.</string>
+    <string name="electricity_circuit_farm_sprinklers_name">Farm-Sprinkler</string>
+    <string name="electricity_circuit_farm_sprinklers_description">Ein Wassersammler versorgt drei Sprinkler über einen Verteiler, ganz ohne Strom.</string>
+    <string name="electricity_circuit_sea_water_name">Süßwasser aus dem Meer</string>
+    <string name="electricity_circuit_sea_water_description">Eine Pumpe fördert Salzwasser, der Reiniger macht es trinkbar und das Fass speichert es.</string>
+    <string name="electricity_circuit_sprinkler_switch_name">Sprinkler am Schalter</string>
+    <string name="electricity_circuit_sprinkler_switch_description">Schalte ein, und der Flüssigkeitsschalter lässt das Wasser aus dem Fass zu den Sprinklern.</string>
     <string name="electricity_circuit_inserted">„%1$s“ eingefügt: %2$s, %3$s.</string>
     <string name="electricity_category_circuits">Schaltungen</string>
     <string name="electricity_circuits_note">Fertige, verkabelte Schaltungen. Tippe eine an, um zu sehen, was sie tut.</string>

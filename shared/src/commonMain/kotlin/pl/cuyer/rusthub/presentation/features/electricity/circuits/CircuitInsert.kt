@@ -47,6 +47,8 @@ object CircuitInsert {
                 switchedOn = part.switchedOn ?: defaults.switchedOn,
                 branchAmount = part.branchAmount ?: defaults.branchAmount,
                 timerSeconds = part.timerSeconds ?: defaults.timerSeconds,
+                startLevelPercent = part.startLevelPercent ?: defaults.startLevelPercent,
+                waterSource = part.waterSource ?: defaults.waterSource,
             )
             val (next, id) = PlanEdits.addElement(
                 built,

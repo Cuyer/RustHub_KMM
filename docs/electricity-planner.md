@@ -2407,9 +2407,9 @@ changes. This section covers what it reads and how; simulation mode comes with P
 
 ### 10.12 Circuits
 
-- **What:** eight ready, wired circuits on the palette's first tab
-  (`ElectricityCircuits.all`, bundled data: parts, positions, settings and wires by the
-  catalog's English port names). A card shows up to four of its parts' icons, the name, one
+- **What:** eleven ready, wired circuits on the palette's first tab, eight for power and
+  three for water (`ElectricityCircuits.all`, bundled data: parts, positions, settings and
+  wires by the catalog's English port names). A card shows up to four of its parts' icons, the name, one
   line on what it does and how many parts it has, with "N parts missing" when the cached
   catalog lacks some. While the tab is open the search matches circuit names.
 - **Preview:** a tap opens it in place of the palette: the circuit drawn read-only with the
@@ -2421,7 +2421,7 @@ changes. This section covers what it reads and how; simulation mode comes with P
     rightmost element, level with its topmost; an empty plan gets it at the origin;
   - new ids continue after the highest in use (`e8` after `e7`);
   - each part starts with its defaults (`ElementSettingsSpec.defaults`) plus the circuit's
-    overrides (switched on, branch amount, timer length);
+    overrides (switched on, branch amount, timer length, start level, water source);
   - a part the catalog lacks is left out with its wires, and the snackbar says how many;
     an insert that would add nothing does nothing;
   - it is one undo step, refused in simulation mode like any edit;
@@ -2442,6 +2442,9 @@ changes. This section covers what it reads and how; simulation mode comes with P
 | `button_toggle` | Small Generator (on), Splitter, Button, Memory Cell, Ceiling Light | A press turns it on, the next off. | `one button toggles the light on and off` |
 | `timer_light` | Small Generator (on), Splitter, Button, Timer (30 s), Ceiling Light | On after a press, off 31 s later. | `timer light stays on for thirty seconds` |
 | `smart_lights` | Large Solar Panel, Medium Battery, Smart Switch, Splitter, Ceiling Light ×3 | Off; on once the switch is toggled. | `smart lights come on when the switch is toggled` |
+| `farm_sprinklers` | Large Water Catcher (half full), Fluid Splitter, Sprinkler ×3 | All three spray after 10 s, with no power anywhere. | `farm sprinklers spray from the catcher` |
+| `sea_water` | Small Generator (on), Splitter, Water Pump (salt water), Powered Water Purifier, Water Barrel | After 5 min the barrel holds fresh water. | `sea water fills the barrel with fresh water` |
+| `sprinkler_switch` | Small Generator (on), Switch, Water Barrel (full), Fluid Switch, Sprinkler ×2 | Dry until the switch is flipped; both spray 3 s later. | `sprinklers wait for the switch` |
 
 - **If the engine contradicts a claim,** the circuit is fixed, never the test.
 - **Every circuit runs clean:** no problem at 12:00 plus 2 s, 14:00, 22:00 or 04:00

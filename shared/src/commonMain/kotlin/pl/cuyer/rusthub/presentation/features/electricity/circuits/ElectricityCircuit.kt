@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.presentation.features.electricity.circuits
 
 import androidx.compose.runtime.Immutable
 import dev.icerock.moko.resources.StringResource
+import pl.cuyer.rusthub.domain.model.electricity.WaterSource
 
 /**
  * One part of a ready-made circuit: a catalog item at a spot relative to the circuit's top
@@ -15,6 +16,8 @@ data class CircuitPart(
     val switchedOn: Boolean? = null,
     val branchAmount: Int? = null,
     val timerSeconds: Int? = null,
+    val startLevelPercent: Int? = null,
+    val waterSource: WaterSource? = null,
 )
 
 /** A wire from part [from]'s [output] to part [to]'s [input], by the catalog's port names. */

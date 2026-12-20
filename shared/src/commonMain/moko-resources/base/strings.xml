@@ -1422,6 +1422,12 @@
     <string name="electricity_circuit_timer_light_description">A press lights the lamp for 30 seconds.</string>
     <string name="electricity_circuit_smart_lights_name">Lights on a smart switch</string>
     <string name="electricity_circuit_smart_lights_description">Turn the lights on from the Rust+ app.</string>
+    <string name="electricity_circuit_farm_sprinklers_name">Farm sprinklers</string>
+    <string name="electricity_circuit_farm_sprinklers_description">A water catcher feeds three sprinklers through a splitter, no power needed.</string>
+    <string name="electricity_circuit_sea_water_name">Fresh water from the sea</string>
+    <string name="electricity_circuit_sea_water_description">A pump draws salt water, the purifier makes it fresh and the barrel stores it.</string>
+    <string name="electricity_circuit_sprinkler_switch_name">Sprinklers on a switch</string>
+    <string name="electricity_circuit_sprinkler_switch_description">Flip the switch and the fluid switch lets the barrel’s water through to the sprinklers.</string>
     <string name="electricity_circuit_inserted">Inserted “%1$s”: %2$s, %3$s.</string>
     <string name="electricity_category_circuits">Circuits</string>
     <string name="electricity_circuits_note">Ready, wired circuits. Tap one to see what it does.</string>

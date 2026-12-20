@@ -1,10 +1,12 @@
 package pl.cuyer.rusthub.data.electricity
 
 import pl.cuyer.rusthub.data.electricity.engine.ProblemFinder
+import pl.cuyer.rusthub.data.electricity.engine.entity.LiquidContainer
 import pl.cuyer.rusthub.data.electricity.engine.Simulation
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityRules
 import pl.cuyer.rusthub.domain.model.electricity.PlayerAction
+import pl.cuyer.rusthub.domain.model.electricity.WaterSource
 import pl.cuyer.rusthub.presentation.features.electricity.circuits.CircuitInsert
 import pl.cuyer.rusthub.presentation.features.electricity.circuits.ElectricityCircuits
 import kotlin.test.Test
@@ -130,5 +132,33 @@ class CircuitClaimsTest {
         sim.act(PlayerAction.Toggle(ids[2]))
         sim.settle()
         for (light in 4..6) assertTrue(sim.powered(ids[light]), "light $light after the switch")
+    }
+
+    @Test
+    fun `farm sprinklers spray from the catcher`() {
+        val (sim, ids) = build("farm_sprinklers")
+        sim.advanceSeconds(10.0)
+        for (sprinkler in 2..4) assertTrue(sim.powered(ids[sprinkler]), "sprinkler $sprinkler")
+    }
+
+    @Test
+    fun `sea water fills the barrel with fresh water`() {
+        val (sim, ids) = build("sea_water")
+        sim.advanceSeconds(300.0)
+        val barrel = sim.entity(ids[4]) as LiquidContainer
+        assertEquals(WaterSource.FRESH, barrel.liquid)
+        assertTrue(barrel.amount > 0, "${barrel.amount} ml")
+    }
+
+    @Test
+    fun `sprinklers wait for the switch`() {
+        val (sim, ids) = build("sprinkler_switch")
+        sim.advanceSeconds(10.0)
+        assertFalse(sim.powered(ids[4]), "first sprinkler before the switch")
+        assertFalse(sim.powered(ids[5]), "second sprinkler before the switch")
+        sim.act(PlayerAction.Toggle(ids[1]))
+        sim.advanceSeconds(3.0)
+        assertTrue(sim.powered(ids[4]), "first sprinkler after the switch")
+        assertTrue(sim.powered(ids[5]), "second sprinkler after the switch")
     }
 }

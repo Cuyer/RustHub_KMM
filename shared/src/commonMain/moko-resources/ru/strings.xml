@@ -1087,6 +1087,12 @@
     <string name="electricity_circuit_timer_light_description">Нажатие зажигает лампу на 30 секунд.</string>
     <string name="electricity_circuit_smart_lights_name">Свет на Smart Switch</string>
     <string name="electricity_circuit_smart_lights_description">Включайте свет из приложения Rust+.</string>
+    <string name="electricity_circuit_farm_sprinklers_name">Разбрызгиватели для фермы</string>
+    <string name="electricity_circuit_farm_sprinklers_description">Водосборник питает три разбрызгивателя через разветвитель, без электричества.</string>
+    <string name="electricity_circuit_sea_water_name">Пресная вода из моря</string>
+    <string name="electricity_circuit_sea_water_description">Насос качает солёную воду, очиститель делает её пресной, а бочка хранит.</string>
+    <string name="electricity_circuit_sprinkler_switch_name">Разбрызгиватели на выключателе</string>
+    <string name="electricity_circuit_sprinkler_switch_description">Включите выключатель, и жидкостный переключатель пустит воду из бочки к разбрызгивателям.</string>
     <string name="electricity_circuit_inserted">Вставлено «%1$s»: %2$s, %3$s.</string>
     <string name="electricity_category_circuits">Схемы</string>
     <string name="electricity_circuits_note">Готовые схемы с проводами. Нажмите на схему, чтобы узнать, что она делает.</string>

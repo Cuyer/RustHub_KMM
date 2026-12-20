@@ -196,7 +196,7 @@ Their copy is Polish placeholder text. Where this design and a mock differ, this
 - `parts`: short name, position relative to the circuit's top-left, settings;
 - `wires`: from part index and output port name, to part index and input port name.
 
-Version 1 bundles eight circuits:
+Version 1 bundles eleven circuits, eight for power and three for water (the water ones added at the owner's request during execution):
 
 | id | Name (en / pl) | Parts | What it does, as tested |
 |---|---|---|---|
@@ -208,6 +208,9 @@ Version 1 bundles eight circuits:
 | `button_toggle` | One button, on and off / Jeden przycisk: włącz i wyłącz | Small Generator (on), Splitter, Button, Memory Cell, Ceiling Light | Each press switches the light on or off. A press turns it on, the next turns it off. |
 | `timer_light` | Light on a timer / Światło na czas | Small Generator (on), Splitter, Button, Timer (30 s), Ceiling Light | A press lights the lamp for 30 seconds. On after a press, off 31 s later. |
 | `smart_lights` | Lights on a smart switch / Światła na Smart Switch | Large Solar Panel, Medium Rechargeable Battery, Smart Switch, Splitter, Ceiling Light ×3 | Turn the lights on from the Rust+ app. Off; on once the switch is toggled. |
+| `farm_sprinklers` | Farm sprinklers / Zraszacze na farmę | Large Water Catcher (half full), Fluid Splitter, Sprinkler ×3 | A water catcher feeds three sprinklers, no power needed. All three spray after 10 s. |
+| `sea_water` | Fresh water from the sea / Słodka woda z morza | Small Generator (on), Splitter, Water Pump (salt water), Powered Water Purifier, Water Barrel | The pump draws salt water, the purifier makes it fresh, the barrel stores it. Fresh water in the barrel after 5 min. |
+| `sprinkler_switch` | Sprinklers on a switch / Zraszacze na przełącznik | Small Generator (on), Switch, Water Barrel (full), Fluid Switch, Sprinkler ×2 | The switch opens the fluid switch. Dry before the switch, both spray 3 s after. |
 
 - The plan fixes positions, wire lists and settings.
 - If the engine contradicts a claim, the circuit is fixed, not the test.

@@ -1087,6 +1087,12 @@
     <string name="electricity_circuit_timer_light_description">Натискання вмикає лампу на 30 секунд.</string>
     <string name="electricity_circuit_smart_lights_name">Світло на Smart Switch</string>
     <string name="electricity_circuit_smart_lights_description">Вмикайте світло із застосунку Rust+.</string>
+    <string name="electricity_circuit_farm_sprinklers_name">Розбризкувачі для ферми</string>
+    <string name="electricity_circuit_farm_sprinklers_description">Водозбірник живить три розбризкувачі через розгалужувач, без електрики.</string>
+    <string name="electricity_circuit_sea_water_name">Прісна вода з моря</string>
+    <string name="electricity_circuit_sea_water_description">Насос качає солону воду, очищувач робить її прісною, а бочка зберігає.</string>
+    <string name="electricity_circuit_sprinkler_switch_name">Розбризкувачі на вимикачі</string>
+    <string name="electricity_circuit_sprinkler_switch_description">Увімкніть вимикач, і перемикач рідини пустить воду з бочки до розбризкувачів.</string>
     <string name="electricity_circuit_inserted">Вставлено «%1$s»: %2$s, %3$s.</string>
     <string name="electricity_category_circuits">Схеми</string>
     <string name="electricity_circuits_note">Готові схеми з дротами. Торкніться схеми, щоб дізнатися, що вона робить.</string>

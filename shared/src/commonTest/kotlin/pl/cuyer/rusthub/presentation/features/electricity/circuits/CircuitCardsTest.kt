@@ -20,6 +20,9 @@ class CircuitCardsTest {
         "button_toggle" to "One button, on and off",
         "timer_light" to "Light on a timer",
         "smart_lights" to "Lights on a smart switch",
+        "farm_sprinklers" to "Farm sprinklers",
+        "sea_water" to "Fresh water from the sea",
+        "sprinkler_switch" to "Sprinklers on a switch",
     )
 
     private val resolve: (StringResource) -> String = { res ->
@@ -50,6 +53,6 @@ class CircuitCardsTest {
     fun `circuit search matches names ignoring case and spaces`() {
         val cards = circuitCards(ElectricityCircuits.all, catalog, resolve)
         assertEquals(listOf("night_lights"), cards.search("  NIGHT ").map { it.id })
-        assertEquals(8, cards.search(" ").size)
+        assertEquals(ElectricityCircuits.all.size, cards.search(" ").size)
     }
 }

@@ -1087,6 +1087,12 @@
     <string name="electricity_circuit_timer_light_description">Una pulsación enciende la lámpara durante 30 segundos.</string>
     <string name="electricity_circuit_smart_lights_name">Luces con Smart Switch</string>
     <string name="electricity_circuit_smart_lights_description">Enciende las luces desde la app Rust+.</string>
+    <string name="electricity_circuit_farm_sprinklers_name">Aspersores para la granja</string>
+    <string name="electricity_circuit_farm_sprinklers_description">Un colector de agua alimenta tres aspersores con un divisor, sin electricidad.</string>
+    <string name="electricity_circuit_sea_water_name">Agua dulce del mar</string>
+    <string name="electricity_circuit_sea_water_description">Una bomba saca agua salada, el purificador la vuelve dulce y el barril la guarda.</string>
+    <string name="electricity_circuit_sprinkler_switch_name">Aspersores con interruptor</string>
+    <string name="electricity_circuit_sprinkler_switch_description">Activa el interruptor y el interruptor de fluidos deja pasar el agua del barril a los aspersores.</string>
     <string name="electricity_circuit_inserted">Insertado «%1$s»: %2$s, %3$s.</string>
     <string name="electricity_category_circuits">Circuitos</string>
     <string name="electricity_circuits_note">Circuitos listos y cableados. Toca uno para ver qué hace.</string>

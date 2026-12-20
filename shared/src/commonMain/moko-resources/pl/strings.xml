@@ -1411,6 +1411,12 @@
     <string name="electricity_circuit_timer_light_description">Naciśnięcie zapala lampę na 30 sekund.</string>
     <string name="electricity_circuit_smart_lights_name">Światła na Smart Switch</string>
     <string name="electricity_circuit_smart_lights_description">Włączasz światła z aplikacji Rust+.</string>
+    <string name="electricity_circuit_farm_sprinklers_name">Zraszacze na farmę</string>
+    <string name="electricity_circuit_farm_sprinklers_description">Łapacz wody zasila trzy zraszacze przez rozdzielacz, bez prądu.</string>
+    <string name="electricity_circuit_sea_water_name">Słodka woda z morza</string>
+    <string name="electricity_circuit_sea_water_description">Pompa pobiera słoną wodę, oczyszczacz robi z niej słodką, a beczka ją przechowuje.</string>
+    <string name="electricity_circuit_sprinkler_switch_name">Zraszacze na przełącznik</string>
+    <string name="electricity_circuit_sprinkler_switch_description">Po włączeniu przełącznika woda z beczki płynie do zraszaczy.</string>
     <string name="electricity_circuit_inserted">Wstawiono „%1$s”: %2$s, %3$s.</string>
     <string name="electricity_category_circuits">Obwody</string>
     <string name="electricity_circuits_note">Gotowe, połączone układy. Dotknij, by zobaczyć, co robi.</string>

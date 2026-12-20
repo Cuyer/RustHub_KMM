@@ -1087,6 +1087,12 @@
     <string name="electricity_circuit_timer_light_description">Un appui allume la lampe pendant 30 secondes.</string>
     <string name="electricity_circuit_smart_lights_name">Lumières sur Smart Switch</string>
     <string name="electricity_circuit_smart_lights_description">Allume les lumières depuis l’app Rust+.</string>
+    <string name="electricity_circuit_farm_sprinklers_name">Arroseurs pour la ferme</string>
+    <string name="electricity_circuit_farm_sprinklers_description">Un collecteur d’eau alimente trois arroseurs par un répartiteur, sans électricité.</string>
+    <string name="electricity_circuit_sea_water_name">Eau douce de la mer</string>
+    <string name="electricity_circuit_sea_water_description">Une pompe puise l’eau salée, le purificateur la rend douce et le tonneau la stocke.</string>
+    <string name="electricity_circuit_sprinkler_switch_name">Arroseurs sur interrupteur</string>
+    <string name="electricity_circuit_sprinkler_switch_description">Active l’interrupteur : le commutateur de fluide laisse passer l’eau du tonneau vers les arroseurs.</string>
     <string name="electricity_circuit_inserted">« %1$s » inséré : %2$s, %3$s.</string>
     <string name="electricity_category_circuits">Circuits</string>
     <string name="electricity_circuits_note">Des circuits prêts et câblés. Touchez-en un pour voir ce qu’il fait.</string>
