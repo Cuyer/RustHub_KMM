@@ -202,6 +202,27 @@ class IndustrialResultsTest {
     }
 
     @Test
+    fun `a buffer that holds a stack back is no reached max`() {
+        val settings = ConveyorSettings(
+            filters = listOf(
+                ConveyorFilter(ORE),
+                ConveyorFilter(SULFUR_ORE, maxInDestination = 1000, buffer = 300),
+            ),
+        )
+        val source = listOf(SlotStack(0, ORE, 1000), SlotStack(1, SULFUR_ORE, 100))
+        val sim = simOf(boxToBox(source, settings))
+        val forecast = ForecastRunner.forecast(sim)
+
+        sim.untilOn()
+        sim.untilMove()
+        assertEquals(128, sim.amount("b", ORE))
+        assertEquals(0, sim.amount("b", SULFUR_ORE))
+        sim.advanceSeconds(60.0)
+        assertTrue(sim.events.none { it.type == LIMIT_REACHED })
+        assertEquals(emptyList(), forecast.limits)
+    }
+
+    @Test
     fun `a replay after a day equals the live run`() {
         val plan = industrialCopyRig()
         val live = copyRigSim(plan)

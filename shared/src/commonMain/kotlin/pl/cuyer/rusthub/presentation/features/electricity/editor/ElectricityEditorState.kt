@@ -57,7 +57,7 @@ data class ElectricityEditorState(
     val fitRequest: Int = 0,
     /** What the latest fit request fits: these elements, or the whole plan when empty. */
     val fitElementIds: ImmutableSet<String> = persistentSetOf(),
-    /** The rules the readings use, with their overrides: the element sheet's ranges. */
+    /** The rules the readings use: the element sheet's ranges. */
     val rules: ElectricityRules = ElectricityRules.Default,
     /** Simulation mode's run, null in edit mode. */
     val simulation: SimulationUiState? = null,

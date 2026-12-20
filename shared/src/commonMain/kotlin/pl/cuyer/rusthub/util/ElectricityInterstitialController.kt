@@ -19,9 +19,9 @@ private const val TAG = "ads_diag_electricity_plan"
  * opportunity: the ad covers where the player is heading, never the plan in front of them.
  * Opening another plan's editor from this one (a duplicate) is not leaving.
  *
- * How often is [InterstitialPacingPolicy]'s call with the ADS_ELECTRICITY_* numbers from Remote
- * Config, and Farming's last show counts toward the cooldown, so two interstitials never come
- * back to back. It mirrors [FarmingInterstitialController] and shares its ad manager.
+ * How often is [InterstitialPacingPolicy]'s call, on [InterstitialPacingPolicy.DEFAULT], and
+ * Farming's last show counts toward the cooldown, so two interstitials never come back to
+ * back. It mirrors [FarmingInterstitialController] and shares its ad manager.
  *
  * Register as a singleton: the arming and the eligibility it holds outlive the editor screen.
  */

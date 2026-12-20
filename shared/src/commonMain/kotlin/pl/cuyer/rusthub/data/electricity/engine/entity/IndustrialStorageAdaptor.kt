@@ -2,20 +2,37 @@ package pl.cuyer.rusthub.data.electricity.engine.entity
 
 import pl.cuyer.rusthub.data.electricity.engine.EntitySpec
 import pl.cuyer.rusthub.data.electricity.engine.IoEntity
+import pl.cuyer.rusthub.data.electricity.engine.IoSlot
 import pl.cuyer.rusthub.data.electricity.engine.PartMap
 import pl.cuyer.rusthub.data.electricity.engine.industrial.ItemContainer
 import pl.cuyer.rusthub.data.electricity.engine.industrial.OvenSlots
 import pl.cuyer.rusthub.domain.model.electricity.ContainerRules
 import pl.cuyer.rusthub.domain.model.electricity.IndustrialParts
-import pl.cuyer.rusthub.domain.model.electricity.IoKind
 import pl.cuyer.rusthub.domain.model.electricity.RuleKeys
 import pl.cuyer.rusthub.domain.model.electricity.SlotStack
 
 /** The container node (doc §11.2): IndustrialStorageAdaptor over the container it sits on. */
 class IndustrialStorageAdaptor(spec: EntitySpec) : IoEntity(spec) {
 
-    /** The row's first port is industrial, but Power In must act. */
-    override val ioType: IoKind get() = IoKind.ELECTRIC
+    /**
+     * Power In. `ioType` is Industrial, the row's first port (§11.2), which has no main power
+     * input of its own.
+     */
+    override fun mainPowerInput(): IoSlot? = inputs[POWER_IN]
+
+    /**
+     * `IOStateChanged`: Power In is not of `ioType`, so `UpdateFromInput` hands it here. The game
+     * keeps it in `cachedPassthroughPower` and returns that less its draw from `GetCurrentEnergy`;
+     * the energy field holds it here, which reads the same.
+     */
+    override fun ioStateChanged(inputAmount: Int, inputSlot: Int) {
+        super.ioStateChanged(inputAmount, inputSlot)
+        if (inputSlot == POWER_IN) {
+            currentEnergy = inputAmount
+            updateHasPower(inputAmount, inputSlot)
+            markDirtyForceUpdateOutputs()
+        }
+    }
 
     val container = ItemContainer(
         capacity = spec.storage.containers[spec.component.shortName]?.slots ?: 0,
@@ -63,4 +80,9 @@ class IndustrialStorageAdaptor(spec: EntitySpec) : IoEntity(spec) {
             )
             ContainerRules.PLAIN, null -> null
         }
+
+    private companion object {
+        /** Power In, slot 1 as in the game. */
+        const val POWER_IN = 1
+    }
 }

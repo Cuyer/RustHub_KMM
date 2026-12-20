@@ -190,13 +190,13 @@ sealed class AnalyticsEvent(
     /**
      * Leaving Farming after a calculation was a chance to show the result
      * interstitial, and [outcome] says what became of it: `shown`, or why not -
-     * `first_plans` (the install's free plans, when Remote Config sets any), `cooldown`
+     * `first_plans` (the install's free plans, when the pacing has any), `cooldown`
      * (inside the minimum interval), `daily_cap` (the rolling 24-hour limit) or
      * `not_ready` (no ad had loaded yet).
      *
      * Logged only for players ads may be shown to, so the share of `shown` is
      * the placement's real show rate and the rest is what the pacing costs -
-     * the numbers to tune the ADS_FARMING_* Remote Config keys against.
+     * the numbers to tune `InterstitialPacingPolicy.DEFAULT` against.
      */
     data class FarmingInterstitialOpportunity(val outcome: String) : AnalyticsEvent(
         name = "farming_interstitial_opportunity",

@@ -2,7 +2,6 @@ package pl.cuyer.rusthub.data.electricity.industrial
 
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures.electricButton
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures.electricSplitter
-import pl.cuyer.rusthub.data.electricity.CatalogFixtures.electricSwitch
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures.furnace
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures.genericConsumer
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures.genericSource
@@ -18,6 +17,7 @@ import pl.cuyer.rusthub.data.electricity.engine.Simulation
 import pl.cuyer.rusthub.data.electricity.simOf
 import pl.cuyer.rusthub.data.electricity.step
 import pl.cuyer.rusthub.domain.model.electricity.ConveyorFilter
+import pl.cuyer.rusthub.domain.model.electricity.ConveyorIdle
 import pl.cuyer.rusthub.domain.model.electricity.ConveyorMode
 import pl.cuyer.rusthub.domain.model.electricity.ConveyorSettings
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
@@ -100,32 +100,76 @@ class IndustrialConveyorTest {
     }
 
     @Test
-    fun `turn on is ignored when it carries what power in carries`() {
+    fun `turn on and turn off leave the energy alone`() {
         var passthrough = ""
-        // The switch starts on: an off one would send its 0 first, which zeroes the energy too.
-        val plan = boxToBox(listOf(SlotStack(0, ORE, 1000)), startOn = false) {
+        val plan = boxToBox(listOf(SlotStack(0, ORE, 1000))) {
             add(genericSource, "src2")
-            add(electricSwitch, "t", ElementSettings(switchedOn = true))
+            add(electricSplitter, "sp")
+            add(electricButton, "on")
+            add(electricButton, "off")
             add(genericConsumer, "lamp")
-            wire("src2", "Power Out A", "t", "Power In")
-            wire("t", "Power Out", "cv", "Turn On")
+            wire("src2", "Power Out A", "sp", "Power In")
+            wire("sp", "Power Out 1", "on", "Power In")
+            wire("sp", "Power Out 2", "off", "Power In")
+            wire("on", "Power Out", "cv", "Turn On")
+            wire("off", "Power Out", "cv", "Turn Off")
             passthrough = wire("cv", "Passthrough", "lamp", "Power In")
         }
         val sim = simOf(plan)
-        sim.advanceSeconds(15.0)
-        assertFalse(sim.conveyor().isOn)
+        sim.untilOn()
+        sim.advanceSeconds(2.0)
         assertEquals(99, sim.wire(passthrough))
-        // Turn On going to 0 sets the energy to 0, although Power In still carries 100.
-        sim.act(PlayerAction.Toggle("t"))
-        sim.advanceSeconds(1.0)
-        assertTrue(sim.conveyor().hasPower)
-        assertEquals(0, sim.wire(passthrough))
-        sim.act(PlayerAction.Toggle("t"))
-        sim.advanceSeconds(1.0)
+        // A press on Turn On while on, then its end: Power In alone sets the energy.
+        sim.act(PlayerAction.Press("on"))
+        sim.advanceSeconds(3.0)
         assertTrue(sim.conveyor().isOn)
         assertEquals(99, sim.wire(passthrough))
-        sim.untilMove()
-        assertEquals(128, sim.amount("b"))
+        sim.act(PlayerAction.Press("off"))
+        sim.advanceSeconds(3.0)
+        assertFalse(sim.conveyor().isOn)
+        assertEquals(99, sim.wire(passthrough))
+        sim.act(PlayerAction.Press("on"))
+        sim.advanceSeconds(3.0)
+        assertTrue(sim.conveyor().isOn)
+        assertEquals(99, sim.wire(passthrough))
+    }
+
+    @Test
+    fun `a conveyor led back into its own input moves nothing`() {
+        val plan = PlanBuilder().apply {
+            add(genericSource, "src")
+            add(woodBox, "a", ElementSettings(contents = listOf(SlotStack(0, ORE, 1000))))
+            add(industrialCombiner, "cb")
+            add(industrialConveyor, "cv", ElementSettings(switchedOn = true))
+            add(industrialSplitter, "sp")
+            wire("src", "Power Out A", "cv", "Power In")
+            wire("a", "Industrial Out", "cb", "Industrial In 1")
+            wire("sp", "Industrial Out 1", "cb", "Industrial In 2")
+            wire("cb", "Industrial Out", "cv", "Industrial Input")
+            wire("cv", "Industrial Output", "sp", "Industrial In")
+        }.build()
+        val sim = simOf(plan)
+        sim.advanceSeconds(60.0)
+        assertTrue(sim.transfers.isEmpty())
+        assertEquals(1000, sim.amount("a"))
+        assertEquals(ConveyorIdle.NO_DESTINATION, sim.conveyor().conveyorReading()?.idle)
+    }
+
+    @Test
+    fun `one box as source and destination moves nothing`() {
+        val plan = PlanBuilder().apply {
+            add(genericSource, "src")
+            add(woodBox, "a", ElementSettings(contents = listOf(SlotStack(0, ORE, 1000))))
+            add(industrialConveyor, "cv", ElementSettings(switchedOn = true))
+            wire("src", "Power Out A", "cv", "Power In")
+            wire("a", "Industrial Out", "cv", "Industrial Input")
+            wire("cv", "Industrial Output", "a", "Industrial In")
+        }.build()
+        val sim = simOf(plan)
+        sim.advanceSeconds(60.0)
+        assertTrue(sim.transfers.isEmpty())
+        assertEquals(listOf(SlotStack(0, ORE, 1000)), sim.container("a").stacks())
+        assertEquals(ConveyorIdle.NOTHING_MATCHES, sim.conveyor().conveyorReading()?.idle)
     }
 
     @Test

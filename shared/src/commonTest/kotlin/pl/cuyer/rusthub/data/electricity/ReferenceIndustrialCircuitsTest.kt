@@ -1,6 +1,8 @@
 package pl.cuyer.rusthub.data.electricity
 
+import pl.cuyer.rusthub.data.electricity.CatalogFixtures.electricButton
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures.electricCounter
+import pl.cuyer.rusthub.data.electricity.CatalogFixtures.electricSplitter
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures.furnace
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures.genericSource
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures.industrialCombiner
@@ -21,10 +23,12 @@ import pl.cuyer.rusthub.domain.model.electricity.ConveyorFilter
 import pl.cuyer.rusthub.domain.model.electricity.ConveyorMode
 import pl.cuyer.rusthub.domain.model.electricity.ConveyorSettings
 import pl.cuyer.rusthub.domain.model.electricity.ElementSettings
+import pl.cuyer.rusthub.domain.model.electricity.PlayerAction
 import pl.cuyer.rusthub.domain.model.electricity.SlotStack
 import pl.cuyer.rusthub.domain.model.electricity.StorageItem
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -184,6 +188,63 @@ class ReferenceIndustrialCircuitsTest {
         sim.advanceSeconds(60.0)
         assertEquals(1, sim.amount("a", HATCHET))
         assertEquals(0, sim.amount("b", HATCHET))
+    }
+
+    @Test
+    fun `turn on and passthrough`() {
+        var passthrough = ""
+        val plan = PlanBuilder().apply {
+            add(genericSource, "src")
+            add(genericSource, "src2")
+            add(electricSplitter, "sp")
+            add(electricButton, "on")
+            add(electricButton, "off")
+            add(woodBox, "a1", ElementSettings(contents = listOf(SlotStack(0, ORE, 1000))))
+            add(industrialConveyor, "A", ElementSettings(switchedOn = true))
+            add(woodBox, "b1")
+            add(woodBox, "a2", ElementSettings(contents = listOf(SlotStack(0, ORE, 1000))))
+            add(industrialConveyor, "B", ElementSettings(switchedOn = true))
+            add(woodBox, "b2")
+            wire("src", "Power Out A", "A", "Power In")
+            passthrough = wire("A", "Passthrough", "B", "Power In")
+            wire("src2", "Power Out A", "sp", "Power In")
+            wire("sp", "Power Out 1", "on", "Power In")
+            wire("sp", "Power Out 2", "off", "Power In")
+            wire("on", "Power Out", "A", "Turn On")
+            wire("off", "Power Out", "A", "Turn Off")
+            wire("a1", "Industrial Out", "A", "Industrial Input")
+            wire("A", "Industrial Output", "b1", "Industrial In")
+            wire("a2", "Industrial Out", "B", "Industrial Input")
+            wire("B", "Industrial Output", "b2", "Industrial In")
+        }.build()
+        val sim = simOf(plan)
+        fun passthrough() = sim.snapshot().wires.getValue(passthrough).amount
+        fun on(id: String) = sim.snapshot().elements.getValue(id).on
+
+        sim.advanceSeconds(10.0)
+        assertEquals(99, passthrough())
+        sim.act(PlayerAction.Press("on"))
+        var b2 = sim.amount("b2")
+        sim.advanceSeconds(20.0)
+        assertTrue(on("A"))
+        assertEquals(99, passthrough())
+        assertTrue(sim.amount("b2") > b2)
+
+        sim.act(PlayerAction.Press("off"))
+        sim.advanceSeconds(1.0)
+        assertFalse(on("A"))
+        val b1 = sim.amount("b1")
+        b2 = sim.amount("b2")
+        sim.advanceSeconds(20.0)
+        assertEquals(99, passthrough())
+        assertEquals(b1, sim.amount("b1"))
+        assertTrue(sim.amount("b2") > b2)
+
+        sim.act(PlayerAction.Press("on"))
+        sim.advanceSeconds(20.0)
+        assertTrue(on("A"))
+        assertEquals(99, passthrough())
+        assertTrue(sim.amount("b1") > b1)
     }
 
     /** [boxToBox] with Counters in display mode on Filter Pass and Filter Fail. */

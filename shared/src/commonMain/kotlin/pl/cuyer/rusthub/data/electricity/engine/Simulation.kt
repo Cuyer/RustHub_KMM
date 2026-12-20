@@ -272,7 +272,8 @@ class Simulation private constructor(
                     if (it.kind == IoKind.ELECTRIC) it.lastSent else 0
                 }
             }
-            if (entity.isConsumer && entity.ioType == IoKind.ELECTRIC &&
+            // Power drawn at an electric main input: industrial parts too, whose ioType is not.
+            if (entity.isConsumer && entity.mainPowerInput()?.kind == IoKind.ELECTRIC &&
                 entity.currentEnergy > 0
             ) {
                 used += entity.consumptionAmount()

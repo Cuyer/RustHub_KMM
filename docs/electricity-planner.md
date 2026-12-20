@@ -1947,6 +1947,11 @@ The planner's data layer (Plan 2). Paths under `shared/...` are in the app; path
     below 1, or fields that do not decode.
 - **Unknown enum values** (a wire colour or water source from a newer app) read as the
   field's default instead of failing the plan (`coerceInputValues` in `ElectricityPlanJson`).
+- **The shape is frozen per schema** (`PlanSchemaShapeTest`). An app edits every plan up to its
+  own `CURRENT_SCHEMA` and drops on its next save what it cannot read: an unknown field, or an
+  enum value it reads as the default. Sync carries that save to the account's other phones. So
+  a new field, or a new value of a stored enum, raises `CURRENT_SCHEMA`; Industrial 2 bumps to
+  3 if it adds any.
 - **A save is an SQL `UPDATE`, never an upsert.** An autosave that lands after the player
   deleted the plan changes nothing and reports `GONE`, so a deleted plan stays deleted.
 - **The name has one writer, rename.** A save keeps the stored name, and a rename reads and
@@ -2599,11 +2604,16 @@ One container's slots, stacking and acceptance: `ItemContainer`, `Item.MoveToCon
   - Each container part is the `storageadaptor` row under the container's short name, name and
     icon (`IndustrialParts.containerComponents`). With no adaptor row in the catalog there are
     no container parts.
-  - `ioType` is Electric. The row's first port is industrial, which would make the default
-    Industrial and leave Power In dead. The main power input is Power In.
-  - An industrial slot never carries power (`UpdateFromInput` ignores it), so an entity whose
-    `ioType` is Industrial has no main power input. The Industrial Splitter and Combiner, plain
-    IO entities in the game, so show no power problem.
+  - `ioType` is Industrial, the row's first port, and the main power input is Power In
+    (`mainPowerInput`). *Low confidence:* the prefab value is not in the decompiled code, but
+    the code points to Industrial. `UpdateFromInput` hands an input of another type to
+    `IOStateChanged`, where the adaptor keeps Power In itself (`cachedPassthroughPower`, read
+    back by `GetCurrentEnergy`) and the conveyor sets its own energy; infinite power feeds the
+    main power slot of entities in the Industrial queue. §11.8.8 settles it in game.
+  - An industrial slot never carries power (`UpdateFromInput` ignores it), so by default an
+    entity whose `ioType` is Industrial has no main power input; the conveyor and the adaptor
+    name Power In. The Industrial Splitter and Combiner, plain IO entities in the game, so show
+    no power problem.
   - The problem finder skips containers: an unpowered container still moves items.
   - A container that the storage lists do not know builds as an unknown element, and the rest
     of the run goes on.
@@ -2692,13 +2702,11 @@ filters.
       the input is 0. When power comes back, one that was on turns on again.
     - Turn On turns a powered conveyor on, and Turn Off turns it off, each when its input is
       above 0.
-    - *Quirk:* Turn On and Turn Off are electric inputs with no `CalculateCurrentEnergy`
-      override, so `IOEntity.UpdateFromInput` sets the energy to their input. Their
-      `IOStateChanged` then runs only if that changed the energy. A Turn On carrying exactly
-      what Power In carries is ignored. After a pulse the energy is the pulse's (0 once it
-      ends) until Power In changes, so Passthrough and the filter outputs read 0 while the
-      conveyor keeps moving. A switch that is off sends its 0 when it powers up, so a
-      conveyor whose Turn On it feeds shows 0 on Passthrough from the start.
+    - Turn On and Turn Off are not of `ioType` (Industrial, §11.2), so `UpdateFromInput` hands
+      them to `IOStateChanged` and they never change the energy: Passthrough and the filter
+      outputs follow Power In alone. With an Electric `ioType` they would set the energy to
+      their own input, and Passthrough would read 0 after a pulse; §11.8.8 tells the two apart
+      in game.
     - `SetSwitch` sets On, clears Filter Pass, Filter Fail and the active buffers, and turning
       off forgets the last filter state.
   - *Moves* (`OnFlagsChanged`, `ScheduleMove`, `RunJob`):
@@ -2808,15 +2816,17 @@ filters.
 | `Server.maxItemStacksMovedPerTickIndustrial` | 12 | `ConVar.Server.maxItemStacksMovedPerTickIndustrial` | high |
 
 Slots: inputs 0 `Industrial Input`, 1 `Power In`, 2 `Turn On`, 3 `Turn Off`; outputs 0
-`Industrial Output`, 1 `Passthrough`, 2 `Filter Fail`, 3 `Filter Pass`. `ioType` is Electric,
-as on the adaptor (§11.2).
+`Industrial Output`, 1 `Passthrough`, 2 `Filter Fail`, 3 `Filter Pass`. `ioType` is Industrial,
+as on the adaptor, and the main power input is Power In (§11.2).
 
 | Test | Expected |
 |---|---|
 | `a conveyor without power moves nothing` | set to start on, no power, tapped: off, nothing moves |
 | `a powered conveyor moves 128 of a stack every 5 s` | box to box, Any, no filters, 1 000 Metal Ore: the first move 5 s after it turns on, 128; the second 2.5–7.5 s later, 256; the gaps vary |
 | `turn off stops the moves and turn on resumes them` | buttons on Turn On and Turn Off, fed 50 rW each from a splitter on a second source; Power In 100: on moves, off stops, on resumes |
-| `turn on is ignored when it carries what power in carries` | a switch, on from the start, carries 100 rW to Turn On with Power In 100: off, Passthrough 99; switched off: Passthrough 0, still powered; switched on: on, Passthrough 99, moves |
+| `turn on and turn off leave the energy alone` | buttons on Turn On and Turn Off, Power In 100, Passthrough to a lamp: Passthrough 99 before and after a press on Turn On, after Turn Off (off) and after Turn On again (on) |
+| `a conveyor led back into its own input moves nothing` | box → combiner → conveyor → splitter → back into the combiner: the walk stops at the conveyor, so there is no destination; nothing moves, idle `NO_DESTINATION` |
+| `one box as source and destination moves nothing` | a box piped out to the conveyor and back in: a stack whose destination is its source is skipped; nothing moves, idle `NOTHING_MATCHES` |
 | `a splitter to two furnaces divides each move` | 128 / 2: each furnace gets 64, the box keeps 872 |
 | `max in destination stops a flow at the limit` | Max 300: moves of 128, 128, 44, then none |
 | `buffer waits for its amount and keep in source leaves that much behind` | Buffer 300: 200 waits; 400 moves 128, 128, 44 and waits with 100. Keep 900: 100 moves, 900 stay |
@@ -2884,9 +2894,12 @@ containers and conveyors through their own menus, so this section has no game cl
   when the last slot fills and `EMPTY` when the last stack leaves, at the move's time, and the
   level samples carry it. `PlanTotals` stays batteries and water only.
 - **`LIMIT_REACHED`:** logged for the conveyor when a filter's Max in destination first stops
-  a move to a destination: either check in §11.4 step 4. The event names the destination as
-  `relatedId`, and the filter as `filterIndex`, its first place in the plan's list. It is
-  logged again only after a move under that filter to that destination. Turning the conveyor
+  a move to a destination, because the destination already holds the Max (either check in
+  §11.4 step 4). A Buffer that holds a stack back also leaves the move at nothing and empties
+  `hasItems` (the game's flag), but logs nothing and reads as nothing passing. The event
+  names the destination as `relatedId`, and the filter as `filterIndex`, its first place in
+  the plan's list. It is logged again only after a move under that filter to that
+  destination. Turning the conveyor
   off or on does not reset it.
 - **Readings:** `ElementReading.contents` is a container's stacks in slot order, null for
   every other part. `ElementReading.conveyor` is a conveyor's `ConveyorReading`:
@@ -2902,6 +2915,9 @@ containers and conveyors through their own menus, so this section has no game cl
   one's first empty and full time. `ForecastResult.limits` holds the first `LIMIT_REACHED` of
   each conveyor, destination and filter as a `LimitForecast`. The forecast reads no
   transfers.
+- **Totals:** a powered conveyor or container counts its draw in the plan's used power, at its
+  electric main input (`a powered conveyor and container count in the power used`, in
+  `PlanTotalsTest`).
 - **Copies:** a copy (§8.11) carries each container's stacks and each conveyor's buffers, last
   run, logged limits and filter outputs, and the storage lists. Its transfer log starts empty,
   as its event log does.
@@ -2913,6 +2929,7 @@ No keys. Golden rows, in `IndustrialResultsTest`:
 | `each move is one transfer record` | Metal Ore, Sulfur Ore and Metal Ore stacks: the first run logs 256 Metal Ore and 128 Sulfur Ore, and a minute later the records add up to what box "b" holds |
 | `a container that fills logs full and one that empties logs empty` | 128 Metal Ore into a box with 17 stacks of Stones: the source logs `EMPTY` and the box `FULL`, at the move's time, once |
 | `max in destination logs limit reached once until a move happens again` | Max 300: `LIMIT_REACHED` (destination "b", filter 0) once; a second conveyor takes 128 from "b", the first refills it, and the event comes once more |
+| `a buffer that holds a stack back is no reached max` | filters Metal Ore, then Sulfur Ore with Buffer 300 and Max 1 000; 1 000 Metal Ore and 100 Sulfur Ore: the ore moves, the sulfur stays, no `LIMIT_REACHED` and no limit in the forecast |
 | `a container reading carries its contents and fill` | Metal Ore and Wood: the stacks in slot order and 11 % (2 of 18 slots), before and after a move; other parts read null |
 | `a conveyor reading says what it moved last run or why it is idle` | nothing before the first run, then 128 of each item; each `ConveyorIdle` from its own plan, a furnace refusing Stones as a full destination |
 | `the forecast records when containers empty or fill and when each max is reached` | two chains: the forecast's empty, full and limit times equal the live run's |
@@ -2990,3 +3007,15 @@ never in the count alone.
 - **After the first move:** b 128 Metal Ore. The Hatchet stays in a, then and later.
 - Category matching is low confidence (§11.4): the planner takes each item's category from
   the storage lists. A Hatchet that moves, or Metal Ore that does not, is a mapping bug.
+
+#### 11.8.8 Turn On and Passthrough
+
+- **Build:** box a1 (1 000 Metal Ore) → conveyor A → box b1; box a2 (1 000 Metal Ore) →
+  conveyor B → box b2. A Test Generator's Output 1 → A Power In; A Passthrough → B Power In,
+  with a Counter on it. A second Test Generator → a splitter → two buttons, "on" into A's
+  Turn On and "off" into A's Turn Off. Both conveyors switched on.
+- **The counts:** A's Passthrough reads 99 throughout: before a press, after a press on "on"
+  while A runs, after "off" (A stops, b1 stays as it is) and after "on" again (A moves again).
+  B never stops, so b2 keeps filling.
+- **The other reading:** if A's Passthrough reads 0 once a press ends, and B stops, the
+  conveyor's `ioType` is Electric, not Industrial: §11.2, §11.4 and their rows flip.

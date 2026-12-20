@@ -25,6 +25,24 @@ class PlanTotalsTest {
     }
 
     @Test
+    fun `a powered conveyor and container count in the power used`() {
+        val plan = PlanBuilder().apply {
+            add(CatalogFixtures.genericSource, "src")
+            add(CatalogFixtures.electricSplitter, "sp")
+            add(CatalogFixtures.industrialConveyor, "cv")
+            add(CatalogFixtures.woodBox, "box")
+            wire("src", "Power Out A", "sp", "Power In")
+            wire("sp", "Power Out 1", "cv", "Power In")
+            wire("sp", "Power Out 2", "box", "Power In")
+        }.build()
+        val sim = simOf(plan)
+
+        sim.advanceSeconds(2.0)
+
+        assertEquals(2, sim.snapshot().totals.usedRw)
+    }
+
+    @Test
     fun `an unwired consumer uses nothing`() {
         val plan = PlanBuilder().apply { add(CatalogFixtures.genericConsumer, "c") }.build()
         val sim = simOf(plan)

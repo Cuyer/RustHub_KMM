@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.data.electricity.engine.entity
 
 import pl.cuyer.rusthub.data.electricity.engine.EntitySpec
 import pl.cuyer.rusthub.data.electricity.engine.IoEntity
+import pl.cuyer.rusthub.data.electricity.engine.IoSlot
 import pl.cuyer.rusthub.data.electricity.engine.PartMap
 import pl.cuyer.rusthub.data.electricity.engine.industrial.ContainerInputOutput
 import pl.cuyer.rusthub.data.electricity.engine.industrial.findContainerSource
@@ -10,7 +11,6 @@ import pl.cuyer.rusthub.domain.model.electricity.ConveyorIdle
 import pl.cuyer.rusthub.domain.model.electricity.ConveyorMode
 import pl.cuyer.rusthub.domain.model.electricity.ConveyorReading
 import pl.cuyer.rusthub.domain.model.electricity.ConveyorSettings
-import pl.cuyer.rusthub.domain.model.electricity.IoKind
 import pl.cuyer.rusthub.domain.model.electricity.ItemAmount
 import pl.cuyer.rusthub.domain.model.electricity.ItemTransfer
 import pl.cuyer.rusthub.domain.model.electricity.PlayerAction
@@ -28,8 +28,12 @@ import kotlin.math.min
  */
 class IndustrialConveyor(spec: EntitySpec) : IoEntity(spec) {
 
-    /** The row's first port is industrial, but Power In, Turn On and Turn Off must act. */
-    override val ioType: IoKind get() = IoKind.ELECTRIC
+    /**
+     * Power In. `ioType` is Industrial, the row's first port (§11.2), which has no main power
+     * input of its own; Power In, Turn On and Turn Off are not of that type, so `UpdateFromInput`
+     * hands them straight to [ioStateChanged].
+     */
+    override fun mainPowerInput(): IoSlot? = inputs[POWER_IN]
 
     private val moveFrequency = rule(RuleKeys.CONVEYOR_MOVE_FREQUENCY)
     private val moveRandom = moveFrequency * rule(RuleKeys.CONVEYOR_MOVE_RANDOM_FRACTION)
@@ -249,7 +253,7 @@ class IndustrialConveyor(spec: EntitySpec) : IoEntity(spec) {
         destinations.isEmpty() -> ConveyorIdle.NO_DESTINATION
         !stops.matched -> ConveyorIdle.NOTHING_MATCHES
         stops.full -> ConveyorIdle.DESTINATION_FULL
-        stops.limit -> ConveyorIdle.LIMIT_REACHED
+        stops.maxReached -> ConveyorIdle.LIMIT_REACHED
         // Only stacks already in their destination, or held back by Keep or Buffer.
         else -> ConveyorIdle.NOTHING_MATCHES
     }
@@ -261,6 +265,7 @@ class IndustrialConveyor(spec: EntitySpec) : IoEntity(spec) {
         stops: Stops,
     ) {
         stops.limit = true
+        stops.maxReached = true
         val index = filterIndices[filter] ?: return
         if (limitsLogged.add(LimitKey(target.id, index))) {
             host.emit(this, LIMIT_REACHED, relatedId = target.id, filterIndex = index)
@@ -314,14 +319,21 @@ class IndustrialConveyor(spec: EntitySpec) : IoEntity(spec) {
         if (inStack == 1 || (amount <= 0 && inStack > 0)) amount = 1
         if (filter != null && filter.buffer > 0) amount = min(amount, bufferRemaining(filter))
         if (filter != null && filter.maxInDestination > 0) {
-            if (filter.item == item) {
-                val room = filter.maxInDestination - destination.totalAmount(item, into)
-                amount = min(amount, room)
-            } else if (filter.category != null) {
-                val held = destination.totalCategoryAmount(filter.category, into)
-                amount = min(amount, filter.maxInDestination - held)
+            val room = when {
+                filter.item == item -> filter.maxInDestination - destination.totalAmount(item, into)
+                filter.category != null ->
+                    filter.maxInDestination - destination.totalCategoryAmount(filter.category, into)
+                else -> null
             }
-            if (amount <= 0) limitReached(target, filter, stops)
+            if (room != null) amount = min(amount, room)
+            // The game's flag either way; only a destination at Max is a reached Max (§11.7).
+            if (amount <= 0) {
+                if (room != null && room <= 0) {
+                    limitReached(target, filter, stops)
+                } else {
+                    stops.limit = true
+                }
+            }
         }
         amount = min(inStack, amount)
         if (amount <= 0) return 0
@@ -505,8 +517,11 @@ class IndustrialConveyor(spec: EntitySpec) : IoEntity(spec) {
         /** A destination was full or refused an item. */
         var full = false
 
-        /** A filter's Max in destination stopped a move. */
+        /** The game's `flag`: a Max check left a move at nothing, so `hasItems` empties. */
         var limit = false
+
+        /** A destination already held a filter's Max: what the reading and the log report. */
+        var maxReached = false
     }
 
     /** A filter's Max reached in a destination; the filter by its place in the plan's list. */
