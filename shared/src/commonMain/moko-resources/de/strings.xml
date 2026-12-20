@@ -1071,4 +1071,20 @@
     <string name="electricity_plan_conflict_name">%1$s (Konflikt)</string>
     <string name="electricity_plan_not_synced">Noch nicht synchronisiert</string>
     <string name="electricity_plan_over_limit">Nur auf diesem Telefon: %1$d Pläne sind in der Cloud</string>
+    <string name="electricity_circuit_night_lights_name">Licht für die Nacht</string>
+    <string name="electricity_circuit_night_lights_description">Das Panel lädt tagsüber die Batterie und hält das Licht aus; nach Einbruch der Dunkelheit leuchtet es aus der Batterie.</string>
+    <string name="electricity_circuit_solar_battery_name">Solar mit Batterie</string>
+    <string name="electricity_circuit_solar_battery_description">Zwei Panels laden eine Batterie, und das Licht brennt die ganze Nacht.</string>
+    <string name="electricity_circuit_turret_defense_name">Geschütztürme an einer Batterie</string>
+    <string name="electricity_circuit_turret_defense_description">Ein Windrad hält eine große Batterie für zwei Geschütztürme und eine SAM-Stellung geladen.</string>
+    <string name="electricity_circuit_hbhf_alarm_name">HBHF-Alarm</string>
+    <string name="electricity_circuit_hbhf_alarm_description">Die Sirene leuchtet auf, wenn sich jemand nähert.</string>
+    <string name="electricity_circuit_pad_trap_name">Druckplatten-Falle</string>
+    <string name="electricity_circuit_pad_trap_description">Die Teslaspule feuert, solange jemand auf der Platte steht.</string>
+    <string name="electricity_circuit_button_toggle_name">Ein Knopf: an und aus</string>
+    <string name="electricity_circuit_button_toggle_description">Jeder Druck schaltet das Licht an oder aus.</string>
+    <string name="electricity_circuit_timer_light_name">Licht mit Timer</string>
+    <string name="electricity_circuit_timer_light_description">Ein Druck schaltet die Lampe für 30 Sekunden ein.</string>
+    <string name="electricity_circuit_smart_lights_name">Licht am Smart Switch</string>
+    <string name="electricity_circuit_smart_lights_description">Schalte das Licht in der Rust+-App ein.</string>
 </resources>

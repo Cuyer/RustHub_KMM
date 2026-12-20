@@ -1071,4 +1071,20 @@
     <string name="electricity_plan_conflict_name">%1$s (conflicto)</string>
     <string name="electricity_plan_not_synced">Aún no sincronizado</string>
     <string name="electricity_plan_over_limit">Solo en este teléfono: ya hay %1$d planes en la nube</string>
+    <string name="electricity_circuit_night_lights_name">Luces para la noche</string>
+    <string name="electricity_circuit_night_lights_description">El panel carga la batería de día y mantiene las luces apagadas; al anochecer funcionan con la batería.</string>
+    <string name="electricity_circuit_solar_battery_name">Solar con batería</string>
+    <string name="electricity_circuit_solar_battery_description">Dos paneles cargan una batería y las luces aguantan toda la noche.</string>
+    <string name="electricity_circuit_turret_defense_name">Torretas con batería</string>
+    <string name="electricity_circuit_turret_defense_description">Un aerogenerador mantiene cargada una batería grande para dos torretas y un SAM.</string>
+    <string name="electricity_circuit_hbhf_alarm_name">Alarma HBHF</string>
+    <string name="electricity_circuit_hbhf_alarm_description">La sirena se enciende cuando alguien se acerca.</string>
+    <string name="electricity_circuit_pad_trap_name">Trampa con placa de presión</string>
+    <string name="electricity_circuit_pad_trap_description">La bobina Tesla dispara mientras alguien pisa la placa.</string>
+    <string name="electricity_circuit_button_toggle_name">Un botón: encender y apagar</string>
+    <string name="electricity_circuit_button_toggle_description">Cada pulsación enciende o apaga la luz.</string>
+    <string name="electricity_circuit_timer_light_name">Luz con temporizador</string>
+    <string name="electricity_circuit_timer_light_description">Una pulsación enciende la lámpara durante 30 segundos.</string>
+    <string name="electricity_circuit_smart_lights_name">Luces con Smart Switch</string>
+    <string name="electricity_circuit_smart_lights_description">Enciende las luces desde la app Rust+.</string>
 </resources>

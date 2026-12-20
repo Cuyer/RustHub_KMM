@@ -1071,4 +1071,20 @@
     <string name="electricity_plan_conflict_name">%1$s (conflit)</string>
     <string name="electricity_plan_not_synced">Pas encore synchronisé</string>
     <string name="electricity_plan_over_limit">Uniquement sur ce téléphone : %1$d plans sont déjà dans le cloud</string>
+    <string name="electricity_circuit_night_lights_name">Éclairage de nuit</string>
+    <string name="electricity_circuit_night_lights_description">Le panneau charge la batterie le jour et garde les lumières éteintes ; la nuit, elles marchent sur la batterie.</string>
+    <string name="electricity_circuit_solar_battery_name">Solaire avec batterie</string>
+    <string name="electricity_circuit_solar_battery_description">Deux panneaux chargent une batterie, et les lumières tiennent toute la nuit.</string>
+    <string name="electricity_circuit_turret_defense_name">Tourelles sur batterie</string>
+    <string name="electricity_circuit_turret_defense_description">Une éolienne garde une grande batterie chargée pour deux tourelles et un SAM.</string>
+    <string name="electricity_circuit_hbhf_alarm_name">Alarme HBHF</string>
+    <string name="electricity_circuit_hbhf_alarm_description">La sirène s’allume quand quelqu’un approche.</string>
+    <string name="electricity_circuit_pad_trap_name">Piège à plaque de pression</string>
+    <string name="electricity_circuit_pad_trap_description">La bobine Tesla tire tant que quelqu’un est sur la plaque.</string>
+    <string name="electricity_circuit_button_toggle_name">Un bouton : allumer et éteindre</string>
+    <string name="electricity_circuit_button_toggle_description">Chaque appui allume ou éteint la lumière.</string>
+    <string name="electricity_circuit_timer_light_name">Lumière avec minuterie</string>
+    <string name="electricity_circuit_timer_light_description">Un appui allume la lampe pendant 30 secondes.</string>
+    <string name="electricity_circuit_smart_lights_name">Lumières sur Smart Switch</string>
+    <string name="electricity_circuit_smart_lights_description">Allume les lumières depuis l’app Rust+.</string>
 </resources>

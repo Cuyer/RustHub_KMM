@@ -1070,4 +1070,20 @@
     <string name="electricity_plan_conflict_name">%1$s (conflito)</string>
     <string name="electricity_plan_not_synced">Ainda não sincronizado</string>
     <string name="electricity_plan_over_limit">Só neste telefone: já há %1$d planos na nuvem</string>
+    <string name="electricity_circuit_night_lights_name">Luzes para a noite</string>
+    <string name="electricity_circuit_night_lights_description">O painel carrega a bateria de dia e mantém as luzes apagadas; à noite elas funcionam pela bateria.</string>
+    <string name="electricity_circuit_solar_battery_name">Solar com bateria</string>
+    <string name="electricity_circuit_solar_battery_description">Dois painéis carregam uma bateria, e as luzes ficam acesas a noite toda.</string>
+    <string name="electricity_circuit_turret_defense_name">Torretas na bateria</string>
+    <string name="electricity_circuit_turret_defense_description">Uma turbina eólica mantém uma bateria grande carregada para duas torretas e um SAM.</string>
+    <string name="electricity_circuit_hbhf_alarm_name">Alarme HBHF</string>
+    <string name="electricity_circuit_hbhf_alarm_description">A sirene acende quando alguém se aproxima.</string>
+    <string name="electricity_circuit_pad_trap_name">Armadilha com placa de pressão</string>
+    <string name="electricity_circuit_pad_trap_description">A bobina Tesla dispara enquanto alguém pisa na placa.</string>
+    <string name="electricity_circuit_button_toggle_name">Um botão: liga e desliga</string>
+    <string name="electricity_circuit_button_toggle_description">Cada toque liga ou desliga a luz.</string>
+    <string name="electricity_circuit_timer_light_name">Luz com temporizador</string>
+    <string name="electricity_circuit_timer_light_description">Um toque acende a lâmpada por 30 segundos.</string>
+    <string name="electricity_circuit_smart_lights_name">Luzes no Smart Switch</string>
+    <string name="electricity_circuit_smart_lights_description">Ligue as luzes pelo app Rust+.</string>
 </resources>

@@ -1071,4 +1071,20 @@
     <string name="electricity_plan_conflict_name">%1$s (конфликт)</string>
     <string name="electricity_plan_not_synced">Ещё не синхронизирован</string>
     <string name="electricity_plan_over_limit">Только на этом телефоне (лимит в облаке: %1$d)</string>
+    <string name="electricity_circuit_night_lights_name">Свет на ночь</string>
+    <string name="electricity_circuit_night_lights_description">Панель днём заряжает батарею и держит свет выключенным; после заката он горит от батареи.</string>
+    <string name="electricity_circuit_solar_battery_name">Солнце с батареей</string>
+    <string name="electricity_circuit_solar_battery_description">Две панели заряжают одну батарею, и свет горит всю ночь.</string>
+    <string name="electricity_circuit_turret_defense_name">Турели на батарее</string>
+    <string name="electricity_circuit_turret_defense_description">Ветряк держит заряженной большую батарею для двух турелей и ПВО.</string>
+    <string name="electricity_circuit_hbhf_alarm_name">Сигнализация HBHF</string>
+    <string name="electricity_circuit_hbhf_alarm_description">Сирена загорается, когда кто-то подходит.</string>
+    <string name="electricity_circuit_pad_trap_name">Ловушка с нажимной плитой</string>
+    <string name="electricity_circuit_pad_trap_description">Катушка Теслы бьёт, пока кто-то стоит на плите.</string>
+    <string name="electricity_circuit_button_toggle_name">Одна кнопка: вкл. и выкл.</string>
+    <string name="electricity_circuit_button_toggle_description">Каждое нажатие включает или выключает свет.</string>
+    <string name="electricity_circuit_timer_light_name">Свет по таймеру</string>
+    <string name="electricity_circuit_timer_light_description">Нажатие зажигает лампу на 30 секунд.</string>
+    <string name="electricity_circuit_smart_lights_name">Свет на Smart Switch</string>
+    <string name="electricity_circuit_smart_lights_description">Включайте свет из приложения Rust+.</string>
 </resources>
