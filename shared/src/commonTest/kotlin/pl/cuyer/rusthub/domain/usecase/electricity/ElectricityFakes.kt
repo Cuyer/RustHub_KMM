@@ -18,6 +18,7 @@ import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlanSummary
 import pl.cuyer.rusthub.domain.model.electricity.PlanDecodeResult
 import pl.cuyer.rusthub.domain.model.electricity.PlanWriteResult
+import pl.cuyer.rusthub.domain.model.electricity.StorageCatalog
 import pl.cuyer.rusthub.domain.repository.electricity.ElectricityCatalogRepository
 import pl.cuyer.rusthub.domain.repository.electricity.local.ElectricityCatalogDataSource
 import pl.cuyer.rusthub.domain.repository.electricity.local.ElectricityPlanDataSource
@@ -127,14 +128,21 @@ class FakeCatalogDataSource(cached: List<ElectricityComponent>) : ElectricityCat
 /** Answers every download with [result] and records the language it was asked for. */
 class FakeCatalogRepository(
     var result: Result<List<ElectricityComponent>>,
+    var storageResult: Result<StorageCatalog> = Result.Error(IllegalStateException("offline")),
 ) : ElectricityCatalogRepository {
     val asked = mutableListOf<Language>()
+    val storageAsked = mutableListOf<Language>()
 
     override fun getCatalog(language: Language): Flow<Result<List<ElectricityComponent>>> =
         flow {
             asked += language
             emit(result)
         }
+
+    override fun getStorageCatalog(language: Language): Flow<Result<StorageCatalog>> = flow {
+        storageAsked += language
+        emit(storageResult)
+    }
 }
 
 @OptIn(ExperimentalTime::class)
