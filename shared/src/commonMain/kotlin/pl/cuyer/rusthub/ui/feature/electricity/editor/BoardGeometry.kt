@@ -3,6 +3,7 @@ package pl.cuyer.rusthub.ui.feature.electricity.editor
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.IntSize
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
 import pl.cuyer.rusthub.domain.model.electricity.IoPort
@@ -311,4 +312,21 @@ private fun distanceToSegment(point: Offset, a: Offset, b: Offset): Float {
     val ap = point - a
     val t = ((ap.x * ab.x + ap.y * ab.y) / lengthSquared).coerceIn(0f, 1f)
     return (point - (a + ab * t)).getDistance()
+}
+
+/**
+ * The rect behind a node's [label] and [value], which start at [top] under [center]. It is
+ * drawn over the wires, so a wire that leaves the node's bottom port does not run through the
+ * text.
+ */
+fun labelBackdrop(center: Offset, top: Float, label: IntSize, value: IntSize?): Rect {
+    val width = maxOf(label.width, value?.width ?: 0)
+    val height = label.height + (value?.height ?: 0)
+    val pad = BoardPalette.LABEL_BACKDROP_PAD
+    return Rect(
+        left = center.x - width / 2f - pad,
+        top = top - pad,
+        right = center.x + width / 2f + pad,
+        bottom = top + height + pad,
+    )
 }

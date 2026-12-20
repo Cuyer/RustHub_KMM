@@ -3,6 +3,7 @@ package pl.cuyer.rusthub.ui.feature.electricity.editor
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.IntSize
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
@@ -21,6 +22,17 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class BoardGeometryTest {
+
+    @Test
+    fun `a label backdrop covers the label and the value, padded`() {
+        val rect = labelBackdrop(
+            center = Offset(100f, 50f),
+            top = 80f,
+            label = IntSize(60, 12),
+            value = IntSize(40, 10),
+        )
+        assertEquals(Rect(67f, 77f, 133f, 105f), rect)
+    }
 
     private val catalog: Map<String, ElectricityComponent> = CatalogFixtures.all
 

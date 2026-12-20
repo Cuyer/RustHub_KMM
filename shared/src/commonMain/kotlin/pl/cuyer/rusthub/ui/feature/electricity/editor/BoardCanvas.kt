@@ -899,6 +899,14 @@ private fun DrawScope.drawLabels(node: NodeDraw, center: Offset, alpha: Float) {
         0f
     }
     var top = center.y + NODE_RADIUS + ringRoom + BoardPalette.LABEL_GAP
+    val backdrop = labelBackdrop(center, top, node.label.size, node.value?.size)
+    drawRoundRect(
+        color = BoardPalette.Background,
+        topLeft = backdrop.topLeft,
+        size = backdrop.size,
+        cornerRadius = CornerRadius(BoardPalette.LABEL_BACKDROP_CORNER),
+        alpha = alpha * BoardPalette.LABEL_BACKDROP_ALPHA,
+    )
     drawText(
         textLayoutResult = node.label,
         topLeft = Offset(center.x - node.label.size.width / 2f, top),

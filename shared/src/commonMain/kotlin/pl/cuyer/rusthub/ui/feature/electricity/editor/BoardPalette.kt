@@ -93,6 +93,11 @@ internal object BoardPalette {
     const val LABEL_MAX_WIDTH = 120
     const val LABEL_GAP = 4f
 
+    /** Around a node's label and value: the backdrop that keeps wires out of the text. */
+    const val LABEL_BACKDROP_PAD = 3f
+    const val LABEL_BACKDROP_CORNER = 3f
+    const val LABEL_BACKDROP_ALPHA = 0.85f
+
     const val PORT_RIM = 1.5f
     const val PORT_LIT_RADIUS = 9f
     const val SWITCH_LIGHT_RADIUS = 4.5f
