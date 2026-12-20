@@ -28,11 +28,6 @@ class ElectricityInterstitialControllerTest {
         every { isReady } returns MutableStateFlow(true)
     }
     private val analytics = mockk<AppAnalytics>(relaxed = true)
-    private val remoteConfig = mockk<RemoteConfig> {
-        every { getLong(RemoteConfigKeys.ADS_ELECTRICITY_MIN_INTERVAL_MINUTES) } returns 10L
-        every { getLong(RemoteConfigKeys.ADS_ELECTRICITY_MAX_PER_DAY) } returns 3L
-        every { getLong(RemoteConfigKeys.ADS_ELECTRICITY_FREE_SESSIONS) } returns 0L
-    }
 
     /** The planner's own stored counters, in memory. */
     private var sessions = 0L
@@ -63,7 +58,6 @@ class ElectricityInterstitialControllerTest {
             interstitialAdManager = adManager,
             pacingStorage = storage,
             farmingStorage = farmingStorage,
-            remoteConfig = remoteConfig,
             analytics = analytics,
             scope = backgroundScope,
         ).also { it.updateEligibility(canShowAds) }

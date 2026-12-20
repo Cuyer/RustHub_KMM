@@ -44,7 +44,6 @@ import pl.cuyer.rusthub.domain.model.electricity.SimulationSpeed
 import pl.cuyer.rusthub.domain.usecase.electricity.DeleteElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.DuplicateElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.GetElectricityPlanUseCase
-import pl.cuyer.rusthub.domain.usecase.electricity.GetElectricityRulesUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityCatalogUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityToursSeenUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ReadElectricityPlanUseCase
@@ -80,7 +79,6 @@ class ElectricityEditorViewModel(
     private val duplicatePlan: DuplicateElectricityPlanUseCase,
     private val deletePlan: DeleteElectricityPlanUseCase,
     private val observeCatalog: ObserveElectricityCatalogUseCase,
-    private val getRules: GetElectricityRulesUseCase,
     private val readPlan: ReadElectricityPlanUseCase,
     startSimulation: StartElectricitySimulationUseCase,
     private val observeToursSeen: ObserveElectricityToursSeenUseCase,
@@ -114,7 +112,7 @@ class ElectricityEditorViewModel(
         reportError = reportError,
     )
 
-    private var rules = ElectricityRules.Default
+    private val rules = ElectricityRules.Default
     private var history = EditHistory()
     private var readingsJob: Job? = null
 
@@ -331,7 +329,6 @@ class ElectricityEditorViewModel(
             PlanDecodeResult.Invalid -> return setStatus(EditorStatus.UNREADABLE)
             null -> return setStatus(EditorStatus.MISSING)
         }
-        rules = getRules()
         observeCatalog().collect { components ->
             val opening = _state.value.status == EditorStatus.LOADING
             _state.update {

@@ -10,7 +10,6 @@ data class CredentialsState(
     val email: String,
     val userExists: Boolean,
     val provider: AuthProvider? = null,
-    val isSocialAuthConfigResolved: Boolean = false,
     val availableSocialAuthProviders: ImmutableList<AuthProvider> = persistentListOf(),
     val username: String = "",
     val password: String = "",

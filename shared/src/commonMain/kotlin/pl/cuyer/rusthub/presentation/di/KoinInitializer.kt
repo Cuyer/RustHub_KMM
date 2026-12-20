@@ -200,7 +200,6 @@ import pl.cuyer.rusthub.domain.usecase.electricity.CreateElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.DeleteElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.DuplicateElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.GetElectricityPlanUseCase
-import pl.cuyer.rusthub.domain.usecase.electricity.GetElectricityRulesUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityCatalogUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityStorageCatalogUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ObserveBaseSegmentUseCase
@@ -384,7 +383,6 @@ val appModule = module {
     single { ObserveElectricityStorageCatalogUseCase(get()) }
     single { RefreshElectricityStorageCatalogUseCase(get(), get()) }
     single { RefreshElectricityCatalogUseCase(get(), get(), get()) }
-    single { GetElectricityRulesUseCase(get()) }
     single { ObserveElectricityPlansUseCase(get()) }
     single { GetElectricityPlanUseCase(get()) }
     single { CreateElectricityPlanUseCase(get()) }

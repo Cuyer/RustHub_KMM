@@ -14,20 +14,20 @@ import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
  * Deliberately absent: `session_start` (Firebase collects sessions
  * automatically).
  *
- * `ad_impression` is logged by hand, behind the `ADS_REVENUE_EVENTS_ENABLED`
- * remote-config switch. The AdMob app is linked to this Firebase project, and
- * that link is documented to collect AdMob revenue automatically, but only for
- * the legacy Google Mobile Ads SDK (`play-services-ads` 19+); on the next-gen
- * SDK Android ships with, the Firebase console showed no ad revenue at all.
- * Google Analytics does not de-duplicate: when both the link and a hand-logged
- * `ad_impression` carry revenue, every impression counts twice, which is why
- * the AdMob data-flow help page says not to link when logging from the paid
- * callback. So: Android logs [AdImpression] (switch on by default, turn it off
- * if Analytics ever starts doubling AdMob's own figures); iOS, still on the
- * classic SDK the link supports, leaves it off and lets the link collect. The
- * event uses the shape Google Analytics sums as ad revenue (`ad_platform`,
- * `ad_source`, `ad_format`, `ad_unit_name`, `value`, `currency`). The former
- * custom `ad_paid` event carried `value_micros` and never counted as revenue.
+ * `ad_impression` is logged by hand on Android only. The AdMob app is linked to
+ * this Firebase project, and that link is documented to collect AdMob revenue
+ * automatically, but only for the legacy Google Mobile Ads SDK
+ * (`play-services-ads` 19+); on the next-gen SDK Android ships with, the
+ * Firebase console showed no ad revenue at all. Google Analytics does not
+ * de-duplicate: when both the link and a hand-logged `ad_impression` carry
+ * revenue, every impression counts twice, which is why the AdMob data-flow help
+ * page says not to link when logging from the paid callback. So: Android logs
+ * [AdImpression] (stop it if Analytics ever starts doubling AdMob's own
+ * figures); iOS, still on the classic SDK the link supports, lets the link
+ * collect. The event uses the shape Google Analytics sums as ad revenue
+ * (`ad_platform`, `ad_source`, `ad_format`, `ad_unit_name`, `value`,
+ * `currency`). The former custom `ad_paid` event carried `value_micros` and
+ * never counted as revenue.
  */
 sealed class AnalyticsEvent(
     val name: String,

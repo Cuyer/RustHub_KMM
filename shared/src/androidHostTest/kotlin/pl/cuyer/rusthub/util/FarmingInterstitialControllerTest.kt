@@ -15,11 +15,6 @@ class FarmingInterstitialControllerTest {
         every { isReady } returns MutableStateFlow(true)
     }
     private val analytics = mockk<AppAnalytics>(relaxed = true)
-    private val remoteConfig = mockk<RemoteConfig> {
-        every { getLong(RemoteConfigKeys.ADS_FARMING_MIN_INTERVAL_MINUTES) } returns 10L
-        every { getLong(RemoteConfigKeys.ADS_FARMING_MAX_PER_DAY) } returns 3L
-        every { getLong(RemoteConfigKeys.ADS_FARMING_FREE_SOLVES) } returns 0L
-    }
     private val storage = mockk<FarmingInterstitialPacingStorage> {
         coEvery { addCompletedSolve() } returns 1L
         coEvery { getCompletedSolves() } returns 1L
@@ -36,7 +31,6 @@ class FarmingInterstitialControllerTest {
             interstitialAdManager = adManager,
             pacingStorage = storage,
             electricityStorage = electricityStorage,
-            remoteConfig = remoteConfig,
             analytics = analytics,
         )
         controller.updateEligibility(true)

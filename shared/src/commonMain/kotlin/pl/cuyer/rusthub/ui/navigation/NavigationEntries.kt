@@ -2,9 +2,6 @@
 
 package pl.cuyer.rusthub.ui.navigation
 
-import androidx.compose.runtime.remember
-import pl.cuyer.rusthub.util.RemoteConfig
-import pl.cuyer.rusthub.util.RemoteConfigKeys
 import pl.cuyer.rusthub.presentation.features.console.ConsoleServerViewModel
 import pl.cuyer.rusthub.presentation.features.console.ConsoleServerDetailsViewModel
 import pl.cuyer.rusthub.presentation.navigation.ConsoleServerDetails
@@ -228,17 +225,14 @@ internal fun EntryProviderScope<NavKey>.registerServerEntries(
         ObserveAsEvents(viewModel.uiEvent) { event ->
             if (event is UiEvent.Navigate) navigator.navigate(event.destination)
         }
-        val remoteConfig = koinInject<RemoteConfig>()
-        val consoleEnabled = remember(remoteConfig) {
-            remoteConfig.getBoolean(RemoteConfigKeys.CONSOLE_SERVERS_ENABLED)
-        }
         var showConsole by consoleSelected
-        val platformSwitch: (@Composable () -> Unit)? = if (consoleEnabled) {
-            { ServerPlatformSwitch(showConsole = showConsole, onShowConsoleChange = { showConsole = it }) }
-        } else {
-            null
+        val platformSwitch: @Composable () -> Unit = {
+            ServerPlatformSwitch(
+                showConsole = showConsole,
+                onShowConsoleChange = { showConsole = it },
+            )
         }
-        if (platformSwitch != null && showConsole) {
+        if (showConsole) {
             val consoleViewModel = koinViewModel<ConsoleServerViewModel>()
             ObserveAsEvents(consoleViewModel.uiEvent) { event ->
                 if (event is UiEvent.Navigate) navigator.navigate(event.destination)
@@ -451,7 +445,6 @@ internal fun EntryProviderScope<NavKey>.registerRaidEntries(
 
 internal fun EntryProviderScope<NavKey>.registerFarmingEntry(
     navigator: Navigator,
-    plannerEnabled: Boolean,
     onSelectBaseSegment: (BaseSegment) -> Unit,
 ) {
     entry<FarmingCalculator> {
@@ -480,21 +473,14 @@ internal fun EntryProviderScope<NavKey>.registerFarmingEntry(
             }
         }
 
-        if (plannerEnabled) {
-            FarmingScreen(
-                state = state,
-                onAction = viewModel::onAction,
-                title = stringResource(SharedRes.strings.base_tab),
-                header = {
-                    BaseHeader(selected = BaseSegment.FARMING, onSelect = onSelectBaseSegment)
-                },
-            )
-        } else {
-            FarmingScreen(
-                state = state,
-                onAction = viewModel::onAction,
-            )
-        }
+        FarmingScreen(
+            state = state,
+            onAction = viewModel::onAction,
+            title = stringResource(SharedRes.strings.base_tab),
+            header = {
+                BaseHeader(selected = BaseSegment.FARMING, onSelect = onSelectBaseSegment)
+            },
+        )
     }
 }
 
@@ -639,7 +625,6 @@ internal fun EntryProviderScope<NavKey>.registerSubscriptionEntry(
 internal fun rememberNavigationEntryProvider(
     navigator: Navigator,
     consoleSelected: MutableState<Boolean>,
-    plannerEnabled: Boolean,
     onSelectBaseSegment: (BaseSegment) -> Unit,
 ): (NavKey) -> androidx.navigation3.runtime.NavEntry<NavKey> {
     return entryProvider {
@@ -648,7 +633,7 @@ internal fun rememberNavigationEntryProvider(
         registerItemEntries(navigator)
         registerMonumentEntries(navigator)
         registerRaidEntries(navigator)
-        registerFarmingEntry(navigator, plannerEnabled, onSelectBaseSegment)
+        registerFarmingEntry(navigator, onSelectBaseSegment)
         registerElectricityEntries(navigator, onSelectBaseSegment)
         registerSettingsEntries(navigator)
         registerLegalEntries(navigator)

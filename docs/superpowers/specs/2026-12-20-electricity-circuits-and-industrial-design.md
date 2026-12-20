@@ -110,7 +110,8 @@ Their copy is Polish placeholder text. Where this design and a mock differ, this
   - shared Compose UI for Android and iOS;
   - strings in all eight locales;
   - state that changes every frame is read in layout or draw, never in composition;
-  - game numbers overridable from Remote Config.
+  - game numbers in one place (`ElectricityRules`); Remote Config overrides were removed on
+    2026-12-20 with every other parameter.
 - **Engine conventions** are Plan 1's Global Constraints:
   - each rule key lives in `ElectricityRules.Default` with its doc section;
   - determinism: no randomness except `IoHost.random`;
@@ -173,7 +174,7 @@ Their copy is Polish placeholder text. Where this design and a mock differ, this
 
 1. **A short accept table per oven type in code (picked)**: fuel items, input items and output
    items. The catalog has no burnable or cookable data, and the lists are short. The slot
-   ranges are rule keys, overridable from Remote Config; the lists change only when the game
+   ranges are rule keys; the lists change only when the game
    adds an ore, and stage 2 replaces them with catalog data.
 2. **Burnable and cookable data scraped into the catalog.** That is right for stage 2, which
    needs it for smelting anyway; stage 2 decides.
@@ -347,7 +348,7 @@ doc §11 "Industrial", with the protocol of Plan 1's component tasks:
     anything. Ovens follow `GetAllowedSlots` with the accept table:
     - furnaces: Wood as fuel, Metal Ore, Sulfur Ore and High Quality Metal Ore as input;
       Metal Fragments, Sulfur, High Quality Metal and Charcoal as output;
-    - slot ranges overridable from Remote Config, the lists in code (Approaches).
+    - slot ranges as rule keys, the lists in code (Approaches).
 - **The industrial job queue** (`IndustrialEntity.Queue`) runs every queued conveyor once per
   frame, in the order the game runs it relative to the IO queues (the builder confirms the
   order and documents it).
@@ -378,8 +379,8 @@ doc §11 "Industrial", with the protocol of Plan 1's component tasks:
 **B4. Editor**
 
 - **Palette:** a new category, Industrial, after Water and before Test. It holds the conveyor,
-  the splitter, the combiner and the allow-listed containers. Its tab shows while
-  `ELECTRICITY_INDUSTRIAL_ENABLED` is on (B6).
+  the splitter, the combiner and the allow-listed containers. Its tab ships once the in-game
+  check passes (B6).
 - **Board:**
   - industrial ports are orange hexagons. Their shape and colour differ from power squares,
     water circles and signal diamonds;
@@ -438,14 +439,14 @@ doc §11 "Industrial", with the protocol of Plan 1's component tasks:
 
 **B6. Rollout**
 
-- **The flag:** Remote Config `ELECTRICITY_INDUSTRIAL_ENABLED`, default off. It gates only
-  the palette's Industrial tab. Plans that already hold industrial parts still open and
-  simulate.
+- **No flag** (owner, 2026-12-20: every Remote Config parameter was removed, none is needed).
+  Industrial 1 added `ELECTRICITY_INDUSTRIAL_ENABLED`, default off; it went with the rest.
+  Plans that hold industrial parts open and simulate in every build.
 - **The in-game check (release gate),** as for electricity:
   - doc §11 gets reference industrial circuits with expected counts: box to box; a splitter to
     two furnaces; Max in destination; Buffer; All mode; Filter Pass and Fail;
-  - the owner builds them in game before the flag goes on.
-- **Circuits** need no flag: they only insert parts the planner already has.
+  - the owner builds them in game before Industrial 2's tab ships.
+- **Circuits** need no gate: they only insert parts the planner already has.
 
 **B7. Stage 2, an outline only** (its own design once stage 1 ships):
 
@@ -468,7 +469,7 @@ doc §11 "Industrial", with the protocol of Plan 1's component tasks:
    - the plan model and the schema rule;
    - the engine and doc §11;
    - the reference circuits;
-   - the flag key.
+   - the flag key (removed on 2026-12-20, see B6).
 3. **Industrial 2, editor and simulation:** written once Industrial 1 lands, from its real
    API, as 3b followed 3a.
 
@@ -526,7 +527,7 @@ doc §11 "Industrial", with the protocol of Plan 1's component tasks:
   2. Simulate and watch the tokens.
   3. Check the verdict.
   4. Check reduced motion.
-- **In game:** the reference circuits of B6, before the flag goes on.
+- **In game:** the reference circuits of B6, before the Industrial tab ships.
 
 ## Calls I made (for the owner to check)
 
@@ -543,6 +544,6 @@ doc §11 "Industrial", with the protocol of Plan 1's component tasks:
 - **Furnaces in stage 1** hold items but do not smelt, and say so.
 - **The endpoint:** `GET /items/storage` with containers and items.
 - **The schema:** schema 2 only for plans that hold industrial parts.
-- **The flag:** `ELECTRICITY_INDUSTRIAL_ENABLED` gates the Industrial tab, behind the in-game
-  check.
+- **No flag:** the Industrial tab ships only after the in-game check (the owner removed every
+  Remote Config parameter on 2026-12-20).
 - **Item tokens** are capped at high speeds and off with reduced motion.

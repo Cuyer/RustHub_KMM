@@ -49,7 +49,6 @@ import pl.cuyer.rusthub.domain.usecase.electricity.FakeCatalogDataSource
 import pl.cuyer.rusthub.domain.usecase.electricity.FakePlanDataSource
 import pl.cuyer.rusthub.domain.usecase.electricity.FixedClock
 import pl.cuyer.rusthub.domain.usecase.electricity.GetElectricityPlanUseCase
-import pl.cuyer.rusthub.domain.usecase.electricity.GetElectricityRulesUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityCatalogUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityToursSeenUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ReadElectricityPlanUseCase
@@ -61,10 +60,7 @@ import pl.cuyer.rusthub.presentation.navigation.ElectricityEditor
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
-import pl.cuyer.rusthub.domain.model.electricity.RuleKeys
 import pl.cuyer.rusthub.util.AppAnalytics
-import pl.cuyer.rusthub.util.RemoteConfig
-import pl.cuyer.rusthub.util.RemoteConfigKeys
 import pl.cuyer.rusthub.util.StringProvider
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -139,7 +135,6 @@ class ElectricityEditorViewModelTest {
 
     private fun TestScope.open(
         planId: String = "p",
-        getRules: GetElectricityRulesUseCase = GetElectricityRulesUseCase(mockk(relaxed = true)),
         guard: ElectricityPlanEditGuard = ElectricityPlanEditGuard(),
     ): Editor {
         val vm = ElectricityEditorViewModel(
@@ -154,7 +149,6 @@ class ElectricityEditorViewModelTest {
             duplicatePlan = DuplicateElectricityPlanUseCase(plans, FixedClock(700)) { "copy-1" },
             deletePlan = DeleteElectricityPlanUseCase(plans),
             observeCatalog = ObserveElectricityCatalogUseCase(catalog),
-            getRules = getRules,
             readPlan = ReadElectricityPlanUseCase(),
             startSimulation = StartElectricitySimulationUseCase(),
             // Both tours seen: these tests are about editing and running, not the tours.
@@ -332,17 +326,6 @@ class ElectricityEditorViewModelTest {
         editor.act(ElectricityEditorAction.RejectionShown)
         runCurrent()
         assertNull(editor.state.rejection)
-    }
-
-    @Test
-    fun `the state carries the rules with their overrides, for the settings ranges`() = runTest {
-        store(sourceToConsumer)
-        val remoteConfig = mockk<RemoteConfig>(relaxed = true)
-        every { remoteConfig.getString(RemoteConfigKeys.ELECTRICITY_RULES) } returns
-            "{\"${RuleKeys.BRANCH_MAXIMUM_AMOUNT}\": 500}"
-        val editor = open(getRules = GetElectricityRulesUseCase(remoteConfig))
-
-        assertEquals(500.0, editor.state.rules.param(RuleKeys.BRANCH_MAXIMUM_AMOUNT))
     }
 
     @Test

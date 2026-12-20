@@ -167,15 +167,6 @@ enum AdsBridge {
                 // away an ad that was already loaded and ready whenever a later
                 // load happened to fail.
                 if let ad {
-                    ad.paidEventHandler = { [weak ad] value in
-                        guard let ad else { return }
-                        reportAdPaid(
-                            format: "rewarded",
-                            adUnitId: ad.adUnitID,
-                            adSource: ad.responseInfo.loadedAdNetworkResponseInfo?.adSourceName,
-                            value: value
-                        )
-                    }
                     RewardedHolder.shared.ad = ad
                 }
                 onResult(KotlinBoolean(bool: ad != nil), error?.localizedDescription)
@@ -213,15 +204,6 @@ enum AdsBridge {
                 // a later failed load must not throw away an ad that is loaded
                 // and waiting to be presented.
                 if let ad {
-                    ad.paidEventHandler = { [weak ad] value in
-                        guard let ad else { return }
-                        reportAdPaid(
-                            format: "interstitial",
-                            adUnitId: ad.adUnitID,
-                            adSource: ad.responseInfo.loadedAdNetworkResponseInfo?.adSourceName,
-                            value: value
-                        )
-                    }
                     InterstitialHolder.shared.ad = ad
                 }
                 onResult(KotlinBoolean(bool: ad != nil), error?.localizedDescription)
@@ -257,15 +239,6 @@ enum AdsBridge {
             }
             banner.delegate = observer
             BannerObserverRegistry.shared.retain(observer, for: banner)
-            banner.paidEventHandler = { [weak banner] value in
-                guard let banner else { return }
-                reportAdPaid(
-                    format: "banner",
-                    adUnitId: adUnitId,
-                    adSource: banner.responseInfo?.loadedAdNetworkResponseInfo?.adSourceName,
-                    value: value
-                )
-            }
             banner.load(Request())
             return banner
         }
@@ -446,28 +419,3 @@ private func anchoredAdaptiveBanner(width: CGFloat) -> AdSize {
         : landscapeAnchoredAdaptiveBanner(width: width)
 }
 
-/// Forwards one paid impression to the shared analytics event. The classic SDK
-/// reports revenue per impression through `paidEventHandler`. The forward is
-/// off on iOS (the iOS RemoteConfig stub returns false for
-/// ADS_REVENUE_EVENTS_ENABLED), so iOS ad revenue reaches GA4 only through the
-/// AdMob-Firebase link, and the iOS AdMob app (~4275073926) has to be linked
-/// on its own. Turning the forward on while that link collects would count
-/// every impression twice.
-private func reportAdPaid(format: String, adUnitId: String, adSource: String?, value: AdValue) {
-    let micros = Int64((value.value.doubleValue * 1_000_000).rounded())
-    let precision: String
-    switch value.precision {
-    case .precise: precision = "PRECISE"
-    case .estimated: precision = "ESTIMATED"
-    case .publisherProvided: precision = "PUBLISHER_PROVIDED"
-    default: precision = "UNKNOWN"
-    }
-    IosAdsBridge.shared.reportAdPaid(
-        format: format,
-        adUnitId: adUnitId,
-        adSource: adSource,
-        valueMicros: micros,
-        currencyCode: value.currencyCode,
-        precision: precision
-    )
-}

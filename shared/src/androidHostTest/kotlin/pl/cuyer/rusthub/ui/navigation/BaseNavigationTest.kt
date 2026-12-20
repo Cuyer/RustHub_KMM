@@ -60,7 +60,7 @@ class BaseNavigationTest {
     }
 
     @Test
-    fun `the bar shows Base in Farming's place only when enabled`() {
+    fun `the bar shows Base in Farming's place`() {
         assertEquals(
             listOf(
                 BottomNavKey.Servers,
@@ -69,31 +69,16 @@ class BaseNavigationTest {
                 BottomNavKey.Raids,
                 BottomNavKey.Base,
             ),
-            bottomNavItems(plannerEnabled = true),
-        )
-        assertEquals(
-            listOf(
-                BottomNavKey.Servers,
-                BottomNavKey.Items,
-                BottomNavKey.Monuments,
-                BottomNavKey.Raids,
-                BottomNavKey.Farming,
-            ),
-            bottomNavItems(plannerEnabled = false),
+            bottomNavItems,
         )
     }
 
     @Test
-    fun `both segments select Base when enabled, and Farming when disabled`() {
-        assertEquals(BottomNavKey.Base, ElectricityPlans.toBottomNavKey(plannerEnabled = true))
-        assertEquals(BottomNavKey.Base, FarmingCalculator.toBottomNavKey(plannerEnabled = true))
-        assertEquals(BottomNavKey.Farming, ElectricityPlans.toBottomNavKey(plannerEnabled = false))
-        assertEquals(BottomNavKey.Farming, FarmingCalculator.toBottomNavKey(plannerEnabled = false))
-        assertEquals(BottomNavKey.Servers, ServerList.toBottomNavKey(plannerEnabled = true))
-        assertEquals(
-            BottomNavKey.Servers,
-            ServerDetails(id = 1, name = "x").toBottomNavKey(plannerEnabled = false),
-        )
+    fun `both segments select Base`() {
+        assertEquals(BottomNavKey.Base, ElectricityPlans.toBottomNavKey())
+        assertEquals(BottomNavKey.Base, FarmingCalculator.toBottomNavKey())
+        assertEquals(BottomNavKey.Servers, ServerList.toBottomNavKey())
+        assertEquals(BottomNavKey.Servers, ServerDetails(id = 1, name = "x").toBottomNavKey())
     }
 
     @Test

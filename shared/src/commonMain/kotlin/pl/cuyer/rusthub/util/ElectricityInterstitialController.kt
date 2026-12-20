@@ -30,7 +30,6 @@ class ElectricityInterstitialController(
     private val pacingStorage: ElectricityInterstitialPacingStorage,
     /** Farming's shows, which count toward the planner's cooldown. */
     private val farmingStorage: FarmingInterstitialPacingStorage,
-    private val remoteConfig: RemoteConfig,
     private val analytics: AppAnalytics,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ) {
@@ -59,7 +58,7 @@ class ElectricityInterstitialController(
                 completedSessions = completedSessions,
                 recentShowsMs = pacingStorage.getRecentShows(),
                 otherShowsMs = farmingStorage.getRecentShows(),
-                pacing = pacing(),
+                pacing = InterstitialPacingPolicy.DEFAULT,
                 adReady = true,
             )
             Napier.d(
@@ -86,7 +85,7 @@ class ElectricityInterstitialController(
             completedSessions = pacingStorage.getCompletedSessions(),
             recentShowsMs = recentShows,
             otherShowsMs = farmingStorage.getRecentShows(),
-            pacing = pacing(),
+            pacing = InterstitialPacingPolicy.DEFAULT,
             adReady = interstitialAdManager.isReady.value,
         )
         Napier.d(tag = TAG, message = "left editor: outcome=${outcome.analyticsName}")
@@ -109,13 +108,6 @@ class ElectricityInterstitialController(
     fun onExternalNavigation() {
         armed = false
     }
-
-    private fun pacing(): InterstitialPacingPolicy.Pacing = InterstitialPacingPolicy.pacing(
-        minIntervalMinutes =
-            remoteConfig.getLong(RemoteConfigKeys.ADS_ELECTRICITY_MIN_INTERVAL_MINUTES),
-        maxPerDay = remoteConfig.getLong(RemoteConfigKeys.ADS_ELECTRICITY_MAX_PER_DAY),
-        freeSessions = remoteConfig.getLong(RemoteConfigKeys.ADS_ELECTRICITY_FREE_SESSIONS),
-    )
 
     private fun nowMs(): Long = kotlin.time.Clock.System.now().toEpochMilliseconds()
 }

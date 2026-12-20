@@ -78,7 +78,6 @@ import pl.cuyer.rusthub.ui.designsystem.AppSecureTextField
 import pl.cuyer.rusthub.ui.designsystem.AppTextButton
 import pl.cuyer.rusthub.ui.designsystem.AppTextField
 import pl.cuyer.rusthub.ui.designsystem.AuthProviderButton
-import pl.cuyer.rusthub.ui.designsystem.AuthProviderButtonsShimmer
 import pl.cuyer.rusthub.ui.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.ui.util.rememberPlatformActivity
 import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
@@ -91,7 +90,6 @@ import pl.cuyer.rusthub.presentation.features.auth.credentials.CredentialsState
 import pl.cuyer.rusthub.ui.util.rememberWindowSizeClass
 
 private enum class CredentialsSocialAuthState {
-    Loading,
     Enabled,
     Disabled,
 }
@@ -165,7 +163,6 @@ fun CredentialsScreen(
                 isLoading = currentState.isLoading,
                 loadingAuthProvider = currentState.loadingAuthProvider,
                 isVerifyingDevice = currentState.isVerifyingDevice,
-                isSocialAuthConfigResolved = currentState.isSocialAuthConfigResolved,
                 availableSocialAuthProviders = currentState.availableSocialAuthProviders,
                 isExpanded = isTabletMode,
                 onAction = onAction,
@@ -248,7 +245,6 @@ private fun CredentialsContent(
     isLoading: Boolean,
     loadingAuthProvider: AuthProvider?,
     isVerifyingDevice: Boolean,
-    isSocialAuthConfigResolved: Boolean,
     availableSocialAuthProviders: ImmutableList<AuthProvider>,
     isExpanded: Boolean,
     onAction: (CredentialsAction) -> Unit,
@@ -293,7 +289,6 @@ private fun CredentialsContent(
                 isLoading = isLoading,
                 loadingAuthProvider = loadingAuthProvider,
                 isVerifyingDevice = isVerifyingDevice,
-                isSocialAuthConfigResolved = isSocialAuthConfigResolved,
                 availableSocialAuthProviders = availableSocialAuthProviders,
                 onAction = onAction,
             )
@@ -322,7 +317,6 @@ private fun CredentialsContent(
                 isLoading = isLoading,
                 loadingAuthProvider = loadingAuthProvider,
                 isVerifyingDevice = isVerifyingDevice,
-                isSocialAuthConfigResolved = isSocialAuthConfigResolved,
                 availableSocialAuthProviders = availableSocialAuthProviders,
                 onAction = onAction,
             )
@@ -343,7 +337,6 @@ private fun CredentialsForm(
     isLoading: Boolean,
     loadingAuthProvider: AuthProvider?,
     isVerifyingDevice: Boolean,
-    isSocialAuthConfigResolved: Boolean,
     availableSocialAuthProviders: ImmutableList<AuthProvider>,
     onAction: (CredentialsAction) -> Unit,
 ) {
@@ -365,7 +358,6 @@ private fun CredentialsForm(
         val keyboardState = keyboardAsState()
         if (userExists && provider?.isSocial == true) {
             val socialAuthState = when {
-                !isSocialAuthConfigResolved -> CredentialsSocialAuthState.Loading
                 provider in availableSocialAuthProviders -> CredentialsSocialAuthState.Enabled
                 else -> CredentialsSocialAuthState.Disabled
             }
@@ -377,10 +369,6 @@ private fun CredentialsForm(
                 label = "credentials-social-auth-section",
             ) { sectionState ->
                 when (sectionState) {
-                    CredentialsSocialAuthState.Loading -> {
-                        AuthProviderButtonsShimmer(buttonCount = 1)
-                    }
-
                     CredentialsSocialAuthState.Enabled -> {
                         AuthProviderButton(
                             provider = provider,
@@ -508,7 +496,7 @@ private fun AuthProvider.signInDisabledText(): String {
     return when (this) {
         AuthProvider.GOOGLE -> stringResource(SharedRes.strings.google_sign_in_disabled)
         AuthProvider.VK -> stringResource(SharedRes.strings.vk_sign_in_disabled)
-        // Apple sign-in is iOS-only; RemoteConfig keeps APPLE off the Android UI,
+        // Apple sign-in is iOS-only; socialAuthProviders leaves it off Android,
         // so it shares the inert branch rather than needing Android assets.
         AuthProvider.APPLE,
         AuthProvider.LOCAL,

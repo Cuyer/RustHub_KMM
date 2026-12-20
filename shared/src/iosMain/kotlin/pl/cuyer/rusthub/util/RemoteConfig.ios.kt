@@ -15,9 +15,8 @@ import kotlinx.coroutines.suspendCancellableCoroutine
  * fetch-and-activate starts when Koin first resolves this singleton, and reads
  * are synchronous, returning the activated value or the default.
  *
- * Until [configure] is called every read returns the in-app default, which is
- * what the former hard-coded stub returned, so nothing regresses if the host
- * forgets to wire it.
+ * Until [configure] is called every read returns the in-app default, so
+ * nothing changes if the host forgets to wire it.
  */
 actual class RemoteConfig actual constructor() {
 
@@ -43,17 +42,8 @@ actual class RemoteConfig actual constructor() {
         }
     }
 
-    actual fun getBoolean(key: String): Boolean = when (key) {
-        // Pinned off: VkAuthClient.ios is a stub with no VK ID SDK behind it,
-        // so a console value switched on for Android must not offer a dead
-        // button here.
-        RemoteConfigKeys.VK_AUTH_ENABLED -> false
-        // Pinned off, never read from Firebase: the classic Mobile Ads SDK plus
-        // the AdMob-Firebase link already report iOS ad revenue, so a console
-        // value switched on for Android would count every iOS impression twice.
-        RemoteConfigKeys.ADS_REVENUE_EVENTS_ENABLED -> false
-        else -> bridge?.getBoolean?.invoke(key) ?: IN_APP_DEFAULTS[key] as? Boolean ?: false
-    }
+    actual fun getBoolean(key: String): Boolean =
+        bridge?.getBoolean?.invoke(key) ?: IN_APP_DEFAULTS[key] as? Boolean ?: false
 
     actual fun getLong(key: String): Long =
         bridge?.getLong?.invoke(key) ?: IN_APP_DEFAULTS[key] as? Long ?: 0L
@@ -63,37 +53,8 @@ actual class RemoteConfig actual constructor() {
     companion object {
         private const val TAG = "RemoteConfig"
 
-        /**
-         * What iOS read before Remote Config was wired, so nothing changes
-         * until the console says so. The two keys pinned in [getBoolean] never
-         * reach Firebase. The farming and planner interstitials are on by
-         * default here and on Android (owner, 2026-12-15), and their pacing
-         * numbers are the same on both platforms.
-         */
-        private val IN_APP_DEFAULTS = mapOf(
-            RemoteConfigKeys.GOOGLE_AUTH_ENABLED to true,
-            RemoteConfigKeys.APPLE_AUTH_ENABLED to true,
-            RemoteConfigKeys.FEATURE_SUBSCRIPTION_ENABLED to true,
-            RemoteConfigKeys.FEATURE_ADS_ENABLED to true,
-            RemoteConfigKeys.ADS_BANNER_ENABLED to true,
-            RemoteConfigKeys.ADS_FARMING_RESULT_ENABLED to true,
-            RemoteConfigKeys.ADS_FARMING_MIN_INTERVAL_MINUTES to
-                InterstitialPacingPolicy.DEFAULT_MIN_INTERVAL_MINUTES,
-            RemoteConfigKeys.ADS_FARMING_MAX_PER_DAY to
-                InterstitialPacingPolicy.DEFAULT_MAX_PER_DAY,
-            RemoteConfigKeys.ADS_FARMING_FREE_SOLVES to
-                InterstitialPacingPolicy.DEFAULT_FREE_SESSIONS,
-            RemoteConfigKeys.ADS_ELECTRICITY_ENABLED to true,
-            RemoteConfigKeys.ADS_ELECTRICITY_MIN_INTERVAL_MINUTES to
-                InterstitialPacingPolicy.DEFAULT_MIN_INTERVAL_MINUTES,
-            RemoteConfigKeys.ADS_ELECTRICITY_MAX_PER_DAY to
-                InterstitialPacingPolicy.DEFAULT_MAX_PER_DAY,
-            RemoteConfigKeys.ADS_ELECTRICITY_FREE_SESSIONS to
-                InterstitialPacingPolicy.DEFAULT_FREE_SESSIONS,
-            RemoteConfigKeys.CONSOLE_SERVERS_ENABLED to true,
-            RemoteConfigKeys.ELECTRICITY_PLANNER_ENABLED to true,
-            RemoteConfigKeys.ELECTRICITY_INDUSTRIAL_ENABLED to false,
-        )
+        /** Each [RemoteConfigKeys] parameter's value while the console has none. None today. */
+        private val IN_APP_DEFAULTS: Map<String, Any> = emptyMap()
 
         private var bridge: RemoteConfigBridge? = null
 

@@ -6,8 +6,8 @@ and a confidence: **high** (read from code), **medium** (one reliable outside so
 catalog field), **low** (an assumption the owner's in-game check must confirm, §8).
 
 Every number the engine uses is a rule key in `ElectricityRules.Default`
-(`shared/.../domain/model/electricity/ElectricityRules.kt`). Remote Config's
-`ELECTRICITY_RULES` can correct any of them without an app release.
+(`shared/.../domain/model/electricity/ElectricityRules.kt`). A wrong number is fixed in a
+release: the app reads no Remote Config parameters (§9.5).
 
 ## 1. Sources
 
@@ -1968,25 +1968,9 @@ The planner's data layer (Plan 2). Paths under `shared/...` are in the app; path
 
 ### 9.5 Rule overrides
 
-- **Key:** Remote Config `ELECTRICITY_RULES`, a JSON object of numbers, for example
-  `{"Engine.framesPerSecond": 60, "water.barrel.maxStackSize": 20000}`. It has no in-app
-  default; unset means no overrides.
-- **Keys** are the `RuleKeys` names or `<shortName>.<field>`. **Values** are numbers only.
-- **Dropped:** text that is not a JSON object, values that are not numbers, unknown keys,
-  values that are not finite, and negatives. Each dropped value keeps the game's own.
-  (`shared/.../domain/model/electricity/ElectricityRuleOverrides.kt` and
-  `ElectricityRules.withOverrides`.)
-- **Zero** is dropped where the game's value is above zero, because the engine divides by
-  such values, steps its clock by them or repeats on them: zero frames per second stalls the
-  clock, and a zero battery history size or fresh-water ratio breaks a run. The exceptions
-  take zero, since the engine reads each as a flag, a one-off delay, a jitter or a minimum:
-  the six `autofillOutputs` flags, `Engine.rootStartDelaySeconds`,
-  `LiquidContainer.waterTransferStartTime`, `SolarPanel.sunUpdateJitterSeconds`,
-  `WaterCatcher.collectIntervalRandom`, both battery minimum charges and
-  `SolarPanel.dot_minimum` (`ZERO_SAFE_KEYS`). A key joins that list only after the same
-  check.
-- **When they apply:** `GetElectricityRulesUseCase` reads them when a run starts, so a value
-  fetched mid-session applies to the next run.
+Removed on 2026-12-20, with every other Remote Config parameter (the owner: none is needed).
+The engine runs on `ElectricityRules.Default`, the game's own numbers; a wrong one is fixed in
+a release. `RemoteConfig` stays as a skeleton with no keys.
 
 ### 9.6 Sync
 
@@ -2133,8 +2117,8 @@ changes. This section covers what it reads and how; simulation mode comes with P
   - A refusal is shown as one line under the board and cleared after 3 s.
 - **Settings** (`ElementSettingsSpec.kt`): the element sheet offers only the settings the
   type's entity reads, within the ranges and clamps that entity uses (§7). Ranges come from
-  the rules with their Remote Config overrides (§9.5), which the editor state carries. The
-  timer has no range in the game (§7.16); the sheet keeps it to 1–86 400 s.
+  the rules, which the editor state carries. The timer has no range in the game (§7.16); the
+  sheet keeps it to 1–86 400 s.
 - **Undo** (`EditHistory.kt`): 50 steps, in memory for one editor session.
   - A whole drag is one step: the board keeps the live position and sends one
     `MoveElement` at the drop.
@@ -2327,29 +2311,20 @@ changes. This section covers what it reads and how; simulation mode comes with P
 - **The port bubble** is visual only: screen readers hear port names from the board's port
   nodes.
 
-### 10.8 Base and the flag
+### 10.8 Base
 
-- **The flag:** `ELECTRICITY_PLANNER_ENABLED` (Remote Config) defaults to on in every build
-  since the release of 2026-12-16 (`RemoteConfig.android.kt`, `RemoteConfig.ios.kt`); a
-  console value of `false` still turns it off. The shell reads it
-  once (`NavigationRoot.kt`), so a fetch mid-session never swaps the bar.
-- **The bar** (`BottomNavItem.kt`): with the flag on, Base takes Farming's place. Its
-  Electricity | Farming switch (`BaseHeader.kt`) sits above both segments' content.
+- **No flag:** `ELECTRICITY_PLANNER_ENABLED` was removed on 2026-12-20 with every other Remote
+  Config parameter; the planner had been on in every build since 2026-12-16.
+- **The bar** (`BottomNavItem.kt`): Base takes Farming's place. Its Electricity | Farming
+  switch (`BaseHeader.kt`) sits above both segments' content.
   - The segments are the top-level keys `ElectricityPlans` and `FarmingCalculator`. They
     replace each other on the top-level stack, so Back never steps between segments.
-  - Both stacks exist whatever the flag says, so the set of stacks never depends on Remote
-    Config.
   - The segment shown last is stored (`base_segment_farming` in the user preferences) and
     opens next time; the first visit opens Electricity.
 - **Farming is unchanged:** its content, clones, analytics names and `screen_view` stay as
   they were. Switching to Electricity counts as leaving Farming for its interstitial, like a
   tab change.
 - **The editor** is single pane, and hides the navigation bar and the banner with it.
-
-- **The industrial flag:** `ELECTRICITY_INDUSTRIAL_ENABLED` (Remote Config) defaults to off in
-  every build. It gates only the palette's Industrial tab (Industrial 2). Plans that already
-  hold industrial parts open and run whatever it says, and ready circuits need no flag. It
-  goes on once the owner has built §11.8's circuits in game.
 
 ### 10.9 Simulation mode
 
@@ -2408,9 +2383,9 @@ changes. This section covers what it reads and how; simulation mode comes with P
   is not an editor is leaving (`leftElectricityEditor`). Editor over editor, as a duplicate
   opens, is not. Deleting the plan returns to the list, so it is leaving.
 - **Not resumed:** a change while the app is not resumed consumes the arm without showing.
-- **Pacing** (`InterstitialPacingPolicy`, shared with Farming): Remote Config
-  `ADS_ELECTRICITY_ENABLED` (default on, both platforms), `ADS_ELECTRICITY_MIN_INTERVAL_MINUTES`
-  (10), `ADS_ELECTRICITY_MAX_PER_DAY` (3) and `ADS_ELECTRICITY_FREE_SESSIONS` (0). The cooldown
+- **Pacing** (`InterstitialPacingPolicy.DEFAULT`, shared with Farming): on for both platforms,
+  10 minutes between any two interstitials, 3 a day, no free sessions. These were Remote
+  Config keys until 2026-12-20. The cooldown
   counts the other feature's last show too, so the planner and Farming never show back to
   back; each daily cap counts only its own shows.
 - **Storage:** Android DataStore `electricity_interstitial_pacing` (`completed_sessions`,
@@ -2949,7 +2924,8 @@ on `hundredElementsIndustrialPlan`, keeps the 200 ms budget.
 ### 11.8 Reference industrial circuits
 
 These circuits are for the in-game check of the industrial parts. The owner builds these in
-game before `ELECTRICITY_INDUSTRIAL_ENABLED` goes on. Each is a test in
+game before Industrial 2's palette tab ships (there is no flag: the owner removed every Remote
+Config parameter on 2026-12-20). Each is a test in
 `ReferenceIndustrialCircuitsTest`, named after its heading. The counts come from §11.1–§11.7,
 not from a run. A count the game does not show is fixed in the engine and in the cited rule,
 never in the count alone.

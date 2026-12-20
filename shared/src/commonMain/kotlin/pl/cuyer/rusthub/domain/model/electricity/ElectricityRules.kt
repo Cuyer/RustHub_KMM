@@ -4,8 +4,7 @@ import androidx.compose.runtime.Immutable
 
 /**
  * Every game number the engine uses, keyed `<GameClass>.<field>` or `<shortName>.<field>`.
- * Each default cites its section of docs/electricity-planner.md; Remote Config's
- * `ELECTRICITY_RULES` corrects them through [withOverrides].
+ * Each default cites its section of docs/electricity-planner.md.
  */
 @Immutable
 data class ElectricityRules(val params: Map<String, Double>) {
@@ -13,45 +12,7 @@ data class ElectricityRules(val params: Map<String, Double>) {
     fun param(key: String): Double =
         params[key] ?: throw IllegalStateException("Missing electricity rule $key")
 
-    /**
-     * The rules with [overrides] applied, keeping only values the engine can run with: a known
-     * key and a finite value that is not negative. Zero also needs the game's own value to be
-     * zero or the key to be in [ZERO_SAFE_KEYS]: elsewhere the engine divides by the value,
-     * steps its clock by it or repeats on it, so a zero would stall or break a run.
-     */
-    fun withOverrides(overrides: Map<String, Double>): ElectricityRules =
-        copy(
-            params = params + overrides.filter { (key, value) ->
-                val gameValue = params[key]
-                gameValue != null && value.isFinite() && value >= 0.0 &&
-                    (value > 0.0 || gameValue <= 0.0 || key in ZERO_SAFE_KEYS)
-            },
-        )
-
     companion object {
-        /**
-         * Keys an override may set to zero although the game's value is above it: the engine
-         * reads each as a flag, a one-off delay, a jitter or a minimum (docs §9.5). Every other
-         * key keeps refusing zero, the safe side for a key nobody has checked; a zero history
-         * size or fresh-water ratio would break a run.
-         */
-        private val ZERO_SAFE_KEYS = setOf(
-            "water.barrel.autofillOutputs",
-            "water.catcher.small.autofillOutputs",
-            "water.catcher.large.autofillOutputs",
-            "waterpump.autofillOutputs",
-            "water.purifier.storage.autofillOutputs",
-            "powered.water.purifier.storage.autofillOutputs",
-            RuleKeys.ROOT_START_DELAY_SECONDS,
-            RuleKeys.LIQUID_TRANSFER_START_SECONDS,
-            RuleKeys.SOLAR_SUN_UPDATE_JITTER_SECONDS,
-            RuleKeys.CATCHER_COLLECT_INTERVAL_RANDOM,
-            RuleKeys.BATTERY_DISCHARGE_MINIMUM_CHARGE,
-            RuleKeys.BATTERY_OUTPUT_MINIMUM_CHARGE,
-            RuleKeys.SOLAR_DOT_MINIMUM,
-            RuleKeys.CONVEYOR_MOVE_RANDOM_FRACTION,
-        )
-
         val Default = ElectricityRules(
             mapOf(
                 // §3.7
