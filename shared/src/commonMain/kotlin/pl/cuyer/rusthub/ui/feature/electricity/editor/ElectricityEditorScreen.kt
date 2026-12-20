@@ -792,7 +792,10 @@ private fun EditorBoard(
         if (state.fitRequest == handledFit.intValue || size.width <= 0f) return@LaunchedEffect
         handledFit.intValue = state.fitRequest
         val visible = Size(size.width, visibleHeight.await())
-        animateTransform(transform, fitTransform(plan, visible))
+        // An inserted circuit is fitted alone; every other request fits the whole plan.
+        val shown = plan.elements.filter { it.id in state.fitElementIds }
+            .ifEmpty { plan.elements }
+        animateTransform(transform, fitTransform(shown, visible))
     }
 
     LaunchedEffect(state.focusElementId, size) {

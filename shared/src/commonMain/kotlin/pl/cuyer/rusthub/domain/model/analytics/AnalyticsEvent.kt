@@ -235,6 +235,16 @@ sealed class AnalyticsEvent(
         )
 
     /**
+     * The player inserted a ready-made circuit (doc §10.12). [partsLeftOut] counts the parts
+     * the cached catalog lacked, which the insert skipped.
+     */
+    data class ElectricityCircuitInserted(val circuit: String, val partsLeftOut: Int) :
+        AnalyticsEvent(
+            name = "electricity_circuit_inserted",
+            params = mapOf(PARAM_CIRCUIT to circuit, PARAM_PARTS_LEFT_OUT to partsLeftOut),
+        )
+
+    /**
      * Plan sync found a plan changed on this phone and elsewhere and kept both: the other
      * version under the plan's id and this phone's edit as a "(conflict)" copy.
      */
@@ -546,6 +556,8 @@ sealed class AnalyticsEvent(
         const val PARAM_STEP = "step"
         const val PARAM_TOUR = "tour"
         const val PARAM_SKIPPED = "skipped"
+        const val PARAM_CIRCUIT = "circuit"
+        const val PARAM_PARTS_LEFT_OUT = "parts_left_out"
 
         const val ANSWER_SHOWN = "shown"
         const val ANSWER_ALLOWED = "allowed"

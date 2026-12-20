@@ -1087,4 +1087,5 @@
     <string name="electricity_circuit_timer_light_description">Una pulsación enciende la lámpara durante 30 segundos.</string>
     <string name="electricity_circuit_smart_lights_name">Luces con Smart Switch</string>
     <string name="electricity_circuit_smart_lights_description">Enciende las luces desde la app Rust+.</string>
+    <string name="electricity_circuit_inserted">Insertado «%1$s»: %2$s, %3$s.</string>
 </resources>

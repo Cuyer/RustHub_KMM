@@ -589,6 +589,20 @@ class ElectricityEditorSimulationTest {
         }
 
     @Test
+    fun `insert circuit is refused while simulating`() = runTest {
+        val editor = open(switchedLamp)
+        editor.act(ElectricityEditorAction.StartSimulation)
+        runCurrent()
+        val before = editor.state.plan
+
+        editor.act(ElectricityEditorAction.InsertCircuit("hbhf_alarm"))
+        runCurrent()
+
+        assertEquals(before, editor.state.plan)
+        assertNotNull(editor.state.simulation)
+    }
+
+    @Test
     fun `a move while simulating keeps the run and saves the move`() = runTest {
         val editor = started(switchedLamp)
         editor.act(ElectricityEditorAction.SimulationTick(0.3))

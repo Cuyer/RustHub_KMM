@@ -1086,4 +1086,5 @@
     <string name="electricity_circuit_timer_light_description">Um toque acende a lâmpada por 30 segundos.</string>
     <string name="electricity_circuit_smart_lights_name">Luzes no Smart Switch</string>
     <string name="electricity_circuit_smart_lights_description">Ligue as luzes pelo app Rust+.</string>
+    <string name="electricity_circuit_inserted">Inserido “%1$s”: %2$s, %3$s.</string>
 </resources>

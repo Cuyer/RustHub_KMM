@@ -40,4 +40,16 @@
         <item quantity="one">%s Problem</item>
         <item quantity="other">%s Probleme</item>
     </plural>
+    <plural name="electricity_circuit_parts">
+        <item quantity="one">%s Teil</item>
+        <item quantity="other">%s Teile</item>
+    </plural>
+    <plural name="electricity_circuit_wires">
+        <item quantity="one">%s Kabel</item>
+        <item quantity="other">%s Kabel</item>
+    </plural>
+    <plural name="electricity_circuit_parts_left_out">
+        <item quantity="one">%s Teil war nicht im Katalog.</item>
+        <item quantity="other">%s Teile waren nicht im Katalog.</item>
+    </plural>
 </resources>

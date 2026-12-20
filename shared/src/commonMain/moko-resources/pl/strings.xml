@@ -1411,4 +1411,5 @@
     <string name="electricity_circuit_timer_light_description">Naciśnięcie zapala lampę na 30 sekund.</string>
     <string name="electricity_circuit_smart_lights_name">Światła na Smart Switch</string>
     <string name="electricity_circuit_smart_lights_description">Włączasz światła z aplikacji Rust+.</string>
+    <string name="electricity_circuit_inserted">Wstawiono „%1$s”: %2$s, %3$s.</string>
 </resources>

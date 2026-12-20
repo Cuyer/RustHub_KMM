@@ -204,15 +204,23 @@ fun revealTransform(
  * Shows every element, with its label room, inside [viewport] less [padding], centred and at
  * the largest scale allowed; the default transform for an empty plan or an empty viewport.
  */
-fun fitTransform(plan: ElectricityPlan, viewport: Size, padding: Float = 48f): BoardTransform {
-    if (plan.elements.isEmpty() || !(viewport.width > 0f && viewport.height > 0f)) {
+fun fitTransform(plan: ElectricityPlan, viewport: Size, padding: Float = 48f): BoardTransform =
+    fitTransform(plan.elements, viewport, padding)
+
+/** As [fitTransform] for a plan, for just [elements]: a circuit inserted far off, say. */
+fun fitTransform(
+    elements: List<PlacedElement>,
+    viewport: Size,
+    padding: Float = 48f,
+): BoardTransform {
+    if (elements.isEmpty() || !(viewport.width > 0f && viewport.height > 0f)) {
         return BoardTransform()
     }
     val margin = NODE_RADIUS + LABEL_MARGIN
-    val left = plan.elements.minOf { it.x } - margin
-    val top = plan.elements.minOf { it.y } - margin
-    val right = plan.elements.maxOf { it.x } + margin
-    val bottom = plan.elements.maxOf { it.y } + margin
+    val left = elements.minOf { it.x } - margin
+    val top = elements.minOf { it.y } - margin
+    val right = elements.maxOf { it.x } + margin
+    val bottom = elements.maxOf { it.y } + margin
     val fit = min(
         (viewport.width - 2 * padding) / (right - left),
         (viewport.height - 2 * padding) / (bottom - top),

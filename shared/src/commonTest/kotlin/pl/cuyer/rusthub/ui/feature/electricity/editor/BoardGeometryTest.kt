@@ -15,6 +15,7 @@ import kotlin.math.atan2
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -204,6 +205,18 @@ class BoardGeometryTest {
         }
         assertNear(Offset(500f, 400f), t.toScreen(Offset(350f, 375f)))
         assertEquals(MAX_SCALE, fitTransform(plan(board.elements[0]), viewport).scale)
+    }
+
+    @Test
+    fun `fit to a subset centres only those elements`() {
+        val near = PlacedElement("e1", "ceilinglight", 0f, 0f)
+        val far = PlacedElement("e2", "ceilinglight", 10_000f, 0f)
+        val viewport = Size(1_000f, 800f)
+
+        val t = fitTransform(listOf(far), viewport)
+
+        assertNear(Offset(500f, 400f), t.toScreen(Offset(far.x, far.y)))
+        assertNotEquals(fitTransform(listOf(near, far), viewport), t)
     }
 
     @Test

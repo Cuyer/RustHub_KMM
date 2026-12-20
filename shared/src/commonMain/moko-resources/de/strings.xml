@@ -1087,4 +1087,5 @@
     <string name="electricity_circuit_timer_light_description">Ein Druck schaltet die Lampe für 30 Sekunden ein.</string>
     <string name="electricity_circuit_smart_lights_name">Licht am Smart Switch</string>
     <string name="electricity_circuit_smart_lights_description">Schalte das Licht in der Rust+-App ein.</string>
+    <string name="electricity_circuit_inserted">„%1$s“ eingefügt: %2$s, %3$s.</string>
 </resources>

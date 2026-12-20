@@ -1087,4 +1087,5 @@
     <string name="electricity_circuit_timer_light_description">Un appui allume la lampe pendant 30 secondes.</string>
     <string name="electricity_circuit_smart_lights_name">Lumières sur Smart Switch</string>
     <string name="electricity_circuit_smart_lights_description">Allume les lumières depuis l’app Rust+.</string>
+    <string name="electricity_circuit_inserted">« %1$s » inséré : %2$s, %3$s.</string>
 </resources>

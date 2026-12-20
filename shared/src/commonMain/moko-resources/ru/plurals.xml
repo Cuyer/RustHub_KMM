@@ -60,4 +60,22 @@
         <item quantity="many">%s проблем</item>
         <item quantity="other">%s проблемы</item>
     </plural>
+    <plural name="electricity_circuit_parts">
+        <item quantity="one">%s часть</item>
+        <item quantity="few">%s части</item>
+        <item quantity="many">%s частей</item>
+        <item quantity="other">%s части</item>
+    </plural>
+    <plural name="electricity_circuit_wires">
+        <item quantity="one">%s провод</item>
+        <item quantity="few">%s провода</item>
+        <item quantity="many">%s проводов</item>
+        <item quantity="other">%s провода</item>
+    </plural>
+    <plural name="electricity_circuit_parts_left_out">
+        <item quantity="one">Нет в каталоге: %s часть.</item>
+        <item quantity="few">Нет в каталоге: %s части.</item>
+        <item quantity="many">Нет в каталоге: %s частей.</item>
+        <item quantity="other">Нет в каталоге: %s части.</item>
+    </plural>
 </resources>
