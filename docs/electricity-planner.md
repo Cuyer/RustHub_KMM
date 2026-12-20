@@ -2312,7 +2312,9 @@ changes. This section covers what it reads and how; simulation mode comes with P
     seconds, so a tap or a restart waits for one turn, not for a whole merged tick.
 - **The board acts on taps.** A tap on a part that takes a player action toggles it (switch,
   sensor, generator) or presses it (button, timer, target, storage monitor). A tap elsewhere
-  does nothing; a hold on a port still names it. Simulation mode offers no add, delete,
+  (bare board, a wire, any other part) folds the phone's open panel into its capsule, as a tap
+  on bare board closes a sheet in edit mode; the side panel on a wide screen stays. A hold on
+  a port still names it. Simulation mode offers no add, delete,
   rewire, settings, undo or redo, so nothing can end the run by an edit. Moving an element is
   allowed: the run goes on and the move is saved.
 - **The panel** (expanded, collapsible to a capsule, or in the side panel on wide screens):
