@@ -21,8 +21,11 @@ sealed interface PlanDecodeResult {
  * half-read by this one.
  */
 object ElectricityPlanCodec {
-    fun encode(plan: ElectricityPlan): String =
-        ElectricityPlanJson.encodeToString(ElectricityPlan.serializer(), plan)
+    /** Written with the lowest schema that holds the plan, so older apps open what they can. */
+    fun encode(plan: ElectricityPlan): String = ElectricityPlanJson.encodeToString(
+        ElectricityPlan.serializer(),
+        plan.copy(schemaVersion = plan.requiredSchema()),
+    )
 
     /** Never throws. */
     fun decode(json: String): PlanDecodeResult {

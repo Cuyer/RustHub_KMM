@@ -1,0 +1,69 @@
+package pl.cuyer.rusthub.domain.model.electricity
+
+import androidx.compose.runtime.Immutable
+import kotlinx.serialization.Serializable
+
+/** `IndustrialConveyor.ConveyorMode` (doc §11.4). */
+@Serializable
+enum class ConveyorMode { ANY, ALL, EXCEPT }
+
+/**
+ * One conveyor filter: exactly one of [item] (a short name) or [category] (the game's
+ * `ItemCategory` name). Each limit is 0 for none.
+ */
+@Immutable
+@Serializable
+data class ConveyorFilter(
+    val item: String? = null,
+    val category: String? = null,
+    val maxInDestination: Int = 0,
+    val buffer: Int = 0,
+    val keepInSource: Int = 0,
+)
+
+@Immutable
+@Serializable
+data class ConveyorSettings(
+    val mode: ConveyorMode = ConveyorMode.ANY,
+    val filters: List<ConveyorFilter> = emptyList(),
+)
+
+/** One stack: start contents in a plan, live contents in a reading. */
+@Immutable
+@Serializable
+data class SlotStack(val slot: Int, val item: String, val amount: Int)
+
+/** Which game rules a container follows (doc §11.1). */
+enum class ContainerRules { PLAIN, FURNACE, LARGE_FURNACE }
+
+object IndustrialParts {
+    const val CONVEYOR = "industrial.conveyor"
+    const val SPLITTER = "industrial.splitter"
+    const val COMBINER = "industrial.combiner"
+    const val ADAPTOR = "storageadaptor"
+
+    /** Stage 1's containers. Every other adaptor container stays out (spec B1). */
+    val containers: Map<String, ContainerRules> = mapOf(
+        "box.wooden" to ContainerRules.PLAIN,
+        "box.wooden.large" to ContainerRules.PLAIN,
+        "furnace" to ContainerRules.FURNACE,
+        "furnace.large" to ContainerRules.LARGE_FURNACE,
+    )
+
+    /** The short names that make a plan schema 2: the three parts and the containers. */
+    val shortNames: Set<String> = setOf(CONVEYOR, SPLITTER, COMBINER) + containers.keys
+}
+
+/**
+ * 2 when the plan holds an industrial part, a wire of kind INDUSTRIAL, or conveyor
+ * settings or contents on any element; otherwise 1. Older apps open schema 1, so a plan
+ * whose industrial content was removed goes back to it.
+ */
+fun ElectricityPlan.requiredSchema(): Int {
+    val industrial = elements.any { element ->
+        element.shortName in IndustrialParts.shortNames ||
+            element.settings.conveyor != null ||
+            element.settings.contents.isNotEmpty()
+    } || wires.any { it.kind == IoKind.INDUSTRIAL }
+    return if (industrial) 2 else ElectricityPlan.BASE_SCHEMA
+}

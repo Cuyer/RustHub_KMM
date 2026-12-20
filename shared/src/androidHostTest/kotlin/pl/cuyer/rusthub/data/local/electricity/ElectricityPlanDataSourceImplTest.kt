@@ -159,10 +159,10 @@ class ElectricityPlanDataSourceImplTest {
     @Test
     fun aPlanSavedByANewerAppReadsAsNewerSchema() = runBlocking {
         db.electricityPlanDao().insert(
-            ElectricityPlanEntity("p", "Future", 1, 0, false, """{"schemaVersion":2}"""),
+            ElectricityPlanEntity("p", "Future", 1, 0, false, """{"schemaVersion":$NEWER}"""),
         )
 
-        assertEquals(PlanDecodeResult.NewerSchema(2), source.getPlan("p"))
+        assertEquals(PlanDecodeResult.NewerSchema(NEWER), source.getPlan("p"))
     }
 
     @Test
@@ -267,5 +267,9 @@ class ElectricityPlanDataSourceImplTest {
 
         assertEquals(PlanWriteResult.GONE, source.update(plan("p", 400)))
         assertEquals(4, localChanges)
+    }
+
+    private companion object {
+        const val NEWER = ElectricityPlan.CURRENT_SCHEMA + 1
     }
 }

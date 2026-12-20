@@ -14,9 +14,10 @@ import kotlin.uuid.Uuid
 data class ElectricityPlan(
     val id: String,
     val name: String,
-    // Always written: a plan saved without it would read as whatever CURRENT_SCHEMA is then.
+    // The schema the plan was read with; a plan never written holds nothing industrial yet.
+    // Always written, and written as requiredSchema() (ElectricityPlanCodec.encode).
     @EncodeDefault(EncodeDefault.Mode.ALWAYS)
-    val schemaVersion: Int = CURRENT_SCHEMA,
+    val schemaVersion: Int = BASE_SCHEMA,
     val createdAtMs: Long,
     val updatedAtMs: Long,
     val startHour: Double = 12.0,
@@ -26,7 +27,14 @@ data class ElectricityPlan(
     val isSupportedVersion: Boolean get() = schemaVersion <= CURRENT_SCHEMA
 
     companion object {
-        const val CURRENT_SCHEMA = 1
+        /**
+         * The newest schema this app reads. A plan is written with the lowest schema that
+         * holds it ([requiredSchema]): 1 without industrial content, 2 with it.
+         */
+        const val CURRENT_SCHEMA = 2
+
+        /** A plan without industrial content; every app version reads it. */
+        const val BASE_SCHEMA = 1
 
         /** In UTF-16 units, as Kotlin counts; Plan 4's backend caps shared names the same way. */
         const val NAME_MAX_LENGTH = 60
@@ -81,6 +89,8 @@ data class ElementSettings(
     val waterSource: WaterSource? = null,
     val windPercent: Int? = null,
     val startLevelPercent: Int = 0,
+    val conveyor: ConveyorSettings? = null,
+    val contents: List<SlotStack> = emptyList(),
 )
 
 @Serializable
