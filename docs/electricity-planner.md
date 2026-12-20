@@ -2435,3 +2435,105 @@ changes. This section covers what it reads and how; simulation mode comes with P
 | `smart_lights` | Large Solar Panel, Medium Battery, Smart Switch, Splitter, Ceiling Light ×3 | Off; on once the switch is toggled. | `smart lights come on when the switch is toggled` |
 
 - **If the engine contradicts a claim,** the circuit is fixed, never the test.
+
+---
+
+## 11. Industrial
+
+Stage 1 of the industrial parts (spec `2026-12-20-electricity-circuits-and-industrial-design.md`,
+part B): items move between containers through pipes, as the game moves them.
+
+- **In scope:** the Industrial Conveyor, Splitter, Combiner and Storage Adaptor, over the Wood
+  Storage Box, Large Wood Box, Furnace and Large Furnace.
+- **Stage 2:** smelting (a furnace holds items but never cooks them), the Industrial Crafter
+  and the Hopper.
+- **Shape:** as in §7, each subsection ports one game class: the rule with the members it
+  comes from, the planner's choices, the rule keys and a golden table whose rows are tests.
+- **Item facts:** stack sizes and categories come from the storage lists (`GET
+  /items/storage`, cached in Room next to the catalog) and reach the run with the catalog. An
+  item the lists do not know stacks to one and has no category.
+- **The container node:** a container element is one node of the run: its Storage Adaptor over
+  its item container (§11.2).
+- **Never split:** the game spreads a long transfer over frames once it exceeds
+  `industrialFrameBudgetMs`. That is server load, not a rule, so the planner finishes every
+  transfer in its frame (§11.6).
+
+### 11.1 `ItemContainer`
+
+One container's slots, stacking and acceptance: `ItemContainer`, `Item.MoveToContainer`,
+`Item.CanStack`, `Item.MaxStackable` and `BaseOven`.
+
+- **Rule:**
+  - *Slots:* the storage list's `slots`.
+  - *Stacking:* a stack holds one item, up to its `stackable`. `MaxStackable` would lower that
+    to the container's `maxStackSize`, which is 0 (no limit) for these four. An item whose
+    stack size is 1 never stacks (`CanStack`).
+  - *A conveyor's insert* (`IndustrialConveyor.RunConveyor` with `Server.industrialAllowQuickMove`
+    true, its default): `ItemContainer.QuickIndustrialPreCheck` looks for a partial stack of the
+    item in the slot range, in `itemList` order, the order the stacks entered the container.
+    It tops that one up with as much as fits, and the rest stays in the source. With no partial
+    stack, the whole amount goes to the first free slot of the range that the container
+    accepts the item in (`MoveToContainer` to slot `j`, `CanMoveTo`, `ItemFilter`). Full stacks
+    and other items' slots are skipped. One insert fills one slot.
+  - *Ovens:* fuel, input and output slots in that order (`_inputSlotIndex = fuelSlots`,
+    `_outputSlotIndex = _inputSlotIndex + inputSlots`). `GetAllowedSlots` sends the fuel item
+    (`IsBurnableItem`: burnable and the oven's `fuelType`) to the fuel slots, an output
+    (`IsOutputItem`: something the oven makes, or the fuel's byproduct) to the output slots and
+    a material input (`IsMaterialInput`: cookable at the oven's temperature) to the input slots.
+    It refuses anything else. `ItemFilter` refuses outputs only from a player, so a conveyor
+    may place them.
+- **Planner:**
+  - `ItemContainer.insert` is one conveyor insert into one slot, and never puts more than a
+    stack there. The game would place an oversized item whole into a free slot, but a
+    conveyor never hands it more than a stack (§11.4).
+  - `OvenAccept` replaces the temperature test with the spec's stage 1 list. It is low
+    confidence: the game cooks more (empty cans, for example), and stage 2 replaces the list
+    with catalog data.
+
+    | Slots | Items |
+    |---|---|
+    | Fuel | Wood |
+    | Input | Metal Ore, Sulfur Ore, High Quality Metal Ore |
+    | Output | Metal Fragments, Sulfur, High Quality Metal, Charcoal |
+
+  - *Oven slot counts:* the prefab sets `fuelSlots`, `inputSlots` and `outputSlots`. The
+    industrial slot ranges give two of the three:
+    - Furnace: `InputSlotRange` (0, 2) holds the fuel and input slots, `OutputSlotRange` (3, 5)
+      the output. 1 + 2 + 3 matches the storage list's 6 slots.
+    - Large Furnace: (0, 6) holds 7 fuel and input slots, (7, 16) holds 10 output slots. 7 + 10
+      matches the list's 17. The split of the 7 into 2 fuel and 5 input slots comes from
+      RustClash's item page.
+    - Ranges past the container's slot count are cut at it.
+  - *Start contents* (`ElementSettings.contents`) load in list order, each stack checked on its
+    own:
+    - a slot below 0 or at or past the slot count is skipped;
+    - a second stack in one slot is skipped;
+    - an amount of 0 or less is skipped;
+    - an amount above the item's stack size is clamped to it;
+    - an item the container refuses in that slot is skipped.
+  - *Fill:* used slots × 100 / slots, rounded down, so 100 means every slot is used.
+
+| Key | Value | Source | Confidence |
+|---|---|---|---|
+| `furnace.fuelSlots` | 1 | `BaseOven.InputSlotRange` (0, 2), storage list 6 slots | medium |
+| `furnace.inputSlots` | 2 | `BaseOven.InputSlotRange` (0, 2) | medium |
+| `furnace.outputSlots` | 3 | `BaseOven.OutputSlotRange` (3, 5) | medium |
+| `furnace.large.fuelSlots` | 2 | RustClash item page | low |
+| `furnace.large.inputSlots` | 5 | `InputSlotRange` (0, 6) less the fuel slots | low |
+| `furnace.large.outputSlots` | 10 | `OutputSlotRange` (7, 16), storage list 17 slots | medium |
+
+| Test | Expected |
+|---|---|
+| `an item stacks onto its own stack before taking a free slot` | 500 Wood in slot 3; insert 100 Wood over every slot: slot 3 holds 600, slot 0 stays empty |
+| `a full stack spills into the next free slot in range` | 1 000 Wood in slot 0; insert 100 Wood: slot 1 holds 100 |
+| `insert stops at the end of the range and returns what fit` | Stones in slot 0, 950 Wood in slot 1; insert 100 Wood over 0–1: 50 moved; again: 0 |
+| `topping up a stack leaves the rest with the caller` | 950 Wood in slot 1; insert 100 Wood over every slot: 50 moved, slot 2 stays empty |
+| `the stack that entered first is topped up first` | 100 Wood loaded into slot 5, then 100 into slot 2; insert 10: slot 5 holds 110 |
+| `a furnace takes wood only in its fuel slot` | Wood allowed in 0–0; insert lands in slot 0; with slot 0 full, insert over 0–2 moves 0 |
+| `a furnace takes ore only in its input slots and refuses stones` | the three ores allowed in 1–2, Stones refused; insert Metal Ore lands in slot 1 |
+| `a furnace takes metal fragments only in its output slots` | Metal Fragments and Charcoal allowed in 3–5; insert over 0–2 moves 0, over 0–5 lands in 3 |
+| `a large furnace has two fuel, five input and ten output slots` | Wood 0–1, Metal Ore 2–6, Metal Fragments 7–16 |
+| `an item the list does not know stacks to one` | stack size 1; insert 5 twice: 1 in slot 0, 1 in slot 1 |
+| `fill counts used slots of all slots` | 3 stacks in 18 slots: 3 used, fill 16; one removed: 2 used |
+| `start contents that do not fit are skipped or clamped` | a furnace loaded with each case above holds 1 000 Wood in 0 and 50 Metal Ore in 1 |
+| `a copy holds the same stacks and moves on its own` | a copy topped up leaves the original as it was, and keeps the entry order |

@@ -1,0 +1,128 @@
+package pl.cuyer.rusthub.data.electricity.engine.industrial
+
+import pl.cuyer.rusthub.domain.model.electricity.SlotStack
+import pl.cuyer.rusthub.domain.model.electricity.StorageItem
+
+/** BaseOven's fuelSlots, inputSlots and outputSlots (doc §11.1). */
+data class OvenSlots(val fuel: Int, val input: Int, val output: Int)
+
+/** ItemContainer and Item.MoveToContainer for one container (doc §11.1). */
+class ItemContainer(
+    val capacity: Int,
+    /** Null for plain storage. */
+    val oven: OvenSlots?,
+    private val items: Map<String, StorageItem>,
+) {
+    private val slotItem = arrayOfNulls<String>(capacity)
+    private val slotAmount = IntArray(capacity)
+
+    /** When each stack entered: the game's `itemList` order, which picks the stack to top up. */
+    private val slotEntry = LongArray(capacity)
+    private var nextEntry = 0L
+
+    var usedSlots: Int = 0
+        private set
+
+    /** The item's stack size; 1 when the item list does not know it. */
+    fun stackSize(item: String): Int = items[item]?.stackSize?.coerceAtLeast(1) ?: 1
+
+    /** BaseOven.GetAllowedSlots for ovens, every slot for plain storage; null = refused. */
+    fun allowedSlots(item: String): IntRange? {
+        val oven = oven ?: return (0 until capacity).takeUnless { it.isEmpty() }
+        val inputStart = oven.fuel
+        val outputStart = inputStart + oven.input
+        val range = when (item) {
+            in OvenAccept.fuel -> 0 until oven.fuel
+            in OvenAccept.output -> outputStart until outputStart + oven.output
+            in OvenAccept.input -> inputStart until outputStart
+            else -> return null
+        }
+        return (range.first..minOf(range.last, capacity - 1)).takeUnless { it.isEmpty() }
+    }
+
+    /**
+     * One conveyor insert: tops up the item's first partial stack in [range], or else puts up
+     * to a stack into the first free slot there that takes the item. Returns what moved; the
+     * rest stays with the caller.
+     */
+    fun insert(item: String, amount: Int, range: IntRange): Int {
+        if (amount <= 0) return 0
+        val allowed = allowedSlots(item) ?: return 0
+        val first = maxOf(range.first, allowed.first)
+        val last = minOf(range.last, allowed.last)
+        if (first > last) return 0
+        val stack = stackSize(item)
+        var partial = -1
+        for (slot in first..last) {
+            if (slotItem[slot] == item && slotAmount[slot] < stack &&
+                (partial == -1 || slotEntry[slot] < slotEntry[partial])
+            ) {
+                partial = slot
+            }
+        }
+        if (partial != -1) {
+            val moved = minOf(amount, stack - slotAmount[partial])
+            slotAmount[partial] += moved
+            return moved
+        }
+        for (slot in first..last) {
+            if (slotItem[slot] == null) {
+                val moved = minOf(amount, stack)
+                place(slot, item, moved)
+                return moved
+            }
+        }
+        return 0
+    }
+
+    /** Takes up to [amount] from [slot]; returns what was taken. */
+    fun remove(slot: Int, amount: Int): Int {
+        if (slot !in 0 until capacity || amount <= 0 || slotItem[slot] == null) return 0
+        val taken = minOf(amount, slotAmount[slot])
+        slotAmount[slot] -= taken
+        if (slotAmount[slot] == 0) {
+            slotItem[slot] = null
+            usedSlots--
+        }
+        return taken
+    }
+
+    fun stacks(): List<SlotStack> = (0 until capacity).mapNotNull { slot ->
+        slotItem[slot]?.let { SlotStack(slot, it, slotAmount[slot]) }
+    }
+
+    fun fillPercent(): Int = if (capacity == 0) 0 else usedSlots * 100 / capacity
+
+    /** Start contents, with doc §11.1's skip and clamp rules. */
+    fun load(start: List<SlotStack>) {
+        clear()
+        for (stack in start) {
+            if (stack.slot !in 0 until capacity || slotItem[stack.slot] != null) continue
+            if (stack.amount <= 0) continue
+            val allowed = allowedSlots(stack.item) ?: continue
+            if (stack.slot !in allowed) continue
+            place(stack.slot, stack.item, minOf(stack.amount, stackSize(stack.item)))
+        }
+    }
+
+    fun copyFrom(source: ItemContainer) {
+        source.slotItem.copyInto(slotItem)
+        source.slotAmount.copyInto(slotAmount)
+        source.slotEntry.copyInto(slotEntry)
+        nextEntry = source.nextEntry
+        usedSlots = source.usedSlots
+    }
+
+    private fun place(slot: Int, item: String, amount: Int) {
+        slotItem[slot] = item
+        slotAmount[slot] = amount
+        slotEntry[slot] = nextEntry++
+        usedSlots++
+    }
+
+    private fun clear() {
+        slotItem.fill(null)
+        slotAmount.fill(0)
+        usedSlots = 0
+    }
+}

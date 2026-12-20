@@ -193,6 +193,13 @@ data class ElectricityRules(val params: Map<String, Double>) {
                 // §7.42
                 RuleKeys.SPRINKLER_CONSUMPTION_AMOUNT to 2.0,
                 "electric.sprinkler.SplashFrequency" to 1.0,
+                // §11.1
+                RuleKeys.FURNACE_FUEL_SLOTS to 1.0,
+                RuleKeys.FURNACE_INPUT_SLOTS to 2.0,
+                RuleKeys.FURNACE_OUTPUT_SLOTS to 3.0,
+                RuleKeys.LARGE_FURNACE_FUEL_SLOTS to 2.0,
+                RuleKeys.LARGE_FURNACE_INPUT_SLOTS to 5.0,
+                RuleKeys.LARGE_FURNACE_OUTPUT_SLOTS to 10.0,
             ),
         )
     }
@@ -274,6 +281,12 @@ object RuleKeys {
     const val FLUID_SWITCH_SEND_CHANGED_RESPONSE_TIMES = "FluidSwitch.sendChangedResponseTimes"
     const val OVEN_UPDATE_RATE = "BaseOven.UpdateRate"
     const val SPRINKLER_CONSUMPTION_AMOUNT = "Sprinkler.ConsumptionAmount"
+    const val FURNACE_FUEL_SLOTS = "furnace.fuelSlots"
+    const val FURNACE_INPUT_SLOTS = "furnace.inputSlots"
+    const val FURNACE_OUTPUT_SLOTS = "furnace.outputSlots"
+    const val LARGE_FURNACE_FUEL_SLOTS = "furnace.large.fuelSlots"
+    const val LARGE_FURNACE_INPUT_SLOTS = "furnace.large.inputSlots"
+    const val LARGE_FURNACE_OUTPUT_SLOTS = "furnace.large.outputSlots"
 
     /** A per-item key, `<shortName>.<field>`. */
     fun item(shortName: String, field: String): String = "$shortName.$field"

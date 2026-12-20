@@ -18,6 +18,7 @@ import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType
 import pl.cuyer.rusthub.domain.model.electricity.SimulationSnapshot
 import pl.cuyer.rusthub.domain.model.electricity.TimedAction
 import pl.cuyer.rusthub.domain.model.electricity.WireReading
+import pl.cuyer.rusthub.domain.model.electricity.StorageCatalog
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.sign
@@ -31,6 +32,7 @@ class Simulation private constructor(
     override val rules: ElectricityRules,
     private val catalog: Map<String, ElectricityComponent>,
     private val factory: (EntitySpec) -> IoEntity?,
+    private val storage: StorageCatalog,
 ) : IoHost {
 
     private val fps = rules.param(RuleKeys.FRAMES_PER_SECOND)
@@ -184,7 +186,7 @@ class Simulation private constructor(
      * sample and action logs start empty. Running either leaves the other untouched.
      */
     fun copy(): Simulation {
-        val twin = build(plan, catalog, rules, factory)
+        val twin = build(plan, catalog, rules, factory, storage)
         val partMap = PartMap(parts.zip(twin.parts).toMap())
         // The twin's watches are made last, so copying a part's state logs no change.
         parts.forEachIndexed { index, part -> twin.parts[index].copyStateFrom(part, partMap) }
@@ -565,7 +567,8 @@ class Simulation private constructor(
             catalog: Map<String, ElectricityComponent>,
             rules: ElectricityRules,
             factory: (EntitySpec) -> IoEntity? = IoEntityFactory::create,
-        ): Simulation = build(plan, catalog, rules, factory).also { it.start() }
+            storage: StorageCatalog = StorageCatalog.Empty,
+        ): Simulation = build(plan, catalog, rules, factory, storage).also { it.start() }
 
         /** The parts and wires of [plan], not yet started. */
         private fun build(
@@ -573,13 +576,14 @@ class Simulation private constructor(
             catalog: Map<String, ElectricityComponent>,
             rules: ElectricityRules,
             factory: (EntitySpec) -> IoEntity?,
+            storage: StorageCatalog,
         ): Simulation {
-            val sim = Simulation(plan, rules, catalog, factory)
+            val sim = Simulation(plan, rules, catalog, factory, storage)
             val problems = mutableListOf<PlanProblem>()
             val built = mutableListOf<IoEntity>()
             for (element in plan.elements) {
                 val component = catalog[element.shortName]
-                val entity = component?.let { factory(EntitySpec(element, it, rules)) }
+                val entity = component?.let { factory(EntitySpec(element, it, rules, storage)) }
                 if (entity == null || element.id in sim.byId) {
                     problems += PlanProblem(PlanProblemType.UNKNOWN_ELEMENT, elementId = element.id)
                     continue
