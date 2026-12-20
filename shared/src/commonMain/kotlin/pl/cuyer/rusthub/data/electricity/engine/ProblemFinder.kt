@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.data.electricity.engine
 
 import pl.cuyer.rusthub.data.electricity.engine.entity.ElectricalCombiner
+import pl.cuyer.rusthub.data.electricity.engine.entity.IndustrialStorageAdaptor
 import pl.cuyer.rusthub.data.electricity.engine.entity.ElectricalDFlipFlop
 import pl.cuyer.rusthub.data.electricity.engine.entity.XORSwitch
 import pl.cuyer.rusthub.domain.model.electricity.IoKind
@@ -30,11 +31,14 @@ object ProblemFinder {
         parents: Map<IoEntity, IoEntity>,
     ): List<PlanProblemType> = buildList {
         val main = entity.mainPowerInput()
-        val consumer = entity.isConsumer
+        // A container moves items without power: only sorting needs it (doc §11.2).
+        val consumer = entity.isConsumer && entity !is IndustrialStorageAdaptor
         if (consumer && main != null && main.connectedTo == null) {
             add(PlanProblemType.INPUT_UNCONNECTED)
         }
-        if (consumer && main?.connectedTo != null && !entity.hasPower) {
+        // Some power arrives, too little: one that gets none is off, maybe on purpose.
+        val starved = !entity.hasPower && entity.currentEnergy > 0
+        if (consumer && main?.connectedTo != null && starved) {
             add(PlanProblemType.UNDERPOWERED)
         }
         if (entity is ElectricalCombiner && entity.hasNonRootSource()) {

@@ -14,20 +14,20 @@ import pl.cuyer.rusthub.presentation.model.SubscriptionPlan
  * Deliberately absent: `session_start` (Firebase collects sessions
  * automatically).
  *
- * `ad_impression` is logged by hand, behind the `ADS_REVENUE_EVENTS_ENABLED`
- * remote-config switch. The AdMob app is linked to this Firebase project, and
- * that link is documented to collect AdMob revenue automatically, but only for
- * the legacy Google Mobile Ads SDK (`play-services-ads` 19+); on the next-gen
- * SDK Android ships with, the Firebase console showed no ad revenue at all.
- * Google Analytics does not de-duplicate: when both the link and a hand-logged
- * `ad_impression` carry revenue, every impression counts twice, which is why
- * the AdMob data-flow help page says not to link when logging from the paid
- * callback. So: Android logs [AdImpression] (switch on by default, turn it off
- * if Analytics ever starts doubling AdMob's own figures); iOS, still on the
- * classic SDK the link supports, leaves it off and lets the link collect. The
- * event uses the shape Google Analytics sums as ad revenue (`ad_platform`,
- * `ad_source`, `ad_format`, `ad_unit_name`, `value`, `currency`). The former
- * custom `ad_paid` event carried `value_micros` and never counted as revenue.
+ * `ad_impression` is logged by hand on Android only. The AdMob app is linked to
+ * this Firebase project, and that link is documented to collect AdMob revenue
+ * automatically, but only for the legacy Google Mobile Ads SDK
+ * (`play-services-ads` 19+); on the next-gen SDK Android ships with, the
+ * Firebase console showed no ad revenue at all. Google Analytics does not
+ * de-duplicate: when both the link and a hand-logged `ad_impression` carry
+ * revenue, every impression counts twice, which is why the AdMob data-flow help
+ * page says not to link when logging from the paid callback. So: Android logs
+ * [AdImpression] (stop it if Analytics ever starts doubling AdMob's own
+ * figures); iOS, still on the classic SDK the link supports, lets the link
+ * collect. The event uses the shape Google Analytics sums as ad revenue
+ * (`ad_platform`, `ad_source`, `ad_format`, `ad_unit_name`, `value`,
+ * `currency`). The former custom `ad_paid` event carried `value_micros` and
+ * never counted as revenue.
  */
 sealed class AnalyticsEvent(
     val name: String,
@@ -190,13 +190,13 @@ sealed class AnalyticsEvent(
     /**
      * Leaving Farming after a calculation was a chance to show the result
      * interstitial, and [outcome] says what became of it: `shown`, or why not -
-     * `first_plans` (the install's free plans, when Remote Config sets any), `cooldown`
+     * `first_plans` (the install's free plans, when the pacing has any), `cooldown`
      * (inside the minimum interval), `daily_cap` (the rolling 24-hour limit) or
      * `not_ready` (no ad had loaded yet).
      *
      * Logged only for players ads may be shown to, so the share of `shown` is
      * the placement's real show rate and the rest is what the pacing costs -
-     * the numbers to tune the ADS_FARMING_* Remote Config keys against.
+     * the numbers to tune `InterstitialPacingPolicy.DEFAULT` against.
      */
     data class FarmingInterstitialOpportunity(val outcome: String) : AnalyticsEvent(
         name = "farming_interstitial_opportunity",
@@ -232,6 +232,16 @@ sealed class AnalyticsEvent(
         AnalyticsEvent(
             name = "electricity_tour_finished",
             params = mapOf(PARAM_TOUR to tour, PARAM_SKIPPED to skipped),
+        )
+
+    /**
+     * The player inserted a ready-made circuit (doc §10.12). [partsLeftOut] counts the parts
+     * the cached catalog lacked, which the insert skipped.
+     */
+    data class ElectricityCircuitInserted(val circuit: String, val partsLeftOut: Int) :
+        AnalyticsEvent(
+            name = "electricity_circuit_inserted",
+            params = mapOf(PARAM_CIRCUIT to circuit, PARAM_PARTS_LEFT_OUT to partsLeftOut),
         )
 
     /**
@@ -546,6 +556,8 @@ sealed class AnalyticsEvent(
         const val PARAM_STEP = "step"
         const val PARAM_TOUR = "tour"
         const val PARAM_SKIPPED = "skipped"
+        const val PARAM_CIRCUIT = "circuit"
+        const val PARAM_PARTS_LEFT_OUT = "parts_left_out"
 
         const val ANSWER_SHOWN = "shown"
         const val ANSWER_ALLOWED = "allowed"

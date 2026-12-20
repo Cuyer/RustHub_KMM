@@ -5,8 +5,8 @@ import shared
 /// Swift side of the shared `RemoteConfig` actual.
 ///
 /// `:shared` declares no CocoaPods dependencies, so Kotlin cannot reach
-/// FirebaseRemoteConfig directly. Kotlin owns the keys, the in-app defaults and
-/// the iOS-only pins; this type only hands Firebase's values across, mirroring
+/// FirebaseRemoteConfig directly. Kotlin owns the keys and the in-app defaults
+/// (none today); this type only hands Firebase's values across, mirroring
 /// `AnalyticsBridge`.
 ///
 /// Both modules export a type named `RemoteConfig`, so each one is spelled with

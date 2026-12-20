@@ -24,6 +24,7 @@ internal object BoardPalette {
     /** Pipes are thicker and a water blue apart from the blue wire (spec §4, water.html). */
     val Pipe = Color(0xFF3FA7D6)
     val PipeFlow = Color(0xFFE6F7FD)
+    val Spray = Color(0xFF8FD3EE)
 
     val PillFill = Color(0xFF232014)
     val PillStroke = Color(0xFF4E463B)
@@ -96,6 +97,11 @@ internal object BoardPalette {
     const val PORT_LIT_RADIUS = 9f
     const val SWITCH_LIGHT_RADIUS = 4.5f
     const val GLOW_RADIUS = 54f
+
+    /** A sprinkler's spray: drops start this far out from the rim and travel this far. */
+    const val SPRAY_GAP = 5f
+    const val SPRAY_REACH = 22f
+    const val SPRAY_DROP_RADIUS = 2.2f
 
     fun glow(tint: GlowTint): Color = when (tint) {
         GlowTint.WARM -> Color(0xFFFFD27A)

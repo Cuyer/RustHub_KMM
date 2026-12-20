@@ -30,14 +30,12 @@ import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.database.RustHubDatabase
 import pl.cuyer.rusthub.database.RustHubDatabaseConstructor
 import pl.cuyer.rusthub.domain.model.Language
-import pl.cuyer.rusthub.domain.model.electricity.ElectricityRules
 import pl.cuyer.rusthub.domain.repository.user.UserPreferencesRepository
 import pl.cuyer.rusthub.domain.usecase.FakeUserPreferencesRepository
 import pl.cuyer.rusthub.domain.usecase.electricity.CreateElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.DeleteElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.DuplicateElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.GetElectricityPlanUseCase
-import pl.cuyer.rusthub.domain.usecase.electricity.GetElectricityRulesUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityCatalogUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityPlansUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.RefreshElectricityCatalogUseCase
@@ -47,7 +45,6 @@ import pl.cuyer.rusthub.presentation.features.electricity.editor.ElectricityEdit
 import pl.cuyer.rusthub.presentation.features.electricity.editor.ElectricityPlanAutosaver
 import pl.cuyer.rusthub.presentation.features.electricity.plans.ElectricityPlansViewModel
 import pl.cuyer.rusthub.util.AppAnalytics
-import pl.cuyer.rusthub.util.RemoteConfig
 import pl.cuyer.rusthub.util.StringProvider
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -72,7 +69,6 @@ class ElectricityDependencyGraphTest {
     private val platformFakes = module {
         single<RustHubDatabase> { db }
         single { HttpClient(MockEngine { respondError(HttpStatusCode.ServiceUnavailable) }) }
-        single<RemoteConfig> { mockk { every { getString(any()) } returns "" } }
         single<AppAnalytics> { mockk(relaxed = true) }
         single<StringProvider> { mockk(relaxed = true) }
         // userPreferencesModule's binding; the editor asks it which tours were seen.
@@ -97,7 +93,6 @@ class ElectricityDependencyGraphTest {
                 koin.get<ObserveElectricityPlansUseCase>()().first().map { it.name },
             )
             assertIs<Result.Error>(koin.get<RefreshElectricityCatalogUseCase>()(Language.ENGLISH))
-            assertEquals(ElectricityRules.Default, koin.get<GetElectricityRulesUseCase>()())
             koin.get<ObserveElectricityCatalogUseCase>()
             koin.get<GetElectricityPlanUseCase>()
             koin.get<SaveElectricityPlanUseCase>()

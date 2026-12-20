@@ -15,6 +15,7 @@ import pl.cuyer.rusthub.domain.model.electricity.PlayerActionKind
 import pl.cuyer.rusthub.domain.model.electricity.SimulationClock
 import pl.cuyer.rusthub.domain.model.electricity.SimulationFrame
 import pl.cuyer.rusthub.domain.model.electricity.SimulationSpeed
+import pl.cuyer.rusthub.domain.model.electricity.StorageCatalog
 import kotlin.math.floor
 
 /**
@@ -26,8 +27,9 @@ class ElectricitySimulationSession(
     private val plan: ElectricityPlan,
     private val catalog: Map<String, ElectricityComponent>,
     private val rules: ElectricityRules,
+    private val storage: StorageCatalog = StorageCatalog.Empty,
 ) {
-    private var simulation = Simulation.create(plan, catalog, rules)
+    private var simulation = Simulation.create(plan, catalog, rules, storage = storage)
 
     /** The plan's clock, which a restart does not change: read on any thread. */
     private val clock = simulation.clock
@@ -69,7 +71,7 @@ class ElectricitySimulationSession(
 
     /** A new run of the plan from its start time, its start levels and dry weather. */
     fun restart() {
-        simulation = Simulation.create(plan, catalog, rules)
+        simulation = Simulation.create(plan, catalog, rules, storage = storage)
     }
 
     /** The run now, with the events and samples logged since the last frame. */

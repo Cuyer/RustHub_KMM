@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.presentation.features.electricity.editor
 
 import pl.cuyer.rusthub.domain.model.electricity.sync.ElectricityPlanEditGuard
 import androidx.lifecycle.ViewModelStore
+import dev.icerock.moko.resources.PluralsResource
 import dev.icerock.moko.resources.StringResource
 import io.mockk.every
 import io.mockk.mockk
@@ -20,10 +21,16 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.electricity_circuit_hbhf_alarm_name
+import pl.cuyer.rusthub.electricity_circuit_inserted
+import pl.cuyer.rusthub.electricity_circuit_parts
+import pl.cuyer.rusthub.electricity_circuit_parts_left_out
+import pl.cuyer.rusthub.electricity_circuit_wires
 import pl.cuyer.rusthub.electricity_copy_name
 import pl.cuyer.rusthub.electricity_duplicate_failed
 import pl.cuyer.rusthub.electricity_plan_removed
 import pl.cuyer.rusthub.electricity_save_failed
+import pl.cuyer.rusthub.electricity_undo
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures
 import pl.cuyer.rusthub.domain.model.UserPreferences
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
@@ -42,7 +49,6 @@ import pl.cuyer.rusthub.domain.usecase.electricity.FakeCatalogDataSource
 import pl.cuyer.rusthub.domain.usecase.electricity.FakePlanDataSource
 import pl.cuyer.rusthub.domain.usecase.electricity.FixedClock
 import pl.cuyer.rusthub.domain.usecase.electricity.GetElectricityPlanUseCase
-import pl.cuyer.rusthub.domain.usecase.electricity.GetElectricityRulesUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityCatalogUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityToursSeenUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ReadElectricityPlanUseCase
@@ -53,10 +59,8 @@ import pl.cuyer.rusthub.domain.usecase.electricity.StartElectricitySimulationUse
 import pl.cuyer.rusthub.presentation.navigation.ElectricityEditor
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
-import pl.cuyer.rusthub.domain.model.electricity.RuleKeys
+import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.util.AppAnalytics
-import pl.cuyer.rusthub.util.RemoteConfig
-import pl.cuyer.rusthub.util.RemoteConfigKeys
 import pl.cuyer.rusthub.util.StringProvider
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -95,6 +99,21 @@ class ElectricityEditorViewModelTest {
                 res === SharedRes.strings.electricity_save_failed -> "save_failed"
                 res === SharedRes.strings.electricity_plan_removed -> "plan_removed"
                 res === SharedRes.strings.electricity_duplicate_failed -> "duplicate_failed"
+                res === SharedRes.strings.electricity_circuit_inserted ->
+                    "inserted ${args[0]}: ${args[1]}, ${args[2]}"
+                res === SharedRes.strings.electricity_circuit_hbhf_alarm_name -> "HBHF alarm"
+                res === SharedRes.strings.electricity_undo -> "undo"
+                else -> "other"
+            }
+        }
+        every { strings.getPlural(any<PluralsResource>(), any(), *anyVararg()) } answers {
+            val res = firstArg<PluralsResource>()
+            val quantity = secondArg<Int>()
+            when {
+                res === SharedRes.plurals.electricity_circuit_parts -> "$quantity parts"
+                res === SharedRes.plurals.electricity_circuit_wires -> "$quantity wires"
+                res === SharedRes.plurals.electricity_circuit_parts_left_out ->
+                    "$quantity left out"
                 else -> "other"
             }
         }
@@ -107,15 +126,15 @@ class ElectricityEditorViewModelTest {
         val vm: ElectricityEditorViewModel,
         val states: List<ElectricityEditorState>,
         val events: List<UiEvent>,
-        val snackbars: List<String>,
+        val snackbarEvents: List<SnackbarEvent>,
     ) {
         val state: ElectricityEditorState get() = vm.state.value
+        val snackbars: List<String> get() = snackbarEvents.map { it.message }
         fun act(action: ElectricityEditorAction) = vm.onAction(action)
     }
 
     private fun TestScope.open(
         planId: String = "p",
-        getRules: GetElectricityRulesUseCase = GetElectricityRulesUseCase(mockk(relaxed = true)),
         guard: ElectricityPlanEditGuard = ElectricityPlanEditGuard(),
     ): Editor {
         val vm = ElectricityEditorViewModel(
@@ -130,7 +149,6 @@ class ElectricityEditorViewModelTest {
             duplicatePlan = DuplicateElectricityPlanUseCase(plans, FixedClock(700)) { "copy-1" },
             deletePlan = DeleteElectricityPlanUseCase(plans),
             observeCatalog = ObserveElectricityCatalogUseCase(catalog),
-            getRules = getRules,
             readPlan = ReadElectricityPlanUseCase(),
             startSimulation = StartElectricitySimulationUseCase(),
             // Both tours seen: these tests are about editing and running, not the tours.
@@ -143,12 +161,12 @@ class ElectricityEditorViewModelTest {
         )
         val states = mutableListOf<ElectricityEditorState>()
         val events = mutableListOf<UiEvent>()
-        val snackbars = mutableListOf<String>()
+        val snackbars = mutableListOf<SnackbarEvent>()
         val unconfined = UnconfinedTestDispatcher(testScheduler)
         backgroundScope.launch(unconfined) { vm.state.toList(states) }
         backgroundScope.launch(unconfined) { vm.uiEvent.toList(events) }
         backgroundScope.launch(unconfined) {
-            SnackbarController.events.collect { snackbars += it.message }
+            SnackbarController.events.collect { snackbars += it }
         }
         advanceUntilIdle()
         return Editor(vm, states, events, snackbars)
@@ -308,17 +326,6 @@ class ElectricityEditorViewModelTest {
         editor.act(ElectricityEditorAction.RejectionShown)
         runCurrent()
         assertNull(editor.state.rejection)
-    }
-
-    @Test
-    fun `the state carries the rules with their overrides, for the settings ranges`() = runTest {
-        store(sourceToConsumer)
-        val remoteConfig = mockk<RemoteConfig>(relaxed = true)
-        every { remoteConfig.getString(RemoteConfigKeys.ELECTRICITY_RULES) } returns
-            "{\"${RuleKeys.BRANCH_MAXIMUM_AMOUNT}\": 500}"
-        val editor = open(getRules = GetElectricityRulesUseCase(remoteConfig))
-
-        assertEquals(500.0, editor.state.rules.param(RuleKeys.BRANCH_MAXIMUM_AMOUNT))
     }
 
     @Test
@@ -498,6 +505,84 @@ class ElectricityEditorViewModelTest {
         editor.act(ElectricityEditorAction.FocusConsumed)
         runCurrent()
         assertNull(editor.state.focusElementId)
+    }
+
+    @Test
+    fun `inserting a circuit is one undo step and fits the view to it`() = runTest {
+        store(sourceToConsumer)
+        val editor = open()
+        val before = editor.state.plan!!
+        val fitBefore = editor.state.fitRequest
+
+        editor.act(ElectricityEditorAction.InsertCircuit("hbhf_alarm"))
+        runCurrent()
+
+        val added = editor.state.plan!!.elements.drop(before.elements.size).map { it.id }
+        assertEquals(4, added.size)
+        assertEquals(added.toSet(), editor.state.fitElementIds)
+        assertEquals(fitBefore + 1, editor.state.fitRequest)
+
+        editor.act(ElectricityEditorAction.Undo)
+        runCurrent()
+        assertEquals(before, editor.state.plan)
+    }
+
+    @Test
+    fun `insert circuit logs the circuit and shows the count`() = runTest {
+        store(sourceToConsumer)
+        val editor = open()
+
+        editor.act(ElectricityEditorAction.InsertCircuit("hbhf_alarm"))
+        runCurrent()
+
+        verify(exactly = 1) {
+            analytics.log(AnalyticsEvent.ElectricityCircuitInserted("hbhf_alarm", 0))
+        }
+        assertEquals(listOf("inserted HBHF alarm: 4 parts, 3 wires"), editor.snackbars)
+        assertEquals("undo", editor.snackbarEvents.single().action?.name)
+    }
+
+    @Test
+    fun `the snackbar undo takes the circuit out`() = runTest {
+        store(sourceToConsumer)
+        val editor = open()
+        editor.act(ElectricityEditorAction.InsertCircuit("hbhf_alarm"))
+        runCurrent()
+
+        editor.snackbarEvents.single().action!!.action()
+        runCurrent()
+
+        assertEquals(sourceToConsumer, editor.state.plan)
+    }
+
+    @Test
+    fun `the snackbar undo leaves a later edit alone`() = runTest {
+        store(sourceToConsumer)
+        val editor = open()
+        editor.act(ElectricityEditorAction.InsertCircuit("hbhf_alarm"))
+        runCurrent()
+        val newPart = editor.state.plan!!.elements.last().id
+        editor.act(ElectricityEditorAction.MoveElement(newPart, 5f, 5f))
+        runCurrent()
+        val moved = editor.state.plan
+
+        editor.snackbarEvents.single().action!!.action()
+        runCurrent()
+
+        assertEquals(moved, editor.state.plan)
+    }
+
+    @Test
+    fun `fit to view fits the whole plan again after an insert`() = runTest {
+        store(sourceToConsumer)
+        val editor = open()
+        editor.act(ElectricityEditorAction.InsertCircuit("hbhf_alarm"))
+        runCurrent()
+
+        editor.act(ElectricityEditorAction.FitToView)
+        runCurrent()
+
+        assertEquals(emptySet(), editor.state.fitElementIds)
     }
 
     private companion object {

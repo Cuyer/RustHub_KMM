@@ -134,7 +134,6 @@ internal val electricityViewModelModule: Module = module {
             duplicatePlan = get(),
             deletePlan = get(),
             observeCatalog = get(),
-            getRules = get(),
             readPlan = get(),
             startSimulation = get(),
             observeToursSeen = get(),
@@ -183,14 +182,13 @@ actual fun platformModule(passphrase: String): Module {
         single { InterstitialAdManager(get(), get()) }
         single { FarmingInterstitialPacingStorage(androidContext()) }
         single { ElectricityInterstitialPacingStorage(androidContext()) }
-        single { FarmingInterstitialController(get(), get(), get(), get(), get()) }
-        single { ElectricityInterstitialController(get(), get(), get(), get(), get()) }
+        single { FarmingInterstitialController(get(), get(), get(), get()) }
+        single { ElectricityInterstitialController(get(), get(), get(), get()) }
         single { BannerAdSlotManager(get()) }
         viewModel { (placement: AdPlacement) ->
             AdPlacementViewModel(
                 placement = placement,
                 getUserUseCase = get(),
-                remoteConfig = get(),
                 adsSessionCoordinator = get(),
                 adsEntitlementCoordinator = get(),
                 removeAdsAdChain = get(),
@@ -276,8 +274,6 @@ actual fun platformModule(passphrase: String): Module {
                 snackbarController = get(),
                 emailValidator = get(),
                 stringProvider = get(),
-                remoteConfig = get(),
-                connectivityObserver = get(),
                 analytics = get(),
                 integrityRemediator = get(),
             )
@@ -302,9 +298,7 @@ actual fun platformModule(passphrase: String): Module {
                 googleAuthClient = get(),
                 appleAuthClient = get(),
                 vkAuthClient = get(),
-                remoteConfig = get(),
                 stringProvider = get(),
-                connectivityObserver = get(),
                 analytics = get(),
                 integrityRemediator = get(),
             )
@@ -429,7 +423,6 @@ actual fun platformModule(passphrase: String): Module {
                 monumentSyncDataSource = get(),
                 userEventController = get(),
                 getActiveSubscriptionUseCase = get(),
-                remoteConfig = get(),
                 connectivityObserver = get(),
                 adsSessionCoordinator = get(),
                 adsEntitlementCoordinator = get(),
@@ -546,8 +539,6 @@ actual fun platformModule(passphrase: String): Module {
                 passwordValidator = get(),
                 emailValidator = get(),
                 stringProvider = get(),
-                remoteConfig = get(),
-                connectivityObserver = get(),
                 source = source,
                 analytics = get(),
             )

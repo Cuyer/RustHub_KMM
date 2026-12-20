@@ -76,7 +76,6 @@ import pl.cuyer.rusthub.ui.designsystem.AppSecureTextField
 import pl.cuyer.rusthub.ui.designsystem.AppTextButton
 import pl.cuyer.rusthub.ui.designsystem.AppTextField
 import pl.cuyer.rusthub.ui.designsystem.AuthProviderButton
-import pl.cuyer.rusthub.ui.designsystem.AuthProviderButtonsShimmer
 import pl.cuyer.rusthub.ui.designsystem.OrDivider
 import pl.cuyer.rusthub.ui.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.ui.util.rememberPlatformActivity
@@ -89,7 +88,6 @@ import pl.cuyer.rusthub.presentation.features.auth.upgrade.UpgradeState
 import pl.cuyer.rusthub.ui.util.rememberWindowSizeClass
 
 private enum class UpgradeSocialAuthSectionState {
-    Loading,
     Visible,
     Hidden,
 }
@@ -195,7 +193,6 @@ fun UpgradeAccountScreen(
                     passwordError = currentState.passwordError,
                     isLoading = currentState.isLoading,
                     loadingAuthProvider = currentState.loadingAuthProvider,
-                    isSocialAuthConfigResolved = currentState.isSocialAuthConfigResolved,
                     availableSocialAuthProviders = currentState.availableSocialAuthProviders,
                     onAction = onAction
                 )
@@ -209,7 +206,6 @@ fun UpgradeAccountScreen(
                     passwordError = currentState.passwordError,
                     isLoading = currentState.isLoading,
                     loadingAuthProvider = currentState.loadingAuthProvider,
-                    isSocialAuthConfigResolved = currentState.isSocialAuthConfigResolved,
                     availableSocialAuthProviders = currentState.availableSocialAuthProviders,
                     onAction = onAction
                 )
@@ -228,7 +224,6 @@ private fun UpgradeScreenCompact(
     passwordError: String?,
     isLoading: Boolean,
     loadingAuthProvider: AuthProvider?,
-    isSocialAuthConfigResolved: Boolean,
     availableSocialAuthProviders: ImmutableList<AuthProvider>,
     onAction: (UpgradeAction) -> Unit
 ) {
@@ -257,7 +252,6 @@ private fun UpgradeScreenCompact(
             // Social first (2026-09-02): a provider tap is the one-tap upgrade,
             // the email form is the long way and comes last.
             UpgradeSocialAuthSection(
-                isSocialAuthConfigResolved = isSocialAuthConfigResolved,
                 availableSocialAuthProviders = availableSocialAuthProviders,
                 loadingAuthProvider = loadingAuthProvider,
                 onAction = onAction,
@@ -296,7 +290,6 @@ private fun UpgradeScreenExpanded(
     passwordError: String?,
     isLoading: Boolean,
     loadingAuthProvider: AuthProvider?,
-    isSocialAuthConfigResolved: Boolean,
     availableSocialAuthProviders: ImmutableList<AuthProvider>,
     onAction: (UpgradeAction) -> Unit
 ) {
@@ -335,7 +328,6 @@ private fun UpgradeScreenExpanded(
             // Social first (2026-09-02): a provider tap is the one-tap upgrade,
             // the email form is the long way and comes last.
             UpgradeSocialAuthSection(
-                isSocialAuthConfigResolved = isSocialAuthConfigResolved,
                 availableSocialAuthProviders = availableSocialAuthProviders,
                 loadingAuthProvider = loadingAuthProvider,
                 onAction = onAction,
@@ -366,13 +358,11 @@ private fun UpgradeScreenExpanded(
 
 @Composable
 private fun UpgradeSocialAuthSection(
-    isSocialAuthConfigResolved: Boolean,
     availableSocialAuthProviders: ImmutableList<AuthProvider>,
     loadingAuthProvider: AuthProvider?,
     onAction: (UpgradeAction) -> Unit,
 ) {
     val sectionState = when {
-        !isSocialAuthConfigResolved -> UpgradeSocialAuthSectionState.Loading
         availableSocialAuthProviders.isNotEmpty() -> UpgradeSocialAuthSectionState.Visible
         else -> UpgradeSocialAuthSectionState.Hidden
     }
@@ -384,16 +374,6 @@ private fun UpgradeSocialAuthSection(
         label = "upgrade-social-auth-section",
     ) { currentState ->
         when (currentState) {
-            UpgradeSocialAuthSectionState.Loading -> {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(spacing.small),
-                ) {
-                    AuthProviderButtonsShimmer()
-                    OrDivider()
-                }
-            }
-
             UpgradeSocialAuthSectionState.Visible -> {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
@@ -561,7 +541,7 @@ private fun AuthProvider.upgradeText(): String {
     return when (this) {
         AuthProvider.GOOGLE -> stringResource(SharedRes.strings.upgrade_with_google)
         AuthProvider.VK -> stringResource(SharedRes.strings.upgrade_with_vk)
-        // Offered on iOS only (RemoteConfig keeps APPLE off the Android UI);
+        // Offered on iOS only (socialAuthProviders leaves it off Android);
         // until 2026-09-02 this branch was "", so the button drew a bare logo.
         AuthProvider.APPLE -> stringResource(SharedRes.strings.upgrade_with_apple)
         AuthProvider.LOCAL,

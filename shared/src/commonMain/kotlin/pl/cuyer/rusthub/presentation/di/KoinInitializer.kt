@@ -36,6 +36,7 @@ import pl.cuyer.rusthub.data.local.auth.AuthDataSourceImpl
 import pl.cuyer.rusthub.data.local.cache.ConsoleServerCacheDataSourceImpl
 import pl.cuyer.rusthub.data.local.cache.ServerQueryCacheDataSourceImpl
 import pl.cuyer.rusthub.data.local.electricity.ElectricityCatalogDataSourceImpl
+import pl.cuyer.rusthub.data.local.electricity.ElectricityStorageCatalogDataSourceImpl
 import pl.cuyer.rusthub.data.local.electricity.ElectricityPlanDataSourceImpl
 import pl.cuyer.rusthub.data.local.farming.CloneDataSourceImpl
 import pl.cuyer.rusthub.data.local.favourite.FavouriteSyncDataSourceImpl
@@ -82,6 +83,7 @@ import pl.cuyer.rusthub.domain.repository.auth.AuthRepository
 import pl.cuyer.rusthub.domain.repository.config.AppLimitsRepository
 import pl.cuyer.rusthub.domain.repository.electricity.ElectricityCatalogRepository
 import pl.cuyer.rusthub.domain.repository.electricity.local.ElectricityCatalogDataSource
+import pl.cuyer.rusthub.domain.repository.electricity.local.ElectricityStorageCatalogDataSource
 import pl.cuyer.rusthub.domain.repository.electricity.local.ElectricityPlanDataSource
 import pl.cuyer.rusthub.domain.repository.farming.local.CloneDataSource
 import pl.cuyer.rusthub.domain.repository.favourite.FavouriteSyncDataSource
@@ -198,14 +200,15 @@ import pl.cuyer.rusthub.domain.usecase.electricity.CreateElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.DeleteElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.DuplicateElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.GetElectricityPlanUseCase
-import pl.cuyer.rusthub.domain.usecase.electricity.GetElectricityRulesUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityCatalogUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityStorageCatalogUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ObserveBaseSegmentUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityToursSeenUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityPlansUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ReadElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.StartElectricitySimulationUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.RefreshElectricityCatalogUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.RefreshElectricityStorageCatalogUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.RenameElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.SaveElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.model.electricity.sync.ElectricityPlanEditGuard
@@ -314,6 +317,8 @@ val appModule = module {
     single { CrossbreedSolver(get()) }
     singleOf(::ElectricityCatalogClientImpl) bind ElectricityCatalogRepository::class
     singleOf(::ElectricityCatalogDataSourceImpl) bind ElectricityCatalogDataSource::class
+    singleOf(::ElectricityStorageCatalogDataSourceImpl) bind
+        ElectricityStorageCatalogDataSource::class
     single<ElectricityPlanDataSource> {
         // Lazy: the scheduler comes from the platform module and is needed only on a write.
         val scheduler = lazy { get<ElectricityPlanSyncScheduler>() }
@@ -375,8 +380,9 @@ val appModule = module {
     single { ClearClonesUseCase(get()) }
     single { SolveBreedingPlanUseCase(get()) }
     single { ObserveElectricityCatalogUseCase(get()) }
-    single { RefreshElectricityCatalogUseCase(get(), get()) }
-    single { GetElectricityRulesUseCase(get()) }
+    single { ObserveElectricityStorageCatalogUseCase(get()) }
+    single { RefreshElectricityStorageCatalogUseCase(get(), get()) }
+    single { RefreshElectricityCatalogUseCase(get(), get(), get()) }
     single { ObserveElectricityPlansUseCase(get()) }
     single { GetElectricityPlanUseCase(get()) }
     single { CreateElectricityPlanUseCase(get()) }

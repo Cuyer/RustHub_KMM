@@ -3,8 +3,10 @@ package pl.cuyer.rusthub.presentation.features.electricity.editor
 import androidx.compose.runtime.Immutable
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.persistentSetOf
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityRules
@@ -53,7 +55,9 @@ data class ElectricityEditorState(
     val focusElementId: String? = null,
     /** Counts "fit the plan to the screen" requests; the board acts on each change. */
     val fitRequest: Int = 0,
-    /** The rules the readings use, with their overrides: the element sheet's ranges. */
+    /** What the latest fit request fits: these elements, or the whole plan when empty. */
+    val fitElementIds: ImmutableSet<String> = persistentSetOf(),
+    /** The rules the readings use: the element sheet's ranges. */
     val rules: ElectricityRules = ElectricityRules.Default,
     /** Simulation mode's run, null in edit mode. */
     val simulation: SimulationUiState? = null,

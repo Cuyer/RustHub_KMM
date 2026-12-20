@@ -4,8 +4,7 @@ import androidx.compose.runtime.Immutable
 
 /**
  * Every game number the engine uses, keyed `<GameClass>.<field>` or `<shortName>.<field>`.
- * Each default cites its section of docs/electricity-planner.md; Remote Config's
- * `ELECTRICITY_RULES` corrects them through [withOverrides].
+ * Each default cites its section of docs/electricity-planner.md.
  */
 @Immutable
 data class ElectricityRules(val params: Map<String, Double>) {
@@ -13,44 +12,7 @@ data class ElectricityRules(val params: Map<String, Double>) {
     fun param(key: String): Double =
         params[key] ?: throw IllegalStateException("Missing electricity rule $key")
 
-    /**
-     * The rules with [overrides] applied, keeping only values the engine can run with: a known
-     * key and a finite value that is not negative. Zero also needs the game's own value to be
-     * zero or the key to be in [ZERO_SAFE_KEYS]: elsewhere the engine divides by the value,
-     * steps its clock by it or repeats on it, so a zero would stall or break a run.
-     */
-    fun withOverrides(overrides: Map<String, Double>): ElectricityRules =
-        copy(
-            params = params + overrides.filter { (key, value) ->
-                val gameValue = params[key]
-                gameValue != null && value.isFinite() && value >= 0.0 &&
-                    (value > 0.0 || gameValue <= 0.0 || key in ZERO_SAFE_KEYS)
-            },
-        )
-
     companion object {
-        /**
-         * Keys an override may set to zero although the game's value is above it: the engine
-         * reads each as a flag, a one-off delay, a jitter or a minimum (docs §9.5). Every other
-         * key keeps refusing zero, the safe side for a key nobody has checked; a zero history
-         * size or fresh-water ratio would break a run.
-         */
-        private val ZERO_SAFE_KEYS = setOf(
-            "water.barrel.autofillOutputs",
-            "water.catcher.small.autofillOutputs",
-            "water.catcher.large.autofillOutputs",
-            "waterpump.autofillOutputs",
-            "water.purifier.storage.autofillOutputs",
-            "powered.water.purifier.storage.autofillOutputs",
-            RuleKeys.ROOT_START_DELAY_SECONDS,
-            RuleKeys.LIQUID_TRANSFER_START_SECONDS,
-            RuleKeys.SOLAR_SUN_UPDATE_JITTER_SECONDS,
-            RuleKeys.CATCHER_COLLECT_INTERVAL_RANDOM,
-            RuleKeys.BATTERY_DISCHARGE_MINIMUM_CHARGE,
-            RuleKeys.BATTERY_OUTPUT_MINIMUM_CHARGE,
-            RuleKeys.SOLAR_DOT_MINIMUM,
-        )
-
         val Default = ElectricityRules(
             mapOf(
                 // §3.7
@@ -193,6 +155,24 @@ data class ElectricityRules(val params: Map<String, Double>) {
                 // §7.42
                 RuleKeys.SPRINKLER_CONSUMPTION_AMOUNT to 2.0,
                 "electric.sprinkler.SplashFrequency" to 1.0,
+                // §11.1
+                RuleKeys.FURNACE_FUEL_SLOTS to 1.0,
+                RuleKeys.FURNACE_INPUT_SLOTS to 2.0,
+                RuleKeys.FURNACE_OUTPUT_SLOTS to 3.0,
+                RuleKeys.LARGE_FURNACE_FUEL_SLOTS to 2.0,
+                RuleKeys.LARGE_FURNACE_INPUT_SLOTS to 5.0,
+                RuleKeys.LARGE_FURNACE_OUTPUT_SLOTS to 10.0,
+                // §11.3
+                RuleKeys.CONTAINER_SOURCE_DEPTH to 32.0,
+                RuleKeys.CONTAINER_SOURCE_MAX_FOUND to 32.0,
+                RuleKeys.CONTAINER_SOURCE_MAX_PER_STORAGE to 2.0,
+                // §11.4
+                RuleKeys.CONVEYOR_MAX_STACK_SIZE_PER_MOVE to 128.0,
+                RuleKeys.CONVEYOR_MAX_FILTER_SIZE to 30.0,
+                RuleKeys.CONVEYOR_FILTERS_MAX_READ to 60.0,
+                RuleKeys.CONVEYOR_MOVE_FREQUENCY to 5.0,
+                RuleKeys.CONVEYOR_MOVE_RANDOM_FRACTION to 0.5,
+                RuleKeys.CONVEYOR_MAX_STACKS_PER_TICK to 12.0,
             ),
         )
     }
@@ -274,6 +254,21 @@ object RuleKeys {
     const val FLUID_SWITCH_SEND_CHANGED_RESPONSE_TIMES = "FluidSwitch.sendChangedResponseTimes"
     const val OVEN_UPDATE_RATE = "BaseOven.UpdateRate"
     const val SPRINKLER_CONSUMPTION_AMOUNT = "Sprinkler.ConsumptionAmount"
+    const val FURNACE_FUEL_SLOTS = "furnace.fuelSlots"
+    const val FURNACE_INPUT_SLOTS = "furnace.inputSlots"
+    const val FURNACE_OUTPUT_SLOTS = "furnace.outputSlots"
+    const val LARGE_FURNACE_FUEL_SLOTS = "furnace.large.fuelSlots"
+    const val LARGE_FURNACE_INPUT_SLOTS = "furnace.large.inputSlots"
+    const val LARGE_FURNACE_OUTPUT_SLOTS = "furnace.large.outputSlots"
+    const val CONTAINER_SOURCE_DEPTH = "IndustrialConveyor.MaxContainerDepth"
+    const val CONTAINER_SOURCE_MAX_FOUND = "IOEntity.containerSourceMaxFound"
+    const val CONTAINER_SOURCE_MAX_PER_STORAGE = "IOEntity.containerSourceMaxPerStorage"
+    const val CONVEYOR_MAX_STACK_SIZE_PER_MOVE = "IndustrialConveyor.MaxStackSizePerMove"
+    const val CONVEYOR_MAX_FILTER_SIZE = "IndustrialConveyor.MAX_FILTER_SIZE"
+    const val CONVEYOR_FILTERS_MAX_READ = "IndustrialConveyor.changeFiltersMaxRead"
+    const val CONVEYOR_MOVE_FREQUENCY = "Server.conveyorMoveFrequency"
+    const val CONVEYOR_MOVE_RANDOM_FRACTION = "IndustrialConveyor.moveRandomFraction"
+    const val CONVEYOR_MAX_STACKS_PER_TICK = "Server.maxItemStacksMovedPerTickIndustrial"
 
     /** A per-item key, `<shortName>.<field>`. */
     fun item(shortName: String, field: String): String = "$shortName.$field"

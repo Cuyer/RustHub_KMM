@@ -6,8 +6,8 @@ and a confidence: **high** (read from code), **medium** (one reliable outside so
 catalog field), **low** (an assumption the owner's in-game check must confirm, §8).
 
 Every number the engine uses is a rule key in `ElectricityRules.Default`
-(`shared/.../domain/model/electricity/ElectricityRules.kt`). Remote Config's
-`ELECTRICITY_RULES` can correct any of them without an app release.
+(`shared/.../domain/model/electricity/ElectricityRules.kt`). A wrong number is fixed in a
+release: the app reads no Remote Config parameters (§9.5).
 
 ## 1. Sources
 
@@ -335,14 +335,17 @@ second the roots push in frame 60, at 1.0 s.
 
 `ProblemFinder` lists what the planner marks on the board: the build problems first, then each
 element's in plan order. A child's problems are its parent's (§3.10). It reads the run as it
-stands, so a consumer reads unpowered until the roots start at 1 s (§3.5).
+stands, so a consumer reads unpowered, though not underpowered, until the roots start at 1 s
+(§3.5).
 
 - **Consumers:** an element that reports its power (`logsPower`) and consumes more than 0.
   Sources, gates, batteries and containers are not consumers; the pump (§7.39) and the powered
   purifier (§7.41) are.
 - `INPUT_UNCONNECTED`: a consumer whose main power input has no wire.
-- `UNDERPOWERED`: a consumer whose main power input is wired but whose power flag is off
-  (`HasPower`, §3.2).
+- `UNDERPOWERED`: a consumer whose main power input is wired and carries power, too little
+  for its power flag (`HasPower`, §3.2). One that gets nothing is off, not underpowered: a
+  switch, a sensor or a blocker upstream may hold it off on purpose, and the readings show
+  it unpowered.
 - `NON_ROOT_SOURCE`: a Root Combiner input wired from an entity that is not a root (§7.8).
 - `NO_FLUID_SOURCE`: an element that needs water (sprinklers, purifiers) that holds none and has
   no water source upstream through water inputs. A container is a source while it holds water;
@@ -354,6 +357,7 @@ stands, so a consumer reads unpowered until the roots start at 1 s (§3.5).
 |---|---|
 | `INPUT_UNCONNECTED is reported` | an element missing from the catalog, an unwired consumer and an unwired barrel: `UNKNOWN_ELEMENT`, then `INPUT_UNCONNECTED` for the consumer |
 | `UNDERPOWERED is reported` | 4 rW into a 5 rW consumer, and a barrel under an empty barrel: `UNDERPOWERED` for the consumer only |
+| `a consumer that gets nothing is off, not underpowered` | a source, a switch left off, a consumer: no problem |
 | `NON_ROOT_SOURCE is reported` | a branch into a Root Combiner |
 | `NO_FLUID_SOURCE is reported` | a sprinkler under an empty barrel; not an unpowered purifier holding salt water, nor a sprinkler under its empty store |
 | `NOT_WORKING is reported` | a memory cell with both outputs wired back into it |
@@ -1943,6 +1947,11 @@ The planner's data layer (Plan 2). Paths under `shared/...` are in the app; path
     below 1, or fields that do not decode.
 - **Unknown enum values** (a wire colour or water source from a newer app) read as the
   field's default instead of failing the plan (`coerceInputValues` in `ElectricityPlanJson`).
+- **The shape is frozen per schema** (`PlanSchemaShapeTest`). An app edits every plan up to its
+  own `CURRENT_SCHEMA` and drops on its next save what it cannot read: an unknown field, or an
+  enum value it reads as the default. Sync carries that save to the account's other phones. So
+  a new field, or a new value of a stored enum, raises `CURRENT_SCHEMA`; Industrial 2 bumps to
+  3 if it adds any.
 - **A save is an SQL `UPDATE`, never an upsert.** An autosave that lands after the player
   deleted the plan changes nothing and reports `GONE`, so a deleted plan stays deleted.
 - **The name has one writer, rename.** A save keeps the stored name, and a rename reads and
@@ -1964,25 +1973,9 @@ The planner's data layer (Plan 2). Paths under `shared/...` are in the app; path
 
 ### 9.5 Rule overrides
 
-- **Key:** Remote Config `ELECTRICITY_RULES`, a JSON object of numbers, for example
-  `{"Engine.framesPerSecond": 60, "water.barrel.maxStackSize": 20000}`. It has no in-app
-  default; unset means no overrides.
-- **Keys** are the `RuleKeys` names or `<shortName>.<field>`. **Values** are numbers only.
-- **Dropped:** text that is not a JSON object, values that are not numbers, unknown keys,
-  values that are not finite, and negatives. Each dropped value keeps the game's own.
-  (`shared/.../domain/model/electricity/ElectricityRuleOverrides.kt` and
-  `ElectricityRules.withOverrides`.)
-- **Zero** is dropped where the game's value is above zero, because the engine divides by
-  such values, steps its clock by them or repeats on them: zero frames per second stalls the
-  clock, and a zero battery history size or fresh-water ratio breaks a run. The exceptions
-  take zero, since the engine reads each as a flag, a one-off delay, a jitter or a minimum:
-  the six `autofillOutputs` flags, `Engine.rootStartDelaySeconds`,
-  `LiquidContainer.waterTransferStartTime`, `SolarPanel.sunUpdateJitterSeconds`,
-  `WaterCatcher.collectIntervalRandom`, both battery minimum charges and
-  `SolarPanel.dot_minimum` (`ZERO_SAFE_KEYS`). A key joins that list only after the same
-  check.
-- **When they apply:** `GetElectricityRulesUseCase` reads them when a run starts, so a value
-  fetched mid-session applies to the next run.
+Removed on 2026-12-20, with every other Remote Config parameter (the owner: none is needed).
+The engine runs on `ElectricityRules.Default`, the game's own numbers; a wrong one is fixed in
+a release. `RemoteConfig` stays as a skeleton with no keys.
 
 ### 9.6 Sync
 
@@ -2023,6 +2016,41 @@ account's limit (100 plans, sent back with every answer).
   it when the phone is offline, the last attempt failed or the server refused the plan; a
   phone and "Only on this phone" when the account is at its limit.
 - **Privacy:** Crashlytics and analytics get plan ids and counts, never plan content.
+
+### 9.7 Storage lists
+
+The industrial parts' data (Industrial 1): the containers a Storage Adaptor fits, and every
+item with its stack size and category.
+
+- **Endpoint:** `GET api.rusthub.me/items/storage?language=…`, served by `getStorageItems` in
+  `thedome/.../services/ItemsService.kt`. One response holds both lists:
+  - `containers`: every item document with `schema_version` 2 whose
+    `storage.storage_adaptor` is true, with its slots and adaptor sockets;
+  - `items`: every item document with `schema_version` 2, with its stack size and
+    categories.
+  - Names as in §9.1. Each language's response is cached in memory for an hour, as the io
+    list is, and `utils/RateLimiting.kt` lists the path with the public reads.
+- **Mapping** (`shared/.../data/network/electricity/mapper/ElectricityStorageMapper.kt`):
+  - a container drops out without a short name or without slots; a missing socket count
+    reads as 1;
+  - an item drops out without a short name; a stack size below 1 reads as 1, so a container
+    can always hold it;
+  - the category is the item's first thedome category under the game's `ItemCategory` name,
+    which conveyor filters store (§11.4): `Weapons` → `Weapon`, `Ammo` → `Ammunition`,
+    `Clothes` → `Attire`, `Tools` → `Tool`, `Components` → `Component`, the rest as they are.
+    A category the game does not have reads as none.
+  - Of two rows with one short name, the first wins.
+- **Cache** (database version 39): `electricityContainerEntity` and `electricityItemEntity`,
+  one row per short name with a JSON payload, as in §9.3. A refresh replaces both tables in one
+  transaction, so an open editor never sees one list swapped and not the other.
+- **Refresh:** after each successful catalog swap (§9.3), `RefreshElectricityCatalogUseCase`
+  refreshes the storage lists too (`RefreshElectricityStorageCatalogUseCase`), Polish asking
+  for English. Its result never fails the catalog refresh: the planner works without the
+  lists, and only the industrial parts wait for them. An answer with no containers or no
+  items keeps the old copy and is an error, as for the catalog.
+- **Without the lists** (before the first download, or a backend without the endpoint): a
+  container builds as an unknown element (§11.2), and a filter's item matches nothing
+  (§11.4).
 
 ## 10. Editor
 
@@ -2094,8 +2122,8 @@ changes. This section covers what it reads and how; simulation mode comes with P
   - A refusal is shown as one line under the board and cleared after 3 s.
 - **Settings** (`ElementSettingsSpec.kt`): the element sheet offers only the settings the
   type's entity reads, within the ranges and clamps that entity uses (§7). Ranges come from
-  the rules with their Remote Config overrides (§9.5), which the editor state carries. The
-  timer has no range in the game (§7.16); the sheet keeps it to 1–86 400 s.
+  the rules, which the editor state carries. The timer has no range in the game (§7.16); the
+  sheet keeps it to 1–86 400 s.
 - **Undo** (`EditHistory.kt`): 50 steps, in memory for one editor session.
   - A whole drag is one step: the board keeps the live position and sends one
     `MoveElement` at the drop.
@@ -2129,8 +2157,13 @@ changes. This section covers what it reads and how; simulation mode comes with P
     spread evenly left to right in catalog order (`portPosition`).
   - A port the catalog no longer lists sits on the rim's fallback point, so its wire still
     draws and shows `UNKNOWN_PORT`.
-- **Wires** are quadratic curves from output to input (`wireCurve`). Power wires take their
-  colour (§6); water pipes are thicker and have none.
+- **Wires** are cubic curves from output to input (`wireCurve`): each leaves its output
+  straight down and enters its input from straight above, its ends reaching out by 0.4 of
+  its length, within 40 and 120 board units. A wire that met its port from the side ran
+  across the port beside it and seemed to share it. A wire up into an input above its
+  output, and within that reach to either side, loops out to the side it heads to (right
+  when straight up), not back through its parts. Power wires take their colour (§6); water
+  pipes are thicker and have none.
 - **Hits:** a port or a wire is hit within 24 dp on screen, whatever the zoom; the nearer of
   a port and the node's centre wins a press.
 - **Culling:** nodes, labels and wires outside the view are not drawn (`isVisible`). Fit to
@@ -2160,6 +2193,10 @@ changes. This section covers what it reads and how; simulation mode comes with P
   - **Switch light:** a part whose sheet offers "Switched on" (Switch, Smart Switch, Fluid
     Switch & Pump, Small Generator) shows a light at its node's 3 o'clock, which no socket
     takes: green when the reading says on, grey when off, the start setting before a reading.
+  - **Sprinkler spray:** a sprinkler the engine has On sprays: six jets fan over the top and
+    the sides, clear of its label, each with three drops that leave the rim, travel 22 units
+    and fade, stepping with the flow phase (`sprayFrames`, `isSpraying`). The spray draws
+    over the wires and under the pills and nodes; the board animates while one sprays.
   - **Lamp glow:** a lamp whose reading is powered and that receives power glows in its
     tint: warm (the chandelier and most lamps), cool (fluorescent, strobe), red, green or
     blue (the industrial wall lights, the siren red), amber (flasher) or pink (neon signs).
@@ -2171,8 +2208,9 @@ changes. This section covers what it reads and how; simulation mode comes with P
     Out", a name every power output shares, so a name rule cannot mark it.
 - **Values** (`NodeValues.kt`): under each node, the first that applies: the water it makes
   or uses, a store's level (with a battery's trend), what a source generates, what a
-  consumer gets of what it needs, else what it passes on. A wire's pill shows rW, or ml/min
-  for a pipe, and turns red when a problem names the wire. An element whose item left the
+  consumer gets of what it needs, else what it passes on, in ml/min for a part whose every
+  output is a pipe (a fluid splitter showed "12 rW" before). A wire's pill shows rW, or
+  ml/min for a pipe, and turns red when a problem names the wire. An element whose item left the
   catalog draws as "unknown element", keeps its wires, and has no readings.
 
 ### 10.5 Gestures
@@ -2250,9 +2288,10 @@ changes. This section covers what it reads and how; simulation mode comes with P
     Logic;
   - generators, batteries and routing (branch, splitter, root combiner, blocker) are Power;
   - everything else is Consumers.
-- **Tabs:** Test comes last. The tabs take their natural width and scroll sideways, since
-  five equal tabs do not fit a phone in every language. The Test tab says in one line that
-  its parts cannot be obtained in the game.
+- **Tabs:** Circuits comes first (§10.12) and holds ready-made circuits, never a part; the
+  palette still opens on Power. Test comes last. The tabs take their natural width and
+  scroll sideways, since six equal tabs do not fit a phone in every language. The Test tab
+  says in one line that its parts cannot be obtained in the game.
 - **Order and search:** by category, then by name. A search matches the name, ignoring case
   and surrounding spaces, across every category.
 - **Power pill:** a bolt and the draw in rW mark parts with an electric input that consume
@@ -2277,18 +2316,14 @@ changes. This section covers what it reads and how; simulation mode comes with P
 - **The port bubble** is visual only: screen readers hear port names from the board's port
   nodes.
 
-### 10.8 Base and the flag
+### 10.8 Base
 
-- **The flag:** `ELECTRICITY_PLANNER_ENABLED` (Remote Config) defaults to on in every build
-  since the release of 2026-12-16 (`RemoteConfig.android.kt`, `RemoteConfig.ios.kt`); a
-  console value of `false` still turns it off. The shell reads it
-  once (`NavigationRoot.kt`), so a fetch mid-session never swaps the bar.
-- **The bar** (`BottomNavItem.kt`): with the flag on, Base takes Farming's place. Its
-  Electricity | Farming switch (`BaseHeader.kt`) sits above both segments' content.
+- **No flag:** `ELECTRICITY_PLANNER_ENABLED` was removed on 2026-12-20 with every other Remote
+  Config parameter; the planner had been on in every build since 2026-12-16.
+- **The bar** (`BottomNavItem.kt`): Base takes Farming's place. Its Electricity | Farming
+  switch (`BaseHeader.kt`) sits above both segments' content.
   - The segments are the top-level keys `ElectricityPlans` and `FarmingCalculator`. They
     replace each other on the top-level stack, so Back never steps between segments.
-  - Both stacks exist whatever the flag says, so the set of stacks never depends on Remote
-    Config.
   - The segment shown last is stored (`base_segment_farming` in the user preferences) and
     opens next time; the first visit opens Electricity.
 - **Farming is unchanged:** its content, clones, analytics names and `screen_view` stay as
@@ -2312,7 +2347,9 @@ changes. This section covers what it reads and how; simulation mode comes with P
     seconds, so a tap or a restart waits for one turn, not for a whole merged tick.
 - **The board acts on taps.** A tap on a part that takes a player action toggles it (switch,
   sensor, generator) or presses it (button, timer, target, storage monitor). A tap elsewhere
-  does nothing; a hold on a port still names it. Simulation mode offers no add, delete,
+  (bare board, a wire, any other part) folds the phone's open panel into its capsule, as a tap
+  on bare board closes a sheet in edit mode; the side panel on a wide screen stays. A hold on
+  a port still names it. Simulation mode offers no add, delete,
   rewire, settings, undo or redo, so nothing can end the run by an edit. Moving an element is
   allowed: the run goes on and the move is saved.
 - **The panel** (expanded, collapsible to a capsule, or in the side panel on wide screens):
@@ -2351,9 +2388,9 @@ changes. This section covers what it reads and how; simulation mode comes with P
   is not an editor is leaving (`leftElectricityEditor`). Editor over editor, as a duplicate
   opens, is not. Deleting the plan returns to the list, so it is leaving.
 - **Not resumed:** a change while the app is not resumed consumes the arm without showing.
-- **Pacing** (`InterstitialPacingPolicy`, shared with Farming): Remote Config
-  `ADS_ELECTRICITY_ENABLED` (default on, both platforms), `ADS_ELECTRICITY_MIN_INTERVAL_MINUTES`
-  (10), `ADS_ELECTRICITY_MAX_PER_DAY` (3) and `ADS_ELECTRICITY_FREE_SESSIONS` (0). The cooldown
+- **Pacing** (`InterstitialPacingPolicy.DEFAULT`, shared with Farming): on for both platforms,
+  10 minutes between any two interstitials, 3 a day, no free sessions. These were Remote
+  Config keys until 2026-12-20. The cooldown
   counts the other feature's last show too, so the planner and Farming never show back to
   back; each daily cap counts only its own shows.
 - **Storage:** Android DataStore `electricity_interstitial_pacing` (`completed_sessions`,
@@ -2392,3 +2429,593 @@ changes. This section covers what it reads and how; simulation mode comes with P
 - **Automated runs** (`isAutomatedRun()`: store screenshots, benchmarks) never show it.
 - **Analytics:** `electricity_tour_finished` with `tour` (`editor` / `simulation`) and
   `skipped`.
+
+### 10.12 Circuits
+
+- **What:** eleven ready, wired circuits on the palette's first tab, eight for power and
+  three for water (`ElectricityCircuits.all`, bundled data: parts, positions, settings and
+  wires by the catalog's English port names). A card shows up to four of its parts' icons,
+  the name, one line on what it does and how many parts it has, with "N parts missing" when
+  the cached catalog lacks some. While the tab is open the search matches circuit names.
+- **Preview:** a tap opens it in place of the palette: the circuit drawn read-only with the
+  board's own drawing, fitted whole into 280 dp, below the board's smallest scale when a
+  circuit is too tall for it (`circuitPreviewTransform`), "What it does", the parts with
+  counts and power pills (a part the catalog lacks is greyed, "Not in the catalog"), and
+  "Insert into the plan".
+- **Insert** (`CircuitInsert.insert`, `ElectricityEditorAction.InsertCircuit`):
+  - the circuit's top-left lands `CircuitInsert.GAP` (250 board units) right of the plan's
+    rightmost element, level with its topmost; an empty plan gets it at the origin;
+  - new ids continue after the highest in use (`e8` after `e7`);
+  - each part starts with its defaults (`ElementSettingsSpec.defaults`) plus the circuit's
+    overrides (switched on, branch amount, timer length, start level, water source);
+  - a part the catalog lacks is left out with its wires, and the snackbar says how many;
+    an insert that would add nothing does nothing;
+  - it is one undo step, refused in simulation mode like any edit;
+  - the sheet closes and the view fits the new parts only
+    (`ElectricityEditorState.fitElementIds`); Fit to view fits the whole plan again;
+  - the snackbar ("Inserted “Night lights”: 6 parts, 6 wires.") offers Undo while the plan
+    is still the one the insert made, by identity, so it never takes back a later edit;
+  - analytics: `electricity_circuit_inserted` with `circuit` and `parts_left_out`.
+- **The circuits**, each checked in the engine by `CircuitClaimsTest`:
+
+| id | Parts | What it does, as tested | Test |
+|---|---|---|---|
+| `night_lights` | Large Solar Panel, Branch, Small Battery, Blocker, Ceiling Light ×2 | Off at 14:00, on at 22:00 and 04:00: by day the branch holds the blocker shut. | `night lights stay off by day and come on after dark` |
+| `solar_battery` | Large Solar Panel ×2, Root Combiner, Medium Battery, Splitter, Ceiling Light ×2 | Lights on at 23:00 and at 05:00. | `solar battery keeps the lights on through the night` |
+| `turret_defense` | Wind Turbine, Large Battery, Branch (25), SAM Site, Splitter, Auto Turret ×2 | All three powered after ten minutes. | `turret defense powers both turrets and the sam site` |
+| `hbhf_alarm` | Large Solar Panel, Small Battery, HBHF Sensor, Siren Light | Off; on once the sensor is triggered. | `hbhf alarm lights the siren when triggered` |
+| `pad_trap` | Small Generator (on), Pressure Pad, Tesla Coil | Off; on while the pad is pressed. | `pad trap fires the coil while the pad is pressed` |
+| `button_toggle` | Small Generator (on), Splitter, Button, Memory Cell, Ceiling Light | A press turns it on, the next off. | `one button toggles the light on and off` |
+| `timer_light` | Small Generator (on), Splitter, Button, Timer (30 s), Ceiling Light | On after a press, off 31 s later. | `timer light stays on for thirty seconds` |
+| `smart_lights` | Large Solar Panel, Medium Battery, Smart Switch, Splitter, Ceiling Light ×3 | Off; on once the switch is toggled. | `smart lights come on when the switch is toggled` |
+| `farm_sprinklers` | Large Water Catcher (half full), Fluid Splitter, Sprinkler ×3 | All three spray after 10 s, with no power anywhere. | `farm sprinklers spray from the catcher` |
+| `sea_water` | Small Generator (on), Splitter, Water Pump (salt water), Powered Water Purifier, Water Barrel | After 5 min the barrel holds fresh water. | `sea water fills the barrel with fresh water` |
+| `sprinkler_switch` | Small Generator (on), Switch, Water Barrel (full), Fluid Switch, Sprinkler ×2 | Dry until the switch is flipped; both spray 3 s later. | `sprinklers wait for the switch` |
+
+- **If the engine contradicts a claim,** the circuit is fixed, never the test.
+- **Every circuit runs clean:** no problem at 12:00 plus 2 s, 14:00, 22:00 or 04:00
+  (`every circuit runs without problems`). Parts that a switch, a sensor or a blocker holds
+  off are off, not underpowered (§3.11).
+- **Layout** (`CircuitLayoutTest`): every wire runs down the board, an input at least a node
+  radius below its output; no wire passes within a node radius plus 8 of a part it does not
+  join; parts keep four node radii apart. The palette's light is the Ceiling Light, the one
+  players use most.
+
+---
+
+## 11. Industrial
+
+Stage 1 of the industrial parts (spec `2026-12-20-electricity-circuits-and-industrial-design.md`,
+part B): items move between containers through pipes, as the game moves them.
+
+- **In scope:** the Industrial Conveyor, Splitter, Combiner and Storage Adaptor, over the Wood
+  Storage Box, Large Wood Box, Furnace and Large Furnace.
+- **Stage 2:** smelting (a furnace holds items but never cooks them), the Industrial Crafter
+  and the Hopper.
+- **Shape:** as in §7, each subsection ports one game class: the rule with the members it
+  comes from, the planner's choices, the rule keys and a golden table whose rows are tests.
+- **Item facts:** stack sizes and categories come from the storage lists (`GET
+  /items/storage`, cached in Room next to the catalog) and reach the run with the catalog. An
+  item the lists do not know stacks to one and has no category.
+- **The container node:** a container element is one node of the run: its Storage Adaptor over
+  its item container (§11.2).
+- **Never split:** the game spreads a long transfer over frames once it exceeds
+  `industrialFrameBudgetMs`. That is server load, not a rule, so the planner finishes every
+  transfer in its frame (§11.6).
+
+### 11.1 `ItemContainer`
+
+One container's slots, stacking and acceptance: `ItemContainer`, `Item.MoveToContainer`,
+`Item.CanStack`, `Item.MaxStackable` and `BaseOven`.
+
+- **Rule:**
+  - *Slots:* the storage list's `slots`.
+  - *Stacking:* a stack holds one item, up to its `stackable`. `MaxStackable` would lower that
+    to the container's `maxStackSize`, which is 0 (no limit) for these four. An item whose
+    stack size is 1 never stacks (`CanStack`).
+  - *A conveyor's insert* (`IndustrialConveyor.RunConveyor` with `Server.industrialAllowQuickMove`
+    true, its default): `ItemContainer.QuickIndustrialPreCheck` looks for a partial stack of the
+    item in the slot range, in `itemList` order, the order the stacks entered the container.
+    It tops that one up with as much as fits, and the rest stays in the source. With no partial
+    stack, the whole amount goes to the first free slot of the range that the container
+    accepts the item in (`MoveToContainer` to slot `j`, `CanMoveTo`, `ItemFilter`). Full stacks
+    and other items' slots are skipped. One insert fills one slot.
+  - *Ovens:* fuel, input and output slots in that order (`_inputSlotIndex = fuelSlots`,
+    `_outputSlotIndex = _inputSlotIndex + inputSlots`). `GetAllowedSlots` sends the fuel item
+    (`IsBurnableItem`: burnable and the oven's `fuelType`) to the fuel slots, an output
+    (`IsOutputItem`: something the oven makes, or the fuel's byproduct) to the output slots and
+    a material input (`IsMaterialInput`: cookable at the oven's temperature) to the input slots.
+    It refuses anything else. `ItemFilter` refuses outputs only from a player, so a conveyor
+    may place them.
+- **Planner:**
+  - `ItemContainer.insert` is one conveyor insert into one slot, and never puts more than a
+    stack there. The game would place an oversized item whole into a free slot, but a
+    conveyor never hands it more than a stack (§11.4).
+  - `OvenAccept` replaces the temperature test with the spec's stage 1 list. It is low
+    confidence: the game cooks more (empty cans, for example), and stage 2 replaces the list
+    with catalog data.
+
+    | Slots | Items |
+    |---|---|
+    | Fuel | Wood |
+    | Input | Metal Ore, Sulfur Ore, High Quality Metal Ore |
+    | Output | Metal Fragments, Sulfur, High Quality Metal, Charcoal |
+
+  - *Oven slot counts:* the prefab sets `fuelSlots`, `inputSlots` and `outputSlots`. The
+    industrial slot ranges give two of the three:
+    - Furnace: `InputSlotRange` (0, 2) holds the fuel and input slots, `OutputSlotRange` (3, 5)
+      the output. 1 + 2 + 3 matches the storage list's 6 slots.
+    - Large Furnace: (0, 6) holds 7 fuel and input slots, (7, 16) holds 10 output slots. 7 + 10
+      matches the list's 17. The split of the 7 into 2 fuel and 5 input slots comes from
+      RustClash's item page.
+    - Ranges past the container's slot count are cut at it.
+  - *Start contents* (`ElementSettings.contents`) load in list order, each stack checked on its
+    own:
+    - a slot below 0 or at or past the slot count is skipped;
+    - a second stack in one slot is skipped;
+    - an amount of 0 or less is skipped;
+    - an amount above the item's stack size is clamped to it;
+    - an item the container refuses in that slot is skipped.
+  - *Fill:* used slots × 100 / slots, rounded down, so 100 means every slot is used.
+
+| Key | Value | Source | Confidence |
+|---|---|---|---|
+| `furnace.fuelSlots` | 1 | `BaseOven.InputSlotRange` (0, 2), storage list 6 slots | medium |
+| `furnace.inputSlots` | 2 | `BaseOven.InputSlotRange` (0, 2) | medium |
+| `furnace.outputSlots` | 3 | `BaseOven.OutputSlotRange` (3, 5) | medium |
+| `furnace.large.fuelSlots` | 2 | RustClash item page | low |
+| `furnace.large.inputSlots` | 5 | `InputSlotRange` (0, 6) less the fuel slots | low |
+| `furnace.large.outputSlots` | 10 | `OutputSlotRange` (7, 16), storage list 17 slots | medium |
+
+| Test | Expected |
+|---|---|
+| `an item stacks onto its own stack before taking a free slot` | 500 Wood in slot 3; insert 100 Wood over every slot: slot 3 holds 600, slot 0 stays empty |
+| `a full stack spills into the next free slot in range` | 1 000 Wood in slot 0; insert 100 Wood: slot 1 holds 100 |
+| `insert stops at the end of the range and returns what fit` | Stones in slot 0, 950 Wood in slot 1; insert 100 Wood over 0–1: 50 moved; again: 0 |
+| `topping up a stack leaves the rest with the caller` | 950 Wood in slot 1; insert 100 Wood over every slot: 50 moved, slot 2 stays empty |
+| `the stack that entered first is topped up first` | 100 Wood loaded into slot 5, then 100 into slot 2; insert 10: slot 5 holds 110 |
+| `a furnace takes wood only in its fuel slot` | Wood allowed in 0–0; insert lands in slot 0; with slot 0 full, insert over 0–2 moves 0 |
+| `a furnace takes ore only in its input slots and refuses stones` | the three ores allowed in 1–2, Stones refused; insert Metal Ore lands in slot 1 |
+| `a furnace takes metal fragments only in its output slots` | Metal Fragments and Charcoal allowed in 3–5; insert over 0–2 moves 0, over 0–5 lands in 3 |
+| `a large furnace has two fuel, five input and ten output slots` | Wood 0–1, Metal Ore 2–6, Metal Fragments 7–16 |
+| `an item the list does not know stacks to one` | stack size 1; insert 5 twice: 1 in slot 0, 1 in slot 1 |
+| `fill counts used slots of all slots` | 3 stacks in 18 slots: 3 used, fill 16; one removed: 2 used |
+| `start contents that do not fit are skipped or clamped` | a furnace loaded with each case above holds 1 000 Wood in 0 and 50 Metal Ore in 1 |
+| `a copy holds the same stacks and moves on its own` | a copy topped up leaves the original as it was, and keeps the entry order |
+
+### 11.2 `IndustrialStorageAdaptor` and the container node
+
+`box.wooden`, `box.wooden.large`, `furnace` and `furnace.large`, each built from the
+`storageadaptor` row (1 rW).
+
+- **Rule:**
+  - *Power:* it consumes `ConsumptionAmount` (the catalog's 1 rW) from Power In and passes the
+    rest on: `GetPassthroughAmount` is `GetCurrentEnergy()` on every output, undivided. Items
+    move without power: only sorting (`RequestSort`) checks `IsPowered`, and conveyors never
+    ask.
+  - *Slot ranges* (`IIndustrialStorage`): `InputSlotRange` is where conveyors put items and
+    `OutputSlotRange` where they take them from. The adaptor asks its parent. An oven answers
+    with its own ranges (`BaseOven.InputSlotRange` and `OutputSlotRange`: fuel and input slots
+    in, output slots out, §11.1). Plain storage gets every slot both ways (`0..capacity-1`).
+- **Planner:**
+  - A container element is one node: the adaptor, whose `container` is the parent's
+    `ItemContainer` (§11.1), loaded with the element's start contents when the run is built.
+    A restart builds the run again, so it reloads them.
+  - Each container part is the `storageadaptor` row under the container's short name, name and
+    icon (`IndustrialParts.containerComponents`). With no adaptor row in the catalog there are
+    no container parts.
+  - `ioType` is Industrial, the row's first port, and the main power input is Power In
+    (`mainPowerInput`). *Low confidence:* the prefab value is not in the decompiled code, but
+    the code points to Industrial. `UpdateFromInput` hands an input of another type to
+    `IOStateChanged`, where the adaptor keeps Power In itself (`cachedPassthroughPower`, read
+    back by `GetCurrentEnergy`) and the conveyor sets its own energy; infinite power feeds the
+    main power slot of entities in the Industrial queue. §11.8.8 settles it in game.
+  - An industrial slot never carries power (`UpdateFromInput` ignores it), so by default an
+    entity whose `ioType` is Industrial has no main power input; the conveyor and the adaptor
+    name Power In. The Industrial Splitter and Combiner, plain IO entities in the game, so show
+    no power problem.
+  - The problem finder skips containers: an unpowered container still moves items.
+  - A container that the storage lists do not know builds as an unknown element, and the rest
+    of the run goes on.
+  - Sorting (`SortSettings`) is left out.
+- **Allow-list** (`IndustrialParts.containers`):
+
+  | Containers | Game class | Slot ranges |
+  |---|---|---|
+  | Wood Storage Box, Large Wood Box | `StorageContainer` | every slot both ways |
+  | Furnace, Large Furnace | `BaseOven` | fuel and input in, output out (§11.1) |
+
+  Lockers wait: `Locker.GetIndustrialSlotRange` picks the slots from where the adaptor sits on
+  the locker, which a plan does not record. Drop boxes wait too, for their own slot rules: in
+  through the drop slot, out from every slot. So does every other adaptor container.
+
+Slots: the container node has inputs 0 `Industrial In` and 1 `Power In`, outputs 0 `Industrial
+Out` and 1 `Passthrough`. The Industrial Splitter has input 0 `Industrial In` and outputs 0–2
+`Industrial Out 1`–`3`; the Industrial Combiner inputs 0–2 `Industrial In 1`–`3` and output 0
+`Industrial Out`. No keys.
+
+| Test | Expected |
+|---|---|
+| `the adaptor needs 1 rW and passes the rest through` | 100 rW into Power In, both outputs wired: the box takes 1 and its Passthrough sends 99 |
+| `an adaptor on a box offers every slot both ways` | Wood Storage Box: in 0–17, out 0–17 |
+| `an adaptor on a furnace takes in through fuel and input and gives out from its outputs` | Furnace: in 0–2, out 3–5; Large Furnace: in 0–6, out 7–16 |
+| `a container without storage data is unknown and the rest still runs` | no storage lists: the furnace is an unknown element, the source still powers its consumer |
+| `a container starts with its start contents` | the element's contents are in its container |
+| `an unpowered container is no problem` | a box with nothing on Power In reports no problem |
+| `industrial splitters and combiners take no power` | both build, with no main power input and no problem |
+
+### 11.3 `FindContainerSource`
+
+`IOEntity.FindContainerSource(found, depth, input, ignoreList, parentId, stackSize)` lists the
+storages a conveyor reaches through pipes. A conveyor walks its inputs for sources (`input`
+true, stack size 0) and its outputs for destinations (`input` false, stack size
+`MaxStackSizePerMove`), each walk with a fresh ignore list and a depth of 32.
+
+- **Rule:**
+  - It returns at once when `depth` is 0 or `found` holds 32 or more. The count is checked only
+    when a call starts, so one call's later slots may still add past 32.
+  - Walking outputs, the stack size is divided by the entity's industrial outputs, connected
+    or not; walking inputs, by 1.
+  - For each industrial slot on the walked side whose pipe leads to an entity not on the ignore
+    list:
+    - a storage (`IIndustrialStorage`) is added with the divided stack size, unless `found`
+      already holds it twice (`GetExistingCount`);
+    - anything else goes on the ignore list;
+    - the walk goes on into it with `depth - 1` and the divided stack size, unless it is a
+      conveyor, or a storage that is not an adaptor. It goes on into adaptors whether they were
+      added or not.
+- **Planner:**
+  - The parent index and sibling count the game also records are left out: the conveyor never
+    reads them.
+  - In stage 1 every storage is an adaptor with one industrial input and one output, and each
+    slot takes one pipe, so in practice a storage is found at most once. The twice rule is for
+    storages with more industrial slots (the Industrial Crafter, stage 2); its test uses a
+    synthetic one.
+
+| Key | Value | Source | Confidence |
+|---|---|---|---|
+| `IndustrialConveyor.MaxContainerDepth` | 32 | `MaxContainerDepth`, the walk's `depth` | high |
+| `IOEntity.containerSourceMaxFound` | 32 | `FindContainerSource`, `found.Count >= 32` | high |
+| `IOEntity.containerSourceMaxPerStorage` | 2 | `GetExistingCount(storage) < 2` | high |
+
+| Test | Expected |
+|---|---|
+| `a conveyor finds the box on its input pipe` | a box into the conveyor's Industrial Input: the inputs walk finds it, stack size 0 |
+| `a splitter divides the stack size by its industrial outputs` | conveyor, splitter, boxes on two of its three outputs: both found with 128 / 3 = 42 |
+| `the walk passes combiners and splitters and stops at a conveyor` | conveyor, combiner, splitter, box A, and a second conveyor before box B: A only |
+| `a storage is found at most twice` | a synthetic storage on all three splitter outputs: found twice |
+| `the walk stops at depth 32 and at 32 storages` | box, combiner, box, … in a chain: 16 found; a splitter with a chain of 31 boxes and two more boxes: 33 found |
+| `a pipe loop ends and follows the code` | conveyor, combiner, splitter, box A, box B, the splitter's second output back into the combiner: A and B, each 42 |
+
+### 11.4 `IndustrialConveyor`
+
+`industrial.conveyor` (1 rW): every 5 s while it is on, it moves stacks from the storages on its
+Industrial Input pipe to the storages on its Industrial Output pipe (§11.3), through its
+filters.
+
+- **Rule:**
+  - *Power and On* (`IOStateChanged`, `SetSwitch`):
+    - Power In decides the powered flag (`Reserved8`): input at least `ConsumptionAmount` and
+      above 0. `UpdateHasPower` is empty, so no other input touches it. The energy becomes
+      Power In's input.
+    - An on conveyor that loses power remembers it (`wasOnWhenPowerLost`) and turns off once
+      the input is 0. When power comes back, one that was on turns on again.
+    - Turn On turns a powered conveyor on, and Turn Off turns it off, each when its input is
+      above 0.
+    - Turn On and Turn Off are not of `ioType` (Industrial, §11.2), so `UpdateFromInput` hands
+      them to `IOStateChanged` and they never change the energy: Passthrough and the filter
+      outputs follow Power In alone. With an Electric `ioType` they would set the energy to
+      their own input, and Passthrough would read 0 after a pulse; §11.8.8 tells the two apart
+      in game.
+    - `SetSwitch` sets On, clears Filter Pass, Filter Fail and the active buffers, and turning
+      off forgets the last filter state.
+  - *Moves* (`OnFlagsChanged`, `ScheduleMove`, `RunJob`):
+    - Turning on starts `InvokeRandomized(ScheduleMove, f, f, f × 0.5)` with f =
+      `Server.conveyorMoveFrequency`, and turning off cancels it.
+    - Facepunch's `InvokeHandlerBase` (decompiled with the server) runs the first call after
+      exactly f. Each repeat's due time moves by `Random.Range(-f × 0.5, f × 0.5)`, so moves
+      come 2.5 to 7.5 s apart, 5 s on average.
+    - `ScheduleMove` queues the conveyor on the industrial queue (§11.6), which runs
+      `RunConveyor`. `RunConveyor` checks neither power nor On.
+  - *`RunConveyor`:*
+    1. Sources and destinations come from `FindContainerSource` over the inputs and the
+       outputs (§11.3), found again whenever the pipes change.
+    2. `CheckIfAnyInputPassesFilters` (below) says whether anything may move. If not, the
+       filter outputs switch to Filter Fail, unless that was already the last state, and the
+       run ends.
+    3. *The pass list:* every stack in a source's output slot range, in `itemList` order,
+       once even when its storage was found twice.
+       - With no filters, every stack passes.
+       - Any and All take a stack that `FilterHasItem` finds: item filters first, then
+         category filters, and the first filter for an item or a category wins.
+       - Except takes a stack it does not find.
+       - When nothing passes, the run ends without touching the filter outputs.
+    4. *Each destination* in walk order, then each listed stack in order:
+       - It skips a stack already in this destination or no longer in its source (one moved
+         whole earlier in the run).
+       - It skips when every slot of the destination is used (`IsFull`) and the item does not
+         stack or has no partial stack there (`HasAnyWithSpace`).
+       - Any and All, item filter with Max in destination: it skips, and marks Max reached,
+         when the destination's input range already holds Max of the item.
+       - *The amount* is `Min(MaxStackSizePerMove, stack size) / destinations found`, rounded
+         down. The count is the length of the found list. The walk's divided stack size
+         (§11.3) is computed but never read here.
+       - Any and All with Keep in source: at most the source's total of the item in its output
+         range, less Keep. A category filter counts the category over the destination's input
+         range numbers, applied to the source container, as decompiled. 0 or less skips the
+         stack.
+       - A stack of one, or an amount of 0 while items remain, moves 1.
+       - Any and All with Buffer: at most what the filter's active buffer has left, 0 without
+         one.
+       - Any and All with Max in destination: at most Max less what the destination's input
+         range holds of the item (or the category). 0 or less marks Max reached.
+       - At most the stack's amount; 0 skips.
+       - *The insert* (§11.1): a destination that takes none skips the stack
+         (`QuickIndustrialPreCheck`). What moved leaves the source and comes off the filter's
+         active buffer.
+    5. `maxItemStacksMovedPerTickIndustrial` is checked against a counter that starts at 0 for
+       each stack, and a stack moves at most once per destination. The cap of 12 never binds.
+    6. When nothing moved and Max was reached, the run counts as nothing passing. If that
+       differs from the last state, `UpdateFilterPassthroughs` sets Filter Pass when something
+       passes and Filter Fail when nothing does.
+  - *`CheckIfAnyInputPassesFilters`:*
+    - With no filters: true when any source holds a stack in its output range.
+    - Otherwise each filter in turn, over each source's output-range stacks (`FilterMatches`,
+      inverted in Except mode):
+      - Buffer above 0: it counts the matching items. It passes when the filter still has an
+        active buffer, or when the count reaches Buffer plus Keep. In Any and Except that
+        starts an active buffer of Buffer.
+      - Keep above 0: it passes when one source holds more than Keep plus Buffer.
+      - Neither: it passes at the first match.
+      - Any and Except return true at the first pass.
+      - A filter with an active buffer and no matching items left loses the buffer.
+    - All: true when the passes, counted once per filter per source, reach the filter count
+      or the active buffer count. On such a run with no active buffers, every filter gets one
+      of its Buffer. A filter passing in two sources counts twice (quirk).
+  - *Filters* (`RPC_ChangeFilters`): the first 60 entries are read, at most `MAX_FILTER_SIZE`
+    are kept, and a filter with neither an item nor a category, or equal to one already kept,
+    is dropped. The limits are not clamped: Max 0 or less means none, and a negative Buffer
+    or Keep never passes (no branch of `CheckIfAnyInputPassesFilters` counts it). The RPC's
+    `MaxRepeatedElements(30)` attribute is not checked in its decompiled dispatch.
+  - *Outputs* (`GetPassthroughAmount`): Passthrough sends the energy past the conveyor's own
+    1 rW. Filter Pass and Filter Fail send `Min(1, that)` while their flag is set, and the
+    Industrial Output sends nothing.
+  - `WantsPower` only on Power In; `ShouldDrainBattery` while on.
+- **Planner:**
+  - *Starting on:* `ElementSettings.switchedOn` marks a conveyor the player turned on before
+    the run. It starts as one that was on when it lost power, so it turns on once Power In is
+    powered. The game's own default is off.
+  - *A tap* (`SvSwitch`) turns an on conveyor off, and a powered one on. The server's RPC does
+    not check power; the planner follows the game's menu, which offers the switch only with
+    power. Low confidence until the in-game check.
+  - Turning on or off logs `SWITCHED_ON` or `SWITCHED_OFF`, as a switch does.
+  - *Bad filters:* a filter with both an item and a category, or one naming an item the
+    storage lists do not know, stays in the list and matches nothing. The planner cannot tell
+    which of the two the player meant, and an item newer than the lists is one the game knows,
+    so neither lets anything through in Any or All mode.
+  - *Categories:* a category filter matches the storage list's category
+    (`StorageItem.category`), low confidence until the in-game check.
+  - Blueprints, item redirects and item condition are left out: planner items have none.
+  - `Busy` and `Unbusy` (a 0.5 s lock for the menu) and the network updates are left out.
+  - *Transfers:* each run's moves are logged as `ItemTransfer` (time, conveyor, from, to,
+    item, amount). Moves of one item between the same two containers in one run are merged,
+    as the game's `AddTransfer` merges a run's moves per item.
+  - *An emptied stack* leaves its container at once. The game keeps it in `itemList`, at
+    position −1, until `ItemManager.DoRemoves`, so `IsFull` on a box that is both a source
+    and a destination of one conveyor may count it a moment longer.
+  - The multi-frame transfer (`strictMode`, `multiFrameTransferInProcess`) is left out
+    (§11.6).
+
+| Key | Value | Source | Confidence |
+|---|---|---|---|
+| `IndustrialConveyor.MaxStackSizePerMove` | 128 | `MaxStackSizePerMove` | high |
+| `IndustrialConveyor.MAX_FILTER_SIZE` | 30 | `MAX_FILTER_SIZE`, `RPC_ChangeFilters` | high |
+| `IndustrialConveyor.changeFiltersMaxRead` | 60 | `RPC_ChangeFilters`, `Mathf.Min(filters.Count, 60)` | high |
+| `Server.conveyorMoveFrequency` | 5 | `ConVar.Server.conveyorMoveFrequency` | high |
+| `IndustrialConveyor.moveRandomFraction` | 0.5 | `OnFlagsChanged`, `conveyorMoveFrequency * 0.5f`; `InvokeHandlerBase.DoTick` | high; the argument order of `InvokeRandomized`, not decompiled, medium |
+| `Server.maxItemStacksMovedPerTickIndustrial` | 12 | `ConVar.Server.maxItemStacksMovedPerTickIndustrial` | high |
+
+Slots: inputs 0 `Industrial Input`, 1 `Power In`, 2 `Turn On`, 3 `Turn Off`; outputs 0
+`Industrial Output`, 1 `Passthrough`, 2 `Filter Fail`, 3 `Filter Pass`. `ioType` is Industrial,
+as on the adaptor, and the main power input is Power In (§11.2).
+
+| Test | Expected |
+|---|---|
+| `a conveyor without power moves nothing` | set to start on, no power, tapped: off, nothing moves |
+| `a powered conveyor moves 128 of a stack every 5 s` | box to box, Any, no filters, 1 000 Metal Ore: the first move 5 s after it turns on, 128; the second 2.5–7.5 s later, 256; the gaps vary |
+| `turn off stops the moves and turn on resumes them` | buttons on Turn On and Turn Off, fed 50 rW each from a splitter on a second source; Power In 100: on moves, off stops, on resumes |
+| `turn on and turn off leave the energy alone` | buttons on Turn On and Turn Off, Power In 100, Passthrough to a lamp: Passthrough 99 before and after a press on Turn On, after Turn Off (off) and after Turn On again (on) |
+| `a conveyor led back into its own input moves nothing` | box → combiner → conveyor → splitter → back into the combiner: the walk stops at the conveyor, so there is no destination; nothing moves, idle `NO_DESTINATION` |
+| `one box as source and destination moves nothing` | a box piped out to the conveyor and back in: a stack whose destination is its source is skipped; nothing moves, idle `NOTHING_MATCHES` |
+| `a splitter to two furnaces divides each move` | 128 / 2: each furnace gets 64, the box keeps 872 |
+| `max in destination stops a flow at the limit` | Max 300: moves of 128, 128, 44, then none |
+| `buffer waits for its amount and keep in source leaves that much behind` | Buffer 300: 200 waits; 400 moves 128, 128, 44 and waits with 100. Keep 900: 100 moves, 900 stay |
+| `all mode moves only when every filter passes` | All, Metal Ore and Sulfur Ore: ore alone waits, both move; Metal Ore in two boxes moves alone (counted twice) |
+| `except mode moves everything but the filters` | Except Stones: Metal Ore moves, Stones stay |
+| `a full destination keeps the items in the source` | a box full of Stones: the Metal Ore stays, and the runs light Filter Pass |
+| `a furnace refuses stones and they stay in the box` | box of Stones to a furnace: nothing moves, and the runs light Filter Pass |
+| `filter pass and filter fail follow what the filters see` | Metal Ore filter: ore lights Filter Pass, Stones light Filter Fail; Max reached lights Filter Fail |
+| `the twelve-stack cap never binds as decompiled` | 20 stacks of Metal Ore into an empty box: all 20 move in the first run, 2 512 in all (two moves stop at 104, where a destination stack fills) |
+| `a filter on an unknown item matches nothing` | an unknown item, or both item and category: nothing moves; a filter with neither is dropped, so All with it and Metal Ore moves the ore |
+| `filter limits are clamped as the game clamps them` | a 31st filter is ignored, a duplicate does not count, entries past 60 are not read, a negative Buffer or Keep never passes, a negative Max is no limit |
+| `a category filter matches the item's category` | Resources moves the ore and leaves a Tool; Tool moves the hatchet |
+| `moves run on the industrial queue in the game's order` | the first move runs in the frame its invoke is due; Filter Pass changes the frame after |
+| `a copy moves on exactly as the live run` | a copy taken mid-buffer runs on with the same moves and contents |
+
+### 11.5 `IndustrialSplitter` and `IndustrialCombiner`
+
+`industrial.splitter` and `industrial.combiner` are plain `IOEntity` prefabs with industrial
+slots; neither has a class of its own.
+
+- **Rule:** a conveyor's walk passes through them (§11.3); they hold nothing and take no
+  power. A splitter feeding two storages makes the conveyor find two destinations, which
+  halves each move (§11.4).
+- **Planner:** both build as `IoEntity` (§11.2), with no main power input.
+
+Slots: as in §11.2. No keys. No rows of their own: §11.2's `industrial splitters and combiners
+take no power`, §11.3's walk rows and §11.4's `a splitter to two furnaces divides each move`
+cover them.
+
+### 11.6 The industrial queue
+
+`IndustrialEntity.Queue`, an `IndustrialProcessQueue` (`ObjectWorkQueue<IndustrialEntity>`),
+runs each queued entity's `RunJob`.
+
+- **Rule:**
+  - `ServerMgr.Update` runs `IOEntity.ProcessQueue` and later, in the same update,
+    `IndustrialEntity.Queue.RunQueue(Server.industrialFrameBudgetMs)`. Industrial jobs run
+    after the IO queues of their frame.
+  - A conveyor is queued by its move invoke (§11.4).
+  - The game stops the queue when a frame's budget (0.5 ms) is spent. A conveyor in
+    `strictMode` also stops a transfer that runs past three budgets and finishes it on later
+    runs (`multiFrameTransferInProcess`).
+- **Planner:**
+  - A frame runs the due invokes, the IO queues, every queued industrial job, then the
+    watches.
+  - *Never split:* there is no budget. Every queued job runs in its frame, and every transfer
+    finishes there. The budget is server load, not a rule (spec B3).
+  - A conveyor queues itself only from its move invoke, so it is never queued twice in a
+    frame. Facepunch's queue skips duplicates too, but it is not decompiled, so nothing relies
+    on that.
+  - A copy of a run (§8.11) holds the queue and each conveyor's state.
+
+No keys. Test: §11.4's `moves run on the industrial queue in the game's order`.
+
+### 11.7 Events, readings and the forecast
+
+The planner's view of the industrial parts. None of it is a game rule: the game shows
+containers and conveyors through their own menus, so this section has no game class.
+
+- **Transfers:** each run logs its moves as `ItemTransfer` (§11.4): one record per item and
+  pair of containers, with the run's time. `Simulation.transfers` keeps them;
+  `takeTransfers` hands them on and forgets them, as `takeEvents` does.
+- **Container level:** a container's `levelPercent` is how many of its slots hold a stack, as
+  a percent rounded down (`ItemContainer.fillPercent`). The watches (§8.11) then log `FULL`
+  when the last slot fills and `EMPTY` when the last stack leaves, at the move's time, and the
+  level samples carry it. `PlanTotals` stays batteries and water only.
+- **`LIMIT_REACHED`:** logged for the conveyor when a filter's Max in destination first stops
+  a move to a destination, because the destination already holds the Max (either check in
+  §11.4 step 4). A Buffer that holds a stack back also leaves the move at nothing and empties
+  `hasItems` (the game's flag), but logs nothing and reads as nothing passing. The event
+  names the destination as `relatedId`, and the filter as `filterIndex`, its first place in
+  the plan's list. It is logged again only after a move under that filter to that
+  destination. Turning the conveyor
+  off or on does not reset it.
+- **Readings:** `ElementReading.contents` is a container's stacks in slot order, null for
+  every other part. `ElementReading.conveyor` is a conveyor's `ConveyorReading`:
+  - `lastMoved` is the last run's moves summed by item, in the order they moved;
+  - `idle` is null after a run that moved something, and before the first run since the
+    conveyor turned on; otherwise the first reason that applies, in this order: no power, off
+    (both as they are now), then what the last run found: no source, no destination,
+    nothing passes the filters, a destination full or refusing the item, a Max reached. A run
+    whose only stacks were already in their destination, or held back by Keep or Buffer,
+    reads as nothing passing.
+  - Switching off clears the last run, so an off conveyor reads only `OFF`.
+- **Forecast:** `ForecastResult.storages` includes the containers with no new code: each
+  one's first empty and full time. `ForecastResult.limits` holds the first `LIMIT_REACHED` of
+  each conveyor, destination and filter as a `LimitForecast`. The forecast reads no
+  transfers.
+- **Totals:** a powered conveyor or container counts its draw in the plan's used power, at its
+  electric main input (`a powered conveyor and container count in the power used`, in
+  `PlanTotalsTest`).
+- **Copies:** a copy (§8.11) carries each container's stacks and each conveyor's buffers, last
+  run, logged limits and filter outputs, and the storage lists. Its transfer log starts empty,
+  as its event log does.
+
+No keys. Golden rows, in `IndustrialResultsTest`:
+
+| Test | Scenario |
+|---|---|
+| `each move is one transfer record` | Metal Ore, Sulfur Ore and Metal Ore stacks: the first run logs 256 Metal Ore and 128 Sulfur Ore, and a minute later the records add up to what box "b" holds |
+| `a container that fills logs full and one that empties logs empty` | 128 Metal Ore into a box with 17 stacks of Stones: the source logs `EMPTY` and the box `FULL`, at the move's time, once |
+| `max in destination logs limit reached once until a move happens again` | Max 300: `LIMIT_REACHED` (destination "b", filter 0) once; a second conveyor takes 128 from "b", the first refills it, and the event comes once more |
+| `a buffer that holds a stack back is no reached max` | filters Metal Ore, then Sulfur Ore with Buffer 300 and Max 1 000; 1 000 Metal Ore and 100 Sulfur Ore: the ore moves, the sulfur stays, no `LIMIT_REACHED` and no limit in the forecast |
+| `a container reading carries its contents and fill` | Metal Ore and Wood: the stacks in slot order and 11 % (2 of 18 slots), before and after a move; other parts read null |
+| `a conveyor reading says what it moved last run or why it is idle` | nothing before the first run, then 128 of each item; each `ConveyorIdle` from its own plan, a furnace refusing Stones as a full destination |
+| `the forecast records when containers empty or fill and when each max is reached` | two chains: the forecast's empty, full and limit times equal the live run's |
+| `a replay after a day equals the live run` | the industrial copy rig, copied at frame 0 and replayed with the live run's actions for a day: every container's contents, the transfers and the events match |
+
+Performance (§8.11): `forecast of a hundred elements with ten conveyors over one day is fast`,
+on `hundredElementsIndustrialPlan`, keeps the 200 ms budget.
+
+### 11.8 Reference industrial circuits
+
+These circuits are for the in-game check of the industrial parts. The owner builds these in
+game before Industrial 2's palette tab ships (there is no flag: the owner removed every Remote
+Config parameter on 2026-12-20). Each is a test in
+`ReferenceIndustrialCircuitsTest`, named after its heading. The counts come from §11.1–§11.7,
+not from a run. A count the game does not show is fixed in the engine and in the cited rule,
+never in the count alone.
+
+- **Where:** a server where items are free, as in §8. Each conveyor takes Output 1 of a Test
+  Generator (100 rW) into Power In, and is switched on by hand once its pipes are in.
+- **Time 0** is the moment the conveyor turns on. Its first move comes at 5 s; each later one
+  comes 2.5 to 7.5 s after the one before (§11.4). So the counts below follow a numbered
+  move, not a time.
+- **Parts:** boxes are Wood Storage Boxes (18 slots), and furnaces stay unlit.
+- **Reading:** open the container and count. A Counter in its display mode on an output shows
+  what it carries (§8).
+
+#### 11.8.1 Box to box
+
+- **Build:** box a holds one stack of 1 000 Metal Ore; a → conveyor cv (no filters) → box b.
+- **After the first move:** a 872, b 128.
+- **After the eighth:** a empty, b one stack of 1 000: seven moves of 128, then 104.
+
+#### 11.8.2 A splitter to two furnaces
+
+- **Build:** a holds 1 000 Metal Ore; a → cv → Industrial Splitter; its Out 1 → furnace f1, its
+  Out 2 → furnace f2.
+- **After the first move:** f1 and f2 hold 64 each, in their first ore slot; a 872. A move's
+  128 is split by the two destinations (§11.4 step 4).
+- **After the fourth:** f1 and f2 256 each; a 488.
+
+#### 11.8.3 Max in destination
+
+- **Build:** a holds 1 000 Metal Ore; a → cv → b. cv's filter: Metal Ore, Max in destination
+  300. Counters on Filter Pass and Filter Fail.
+- **The moves:** 128, 128 and 44, then none. b 300, a 700.
+- **Outputs:** Filter Pass 1 from the first run. At the run after the third move, Filter Pass
+  goes to 0 and Filter Fail to 1 (§11.4 step 6).
+
+#### 11.8.4 Buffer
+
+- **Build:** a holds 200 Metal Ore; a → cv → b. cv's filter: Metal Ore, Buffer 300.
+- **With 200:** nothing moves for a minute.
+- **Then 200 more into a's stack (400):** the moves are 128, 128 and 44, then none. a 100,
+  b 300 (§11.4, `CheckIfAnyInputPassesFilters`).
+
+#### 11.8.5 All mode
+
+- **Build:** a → cv → b. cv in All mode, with the filters Metal Ore and Sulfur Ore.
+- **a with 1 000 Metal Ore only:** nothing moves for a minute.
+- **a with 1 000 Metal Ore and 1 000 Sulfur Ore:** the first move takes 128 of each.
+- **Metal Ore alone in two boxes, a1 and a2 with 1 000 each, through an Industrial Combiner into
+  cv:** it moves, 128 from each box (b 256 after the first move). The game counts a passing
+  filter once per box, and two count as both filters passing (§11.4).
+
+#### 11.8.6 Filter Pass and Fail
+
+- **Build:** a → cv → b. cv's filter: Metal Ore. Counters on Filter Pass and Filter Fail.
+- **a with 1 000 Metal Ore:** from the first run, Filter Pass 1 and Filter Fail 0.
+- **a with 1 000 Stones only:** from the first run, Filter Pass 0 and Filter Fail 1.
+
+#### 11.8.7 A category filter
+
+- **Build:** a holds 1 000 Metal Ore and a Hatchet; a → cv → b. cv's one filter: the category
+  Resources.
+- **After the first move:** b 128 Metal Ore. The Hatchet stays in a, then and later.
+- Category matching is low confidence (§11.4): the planner takes each item's category from
+  the storage lists. A Hatchet that moves, or Metal Ore that does not, is a mapping bug.
+
+#### 11.8.8 Turn On and Passthrough
+
+- **Build:** box a1 (1 000 Metal Ore) → conveyor A → box b1; box a2 (1 000 Metal Ore) →
+  conveyor B → box b2. A Test Generator's Output 1 → A Power In; A Passthrough → B Power In,
+  with a Counter on it. A second Test Generator → a splitter → two buttons, "on" into A's
+  Turn On and "off" into A's Turn Off. Both conveyors switched on.
+- **The counts:** A's Passthrough reads 99 throughout: before a press, after a press on "on"
+  while A runs, after "off" (A stops, b1 stays as it is) and after "on" again (A moves again).
+  B never stops, so b2 keeps filling.
+- **The other reading:** if A's Passthrough reads 0 once a press ends, and B stops, the
+  conveyor's `ioType` is Electric, not Industrial: §11.2, §11.4 and their rows flip.

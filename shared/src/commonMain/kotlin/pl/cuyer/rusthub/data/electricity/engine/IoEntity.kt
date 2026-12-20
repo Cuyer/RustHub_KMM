@@ -1,10 +1,12 @@
 package pl.cuyer.rusthub.data.electricity.engine
 
+import pl.cuyer.rusthub.domain.model.electricity.ConveyorReading
 import pl.cuyer.rusthub.domain.model.electricity.ElementReading
 import pl.cuyer.rusthub.domain.model.electricity.IoKind
 import pl.cuyer.rusthub.domain.model.electricity.PlayerAction
 import pl.cuyer.rusthub.domain.model.electricity.PlayerActionKind
 import pl.cuyer.rusthub.domain.model.electricity.RuleKeys
+import pl.cuyer.rusthub.domain.model.electricity.SlotStack
 import pl.cuyer.rusthub.domain.model.electricity.WaterSource
 import kotlin.jvm.JvmName
 
@@ -68,12 +70,14 @@ open class IoEntity(val spec: EntitySpec) {
 
     /**
      * Stands in for the prefab's `IOSlot.mainPowerSlot`: the first input of [ioType] named
-     * “Power”, else the first input of [ioType] (doc §2).
+     * “Power”, else the first input of [ioType] (doc §2). None when [ioType] is industrial: an
+     * industrial slot never carries power (doc §11.2).
      */
     open fun mainPowerInput(): IoSlot? = defaultMainPowerInput
 
     // Slots never change, and root walks ask for it often: found once.
     private val defaultMainPowerInput: IoSlot? by lazy(LazyThreadSafetyMode.NONE) {
+        if (ioType == IoKind.INDUSTRIAL) return@lazy null
         inputs.firstOrNull { it.kind == ioType && it.name.contains("power", ignoreCase = true) }
             ?: inputs.firstOrNull { it.kind == ioType }
     }
@@ -334,12 +338,21 @@ open class IoEntity(val spec: EntitySpec) {
 
     open fun onPlayerAction(action: PlayerAction) {}
 
+    /** `IndustrialEntity.RunJob`: what the industrial queue runs (doc §11.6). */
+    open fun runIndustrialJob() {}
+
     open fun levelPercent(): Int? = null
 
     open fun stored(): Int? = null
 
     /** Water made (+) or used (−) now, in ml per game-second; zero for power parts. */
     open fun waterPerSecond(): Double = 0.0
+
+    /** A container's stacks (§11.7); null for every other part. */
+    open fun contents(): List<SlotStack>? = null
+
+    /** A conveyor's last run (§11.7); null for every other part. */
+    open fun conveyorReading(): ConveyorReading? = null
 
     /** A consumer reports its power and needs some; sources, gates and stores do not. */
     val isConsumer: Boolean
@@ -354,6 +367,8 @@ open class IoEntity(val spec: EntitySpec) {
         levelPercent = levelPercent(),
         stored = stored(),
         waterPerSecond = waterPerSecond(),
+        contents = contents(),
+        conveyor = conveyorReading(),
     )
 
     protected fun rule(key: String): Double = spec.rules.param(key)

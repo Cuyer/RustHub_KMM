@@ -8,8 +8,8 @@ package pl.cuyer.rusthub.util
  *
  * Judged in this order:
  * 1. The first [Pacing.freeSessions] completed sessions on an install (a Farming calculation, a
- *    planner session) never lead to an ad. None by default: Farming's first plan was free until
- *    1.8.39, and Remote Config can bring free sessions back.
+ *    planner session) never lead to an ad. None in [DEFAULT]: Farming's first plan was free
+ *    until 1.8.39.
  * 2. At most one per [Pacing.minIntervalMs], counting the other feature's shows too, so two
  *    interstitials never come back to back. Ten minutes by default, the AdMob unit's own
  *    frequency cap, so a show is never attempted only for the request to be refused.
@@ -17,14 +17,9 @@ package pl.cuyer.rusthub.util
  *    planning costs a few ads, not one every ten minutes.
  * 4. Only an ad that has already loaded; nobody waits for one.
  *
- * Remote Config tunes the three numbers per feature (the ADS_FARMING_* and ADS_ELECTRICITY_*
- * keys in [RemoteConfigKeys]); zero turns the interval or the daily cap off.
+ * Both features run on [DEFAULT]; zero turns the interval or the daily cap off.
  */
 internal object InterstitialPacingPolicy {
-
-    const val DEFAULT_MIN_INTERVAL_MINUTES = 10L
-    const val DEFAULT_MAX_PER_DAY = 3L
-    const val DEFAULT_FREE_SESSIONS = 0L
 
     private const val MINUTE_MS = 60_000L
     private const val DAY_MS = 24L * 60L * MINUTE_MS
@@ -46,12 +41,8 @@ internal object InterstitialPacingPolicy {
         NotReady("not_ready"),
     }
 
-    /** Remote Config values as read; negative ones count as zero. */
-    fun pacing(minIntervalMinutes: Long, maxPerDay: Long, freeSessions: Long): Pacing = Pacing(
-        minIntervalMs = minIntervalMinutes.coerceAtLeast(0L) * MINUTE_MS,
-        maxPerDay = maxPerDay.coerceAtLeast(0L),
-        freeSessions = freeSessions.coerceAtLeast(0L),
-    )
+    /** Ten minutes between any two interstitials, three a day per feature, no free sessions. */
+    val DEFAULT = Pacing(minIntervalMs = 10L * MINUTE_MS, maxPerDay = 3L, freeSessions = 0L)
 
     /**
      * [recentShowsMs] are this feature's shows; [otherShowsMs] the other feature's, which count

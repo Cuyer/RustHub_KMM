@@ -372,6 +372,20 @@ data class ElectricityComponentEntity(
     val payload: String,
 )
 
+/** One cached adaptor container; [payload] is the storage data source's JSON record. */
+@Entity(tableName = "electricityContainerEntity")
+data class ElectricityContainerEntity(
+    @PrimaryKey val short_name: String,
+    val payload: String,
+)
+
+/** One cached item for conveyor filters and contents; [payload] as for containers. */
+@Entity(tableName = "electricityItemEntity")
+data class ElectricityItemEntity(
+    @PrimaryKey val short_name: String,
+    val payload: String,
+)
+
 /**
  * One saved plan: [payload] is ElectricityPlanCodec's JSON; the rest feeds the plans list.
  * [server_version] is the version the server last confirmed (null: never synced),

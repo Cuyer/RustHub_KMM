@@ -46,8 +46,8 @@ struct iOSApp: App {
             }
         }
 
-        // Remote Config: Firebase behind the shared `RemoteConfig`. In-app defaults
-        // and the iOS-only pins live in RemoteConfig.ios.kt.
+        // Remote Config: Firebase behind the shared `RemoteConfig`, a skeleton that
+        // reads no parameters today (RemoteConfig.ios.kt).
         RemoteConfigBridge.register()
 
         // Banner ads: give the shared Compose slot a factory for classic GMA

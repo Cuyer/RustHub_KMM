@@ -1,8 +1,10 @@
 package pl.cuyer.rusthub.data.electricity.engine
 
 import pl.cuyer.rusthub.domain.model.electricity.ForecastResult
+import pl.cuyer.rusthub.domain.model.electricity.LimitForecast
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType.EMPTY
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType.FULL
+import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType.LIMIT_REACHED
 import pl.cuyer.rusthub.domain.model.electricity.StorageForecast
 
 /**
@@ -45,6 +47,15 @@ object ForecastRunner {
                 fullAtSeconds = mine.firstOrNull { it.type == FULL }?.gameSeconds,
             )
         }
-        return ForecastResult(samples, storages)
+        // The first time each filter's Max stops moves to each destination.
+        val limits = events.filter { it.type == LIMIT_REACHED }
+            .distinctBy { Triple(it.elementId, it.relatedId, it.filterIndex) }
+            .mapNotNull { event ->
+                val conveyor = event.elementId ?: return@mapNotNull null
+                val destination = event.relatedId ?: return@mapNotNull null
+                val filter = event.filterIndex ?: return@mapNotNull null
+                LimitForecast(conveyor, destination, filter, event.gameSeconds)
+            }
+        return ForecastResult(samples, storages, limits)
     }
 }

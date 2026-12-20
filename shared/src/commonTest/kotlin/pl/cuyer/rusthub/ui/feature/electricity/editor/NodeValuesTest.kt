@@ -105,6 +105,22 @@ class NodeValuesTest {
     }
 
     @Test
+    fun `a part that only passes water on shows it in ml per minute`() {
+        val splitter = catalog.getValue("fluid.splitter")
+        val fluidSwitch = catalog.getValue("fluid.switch")
+
+        assertEquals(
+            NodeValue.PassingWater(720),
+            nodeValue(splitter, reading(input = 12, output = 12)),
+        )
+        assertEquals(
+            NodeValue.PassingWater(240),
+            nodeValue(fluidSwitch, reading(input = 4, output = 4)),
+        )
+        assertEquals("720 ml/min", NodeValue.PassingWater(720).text("charging", "draining"))
+    }
+
+    @Test
     fun `no component or no reading is Unknown`() {
         val turret = catalog.getValue("autoturret")
 

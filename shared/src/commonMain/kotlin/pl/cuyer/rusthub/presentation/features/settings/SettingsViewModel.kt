@@ -32,7 +32,6 @@ import pl.cuyer.rusthub.remove_ads_granted
 import pl.cuyer.rusthub.remove_ads_granted_grace
 import pl.cuyer.rusthub.resend
 import pl.cuyer.rusthub.settings
-import pl.cuyer.rusthub.subscription_disabled
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.common.user.UserEvent
@@ -81,8 +80,6 @@ import pl.cuyer.rusthub.util.AuthLogoutLogger
 import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.GoogleAuthClient
 import pl.cuyer.rusthub.util.MonumentsScheduler
-import pl.cuyer.rusthub.util.RemoteConfig
-import pl.cuyer.rusthub.util.RemoteConfigKeys
 import pl.cuyer.rusthub.util.RemoveAdsAdChain
 import pl.cuyer.rusthub.util.RemoveAdsGrant
 import pl.cuyer.rusthub.util.StringProvider
@@ -116,7 +113,6 @@ class SettingsViewModel(
     private val getActiveSubscriptionUseCase: GetActiveSubscriptionUseCase,
     private val monumentSyncDataSource: MonumentSyncDataSource,
     private val userEventController: UserEventController,
-    private val remoteConfig: RemoteConfig,
     private val connectivityObserver: ConnectivityObserver,
     private val adsSessionCoordinator: AdsSessionCoordinator,
     private val adsEntitlementCoordinator: AdsEntitlementCoordinator,
@@ -172,8 +168,6 @@ class SettingsViewModel(
                     showUnconfirmedSnackbar()
                 } else if (!state.value.isConnected) {
                     showErrorSnackbar(stringProvider.get(SharedRes.strings.connect_manage_subscription))
-                } else if (!remoteConfig.getBoolean(RemoteConfigKeys.FEATURE_SUBSCRIPTION_ENABLED)) {
-                    showErrorSnackbar(stringProvider.get(SharedRes.strings.subscription_disabled))
                 } else {
                     navigateSubscription()
                 }

@@ -5,8 +5,11 @@ import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
 import pl.cuyer.rusthub.domain.model.electricity.IoKind
 import pl.cuyer.rusthub.domain.model.electricity.PortDirection
 
-/** The palette's five groups, in the order the sheet shows them (spec §4, doc §10.6). */
-enum class PaletteCategory { POWER, LOGIC, CONSUMERS, WATER, TEST }
+/**
+ * The palette's tabs, in the order the sheet shows them (spec §4, doc §10.6). [CIRCUITS] holds
+ * the ready-made circuits (doc §10.12), never a part.
+ */
+enum class PaletteCategory { CIRCUITS, POWER, LOGIC, CONSUMERS, WATER, TEST }
 
 /**
  * One tile in the palette. [powerDraw] is what the part draws in rW when it needs power, shown

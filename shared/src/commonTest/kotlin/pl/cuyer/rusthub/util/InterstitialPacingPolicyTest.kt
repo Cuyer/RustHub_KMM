@@ -10,11 +10,7 @@ class InterstitialPacingPolicyTest {
     private val minute = 60_000L
     private val hour = 60L * minute
     private val now = 1_800_000_000_000L
-    private val defaults = InterstitialPacingPolicy.pacing(
-        minIntervalMinutes = InterstitialPacingPolicy.DEFAULT_MIN_INTERVAL_MINUTES,
-        maxPerDay = InterstitialPacingPolicy.DEFAULT_MAX_PER_DAY,
-        freeSessions = InterstitialPacingPolicy.DEFAULT_FREE_SESSIONS,
-    )
+    private val defaults = InterstitialPacingPolicy.DEFAULT
 
     private fun decide(
         solves: Long = 5L,
@@ -37,12 +33,8 @@ class InterstitialPacingPolicyTest {
     }
 
     @Test
-    fun freePlansFromRemoteConfigKeepTheFirstPlansFreeOfAds() {
-        val oneFree = InterstitialPacingPolicy.pacing(
-            minIntervalMinutes = InterstitialPacingPolicy.DEFAULT_MIN_INTERVAL_MINUTES,
-            maxPerDay = InterstitialPacingPolicy.DEFAULT_MAX_PER_DAY,
-            freeSessions = 1L,
-        )
+    fun freeSessionsKeepTheFirstPlansFreeOfAds() {
+        val oneFree = InterstitialPacingPolicy.DEFAULT.copy(freeSessions = 1L)
         assertEquals(Outcome.FirstPlans, decide(solves = 1L, pacing = oneFree))
         assertEquals(Outcome.Show, decide(solves = 2L, pacing = oneFree))
     }
@@ -81,14 +73,9 @@ class InterstitialPacingPolicyTest {
 
     @Test
     fun zeroTurnsTheIntervalAndTheCapOff() {
-        val off = InterstitialPacingPolicy.pacing(0L, 0L, 0L)
+        val off = Pacing(0L, 0L, 0L)
         val shows = listOf(now - 4L * minute, now - 3L * minute, now - 2L * minute, now - minute)
         assertEquals(Outcome.Show, decide(solves = 1L, shows = shows, pacing = off))
-    }
-
-    @Test
-    fun negativeRemoteValuesCountAsZero() {
-        assertEquals(Pacing(0L, 0L, 0L), InterstitialPacingPolicy.pacing(-5L, -1L, -2L))
     }
 
     @Test

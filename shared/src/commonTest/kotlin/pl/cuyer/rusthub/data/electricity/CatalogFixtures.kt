@@ -1,6 +1,7 @@
 package pl.cuyer.rusthub.data.electricity
 
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
+import pl.cuyer.rusthub.domain.model.electricity.IndustrialParts
 import pl.cuyer.rusthub.domain.model.electricity.IoKind
 import pl.cuyer.rusthub.domain.model.electricity.IoKind.FLUID
 import pl.cuyer.rusthub.domain.model.electricity.IoPort
@@ -13,6 +14,8 @@ object CatalogFixtures {
     private val E = setOf(IoKind.ELECTRIC)
     private val F = setOf(IoKind.FLUID)
     private val EF = setOf(IoKind.ELECTRIC, FLUID)
+    private val I = setOf(IoKind.INDUSTRIAL)
+    private val EI = setOf(IoKind.ELECTRIC, IoKind.INDUSTRIAL)
 
     /** Builds as the generic source, the port of `ElectricGenerator` (doc §3.7). */
     val genericSource = ElectricityComponent(
@@ -42,19 +45,38 @@ object CatalogFixtures {
         ),
     )
 
-    /** Industrial only: hidden, never built. */
-    val industrialConveyor = ElectricityComponent(
-        shortName = "industrial.conveyor",
-        name = "Industrial Conveyor",
-        iconUrl = null,
-        kinds = setOf(IoKind.INDUSTRIAL),
-        consumption = null,
-        generation = null,
-        ports = listOf(
-            IoPort("Input", INPUT, IoKind.INDUSTRIAL),
-            IoPort("Output", OUTPUT, IoKind.INDUSTRIAL),
-        ),
+    // The industrial parts' rows, from the catalog export (doc §11).
+    val industrialConveyor = item(
+        "industrial.conveyor", "Industrial Conveyor", EI, 1, null,
+        inp("Industrial Input", IoKind.INDUSTRIAL), inp("Power In"), inp("Turn On"),
+        inp("Turn Off"), out("Industrial Output", IoKind.INDUSTRIAL), out("Passthrough"),
+        out("Filter Fail"), out("Filter Pass"),
     )
+    val storageAdaptor = item(
+        "storageadaptor", "Storage Adaptor", EI, 1, null,
+        inp("Industrial In", IoKind.INDUSTRIAL), inp("Power In"),
+        out("Industrial Out", IoKind.INDUSTRIAL), out("Passthrough"),
+    )
+    val industrialSplitter = item(
+        "industrial.splitter", "Industrial Splitter", I, null, null,
+        inp("Industrial In", IoKind.INDUSTRIAL), out("Industrial Out 1", IoKind.INDUSTRIAL),
+        out("Industrial Out 2", IoKind.INDUSTRIAL), out("Industrial Out 3", IoKind.INDUSTRIAL),
+    )
+    val industrialCombiner = item(
+        "industrial.combiner", "Industrial Combiner", I, null, null,
+        inp("Industrial In 1", IoKind.INDUSTRIAL), inp("Industrial In 2", IoKind.INDUSTRIAL),
+        inp("Industrial In 3", IoKind.INDUSTRIAL), out("Industrial Out", IoKind.INDUSTRIAL),
+    )
+
+    /** The four stage 1 containers, as the app builds them from the storage lists. */
+    val containers: List<ElectricityComponent> = IndustrialParts.containerComponents(
+        TestStorage.catalog,
+        mapOf(storageAdaptor.shortName to storageAdaptor),
+    )
+    val woodBox = containers.single { it.shortName == "box.wooden" }
+    val largeWoodBox = containers.single { it.shortName == "box.wooden.large" }
+    val furnace = containers.single { it.shortName == "furnace" }
+    val largeFurnace = containers.single { it.shortName == "furnace.large" }
 
     // Doc §2's rows that are not hidden, generated from the catalog export.
     val autoturret = item(
@@ -589,6 +611,9 @@ object CatalogFixtures {
             genericSource,
             genericConsumer,
             industrialConveyor,
+            storageAdaptor,
+            industrialSplitter,
+            industrialCombiner,
             autoturret,
             boombox,
             cctvCamera,
@@ -698,7 +723,7 @@ object CatalogFixtures {
             TestLever.component,
             TestTap.component,
             TestTap.big,
-        ).associateBy { it.shortName }
+        ).plus(containers).associateBy { it.shortName }
 
     private fun inp(name: String, kind: IoKind = IoKind.ELECTRIC) = IoPort(name, INPUT, kind)
 

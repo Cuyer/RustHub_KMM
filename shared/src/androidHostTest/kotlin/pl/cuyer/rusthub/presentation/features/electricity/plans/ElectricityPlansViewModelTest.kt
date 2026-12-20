@@ -31,9 +31,11 @@ import pl.cuyer.rusthub.domain.model.electricity.PlanDecodeResult
 import pl.cuyer.rusthub.domain.usecase.electricity.CreateElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.FakeCatalogDataSource
 import pl.cuyer.rusthub.domain.usecase.electricity.FakeCatalogRepository
+import pl.cuyer.rusthub.domain.usecase.electricity.FakeStorageCatalogDataSource
 import pl.cuyer.rusthub.domain.usecase.electricity.FakePlanDataSource
 import pl.cuyer.rusthub.domain.usecase.electricity.FixedClock
 import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityCatalogUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.RefreshElectricityStorageCatalogUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityPlansUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.RefreshElectricityCatalogUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.SaveElectricityPlanUseCase
@@ -104,7 +106,11 @@ class ElectricityPlansViewModelTest {
         val vm = ElectricityPlansViewModel(
             observePlans = ObserveElectricityPlansUseCase(plans),
             observeCatalog = ObserveElectricityCatalogUseCase(cache),
-            refreshCatalog = RefreshElectricityCatalogUseCase(repository, cache),
+            refreshCatalog = RefreshElectricityCatalogUseCase(
+                repository,
+                cache,
+                RefreshElectricityStorageCatalogUseCase(repository, FakeStorageCatalogDataSource()),
+            ),
             createPlan = CreateElectricityPlanUseCase(plans, FixedClock(1_000), newId),
             savePlan = SaveElectricityPlanUseCase(plans, FixedClock(2_000)),
             analytics = analytics,

@@ -12,11 +12,17 @@ import kotlin.test.assertIs
 class ElectricityCatalogUseCasesTest {
     private val cache = FakeCatalogDataSource(listOf(andSwitch))
 
+    private fun refresh(repository: FakeCatalogRepository) = RefreshElectricityCatalogUseCase(
+        repository,
+        cache,
+        RefreshElectricityStorageCatalogUseCase(repository, FakeStorageCatalogDataSource()),
+    )
+
     @Test
     fun `refresh asks in English for Polish`() = runBlocking {
         val repository = FakeCatalogRepository(Result.Success(listOf(waterPump)))
 
-        RefreshElectricityCatalogUseCase(repository, cache)(Language.POLISH)
+        refresh(repository)(Language.POLISH)
 
         assertEquals(listOf(Language.ENGLISH), repository.asked)
     }
@@ -25,7 +31,7 @@ class ElectricityCatalogUseCasesTest {
     fun `refresh replaces the cache with the download`() = runBlocking {
         val repository = FakeCatalogRepository(Result.Success(listOf(waterPump)))
 
-        val result = RefreshElectricityCatalogUseCase(repository, cache)(Language.ENGLISH)
+        val result = refresh(repository)(Language.ENGLISH)
 
         assertEquals(Result.Success(Unit), result)
         assertEquals(listOf(waterPump), cache.cached)
@@ -35,7 +41,7 @@ class ElectricityCatalogUseCasesTest {
     fun `an empty download leaves the cache alone`() = runBlocking {
         val repository = FakeCatalogRepository(Result.Success(emptyList()))
 
-        val result = RefreshElectricityCatalogUseCase(repository, cache)(Language.ENGLISH)
+        val result = refresh(repository)(Language.ENGLISH)
 
         assertIs<Result.Error>(result)
         assertEquals(listOf(andSwitch), cache.cached)
@@ -46,7 +52,7 @@ class ElectricityCatalogUseCasesTest {
         val failure = Result.Error(IllegalStateException("offline"))
         val repository = FakeCatalogRepository(failure)
 
-        val result = RefreshElectricityCatalogUseCase(repository, cache)(Language.ENGLISH)
+        val result = refresh(repository)(Language.ENGLISH)
 
         assertEquals(failure, result)
         assertEquals(listOf(andSwitch), cache.cached)

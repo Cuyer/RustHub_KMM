@@ -64,7 +64,8 @@ class ElectricityPlanJsonTest {
     fun `schema version is always written`() {
         val json = ElectricityPlanJson.encodeToString(ElectricityPlan.serializer(), plan)
 
-        assertTrue(""""schemaVersion":${ElectricityPlan.CURRENT_SCHEMA}""" in json)
+        // Even at its default value, so a reader never has to guess.
+        assertTrue(""""schemaVersion":${ElectricityPlan.BASE_SCHEMA}""" in json)
     }
 
     @Test

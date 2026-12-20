@@ -19,9 +19,9 @@ private const val TAG = "ads_diag_electricity_plan"
  * opportunity: the ad covers where the player is heading, never the plan in front of them.
  * Opening another plan's editor from this one (a duplicate) is not leaving.
  *
- * How often is [InterstitialPacingPolicy]'s call with the ADS_ELECTRICITY_* numbers from Remote
- * Config, and Farming's last show counts toward the cooldown, so two interstitials never come
- * back to back. It mirrors [FarmingInterstitialController] and shares its ad manager.
+ * How often is [InterstitialPacingPolicy]'s call, on [InterstitialPacingPolicy.DEFAULT], and
+ * Farming's last show counts toward the cooldown, so two interstitials never come back to
+ * back. It mirrors [FarmingInterstitialController] and shares its ad manager.
  *
  * Register as a singleton: the arming and the eligibility it holds outlive the editor screen.
  */
@@ -30,7 +30,6 @@ class ElectricityInterstitialController(
     private val pacingStorage: ElectricityInterstitialPacingStorage,
     /** Farming's shows, which count toward the planner's cooldown. */
     private val farmingStorage: FarmingInterstitialPacingStorage,
-    private val remoteConfig: RemoteConfig,
     private val analytics: AppAnalytics,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ) {
@@ -59,7 +58,7 @@ class ElectricityInterstitialController(
                 completedSessions = completedSessions,
                 recentShowsMs = pacingStorage.getRecentShows(),
                 otherShowsMs = farmingStorage.getRecentShows(),
-                pacing = pacing(),
+                pacing = InterstitialPacingPolicy.DEFAULT,
                 adReady = true,
             )
             Napier.d(
@@ -86,7 +85,7 @@ class ElectricityInterstitialController(
             completedSessions = pacingStorage.getCompletedSessions(),
             recentShowsMs = recentShows,
             otherShowsMs = farmingStorage.getRecentShows(),
-            pacing = pacing(),
+            pacing = InterstitialPacingPolicy.DEFAULT,
             adReady = interstitialAdManager.isReady.value,
         )
         Napier.d(tag = TAG, message = "left editor: outcome=${outcome.analyticsName}")
@@ -109,13 +108,6 @@ class ElectricityInterstitialController(
     fun onExternalNavigation() {
         armed = false
     }
-
-    private fun pacing(): InterstitialPacingPolicy.Pacing = InterstitialPacingPolicy.pacing(
-        minIntervalMinutes =
-            remoteConfig.getLong(RemoteConfigKeys.ADS_ELECTRICITY_MIN_INTERVAL_MINUTES),
-        maxPerDay = remoteConfig.getLong(RemoteConfigKeys.ADS_ELECTRICITY_MAX_PER_DAY),
-        freeSessions = remoteConfig.getLong(RemoteConfigKeys.ADS_ELECTRICITY_FREE_SESSIONS),
-    )
 
     private fun nowMs(): Long = kotlin.time.Clock.System.now().toEpochMilliseconds()
 }

@@ -103,11 +103,23 @@ class NetworkBuildTest {
 
     @Test
     fun `hidden components are not built`() {
-        val plan = PlanBuilder().apply { add(CatalogFixtures.industrialConveyor, "belt") }.build()
+        val hopper = ElectricityComponent(
+            shortName = "hopper",
+            name = "Hopper",
+            iconUrl = null,
+            kinds = setOf(IoKind.ELECTRIC, IoKind.INDUSTRIAL),
+            consumption = 8,
+            generation = null,
+            ports = listOf(
+                IoPort("Power In", PortDirection.INPUT, IoKind.ELECTRIC),
+                IoPort("Industrial Out", PortDirection.OUTPUT, IoKind.INDUSTRIAL),
+            ),
+        )
+        val plan = PlanBuilder().apply { add(hopper, "hopper") }.build()
 
-        val sim = simOf(plan)
+        val sim = simOf(plan, catalog = CatalogFixtures.all + (hopper.shortName to hopper))
 
-        assertEquals(listOf(PlanProblem(UNKNOWN_ELEMENT, elementId = "belt")), sim.buildProblems)
+        assertEquals(listOf(PlanProblem(UNKNOWN_ELEMENT, elementId = "hopper")), sim.buildProblems)
         assertTrue(sim.entities.isEmpty())
     }
 }

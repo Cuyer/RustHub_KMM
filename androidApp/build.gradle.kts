@@ -75,7 +75,7 @@ android {
         targetSdk {
             version = release(libs.versions.android.targetSdk.get().toInt())
         }
-        versionCode = 374
+        versionCode = 375
         versionName = project.property("VERSION_NAME") as String
         manifestPlaceholders["adMobAppId"] = testAdMobAppId
         // What the vkid.manifest.placeholders plugin used to inject. The VK ID

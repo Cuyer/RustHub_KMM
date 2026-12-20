@@ -19,8 +19,6 @@ import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.util.AdsEntitlementCoordinator
 import pl.cuyer.rusthub.util.AdsSessionCoordinator
-import pl.cuyer.rusthub.util.RemoteConfig
-import pl.cuyer.rusthub.util.RemoteConfigKeys
 import pl.cuyer.rusthub.util.RemoveAdsAdChain
 import pl.cuyer.rusthub.util.RemoveAdsGrant
 import pl.cuyer.rusthub.util.StringProvider
@@ -28,19 +26,18 @@ import pl.cuyer.rusthub.util.StringProvider
 private const val TAG = "ads_diag_vm"
 
 /**
- * Drives whether the [AdPlacement] it was created for is eligible to show,
- * plus the "remove ads" offer surfaced from the banner's dismiss button.
- * Creatives are loaded by the platform UI or by their own controller, so this
- * view model only decides *whether* ads are eligible (consent + entitlement +
- * remote-config gating). The rewarded formats load only once the offer is
- * confirmed (see [RemoveAdsAdChain.requestRemoveAdsWhenReady]), which waits
- * for one and runs the chain, which always resolves — via an ad or, when no ad
- * can be delivered through no fault of the user, a grace grant.
+ * Drives whether the [AdPlacement] it was created for is eligible to show, plus
+ * the "remove ads" offer surfaced from the banner's dismiss button. Creatives
+ * are loaded by the platform UI or by their own controller, so this view model
+ * only decides *whether* ads are eligible (consent + entitlement). The rewarded
+ * formats load only once the offer is confirmed (see
+ * [RemoveAdsAdChain.requestRemoveAdsWhenReady]), which waits for one and runs
+ * the chain, which always resolves — via an ad or, when no ad can be delivered
+ * through no fault of the user, a grace grant.
  */
 class AdPlacementViewModel(
     private val placement: AdPlacement,
     private val getUserUseCase: GetUserUseCase,
-    private val remoteConfig: RemoteConfig,
     private val adsSessionCoordinator: AdsSessionCoordinator,
     private val adsEntitlementCoordinator: AdsEntitlementCoordinator,
     private val removeAdsAdChain: RemoveAdsAdChain,
@@ -52,31 +49,20 @@ class AdPlacementViewModel(
     private val _isFindingAd = MutableStateFlow(false)
     private var findingJob: Job? = null
 
-    private val placementEnabledKey = when (placement) {
-        AdPlacement.BANNER -> RemoteConfigKeys.ADS_BANNER_ENABLED
-        AdPlacement.FARMING_RESULT -> RemoteConfigKeys.ADS_FARMING_RESULT_ENABLED
-        AdPlacement.ELECTRICITY_PLAN -> RemoteConfigKeys.ADS_ELECTRICITY_ENABLED
-    }
-
     private val showAds = combine(
         getUserUseCase(),
         adsSessionCoordinator.state,
         adsEntitlementCoordinator.state,
     ) { user, eligibilityState, entitlementState ->
-        val adsEnabled = remoteConfig.getBoolean(RemoteConfigKeys.FEATURE_ADS_ENABLED)
-        val placementEnabled = remoteConfig.getBoolean(placementEnabledKey)
         val isSubscribed = user?.subscribed == true
         val result = canShowAds(
             cachedUserSubscribed = isSubscribed,
-            placementEnabled = placementEnabled,
-            adsEnabled = adsEnabled,
             eligibilityState = eligibilityState,
             entitlementState = entitlementState,
         )
         Napier.d(
             tag = TAG,
             message = "[${placement.analyticsName}] canShowAds=$result | " +
-                "adsEnabled=$adsEnabled, placementEnabled=$placementEnabled, " +
                 "entitlementResolved=${entitlementState.isResolved}, entitlementSubscribed=${entitlementState.isSubscribed}, " +
                 "userSubscribed=$isSubscribed, canRequestAds=${eligibilityState.canRequestAds}, " +
                 "isSdkReady=${eligibilityState.isSdkReady}, isInitialized=${eligibilityState.isInitialized}",

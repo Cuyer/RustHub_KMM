@@ -14,7 +14,27 @@ data class ElementReading(
     val stored: Int?,
     /** Water this element makes (+) or uses (−) now, in ml per game-second (doc §10.1). */
     val waterPerSecond: Double = 0.0,
+    /** A container's stacks, in slot order (doc §11.7); null for every other part. */
+    val contents: List<SlotStack>? = null,
+    /** What a conveyor moved last run or why it is idle (doc §11.7); null for other parts. */
+    val conveyor: ConveyorReading? = null,
 )
+
+@Immutable
+data class ItemAmount(val item: String, val amount: Int)
+
+/** Why a conveyor moved nothing: the first that applies, in this order (doc §11.7). */
+enum class ConveyorIdle {
+    NO_POWER, OFF, NO_SOURCE, NO_DESTINATION, NOTHING_MATCHES, DESTINATION_FULL,
+    LIMIT_REACHED,
+}
+
+/**
+ * [lastMoved] is the last run's moves summed by item, in the order they moved; [idle] is null
+ * after a run that moved something, and before the first run since the conveyor turned on.
+ */
+@Immutable
+data class ConveyorReading(val lastMoved: List<ItemAmount>, val idle: ConveyorIdle?)
 
 /**
  * What the whole plan makes and uses at one moment: the editor's summary strip (doc §10.1).
@@ -47,9 +67,23 @@ data class SimulationSnapshot(
     val totals: PlanTotals = PlanTotals(),
 )
 
+/**
+ * One conveyor run's moves of [item] from [fromId] to [toId], in items (doc §11.4); a run
+ * merges its moves of one item between the same two containers.
+ */
+@Immutable
+data class ItemTransfer(
+    val gameSeconds: Double,
+    val conveyorId: String,
+    val fromId: String,
+    val toId: String,
+    val item: String,
+    val amount: Int,
+)
+
 enum class SimulationEventType {
     POWER_LOST, POWER_RESTORED, EMPTY, FULL, TRIGGERED, RELEASED,
-    SWITCHED_ON, SWITCHED_OFF, RAIN_STARTED, RAIN_STOPPED,
+    SWITCHED_ON, SWITCHED_OFF, RAIN_STARTED, RAIN_STOPPED, LIMIT_REACHED,
 }
 
 @Immutable
@@ -57,6 +91,10 @@ data class SimulationEvent(
     val gameSeconds: Double,
     val elementId: String?,
     val type: SimulationEventType,
+    /** [SimulationEventType.LIMIT_REACHED]: the destination container. */
+    val relatedId: String? = null,
+    /** [SimulationEventType.LIMIT_REACHED]: the filter, by its place in the conveyor's list. */
+    val filterIndex: Int? = null,
 )
 
 enum class PlanProblemType {
@@ -108,5 +146,18 @@ data class StorageForecast(
     val fullAtSeconds: Double?,
 )
 
+/** When [conveyorId]'s filter [filterIndex] first stops moves to [destinationId] (§11.7). */
 @Immutable
-data class ForecastResult(val samples: List<LevelSample>, val storages: List<StorageForecast>)
+data class LimitForecast(
+    val conveyorId: String,
+    val destinationId: String,
+    val filterIndex: Int,
+    val atSeconds: Double,
+)
+
+@Immutable
+data class ForecastResult(
+    val samples: List<LevelSample>,
+    val storages: List<StorageForecast>,
+    val limits: List<LimitForecast> = emptyList(),
+)

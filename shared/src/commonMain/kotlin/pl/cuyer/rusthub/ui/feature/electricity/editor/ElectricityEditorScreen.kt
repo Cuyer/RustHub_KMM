@@ -365,6 +365,11 @@ private fun EditorReady(
                 uiSheet = EditorSheet.NONE
                 onAction(ElectricityEditorAction.FocusProblem(problem))
             },
+            // The sheet steps aside so the fitted view shows the new parts.
+            onInsertCircuit = { id ->
+                uiSheet = EditorSheet.NONE
+                onAction(ElectricityEditorAction.InsertCircuit(id))
+            },
             onAction = onAction,
         )
     }
@@ -496,7 +501,9 @@ private fun EditorReady(
                     onOutcome = { outcome ->
                         val simulation = latestSimulation.value
                         if (simulation != null) {
-                            simulationAction(outcome, simulation)?.let { latestOnAction.value(it) }
+                            // On a wide screen the panel sits beside the board and stays.
+                            simulationAction(outcome, simulation, foldable = !latestWide.value)
+                                ?.let { latestOnAction.value(it) }
                         } else {
                             when (outcome) {
                                 BoardOutcome.None -> Unit
@@ -625,6 +632,7 @@ private fun EditorSheetContent(
     onLift: () -> Unit,
     onDrop: () -> Unit,
     onFocusProblem: (PlanProblem) -> Unit,
+    onInsertCircuit: (String) -> Unit,
     onAction: (ElectricityEditorAction) -> Unit,
 ) {
     val unknown = stringResource(SharedRes.strings.electricity_unknown_element)
@@ -632,10 +640,13 @@ private fun EditorSheetContent(
         EditorSheet.NONE -> Spacer(modifier = Modifier.height(1.dp))
         EditorSheet.PALETTE -> PaletteSheet(
             palette = state.palette,
+            catalog = state.catalog,
+            rules = state.rules,
             drag = paletteDrag,
             onPlace = onPlace,
             onLift = onLift,
             onDrop = onDrop,
+            onInsertCircuit = onInsertCircuit,
             fillHeight = panel,
         )
         EditorSheet.ELEMENT -> {
@@ -790,7 +801,10 @@ private fun EditorBoard(
         if (state.fitRequest == handledFit.intValue || size.width <= 0f) return@LaunchedEffect
         handledFit.intValue = state.fitRequest
         val visible = Size(size.width, visibleHeight.await())
-        animateTransform(transform, fitTransform(plan, visible))
+        // An inserted circuit is fitted alone; every other request fits the whole plan.
+        val shown = plan.elements.filter { it.id in state.fitElementIds }
+            .ifEmpty { plan.elements }
+        animateTransform(transform, fitTransform(shown, visible))
     }
 
     LaunchedEffect(state.focusElementId, size) {
@@ -953,16 +967,22 @@ private fun SimulationBottomBar(
 
 /**
  * What a board outcome does while simulating: a tap on a part that takes a player action acts
- * on it, a move is still a move, and nothing else does anything.
+ * on it, and a move is still a move. Any other tap folds an open panel that is [foldable] (the
+ * phone's, under the board) into its capsule, as a tap on bare board closes a sheet when
+ * editing; nothing else does anything.
  */
 internal fun simulationAction(
     outcome: BoardOutcome,
     simulation: SimulationUiState,
+    foldable: Boolean,
 ): ElectricityEditorAction? = when (outcome) {
     is BoardOutcome.Select -> (outcome.selection as? EditorSelection.Element)
         ?.id
         ?.takeIf { it in simulation.actionKinds }
         ?.let { ElectricityEditorAction.PlayerTap(it) }
+        ?: ElectricityEditorAction.ToggleSimulationPanel.takeIf {
+            foldable && simulation.panelExpanded
+        }
     is BoardOutcome.Act -> outcome.action.takeIf {
         it is ElectricityEditorAction.MoveElement || it is ElectricityEditorAction.PlayerTap
     }

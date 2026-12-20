@@ -23,7 +23,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
@@ -62,25 +64,37 @@ import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
 import dev.icerock.moko.resources.compose.stringResource
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
+import org.koin.compose.koinInject
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.clear
+import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
+import pl.cuyer.rusthub.domain.model.electricity.ElectricityRules
+import pl.cuyer.rusthub.electricity_category_circuits
 import pl.cuyer.rusthub.electricity_category_consumers
 import pl.cuyer.rusthub.electricity_category_logic
 import pl.cuyer.rusthub.electricity_category_power
 import pl.cuyer.rusthub.electricity_category_test
 import pl.cuyer.rusthub.electricity_category_test_note
 import pl.cuyer.rusthub.electricity_category_water
+import pl.cuyer.rusthub.electricity_circuits_note
+import pl.cuyer.rusthub.electricity_no_circuits_found
 import pl.cuyer.rusthub.electricity_no_parts_found
 import pl.cuyer.rusthub.electricity_palette_power_draw
+import pl.cuyer.rusthub.electricity_search_circuits
 import pl.cuyer.rusthub.electricity_search_parts
+import pl.cuyer.rusthub.presentation.features.electricity.circuits.ElectricityCircuits
+import pl.cuyer.rusthub.presentation.features.electricity.circuits.circuitCards
 import pl.cuyer.rusthub.presentation.features.electricity.editor.PaletteCategory
 import pl.cuyer.rusthub.presentation.features.electricity.editor.PaletteEntry
 import pl.cuyer.rusthub.presentation.features.electricity.editor.search
+import pl.cuyer.rusthub.presentation.features.electricity.circuits.search
 import pl.cuyer.rusthub.ui.designsystem.AppAsyncImage
 import pl.cuyer.rusthub.ui.designsystem.AppSegment
 import pl.cuyer.rusthub.ui.designsystem.SegmentGap
 import pl.cuyer.rusthub.ui.designsystem.segmentPosition
 import pl.cuyer.rusthub.ui.testing.TestTags
+import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.ui.theme.spacing
 
 /**
@@ -94,26 +108,61 @@ internal class PaletteDrag {
 }
 
 /**
- * The palette (water.html): search, the five categories, a grid of tiles. A tap places the
- * part in the middle of the view; a long press lifts it, the sheet hides, and the drop puts
- * it on the board. While a search is typed, it spans every category. In the side panel
- * ([fillHeight]) the search and categories scroll away with the grid, because a phone on
- * its side leaves the panel too little height to keep them fixed.
+ * The palette (water.html): search, the categories, a grid of tiles. A tap places the part in
+ * the middle of the view; a long press lifts it, the sheet hides, and the drop puts it on the
+ * board. While a search is typed, it spans every category. In the side panel ([fillHeight])
+ * the search and categories scroll away with the grid, because a phone on its side leaves the
+ * panel too little height to keep them fixed. The Circuits tab (doc §10.12) lists ready-made
+ * circuits instead, and its search matches their names; a tap on one opens its preview in
+ * place of the palette, and Insert hands its id to [onInsertCircuit].
  */
 @Composable
 internal fun PaletteSheet(
     palette: ImmutableList<PaletteEntry>,
+    catalog: ImmutableMap<String, ElectricityComponent>,
+    rules: ElectricityRules,
     drag: PaletteDrag,
     onPlace: (PaletteEntry) -> Unit,
     onLift: () -> Unit,
     onDrop: () -> Unit,
+    onInsertCircuit: (String) -> Unit,
     modifier: Modifier = Modifier,
     fillHeight: Boolean = false,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf(PaletteCategory.POWER) }
+    var previewId by rememberSaveable { mutableStateOf<String?>(null) }
+    val circuitsTab = category == PaletteCategory.CIRCUITS
+    val strings = koinInject<StringProvider>()
+    val cards = remember(catalog, strings) {
+        circuitCards(ElectricityCircuits.all, catalog) { strings.get(it) }
+    }
+    val shownCards = remember(cards, query) { cards.search(query) }
     val entries = remember(palette, query, category) {
         if (query.isBlank()) palette.filter { it.category == category } else palette.search(query)
+    }
+    val preview = previewId?.takeIf { circuitsTab }?.let(ElectricityCircuits::byId)
+    if (preview != null) {
+        Column(modifier = modifier.fillMaxWidth()) {
+            CircuitPreview(
+                circuit = preview,
+                catalog = catalog,
+                rules = rules,
+                palette = palette,
+                onBack = { previewId = null },
+                onInsert = { onInsertCircuit(preview.id) },
+                listModifier = if (fillHeight) {
+                    Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                } else {
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = PreviewMaxHeight)
+                },
+            )
+        }
+        return
     }
     val header: @Composable (inset: Dp) -> Unit = { inset ->
         PaletteHeader(
@@ -121,24 +170,46 @@ internal fun PaletteSheet(
             onQuery = { query = it },
             category = category,
             onCategory = { category = it },
-            nothingFound = query.isNotBlank() && entries.isEmpty(),
+            nothingFound = query.isNotBlank() &&
+                if (circuitsTab) shownCards.isEmpty() else entries.isEmpty(),
             inset = inset,
         )
     }
     Column(modifier = modifier.fillMaxWidth()) {
+        // In the side panel a list takes the panel's height; in the sheet it is capped.
+        val listModifier = if (fillHeight) {
+            Modifier
+                .fillMaxWidth()
+                .weight(1f)
+        } else {
+            Modifier
+                .fillMaxWidth()
+                .heightIn(max = GridMaxHeight)
+        }
         if (!fillHeight) header(spacing.medium)
+        if (circuitsTab) {
+            LazyColumn(
+                modifier = listModifier,
+                contentPadding = PaddingValues(
+                    horizontal = spacing.medium,
+                    vertical = spacing.xmedium,
+                ),
+                verticalArrangement = Arrangement.spacedBy(spacing.small),
+            ) {
+                if (fillHeight) item(key = HEADER_KEY) { header(0.dp) }
+                items(shownCards, key = { it.id }) { card ->
+                    CircuitCardItem(
+                        card = card,
+                        onOpen = { previewId = card.id },
+                        modifier = Modifier.animateItem(),
+                    )
+                }
+            }
+            return@Column
+        }
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = TileMinWidth),
-            // In the side panel the grid takes the panel's height; in the sheet it is capped.
-            modifier = if (fillHeight) {
-                Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-            } else {
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = GridMaxHeight)
-            },
+            modifier = listModifier,
             contentPadding = PaddingValues(
                 horizontal = spacing.medium,
                 vertical = spacing.xmedium,
@@ -191,7 +262,15 @@ private fun PaletteHeader(
             value = query,
             onValueChange = onQuery,
             placeholder = {
-                Text(text = stringResource(SharedRes.strings.electricity_search_parts))
+                Text(
+                    text = stringResource(
+                        if (category == PaletteCategory.CIRCUITS) {
+                            SharedRes.strings.electricity_search_circuits
+                        } else {
+                            SharedRes.strings.electricity_search_parts
+                        },
+                    ),
+                )
             },
             leadingIcon = { Icon(imageVector = Icons.Filled.Search, contentDescription = null) },
             trailingIcon = {
@@ -237,6 +316,16 @@ private fun PaletteHeader(
                 }
             }
         }
+        AnimatedVisibility(visible = !searching && category == PaletteCategory.CIRCUITS) {
+            Text(
+                text = stringResource(SharedRes.strings.electricity_circuits_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .padding(horizontal = inset)
+                    .padding(top = spacing.small),
+            )
+        }
         AnimatedVisibility(visible = !searching && category == PaletteCategory.TEST) {
             Text(
                 text = stringResource(SharedRes.strings.electricity_category_test_note),
@@ -249,7 +338,14 @@ private fun PaletteHeader(
         }
         AnimatedVisibility(visible = nothingFound) {
             Text(
-                text = stringResource(SharedRes.strings.electricity_no_parts_found, query.trim()),
+                text = stringResource(
+                    if (category == PaletteCategory.CIRCUITS) {
+                        SharedRes.strings.electricity_no_circuits_found
+                    } else {
+                        SharedRes.strings.electricity_no_parts_found
+                    },
+                    query.trim(),
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = inset, vertical = spacing.medium),
@@ -392,6 +488,7 @@ internal fun PaletteIcon(entry: PaletteEntry, modifier: Modifier = Modifier) {
 }
 
 private fun PaletteCategory.label(): StringResource = when (this) {
+    PaletteCategory.CIRCUITS -> SharedRes.strings.electricity_category_circuits
     PaletteCategory.POWER -> SharedRes.strings.electricity_category_power
     PaletteCategory.LOGIC -> SharedRes.strings.electricity_category_logic
     PaletteCategory.CONSUMERS -> SharedRes.strings.electricity_category_consumers
@@ -402,8 +499,11 @@ private fun PaletteCategory.label(): StringResource = when (this) {
 private const val HEADER_KEY = "palette_header"
 private val TileMinWidth = 84.dp
 private val GridMaxHeight = 320.dp
+
+/** The preview holds a 280 dp drawing, its text, parts and button: it scrolls past this. */
+private val PreviewMaxHeight = 520.dp
 internal val TileIconBox = 56.dp
-private val TileIcon = 40.dp
+internal val TileIcon = 40.dp
 private val BadgeHeight = 18.dp
 private val BadgeIcon = 12.dp
 private val BadgePadding = 3.dp

@@ -18,7 +18,9 @@ import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlanSummary
 import pl.cuyer.rusthub.domain.model.electricity.PlanDecodeResult
 import pl.cuyer.rusthub.domain.model.electricity.PlanWriteResult
+import pl.cuyer.rusthub.domain.model.electricity.StorageCatalog
 import pl.cuyer.rusthub.domain.repository.electricity.ElectricityCatalogRepository
+import pl.cuyer.rusthub.domain.repository.electricity.local.ElectricityStorageCatalogDataSource
 import pl.cuyer.rusthub.domain.repository.electricity.local.ElectricityCatalogDataSource
 import pl.cuyer.rusthub.domain.repository.electricity.local.ElectricityPlanDataSource
 import kotlin.time.Clock
@@ -124,17 +126,41 @@ class FakeCatalogDataSource(cached: List<ElectricityComponent>) : ElectricityCat
     }
 }
 
+/** The cached storage lists; a replace emits again, like Room's flow. */
+class FakeStorageCatalogDataSource(
+    cached: StorageCatalog = StorageCatalog.Empty,
+) : ElectricityStorageCatalogDataSource {
+    private val state = MutableStateFlow(cached)
+    var replaced = 0
+
+    val cached: StorageCatalog get() = state.value
+
+    override fun observeStorage(): Flow<StorageCatalog> = state
+
+    override suspend fun replaceStorage(catalog: StorageCatalog) {
+        replaced++
+        state.value = catalog
+    }
+}
+
 /** Answers every download with [result] and records the language it was asked for. */
 class FakeCatalogRepository(
     var result: Result<List<ElectricityComponent>>,
+    var storageResult: Result<StorageCatalog> = Result.Error(IllegalStateException("offline")),
 ) : ElectricityCatalogRepository {
     val asked = mutableListOf<Language>()
+    val storageAsked = mutableListOf<Language>()
 
     override fun getCatalog(language: Language): Flow<Result<List<ElectricityComponent>>> =
         flow {
             asked += language
             emit(result)
         }
+
+    override fun getStorageCatalog(language: Language): Flow<Result<StorageCatalog>> = flow {
+        storageAsked += language
+        emit(storageResult)
+    }
 }
 
 @OptIn(ExperimentalTime::class)

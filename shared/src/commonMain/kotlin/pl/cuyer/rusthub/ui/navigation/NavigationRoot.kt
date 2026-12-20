@@ -68,8 +68,6 @@ import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.saveable.rememberSaveable
-import pl.cuyer.rusthub.util.RemoteConfig
-import pl.cuyer.rusthub.util.RemoteConfigKeys
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import pl.cuyer.rusthub.domain.model.ads.AdPlacement
@@ -86,7 +84,6 @@ import pl.cuyer.rusthub.ui.navigation.toEntries
 import pl.cuyer.rusthub.ui.designsystem.GlobalBottomBannerAdSlot
 import pl.cuyer.rusthub.ui.theme.LocalOpenSettings
 import pl.cuyer.rusthub.ui.util.rememberIsShortWindow
-import pl.cuyer.rusthub.ui.util.automationScreen
 import pl.cuyer.rusthub.common.user.UserEvent
 import pl.cuyer.rusthub.common.user.UserEventController
 import pl.cuyer.rusthub.domain.model.BaseSegment
@@ -141,14 +138,6 @@ fun NavigationRoot(
     // The server list's PC | Console choice. Held here rather than in the list entry so
     // a console notification can select it before pushing the console details.
     val consoleSelected = rememberSaveable { mutableStateOf(false) }
-    val remoteConfig: RemoteConfig = koinInject()
-    // Read once: a Remote Config fetch mid-session never swaps the bar under the reader.
-    // A store-screenshot run (AutomationScreen) always shows the planner, whatever Remote
-    // Config says, so the frames do not depend on the live rollout.
-    val screenshotRun = automationScreen() != null
-    val plannerEnabled = remember(remoteConfig, screenshotRun) {
-        screenshotRun || remoteConfig.getBoolean(RemoteConfigKeys.ELECTRICITY_PLANNER_ENABLED)
-    }
     val analytics: AppAnalytics = koinInject()
     // A ViewModel of the host rather than state of this root: see ScreenViewTracker.
     val screenViewTracker = viewModel { ScreenViewTracker() }
@@ -214,17 +203,13 @@ fun NavigationRoot(
                     raid?.let { navigator.navigate(RaidDetail(it)) }
                 }
 
-                // A console wipe alert opens the console list, then the server. With the
-                // console kill switch off it stops at the PC list rather than reviving
-                // a hidden screen.
+                // A console wipe alert opens the console list, then the server.
                 is NotificationDeepLink.ConsoleServer -> {
                     navigator.navigate(ServerList)
-                    if (remoteConfig.getBoolean(RemoteConfigKeys.CONSOLE_SERVERS_ENABLED)) {
-                        consoleSelected.value = true
-                        navigator.navigate(
-                            ConsoleServerDetails(hashId = link.hashId, name = link.name.orEmpty())
-                        )
-                    }
+                    consoleSelected.value = true
+                    navigator.navigate(
+                        ConsoleServerDetails(hashId = link.hashId, name = link.name.orEmpty())
+                    )
                 }
 
                 // The list is the destination, not a step towards one - the
@@ -282,7 +267,7 @@ fun NavigationRoot(
                 farmingInterstitial.onLeftFarming(
                     activity = latestActivity,
                     // Base's Electricity segment counts as a tab (spec §7).
-                    towardsTab = key.toBottomNavKey(plannerEnabled) != null,
+                    towardsTab = key.toBottomNavKey() != null,
                 )
             }
     }
@@ -370,13 +355,13 @@ fun NavigationRoot(
     val selectedBottomNav by remember(navigationState) {
         derivedStateOf {
             navigationState.topLevelStack
-                .lastOrNull { it.toBottomNavKey(plannerEnabled) != null }
-                ?.toBottomNavKey(plannerEnabled)
+                .lastOrNull { it.toBottomNavKey() != null }
+                ?.toBottomNavKey()
         }
     }
     val hidesNavigationBar by remember(navigationState) {
         derivedStateOf {
-            navigationState.currentTopLevelKey.toBottomNavKey(plannerEnabled) == null ||
+            navigationState.currentTopLevelKey.toBottomNavKey() == null ||
                 navigationState.currentKey.hidesNavigationBar()
         }
     }
@@ -463,14 +448,14 @@ fun NavigationRoot(
                 navigationSuiteType = navigationSuiteType,
                 navigationItems = {
                     BottomBarItems(
-                        items = bottomNavItems(plannerEnabled),
+                        items = bottomNavItems,
                         current = selectedBottomNav,
                     ) { item ->
                         val current = navigationState.currentTopLevelKey
                         val destination = when {
                             item != BottomNavKey.Base -> item.root
                             // Over Base, like any tab: back to the shown segment's root.
-                            current.toBottomNavKey(plannerEnabled) == BottomNavKey.Base ->
+                            current.toBottomNavKey() == BottomNavKey.Base ->
                                 current
                             else -> lastBaseSegment.rootKey()
                         }
@@ -485,7 +470,6 @@ fun NavigationRoot(
                         entryDecorators = entryDecorators,
                         navigator = navigator,
                         consoleSelected = consoleSelected,
-                        plannerEnabled = plannerEnabled,
                         onSelectBaseSegment = onSelectBaseSegment,
                         hasBottomNav = !hidesNavigationBar,
                         navigationBarBelow = navigationSuiteType.isNavigationBar(),
@@ -500,7 +484,6 @@ fun NavigationRoot(
                 entryDecorators = entryDecorators,
                 navigator = navigator,
                 consoleSelected = consoleSelected,
-                plannerEnabled = plannerEnabled,
                 onSelectBaseSegment = onSelectBaseSegment,
                 hasBottomNav = false,
             )
@@ -517,7 +500,6 @@ private fun AppScaffold(
     entryDecorators: NavEntryDecorators,
     navigator: Navigator,
     consoleSelected: MutableState<Boolean>,
-    plannerEnabled: Boolean,
     onSelectBaseSegment: (BaseSegment) -> Unit,
     modifier: Modifier = Modifier,
     hasBottomNav: Boolean,
@@ -526,7 +508,6 @@ private fun AppScaffold(
     val entryProvider = rememberNavigationEntryProvider(
         navigator = navigator,
         consoleSelected = consoleSelected,
-        plannerEnabled = plannerEnabled,
         onSelectBaseSegment = onSelectBaseSegment,
     )
     val entries = navigationState.toEntries(entryProvider, entryDecorators)
@@ -765,6 +746,5 @@ private fun NavigationSuiteType.isNavigationBar(): Boolean =
  */
 private fun NavKey?.isAuthenticatedShellKey(): Boolean = when (this) {
     Settings, ChangePassword, DeleteAccount, is UpgradeAccount, About, is Subscription -> true
-    // Either flag value: every bar root maps to an item, Base's segments included.
-    else -> toBottomNavKey(plannerEnabled = false) != null
+    else -> toBottomNavKey() != null
 }

@@ -60,4 +60,28 @@
         <item quantity="many">%s problemów</item>
         <item quantity="other">%s problemu</item>
     </plural>
+    <plural name="electricity_circuit_parts">
+        <item quantity="one">%s część</item>
+        <item quantity="few">%s części</item>
+        <item quantity="many">%s części</item>
+        <item quantity="other">%s części</item>
+    </plural>
+    <plural name="electricity_circuit_wires">
+        <item quantity="one">%s kabel</item>
+        <item quantity="few">%s kable</item>
+        <item quantity="many">%s kabli</item>
+        <item quantity="other">%s kabla</item>
+    </plural>
+    <plural name="electricity_circuit_parts_left_out">
+        <item quantity="one">%s części nie było w katalogu.</item>
+        <item quantity="few">%s części nie było w katalogu.</item>
+        <item quantity="many">%s części nie było w katalogu.</item>
+        <item quantity="other">%s części nie było w katalogu.</item>
+    </plural>
+    <plural name="electricity_circuit_parts_missing">
+        <item quantity="one">Brakuje %s części</item>
+        <item quantity="few">Brakuje %s części</item>
+        <item quantity="many">Brakuje %s części</item>
+        <item quantity="other">Brakuje %s części</item>
+    </plural>
 </resources>

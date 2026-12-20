@@ -240,6 +240,9 @@ costs twenty minutes.
 
 ### 2.4 Confidence, and why weights belong in RemoteConfig
 
+> 2026-12-20: never built, and now ruled out. The owner removed every Remote Config parameter
+> (none is needed); the weights stay in `GeneticsRules.kt` and change with a release.
+
 This table used to be entirely reverse-engineering. It is not any more: the whole
 mechanic is 87 lines of `Assembly-CSharp/GrowableGenetics.cs`, and every public
 decompile of it agrees token for token.

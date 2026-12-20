@@ -50,19 +50,16 @@ import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.presentation.snackbar.Duration
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
-import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.GoogleAuthClient
 import pl.cuyer.rusthub.util.GoogleSignInResult
 import pl.cuyer.rusthub.util.IntegrityRemediator
-import pl.cuyer.rusthub.util.RemoteConfig
-import pl.cuyer.rusthub.util.RemoteConfigKeys
 import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.AppleAuthClient
 import pl.cuyer.rusthub.util.AppleCredential
 import pl.cuyer.rusthub.util.VkAuthClient
 import pl.cuyer.rusthub.util.catchAndLog
-import pl.cuyer.rusthub.util.getEnabledSocialAuthProviders
+import pl.cuyer.rusthub.util.socialAuthProviders
 import pl.cuyer.rusthub.util.isSocialAuthProviderEnabled
 import pl.cuyer.rusthub.util.toAnalyticsReason
 import pl.cuyer.rusthub.domain.exception.UsernameTakenException
@@ -91,9 +88,7 @@ class CredentialsViewModel(
     private val googleAuthClient: GoogleAuthClient,
     private val appleAuthClient: AppleAuthClient,
     private val vkAuthClient: VkAuthClient,
-    private val remoteConfig: RemoteConfig,
     private val stringProvider: StringProvider,
-    private val connectivityObserver: ConnectivityObserver,
     integrityRemediator: IntegrityRemediator,
 ) : BaseViewModel() {
     private val deviceIntegrityFix = DeviceIntegrityFix(integrityRemediator::remediate)
@@ -105,6 +100,7 @@ class CredentialsViewModel(
             email = email,
             userExists = userExists,
             provider = provider,
+            availableSocialAuthProviders = socialAuthProviders(),
         )
     )
     val state = _state.stateIn(
@@ -115,27 +111,6 @@ class CredentialsViewModel(
 
     private var submitJob: Job? = null
     private var socialAuthJob: Job? = null
-    private var connectivityJob: Job? = null
-    private var socialAuthConfigJob: Job? = null
-    private var isConnected: Boolean = true
-
-    init {
-        observeConnectivity()
-    }
-    private fun observeConnectivity() {
-        connectivityJob?.cancel()
-        connectivityJob = coroutineScope.launch {
-            connectivityObserver.isConnected.collectLatest { connected ->
-                val wasDisconnected = !isConnected && connected
-                isConnected = connected
-                val shouldRefresh = connected && (wasDisconnected || !_state.value.isSocialAuthConfigResolved)
-                if (shouldRefresh) {
-                    refreshAvailableSocialAuthProviders()
-                }
-            }
-        }
-    }
-
 
     fun onAction(action: CredentialsAction) {
         when (action) {
@@ -262,13 +237,11 @@ class CredentialsViewModel(
      * Onboarding's buttons, so those sign-ins are in the auth funnel too.
      */
     private fun startSocialLogin(provider: AuthProvider) {
-        // Ignore re-entry, as submit does: a re-tap during the Remote Config
-        // fetch below restarted the flow and would log auth_started again.
+        // Ignore re-entry, as submit does: a re-tap would restart the flow and
+        // log auth_started again.
         if (socialAuthJob?.isActive == true) return
         socialAuthJob = coroutineScope.launch {
-            remoteConfig.fetchAndActivate()
-            updateAvailableSocialAuthProviders()
-            if (!remoteConfig.isSocialAuthProviderEnabled(provider)) return@launch
+            if (!isSocialAuthProviderEnabled(provider)) return@launch
             analytics.log(AnalyticsEvent.AuthStarted(provider.authMethod()))
             when (provider) {
                 AuthProvider.GOOGLE -> startGoogleLogin()
@@ -281,7 +254,7 @@ class CredentialsViewModel(
     }
 
     private suspend fun startGoogleLogin() {
-        if (!remoteConfig.getBoolean(RemoteConfigKeys.GOOGLE_AUTH_ENABLED)) {
+        if (!isSocialAuthProviderEnabled(AuthProvider.GOOGLE)) {
             showErrorSnackbar(
                 stringProvider.get(SharedRes.strings.google_sign_in_disabled)
             )
@@ -304,7 +277,7 @@ class CredentialsViewModel(
     }
 
     private suspend fun startAppleLogin() {
-        if (!remoteConfig.getBoolean(RemoteConfigKeys.APPLE_AUTH_ENABLED)) {
+        if (!isSocialAuthProviderEnabled(AuthProvider.APPLE)) {
             showErrorSnackbar(
                 stringProvider.get(SharedRes.strings.apple_sign_in_disabled)
             )
@@ -360,7 +333,7 @@ class CredentialsViewModel(
         }
 
     private suspend fun startVkLogin() {
-        if (!remoteConfig.getBoolean(RemoteConfigKeys.VK_AUTH_ENABLED)) {
+        if (!isSocialAuthProviderEnabled(AuthProvider.VK)) {
             showErrorSnackbar(
                 stringProvider.get(SharedRes.strings.vk_sign_in_disabled)
             )
@@ -475,27 +448,6 @@ class CredentialsViewModel(
 
     private fun updateLoadingAuthProvider(provider: AuthProvider?) {
         _state.update { it.copy(loadingAuthProvider = provider) }
-    }
-
-    private fun refreshAvailableSocialAuthProviders() {
-        socialAuthConfigJob?.cancel()
-        socialAuthConfigJob = coroutineScope.launch {
-            if (!_state.value.isSocialAuthConfigResolved) {
-                _state.update { it.copy(isSocialAuthConfigResolved = false) }
-            }
-            if (!isConnected) return@launch
-            remoteConfig.fetchAndActivate()
-            updateAvailableSocialAuthProviders()
-        }
-    }
-
-    private fun updateAvailableSocialAuthProviders() {
-        _state.update {
-            it.copy(
-                isSocialAuthConfigResolved = true,
-                availableSocialAuthProviders = remoteConfig.getEnabledSocialAuthProviders(),
-            )
-        }
     }
 
     private fun updateUsername(username: String) {

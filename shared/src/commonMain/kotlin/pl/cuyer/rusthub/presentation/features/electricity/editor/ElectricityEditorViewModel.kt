@@ -1,8 +1,10 @@
 package pl.cuyer.rusthub.presentation.features.electricity.editor
 
 import dev.icerock.moko.resources.StringResource
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
+import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -20,10 +22,15 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.electricity_circuit_inserted
+import pl.cuyer.rusthub.electricity_circuit_parts
+import pl.cuyer.rusthub.electricity_circuit_parts_left_out
+import pl.cuyer.rusthub.electricity_circuit_wires
 import pl.cuyer.rusthub.electricity_copy_name
 import pl.cuyer.rusthub.electricity_duplicate_failed
 import pl.cuyer.rusthub.electricity_plan_removed
 import pl.cuyer.rusthub.electricity_save_failed
+import pl.cuyer.rusthub.electricity_undo
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
@@ -37,7 +44,6 @@ import pl.cuyer.rusthub.domain.model.electricity.SimulationSpeed
 import pl.cuyer.rusthub.domain.usecase.electricity.DeleteElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.DuplicateElectricityPlanUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.GetElectricityPlanUseCase
-import pl.cuyer.rusthub.domain.usecase.electricity.GetElectricityRulesUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityCatalogUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityToursSeenUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ReadElectricityPlanUseCase
@@ -46,12 +52,17 @@ import pl.cuyer.rusthub.domain.usecase.electricity.SetElectricityTourSeenUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.StartElectricitySimulationUseCase
 import pl.cuyer.rusthub.presentation.navigation.ElectricityEditor
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
+import pl.cuyer.rusthub.presentation.features.electricity.circuits.CircuitInsert
+import pl.cuyer.rusthub.presentation.features.electricity.circuits.CircuitInsertResult
+import pl.cuyer.rusthub.presentation.features.electricity.circuits.ElectricityCircuits
 import pl.cuyer.rusthub.presentation.snackbar.Duration
+import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.CrashReporter
 import pl.cuyer.rusthub.util.StringProvider
+import pl.cuyer.rusthub.util.plural
 import kotlin.time.TimeSource
 
 /**
@@ -68,7 +79,6 @@ class ElectricityEditorViewModel(
     private val duplicatePlan: DuplicateElectricityPlanUseCase,
     private val deletePlan: DeleteElectricityPlanUseCase,
     private val observeCatalog: ObserveElectricityCatalogUseCase,
-    private val getRules: GetElectricityRulesUseCase,
     private val readPlan: ReadElectricityPlanUseCase,
     startSimulation: StartElectricitySimulationUseCase,
     private val observeToursSeen: ObserveElectricityToursSeenUseCase,
@@ -102,7 +112,7 @@ class ElectricityEditorViewModel(
         reportError = reportError,
     )
 
-    private var rules = ElectricityRules.Default
+    private val rules = ElectricityRules.Default
     private var history = EditHistory()
     private var readingsJob: Job? = null
 
@@ -145,6 +155,7 @@ class ElectricityEditorViewModel(
             is ElectricityEditorAction.DuplicateElement -> edit {
                 PlanEdits.duplicateElement(it, action.id)?.first
             }
+            is ElectricityEditorAction.InsertCircuit -> insertCircuit(action.circuitId)
             is ElectricityEditorAction.UpdateSettings -> edit {
                 PlanEdits.updateSettings(it, action.id, action.settings)
             }
@@ -169,7 +180,7 @@ class ElectricityEditorViewModel(
                 it.copy(wireMode = !it.wireMode, pendingPort = null)
             }
             ElectricityEditorAction.FitToView -> _state.update {
-                it.copy(fitRequest = it.fitRequest + 1)
+                it.copy(fitRequest = it.fitRequest + 1, fitElementIds = persistentSetOf())
             }
             is ElectricityEditorAction.FocusProblem -> focus(action.problem)
             ElectricityEditorAction.FocusConsumed -> _state.update {
@@ -204,6 +215,7 @@ class ElectricityEditorViewModel(
         is ElectricityEditorAction.DeleteElement,
         is ElectricityEditorAction.DuplicateElement,
         is ElectricityEditorAction.UpdateSettings,
+        is ElectricityEditorAction.InsertCircuit,
         is ElectricityEditorAction.Connect,
         is ElectricityEditorAction.TapPort,
         is ElectricityEditorAction.Refused,
@@ -317,7 +329,6 @@ class ElectricityEditorViewModel(
             PlanDecodeResult.Invalid -> return setStatus(EditorStatus.UNREADABLE)
             null -> return setStatus(EditorStatus.MISSING)
         }
-        rules = getRules()
         observeCatalog().collect { components ->
             val opening = _state.value.status == EditorStatus.LOADING
             _state.update {
@@ -355,6 +366,61 @@ class ElectricityEditorViewModel(
         if (shortName !in _state.value.catalog || !isFinite(x, y)) return
         val settings = ElementSettingsSpec.defaults(shortName, rules)
         edit { PlanEdits.addElement(it, shortName, x, y, settings).first }
+    }
+
+    /**
+     * Builds a ready-made circuit right of the plan as one undo step, fits the view to it and
+     * offers Undo in a snackbar (doc §10.12). The snackbar's Undo acts only while the plan is
+     * still the one the insert made, so it never takes back a later edit.
+     */
+    private fun insertCircuit(circuitId: String) {
+        val circuit = ElectricityCircuits.byId(circuitId) ?: return
+        val catalog = _state.value.catalog
+        if (catalog.isEmpty()) return
+        var inserted: CircuitInsertResult? = null
+        edit { plan ->
+            CircuitInsert.insert(plan, circuit, catalog, rules).also { inserted = it }.plan
+        }
+        val result = inserted ?: return
+        val ids = result.elementIds.filterNotNull()
+        // Every part was left out: the plan did not change, and there is nothing to undo.
+        if (ids.isEmpty()) return
+        val produced = _state.value.plan
+        _state.update {
+            it.copy(fitRequest = it.fitRequest + 1, fitElementIds = ids.toPersistentSet())
+        }
+        analytics.log(AnalyticsEvent.ElectricityCircuitInserted(circuit.id, result.partsLeftOut))
+        val message = buildString {
+            append(
+                stringProvider.get(
+                    SharedRes.strings.electricity_circuit_inserted,
+                    stringProvider.get(circuit.name),
+                    stringProvider.plural(
+                        SharedRes.plurals.electricity_circuit_parts,
+                        ids.size.toLong(),
+                    ),
+                    stringProvider.plural(
+                        SharedRes.plurals.electricity_circuit_wires,
+                        result.wiresAdded.toLong(),
+                    ),
+                ),
+            )
+            if (result.partsLeftOut > 0) {
+                append(' ')
+                append(
+                    stringProvider.plural(
+                        SharedRes.plurals.electricity_circuit_parts_left_out,
+                        result.partsLeftOut.toLong(),
+                    ),
+                )
+            }
+        }
+        val undo = SnackbarAction(stringProvider.get(SharedRes.strings.electricity_undo)) {
+            if (_state.value.plan === produced) onAction(ElectricityEditorAction.Undo)
+        }
+        coroutineScope.launch {
+            snackbarController.sendEvent(SnackbarEvent(message, undo, Duration.LONG))
+        }
     }
 
     /** Applies [change] as one undo step; a change that changes nothing is no step at all. */

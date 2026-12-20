@@ -17,6 +17,8 @@ import pl.cuyer.rusthub.data.electricity.engine.entity.FluidSwitch
 import pl.cuyer.rusthub.data.electricity.engine.entity.FuelGenerator
 import pl.cuyer.rusthub.data.electricity.engine.entity.GenericSource
 import pl.cuyer.rusthub.data.electricity.engine.entity.HBHFSensor
+import pl.cuyer.rusthub.data.electricity.engine.entity.IndustrialConveyor
+import pl.cuyer.rusthub.data.electricity.engine.entity.IndustrialStorageAdaptor
 import pl.cuyer.rusthub.data.electricity.engine.entity.LaserDetector
 import pl.cuyer.rusthub.data.electricity.engine.entity.LiquidContainer
 import pl.cuyer.rusthub.data.electricity.engine.entity.ORSwitch
@@ -41,6 +43,7 @@ import pl.cuyer.rusthub.data.electricity.engine.entity.WaterPump
 import pl.cuyer.rusthub.data.electricity.engine.entity.WaterPurifier
 import pl.cuyer.rusthub.data.electricity.engine.entity.XORSwitch
 import pl.cuyer.rusthub.domain.model.electricity.IoKind
+import pl.cuyer.rusthub.domain.model.electricity.IndustrialParts
 
 /** Builds the entity for a catalog item: its own class, else a generic one (§3.7). */
 object IoEntityFactory {
@@ -105,11 +108,24 @@ object IoEntityFactory {
         "water.purifier" to ::WaterPurifier,
         "powered.water.purifier" to ::PoweredWaterPurifier,
         "electric.sprinkler" to ::Sprinkler,
+        // §11.2: plain IO entities in the game, with no class of their own
+        IndustrialParts.SPLITTER to ::IoEntity,
+        IndustrialParts.COMBINER to ::IoEntity,
+        // §11.4
+        IndustrialParts.CONVEYOR to ::IndustrialConveyor,
     )
 
-    /** Null for an item the planner hides: anything not Electric-only without a class. */
+    /**
+     * Null for an item the planner hides: anything not Electric-only without a class, and a
+     * container the storage lists do not know.
+     */
     fun create(spec: EntitySpec): IoEntity? {
         classes[spec.component.shortName]?.let { return it(spec) }
+        // §11.2: a container builds only when the storage lists know it.
+        if (spec.component.shortName in IndustrialParts.containers) {
+            val known = spec.component.shortName in spec.storage.containers
+            return if (known) IndustrialStorageAdaptor(spec) else null
+        }
         if (spec.component.kinds != setOf(IoKind.ELECTRIC)) return null
         return if ((spec.component.generation ?: 0) > 0) GenericSource(spec) else IoEntity(spec)
     }

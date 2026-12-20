@@ -44,7 +44,6 @@ import pl.cuyer.rusthub.domain.usecase.electricity.FakePlanDataSource
 import pl.cuyer.rusthub.domain.usecase.electricity.FixedClock
 import pl.cuyer.rusthub.domain.usecase.electricity.ForecastJob
 import pl.cuyer.rusthub.domain.usecase.electricity.GetElectricityPlanUseCase
-import pl.cuyer.rusthub.domain.usecase.electricity.GetElectricityRulesUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityCatalogUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityToursSeenUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.ReadElectricityPlanUseCase
@@ -156,7 +155,6 @@ class ElectricityEditorSimulationTest {
             duplicatePlan = DuplicateElectricityPlanUseCase(plans, FixedClock(700)) { "copy-1" },
             deletePlan = DeleteElectricityPlanUseCase(plans),
             observeCatalog = ObserveElectricityCatalogUseCase(catalog),
-            getRules = GetElectricityRulesUseCase(mockk(relaxed = true)),
             readPlan = ReadElectricityPlanUseCase(),
             startSimulation = startSimulation,
             // Both tours seen: these tests are about editing and running, not the tours.
@@ -587,6 +585,20 @@ class ElectricityEditorSimulationTest {
             assertEquals(EditorSelection.None, editor.state.selection)
             assertNotNull(editor.state.simulation)
         }
+
+    @Test
+    fun `insert circuit is refused while simulating`() = runTest {
+        val editor = open(switchedLamp)
+        editor.act(ElectricityEditorAction.StartSimulation)
+        runCurrent()
+        val before = editor.state.plan
+
+        editor.act(ElectricityEditorAction.InsertCircuit("hbhf_alarm"))
+        runCurrent()
+
+        assertEquals(before, editor.state.plan)
+        assertNotNull(editor.state.simulation)
+    }
 
     @Test
     fun `a move while simulating keeps the run and saves the move`() = runTest {

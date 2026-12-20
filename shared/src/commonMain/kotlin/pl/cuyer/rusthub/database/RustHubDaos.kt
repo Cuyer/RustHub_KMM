@@ -11,6 +11,8 @@ import database.ConsoleResultEntity
 import database.ConsoleSearchQueryEntity
 import database.ConsoleServerEntity
 import database.ElectricityComponentEntity
+import database.ElectricityContainerEntity
+import database.ElectricityItemEntity
 import database.ElectricityPlanDeleteEntity
 import database.ElectricityPlanEntity
 import database.ElectricityPlanSyncStateEntity
@@ -713,6 +715,27 @@ interface ElectricityComponentDao {
 
     @Query("DELETE FROM electricityComponentEntity")
     suspend fun clear()
+}
+
+@Dao
+interface ElectricityStorageDao {
+    @Query("SELECT * FROM electricityContainerEntity ORDER BY short_name")
+    fun observeContainers(): Flow<List<ElectricityContainerEntity>>
+
+    @Query("SELECT * FROM electricityItemEntity ORDER BY short_name")
+    fun observeItems(): Flow<List<ElectricityItemEntity>>
+
+    @Insert
+    suspend fun insertContainers(entities: List<ElectricityContainerEntity>)
+
+    @Insert
+    suspend fun insertItems(entities: List<ElectricityItemEntity>)
+
+    @Query("DELETE FROM electricityContainerEntity")
+    suspend fun clearContainers()
+
+    @Query("DELETE FROM electricityItemEntity")
+    suspend fun clearItems()
 }
 
 @Dao

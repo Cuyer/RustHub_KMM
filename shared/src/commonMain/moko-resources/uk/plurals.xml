@@ -60,4 +60,28 @@
         <item quantity="many">%s проблем</item>
         <item quantity="other">%s проблеми</item>
     </plural>
+    <plural name="electricity_circuit_parts">
+        <item quantity="one">%s деталь</item>
+        <item quantity="few">%s деталі</item>
+        <item quantity="many">%s деталей</item>
+        <item quantity="other">%s деталі</item>
+    </plural>
+    <plural name="electricity_circuit_wires">
+        <item quantity="one">%s дріт</item>
+        <item quantity="few">%s дроти</item>
+        <item quantity="many">%s дротів</item>
+        <item quantity="other">%s дроту</item>
+    </plural>
+    <plural name="electricity_circuit_parts_left_out">
+        <item quantity="one">Немає в каталозі: %s деталь.</item>
+        <item quantity="few">Немає в каталозі: %s деталі.</item>
+        <item quantity="many">Немає в каталозі: %s деталей.</item>
+        <item quantity="other">Немає в каталозі: %s деталі.</item>
+    </plural>
+    <plural name="electricity_circuit_parts_missing">
+        <item quantity="one">Бракує: %s деталь</item>
+        <item quantity="few">Бракує: %s деталі</item>
+        <item quantity="many">Бракує: %s деталей</item>
+        <item quantity="other">Бракує: %s деталі</item>
+    </plural>
 </resources>

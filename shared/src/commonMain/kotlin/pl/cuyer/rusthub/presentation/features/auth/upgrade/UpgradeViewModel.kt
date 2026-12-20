@@ -43,11 +43,8 @@ import pl.cuyer.rusthub.presentation.snackbar.Duration
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
-import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.GoogleAuthClient
 import pl.cuyer.rusthub.util.GoogleSignInResult
-import pl.cuyer.rusthub.util.RemoteConfig
-import pl.cuyer.rusthub.util.RemoteConfigKeys
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.StringProvider
@@ -55,7 +52,7 @@ import pl.cuyer.rusthub.util.AppleAuthClient
 import pl.cuyer.rusthub.util.AppleCredential
 import pl.cuyer.rusthub.util.VkAuthClient
 import pl.cuyer.rusthub.util.catchAndLog
-import pl.cuyer.rusthub.util.getEnabledSocialAuthProviders
+import pl.cuyer.rusthub.util.socialAuthProviders
 import pl.cuyer.rusthub.util.isSocialAuthProviderEnabled
 import pl.cuyer.rusthub.util.toUserMessage
 import pl.cuyer.rusthub.util.validator.EmailValidator
@@ -78,14 +75,14 @@ class UpgradeViewModel(
     private val emailValidator: EmailValidator,
     private val stringProvider: StringProvider,
     private val analytics: AppAnalytics,
-    private val remoteConfig: RemoteConfig,
-    private val connectivityObserver: ConnectivityObserver,
     source: NavKey? = null,
 ) : BaseViewModel() {
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
     val uiEvent = _uiEvent.receiveAsFlow()
 
-    private val _state = MutableStateFlow(UpgradeState())
+    private val _state = MutableStateFlow(
+        UpgradeState(availableSocialAuthProviders = socialAuthProviders())
+    )
     val state = _state.stateIn(
         scope = coroutineScope,
         started = SharingStarted.WhileSubscribed(5_000L),
@@ -94,9 +91,6 @@ class UpgradeViewModel(
 
     private var submitJob: Job? = null
     private var socialAuthJob: Job? = null
-    private var connectivityJob: Job? = null
-    private var socialAuthConfigJob: Job? = null
-    private var isConnected: Boolean = true
 
     /**
      * The identity whose upgrade met an existing account, held until the
@@ -105,27 +99,11 @@ class UpgradeViewModel(
     private var pendingCredential: SocialCredential? = null
 
     init {
-        observeConnectivity()
         if (source is Subscription) {
             coroutineScope.launch {
                 snackbarController.sendEvent(
                     SnackbarEvent(stringProvider.get(SharedRes.strings.upgrade_account_required))
                 )
-            }
-        }
-    }
-
-    private fun observeConnectivity() {
-        connectivityJob?.cancel()
-        connectivityJob = coroutineScope.launch {
-            connectivityObserver.isConnected.collectLatest { connected ->
-                val wasDisconnected = !isConnected && connected
-                isConnected = connected
-                val shouldRefresh =
-                    connected && (wasDisconnected || !_state.value.isSocialAuthConfigResolved)
-                if (shouldRefresh) {
-                    refreshAvailableSocialAuthProviders()
-                }
             }
         }
     }
@@ -220,9 +198,7 @@ class UpgradeViewModel(
     private fun startSocialLogin(provider: AuthProvider) {
         socialAuthJob?.cancel()
         socialAuthJob = coroutineScope.launch {
-            remoteConfig.fetchAndActivate()
-            updateAvailableSocialAuthProviders()
-            if (!remoteConfig.isSocialAuthProviderEnabled(provider)) return@launch
+            if (!isSocialAuthProviderEnabled(provider)) return@launch
             when (provider) {
                 AuthProvider.GOOGLE -> startGoogleLogin()
                 AuthProvider.APPLE -> startAppleLogin()
@@ -234,7 +210,7 @@ class UpgradeViewModel(
     }
 
     private suspend fun startGoogleLogin() {
-        if (!remoteConfig.getBoolean(RemoteConfigKeys.GOOGLE_AUTH_ENABLED)) {
+        if (!isSocialAuthProviderEnabled(AuthProvider.GOOGLE)) {
             showErrorSnackbar(
                 stringProvider.get(SharedRes.strings.google_sign_in_disabled)
             )
@@ -257,7 +233,7 @@ class UpgradeViewModel(
     }
 
     private suspend fun startAppleLogin() {
-        if (!remoteConfig.getBoolean(RemoteConfigKeys.APPLE_AUTH_ENABLED)) {
+        if (!isSocialAuthProviderEnabled(AuthProvider.APPLE)) {
             showErrorSnackbar(
                 stringProvider.get(SharedRes.strings.apple_sign_in_disabled)
             )
@@ -296,7 +272,7 @@ class UpgradeViewModel(
     }
 
     private suspend fun startVkLogin() {
-        if (!remoteConfig.getBoolean(RemoteConfigKeys.VK_AUTH_ENABLED)) {
+        if (!isSocialAuthProviderEnabled(AuthProvider.VK)) {
             showErrorSnackbar(
                 stringProvider.get(SharedRes.strings.vk_sign_in_disabled)
             )
@@ -502,27 +478,6 @@ class UpgradeViewModel(
 
     private fun updateLoadingAuthProvider(provider: AuthProvider?) {
         _state.update { it.copy(loadingAuthProvider = provider) }
-    }
-
-    private fun refreshAvailableSocialAuthProviders() {
-        socialAuthConfigJob?.cancel()
-        socialAuthConfigJob = coroutineScope.launch {
-            if (!_state.value.isSocialAuthConfigResolved) {
-                _state.update { it.copy(isSocialAuthConfigResolved = false) }
-            }
-            if (!isConnected) return@launch
-            remoteConfig.fetchAndActivate()
-            updateAvailableSocialAuthProviders()
-        }
-    }
-
-    private fun updateAvailableSocialAuthProviders() {
-        _state.update {
-            it.copy(
-                isSocialAuthConfigResolved = true,
-                availableSocialAuthProviders = remoteConfig.getEnabledSocialAuthProviders(),
-            )
-        }
     }
 
     private fun showErrorSnackbar(message: String?) {

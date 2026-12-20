@@ -175,10 +175,10 @@ actual fun platformModule(passphrase: String): Module = module {
     single { pl.cuyer.rusthub.util.FarmingInterstitialPacingStorage() }
     single { pl.cuyer.rusthub.util.ElectricityInterstitialPacingStorage() }
     single {
-        pl.cuyer.rusthub.util.FarmingInterstitialController(get(), get(), get(), get(), get())
+        pl.cuyer.rusthub.util.FarmingInterstitialController(get(), get(), get(), get())
     }
     single {
-        pl.cuyer.rusthub.util.ElectricityInterstitialController(get(), get(), get(), get(), get())
+        pl.cuyer.rusthub.util.ElectricityInterstitialController(get(), get(), get(), get())
     }
     // Settings, ServerDetails and RaidForm all take a PermissionsController.
     // It was never registered here, so all three crashed at resolution the
@@ -192,7 +192,6 @@ actual fun platformModule(passphrase: String): Module = module {
         AdPlacementViewModel(
             placement = placement,
             getUserUseCase = get(),
-            remoteConfig = get(),
             adsSessionCoordinator = get(),
             adsEntitlementCoordinator = get(),
             removeAdsAdChain = get(),
@@ -258,7 +257,6 @@ actual fun platformModule(passphrase: String): Module = module {
             duplicatePlan = get(),
             deletePlan = get(),
             observeCatalog = get(),
-            getRules = get(),
             readPlan = get(),
             startSimulation = get(),
             observeToursSeen = get(),
@@ -339,8 +337,6 @@ actual fun platformModule(passphrase: String): Module = module {
             snackbarController = get(),
             emailValidator = get(),
             stringProvider = get(),
-            remoteConfig = get(),
-            connectivityObserver = get(),
             analytics = get(),
             integrityRemediator = get(),
         )
@@ -365,9 +361,7 @@ actual fun platformModule(passphrase: String): Module = module {
             googleAuthClient = get(),
             appleAuthClient = get(),
             vkAuthClient = get(),
-            remoteConfig = get(),
             stringProvider = get(),
-            connectivityObserver = get(),
             analytics = get(),
             integrityRemediator = get(),
         )
@@ -392,7 +386,6 @@ actual fun platformModule(passphrase: String): Module = module {
             monumentSyncDataSource = get(),
             userEventController = get(),
             getActiveSubscriptionUseCase = get(),
-            remoteConfig = get(),
             connectivityObserver = get(),
             adsSessionCoordinator = get(),
             adsEntitlementCoordinator = get(),
@@ -443,8 +436,6 @@ actual fun platformModule(passphrase: String): Module = module {
             passwordValidator = get(),
             emailValidator = get(),
             stringProvider = get(),
-            remoteConfig = get(),
-            connectivityObserver = get(),
             analytics = get(),
         )
     }

@@ -88,6 +88,8 @@ data class BoardOverlay(
     /** A connection being dragged, from its port to the finger. */
     val connectFrom: Offset? = null,
     val connectTo: Offset? = null,
+    /** Whether that port is an input, which the curve then enters from above. */
+    val connectFromInput: Boolean = false,
     /** The ports a connection in progress may end on. */
     val lit: ImmutableSet<PortRef> = persistentSetOf(),
     val hover: PortRef? = null,
@@ -127,14 +129,18 @@ fun BoardCanvas(
     )
     val painters = rememberIconPainters(plan, catalog)
     val flowing = readings?.snapshot?.wires?.values?.any { it.amount > 0 } == true
+    val spraying = remember(plan, readings) {
+        val elements = readings?.snapshot?.elements
+        plan?.elements.orEmpty().any { isSpraying(it.shortName, elements?.get(it.id)) }
+    }
     // Each store's ring eases to a new level rather than jumping; the clock is read while
     // drawing, so the animation redraws the board without recomposing it.
     val levels = remember(plan, catalog, readings) { storeLevels(plan, catalog, readings) }
     val levelAnimator = remember { LevelAnimator() }
     val levelClock = remember { mutableLongStateOf(0L) }
     LaunchedEffect(levelAnimator, levels) { animateLevels(levelAnimator, levels, levelClock) }
-    // Nothing animates while nothing flows.
-    val flowPhase = if (flowing) rememberFlowPhase() else null
+    // Nothing animates while nothing flows or sprays.
+    val flowPhase = if (flowing || spraying) rememberFlowPhase() else null
 
     Box(modifier = modifier) {
         Spacer(
@@ -338,6 +344,8 @@ private class NodeDraw(
     val switchLight: Boolean?,
     /** A lit lamp's glow, else null. */
     val glow: LampGlow?,
+    /** A sprinkler that is spraying now. */
+    val spraying: Boolean,
 )
 
 private class WireDraw(
@@ -405,6 +413,7 @@ private fun buildScene(
             }.orEmpty(),
             switchLight = component?.let { switchLight(element, reading) },
             glow = component?.let { lampGlow(element.shortName, reading) },
+            spraying = isSpraying(element.shortName, reading),
         )
     }
     val centres = plan.elements.associate { it.id to Offset(it.x, it.y) }
@@ -439,7 +448,14 @@ private fun buildScene(
 private fun Path.trace(curve: WireCurve) {
     reset()
     moveTo(curve.start.x, curve.start.y)
-    quadraticTo(curve.control.x, curve.control.y, curve.end.x, curve.end.y)
+    cubicTo(
+        curve.control1.x,
+        curve.control1.y,
+        curve.control2.x,
+        curve.control2.y,
+        curve.end.x,
+        curve.end.y,
+    )
 }
 
 /** Every stroke the board uses, flow phases included, made once per cache. */
@@ -565,6 +581,7 @@ private fun DrawScope.drawScene(
             val path = if (curve == null) wire.path else scratch
             drawWire(wire, path, phase, strokes, selected = selection.isWire(wire.id))
         }
+        drawSprays(scene, moving, visible, phase)
         if (showPills) {
             for (i in wires.indices) {
                 val wire = wires[i]
@@ -620,6 +637,35 @@ private fun DrawScope.drawGlows(
         }
     }
 }
+
+/** Each spraying sprinkler's drops, over the wires and under the pills and nodes. */
+private fun DrawScope.drawSprays(
+    scene: BoardScene,
+    moving: Pair<String, Offset>?,
+    visible: Rect,
+    phase: Int,
+) {
+    val drops = sprayFrames[phase]
+    val nodes = scene.nodes
+    for (i in nodes.indices) {
+        val node = nodes[i]
+        if (!node.spraying) continue
+        val center = node.center(moving) ?: Offset(node.element.x, node.element.y)
+        if (!Rect(center, SPRAY_EXTENT).overlaps(visible)) continue
+        for (j in drops.indices) {
+            val drop = drops[j]
+            drawCircle(
+                color = BoardPalette.Spray,
+                radius = BoardPalette.SPRAY_DROP_RADIUS,
+                center = center + drop.offset,
+                alpha = drop.alpha,
+            )
+        }
+    }
+}
+
+private const val SPRAY_EXTENT = NODE_RADIUS + BoardPalette.SPRAY_GAP +
+    BoardPalette.SPRAY_REACH + BoardPalette.SPRAY_DROP_RADIUS
 
 private fun EditorSelection.isWire(id: String) = this is EditorSelection.Wire && this.id == id
 
@@ -892,7 +938,7 @@ private fun DrawScope.drawConnectLine(
 ) {
     val from = overlay.connectFrom ?: return
     val to = overlay.connectTo ?: return
-    scratch.trace(wireCurve(from, to))
+    scratch.trace(if (overlay.connectFromInput) wireCurve(to, from) else wireCurve(from, to))
     drawPath(scratch, BoardPalette.WireOutline, style = strokes.wireOutline)
     drawPath(scratch, BoardPalette.Accent, style = strokes.connect)
 }

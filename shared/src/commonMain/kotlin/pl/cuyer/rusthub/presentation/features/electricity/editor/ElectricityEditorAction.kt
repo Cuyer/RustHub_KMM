@@ -17,6 +17,9 @@ sealed interface ElectricityEditorAction {
     data class UpdateSettings(val id: String, val settings: ElementSettings) :
         ElectricityEditorAction
 
+    /** Builds a ready-made circuit right of the plan, as one undo step (doc §10.12). */
+    data class InsertCircuit(val circuitId: String) : ElectricityEditorAction
+
     // Wires
     data class Connect(val a: PortRef, val b: PortRef) : ElectricityEditorAction
     data class TapPort(val port: PortRef) : ElectricityEditorAction

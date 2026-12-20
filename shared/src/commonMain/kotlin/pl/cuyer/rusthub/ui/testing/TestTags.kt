@@ -37,9 +37,8 @@ object TestTags {
     const val NAV_ITEMS = "nav_items"
     const val NAV_MONUMENTS = "nav_monuments"
     const val NAV_RAIDS = "nav_raids"
-    const val NAV_FARMING = "nav_farming"
 
-    /** Farming's slot while ELECTRICITY_PLANNER_ENABLED is on. */
+    /** Electricity | Farming behind one bar item. */
     const val NAV_BASE = "nav_base"
 
     /**

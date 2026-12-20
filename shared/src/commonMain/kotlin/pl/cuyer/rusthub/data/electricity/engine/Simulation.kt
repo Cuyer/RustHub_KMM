@@ -6,6 +6,7 @@ import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityPlan
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityRules
 import pl.cuyer.rusthub.domain.model.electricity.IoKind
+import pl.cuyer.rusthub.domain.model.electricity.ItemTransfer
 import pl.cuyer.rusthub.domain.model.electricity.LevelSample
 import pl.cuyer.rusthub.domain.model.electricity.PlanProblem
 import pl.cuyer.rusthub.domain.model.electricity.PlanProblemType
@@ -18,6 +19,7 @@ import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType
 import pl.cuyer.rusthub.domain.model.electricity.SimulationSnapshot
 import pl.cuyer.rusthub.domain.model.electricity.TimedAction
 import pl.cuyer.rusthub.domain.model.electricity.WireReading
+import pl.cuyer.rusthub.domain.model.electricity.StorageCatalog
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.sign
@@ -31,6 +33,7 @@ class Simulation private constructor(
     override val rules: ElectricityRules,
     private val catalog: Map<String, ElectricityComponent>,
     private val factory: (EntitySpec) -> IoEntity?,
+    private val storage: StorageCatalog,
 ) : IoHost {
 
     private val fps = rules.param(RuleKeys.FRAMES_PER_SECOND)
@@ -44,6 +47,9 @@ class Simulation private constructor(
     /** The pending call of each entity and method (§3.7), for lookups without a scan. */
     private val pending = HashMap<IoEntity, HashMap<String, ScheduledInvoke>>()
 
+    /** `IndustrialEntity.Queue`: jobs for this frame's industrial step (doc §11.6). */
+    private val industrialQueue = ArrayDeque<IoEntity>()
+
     private var rootWalks = 0L
 
     /** Entries in [queues], so a quiet frame is seen without looking at each queue. */
@@ -52,6 +58,7 @@ class Simulation private constructor(
     private val actionLog = mutableListOf<TimedAction>()
     private val eventLog = mutableListOf<SimulationEvent>()
     private val sampleLog = mutableListOf<LevelSample>()
+    private val transferLog = mutableListOf<ItemTransfer>()
     /** The watch of each element that logs power or has a level. */
     private var watchOf: Map<IoEntity, Watch> = emptyMap()
 
@@ -96,8 +103,14 @@ class Simulation private constructor(
      */
     val samples: List<LevelSample> get() = sampleLog
 
+    /** Conveyor moves in time order, since the start or the last [takeTransfers] (doc §11.4). */
+    val transfers: List<ItemTransfer> get() = transferLog
+
     /** The events logged since the last call, which this run then forgets. */
     fun takeEvents(): List<SimulationEvent> = eventLog.toList().also { eventLog.clear() }
+
+    /** The transfers logged since the last call, which this run then forgets. */
+    fun takeTransfers(): List<ItemTransfer> = transferLog.toList().also { transferLog.clear() }
 
     /** The samples taken since the last call, which this run then forgets. */
     fun takeSamples(): List<LevelSample> = sampleLog.toList().also { sampleLog.clear() }
@@ -108,12 +121,16 @@ class Simulation private constructor(
 
     fun entity(elementId: String): IoEntity? = byId[elementId]
 
-    /** One frame: due invokes in time and scheduling order, then the queues (§3.7). */
+    /**
+     * One frame: due invokes in time and scheduling order, the IO queues (§3.7), then the
+     * industrial jobs (§11.6).
+     */
     fun stepFrame() {
         frame++
         framesStepped++
         runDueInvokes()
         processQueues()
+        processIndustrialQueue()
         observe()
     }
 
@@ -184,7 +201,7 @@ class Simulation private constructor(
      * sample and action logs start empty. Running either leaves the other untouched.
      */
     fun copy(): Simulation {
-        val twin = build(plan, catalog, rules, factory)
+        val twin = build(plan, catalog, rules, factory, storage)
         val partMap = PartMap(parts.zip(twin.parts).toMap())
         // The twin's watches are made last, so copying a part's state logs no change.
         parts.forEachIndexed { index, part -> twin.parts[index].copyStateFrom(part, partMap) }
@@ -200,6 +217,7 @@ class Simulation private constructor(
         twin.random = random.copy()
         twin.rf = rf.copy { partMap[it as IoEntity] as RfObject }
         queues.forEachIndexed { kind, queue -> queue.mapTo(twin.queues[kind]) { partMap[it] } }
+        industrialQueue.mapTo(twin.industrialQueue) { partMap[it] }
         val invokes = HashMap<ScheduledInvoke, ScheduledInvoke>()
         fun twinOf(invoke: ScheduledInvoke) = invokes.getOrPut(invoke) {
             ScheduledInvoke(
@@ -207,6 +225,7 @@ class Simulation private constructor(
                 method = invoke.method,
                 dueAt = invoke.dueAt,
                 repeatFrames = invoke.repeatFrames,
+                randomFrames = invoke.randomFrames,
                 sequence = invoke.sequence,
             ).also { it.cancelled = invoke.cancelled }
         }
@@ -253,7 +272,8 @@ class Simulation private constructor(
                     if (it.kind == IoKind.ELECTRIC) it.lastSent else 0
                 }
             }
-            if (entity.isConsumer && entity.ioType == IoKind.ELECTRIC &&
+            // Power drawn at an electric main input: industrial parts too, whose ioType is not.
+            if (entity.isConsumer && entity.mainPowerInput()?.kind == IoKind.ELECTRIC &&
                 entity.currentEnergy > 0
             ) {
                 used += entity.consumptionAmount()
@@ -324,6 +344,16 @@ class Simulation private constructor(
         schedule(entity, method, delaySeconds, repeatSeconds)
     }
 
+    override fun invokeRandomized(
+        entity: IoEntity,
+        method: String,
+        delaySeconds: Double,
+        repeatSeconds: Double,
+        randomSeconds: Double,
+    ) {
+        schedule(entity, method, delaySeconds, repeatSeconds, randomSeconds)
+    }
+
     override fun cancelInvoke(entity: IoEntity, method: String) {
         val invoke = pending[entity]?.remove(method) ?: return
         invoke.cancelled = true
@@ -341,13 +371,31 @@ class Simulation private constructor(
         changedWatches += watch
     }
 
-    override fun emit(entity: IoEntity, type: SimulationEventType) = log(entity.id, type)
+    override fun emit(
+        entity: IoEntity,
+        type: SimulationEventType,
+        relatedId: String?,
+        filterIndex: Int?,
+    ) = log(entity.id, type, relatedId, filterIndex)
 
-    private fun log(elementId: String?, type: SimulationEventType) {
-        eventLog += SimulationEvent(gameSeconds, elementId, type)
+    override fun enqueueIndustrial(entity: IoEntity) {
+        industrialQueue.addLast(entity)
     }
 
-    private fun isQuiet(): Boolean = queuedTotal == 0
+    override fun recordTransfer(transfer: ItemTransfer) {
+        transferLog += transfer
+    }
+
+    private fun log(
+        elementId: String?,
+        type: SimulationEventType,
+        relatedId: String? = null,
+        filterIndex: Int? = null,
+    ) {
+        eventLog += SimulationEvent(gameSeconds, elementId, type, relatedId, filterIndex)
+    }
+
+    private fun isQuiet(): Boolean = queuedTotal == 0 && industrialQueue.isEmpty()
 
     /**
      * Steps [count] frames. A frame with nothing queued and no invoke due changes nothing, so
@@ -477,6 +525,7 @@ class Simulation private constructor(
         method: String,
         delaySeconds: Double,
         repeatSeconds: Double?,
+        randomSeconds: Double = 0.0,
     ) {
         cancelInvoke(entity, method)
         val invoke = ScheduledInvoke(
@@ -484,13 +533,18 @@ class Simulation private constructor(
             method = method,
             dueAt = frame + delaySeconds * fps,
             repeatFrames = repeatSeconds?.let { it * fps },
+            randomFrames = randomSeconds * fps,
             sequence = invokeSequence++,
         )
         insertInDueOrder(invoke)
         pending.getOrPut(entity) { HashMap() }[method] = invoke
     }
 
-    /** Invokes scheduled while these run wait for a later frame, as Unity's do. */
+    /**
+     * Invokes scheduled while these run wait for a later frame, as Unity's do. A repeat's next
+     * call is due one repeat after this one, moved by its random spread, drawn before the call
+     * as `InvokeHandlerBase.DoTick` draws it (§11.4).
+     */
     private fun runDueInvokes() {
         dropCancelledHead()
         if (scheduled.isEmpty() || scheduled[0].dueAt > frame + EPSILON) return
@@ -506,6 +560,8 @@ class Simulation private constructor(
                 cancelInvoke(invoke.entity, invoke.method)
             } else {
                 invoke.dueAt += repeat
+                val spread = invoke.randomFrames
+                if (spread > 0.0) invoke.dueAt += random.nextDouble(-spread, spread)
                 insertInDueOrder(invoke)
             }
             invoke.entity.onInvoke(invoke.method)
@@ -523,11 +579,21 @@ class Simulation private constructor(
         }
     }
 
+    /**
+     * `IndustrialEntity.Queue.RunQueue`, without the frame budget: every job queued before this
+     * step runs now, and a transfer never waits for a later frame (§11.6).
+     */
+    private fun processIndustrialQueue() {
+        repeat(industrialQueue.size) { industrialQueue.removeFirst().runIndustrialJob() }
+    }
+
     private class ScheduledInvoke(
         val entity: IoEntity,
         val method: String,
         var dueAt: Double,
         val repeatFrames: Double?,
+        /** `InvokeAction.random` in frames: 0 for an exact repeat. */
+        val randomFrames: Double,
         val sequence: Long,
     ) {
         var cancelled = false
@@ -565,7 +631,8 @@ class Simulation private constructor(
             catalog: Map<String, ElectricityComponent>,
             rules: ElectricityRules,
             factory: (EntitySpec) -> IoEntity? = IoEntityFactory::create,
-        ): Simulation = build(plan, catalog, rules, factory).also { it.start() }
+            storage: StorageCatalog = StorageCatalog.Empty,
+        ): Simulation = build(plan, catalog, rules, factory, storage).also { it.start() }
 
         /** The parts and wires of [plan], not yet started. */
         private fun build(
@@ -573,13 +640,14 @@ class Simulation private constructor(
             catalog: Map<String, ElectricityComponent>,
             rules: ElectricityRules,
             factory: (EntitySpec) -> IoEntity?,
+            storage: StorageCatalog,
         ): Simulation {
-            val sim = Simulation(plan, rules, catalog, factory)
+            val sim = Simulation(plan, rules, catalog, factory, storage)
             val problems = mutableListOf<PlanProblem>()
             val built = mutableListOf<IoEntity>()
             for (element in plan.elements) {
                 val component = catalog[element.shortName]
-                val entity = component?.let { factory(EntitySpec(element, it, rules)) }
+                val entity = component?.let { factory(EntitySpec(element, it, rules, storage)) }
                 if (entity == null || element.id in sim.byId) {
                     problems += PlanProblem(PlanProblemType.UNKNOWN_ELEMENT, elementId = element.id)
                     continue

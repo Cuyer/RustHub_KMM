@@ -7,7 +7,6 @@ import pl.cuyer.rusthub.domain.model.AuthProvider
 
 @Immutable
 data class UpgradeState(
-    val isSocialAuthConfigResolved: Boolean = false,
     val availableSocialAuthProviders: ImmutableList<AuthProvider> = persistentListOf(),
     val username: String = "",
     val email: String = "",

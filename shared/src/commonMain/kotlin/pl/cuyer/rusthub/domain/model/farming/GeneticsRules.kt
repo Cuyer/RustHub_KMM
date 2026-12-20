@@ -3,8 +3,8 @@ package pl.cuyer.rusthub.domain.model.farming
 import androidx.compose.runtime.Immutable
 
 /**
- * The crossbreeding constants, in one place so a game patch is a config push
- * rather than an app release. See `RemoteConfigKeys.FARMING_*`.
+ * The crossbreeding constants, in one place, so a game patch changes only this
+ * file.
  *
  * ### Why integers
  *

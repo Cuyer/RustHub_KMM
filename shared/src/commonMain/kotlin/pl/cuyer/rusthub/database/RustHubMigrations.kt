@@ -421,3 +421,21 @@ object Room37To38Migration : Migration(37, 38) {
         )
     }
 }
+
+/**
+ * Adds the industrial parts' offline lists: adaptor containers and items. Pure CREATEs; the
+ * SQL is copied verbatim from the exported 39.json, which Room38To39SchemaParityTest holds
+ * it to.
+ */
+object Room38To39Migration : Migration(38, 39) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `electricityContainerEntity` " +
+                "(`short_name` TEXT NOT NULL, `payload` TEXT NOT NULL, PRIMARY KEY(`short_name`))"
+        )
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `electricityItemEntity` " +
+                "(`short_name` TEXT NOT NULL, `payload` TEXT NOT NULL, PRIMARY KEY(`short_name`))"
+        )
+    }
+}

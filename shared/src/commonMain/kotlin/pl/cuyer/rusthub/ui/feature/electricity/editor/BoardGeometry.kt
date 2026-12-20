@@ -11,8 +11,8 @@ import pl.cuyer.rusthub.domain.model.electricity.PortDirection
 import pl.cuyer.rusthub.domain.model.electricity.Wire
 import pl.cuyer.rusthub.presentation.features.electricity.editor.PortRef
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
-import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
@@ -29,8 +29,9 @@ const val LABEL_MARGIN = 40f
 
 /** Room around a wire's curve for its stroke and its value pill. */
 private const val WIRE_CULL_MARGIN = 16f
-private const val WIRE_SAG_SHARE = 0.25f
-private const val WIRE_SAG_LIMIT = 80f
+private const val WIRE_REACH_SHARE = 0.4f
+private const val WIRE_REACH_MIN = 40f
+private const val WIRE_REACH_MAX = 120f
 private const val WIRE_HIT_STEPS = 24
 
 /** Where the board sits on screen: `screen = board × scale + offset`. */
@@ -51,11 +52,17 @@ data class BoardTransform(val offset: Offset = Offset.Zero, val scale: Float = 1
     }
 }
 
-/** A wire's quadratic Bézier, in board units. */
-data class WireCurve(val start: Offset, val control: Offset, val end: Offset) {
+/** A wire's cubic Bézier, in board units. */
+data class WireCurve(
+    val start: Offset,
+    val control1: Offset,
+    val control2: Offset,
+    val end: Offset,
+) {
     fun point(t: Float): Offset {
         val u = 1f - t
-        return start * (u * u) + control * (2f * u * t) + end * (t * t)
+        return start * (u * u * u) + control1 * (3f * u * u * t) +
+            control2 * (3f * u * t * t) + end * (t * t * t)
     }
 }
 
@@ -70,11 +77,27 @@ fun portPosition(element: PlacedElement, component: ElectricityComponent, port: 
     return rimPoint(element, port.direction, index, ports.size)
 }
 
-/** Sags below its chord by a quarter of its length, at most [WIRE_SAG_LIMIT]. */
+/**
+ * Leaves its output ([from], on a rim's bottom) straight down and enters its input ([to], on a
+ * rim's top) from straight above, so it shows which port it meets even beside another. Each
+ * end reaches out by [WIRE_REACH_SHARE] of its length, within [WIRE_REACH_MIN] and
+ * [WIRE_REACH_MAX]. A wire up into an input above and within reach to either side loops out
+ * to the side it heads to, right when straight up, rather than back through its parts.
+ */
 fun wireCurve(from: Offset, to: Offset): WireCurve {
-    val middle = (from + to) / 2f
-    val sag = min(WIRE_SAG_SHARE * (to - from).getDistance(), WIRE_SAG_LIMIT)
-    return WireCurve(start = from, control = middle + Offset(0f, sag), end = to)
+    val reach = (WIRE_REACH_SHARE * (to - from).getDistance())
+        .coerceIn(WIRE_REACH_MIN, WIRE_REACH_MAX)
+    val side = when {
+        to.y > from.y || abs(to.x - from.x) >= reach -> 0f
+        to.x < from.x -> -reach
+        else -> reach
+    }
+    return WireCurve(
+        start = from,
+        control1 = from + Offset(side, reach),
+        control2 = to + Offset(side, -reach),
+        end = to,
+    )
 }
 
 /**
@@ -165,10 +188,14 @@ fun isVisible(element: PlacedElement, rect: Rect): Boolean = Rect(
 
 /** Whether the curve's hull (which holds the whole curve), with its stroke, meets [rect]. */
 fun isVisible(curve: WireCurve, rect: Rect): Boolean = Rect(
-    left = min(curve.start.x, min(curve.control.x, curve.end.x)) - WIRE_CULL_MARGIN,
-    top = min(curve.start.y, min(curve.control.y, curve.end.y)) - WIRE_CULL_MARGIN,
-    right = max(curve.start.x, max(curve.control.x, curve.end.x)) + WIRE_CULL_MARGIN,
-    bottom = max(curve.start.y, max(curve.control.y, curve.end.y)) + WIRE_CULL_MARGIN,
+    left = minOf(curve.start.x, curve.control1.x, curve.control2.x, curve.end.x) -
+        WIRE_CULL_MARGIN,
+    top = minOf(curve.start.y, curve.control1.y, curve.control2.y, curve.end.y) -
+        WIRE_CULL_MARGIN,
+    right = maxOf(curve.start.x, curve.control1.x, curve.control2.x, curve.end.x) +
+        WIRE_CULL_MARGIN,
+    bottom = maxOf(curve.start.y, curve.control1.y, curve.control2.y, curve.end.y) +
+        WIRE_CULL_MARGIN,
 ).overlaps(rect)
 
 /** Room kept between a revealed node and the edge of the view, in dp. */
@@ -204,20 +231,34 @@ fun revealTransform(
  * Shows every element, with its label room, inside [viewport] less [padding], centred and at
  * the largest scale allowed; the default transform for an empty plan or an empty viewport.
  */
-fun fitTransform(plan: ElectricityPlan, viewport: Size, padding: Float = 48f): BoardTransform {
-    if (plan.elements.isEmpty() || !(viewport.width > 0f && viewport.height > 0f)) {
+fun fitTransform(
+    plan: ElectricityPlan,
+    viewport: Size,
+    padding: Float = 48f,
+    minScale: Float = MIN_SCALE,
+): BoardTransform = fitTransform(plan.elements, viewport, padding, minScale)
+
+/** As [fitTransform] for a plan, for just [elements]: a circuit inserted far off, say. */
+fun fitTransform(
+    elements: List<PlacedElement>,
+    viewport: Size,
+    padding: Float = 48f,
+    /** The board's own zoom floor by default; a read-only preview may go below it. */
+    minScale: Float = MIN_SCALE,
+): BoardTransform {
+    if (elements.isEmpty() || !(viewport.width > 0f && viewport.height > 0f)) {
         return BoardTransform()
     }
     val margin = NODE_RADIUS + LABEL_MARGIN
-    val left = plan.elements.minOf { it.x } - margin
-    val top = plan.elements.minOf { it.y } - margin
-    val right = plan.elements.maxOf { it.x } + margin
-    val bottom = plan.elements.maxOf { it.y } + margin
+    val left = elements.minOf { it.x } - margin
+    val top = elements.minOf { it.y } - margin
+    val right = elements.maxOf { it.x } + margin
+    val bottom = elements.maxOf { it.y } + margin
     val fit = min(
         (viewport.width - 2 * padding) / (right - left),
         (viewport.height - 2 * padding) / (bottom - top),
     )
-    val scale = fit.coerceIn(MIN_SCALE, MAX_SCALE)
+    val scale = fit.coerceIn(minScale, MAX_SCALE)
     val centre = Offset((left + right) / 2f, (top + bottom) / 2f)
     return BoardTransform(
         offset = Offset(viewport.width / 2f, viewport.height / 2f) - centre * scale,

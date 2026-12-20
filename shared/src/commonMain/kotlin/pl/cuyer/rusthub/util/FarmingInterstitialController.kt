@@ -20,8 +20,8 @@ private const val TAG = "ads_diag_farming_result"
  * guidance wants interstitials at logical breaks between tasks, and finishing a plan and moving
  * on is that break. Farming stays free, so the plan itself is never withheld.
  *
- * How often is [InterstitialPacingPolicy]'s call, with its numbers from Remote Config: from the
- * first plan on, at most one per ten minutes and three a day by default. The rules this
+ * How often is [InterstitialPacingPolicy]'s call, on [InterstitialPacingPolicy.DEFAULT]: from
+ * the first plan on, at most one per ten minutes and three a day. The rules this
  * replaced - never the first plan of a process, only a second different plan, only a bar tap
  * out of the tab, loading only after that second plan - met players who use the calculator a
  * few times a day three or four times a week.
@@ -33,7 +33,6 @@ class FarmingInterstitialController(
     private val pacingStorage: FarmingInterstitialPacingStorage,
     /** The planner's shows, which count toward Farming's cooldown (spec §7). */
     private val electricityStorage: ElectricityInterstitialPacingStorage,
-    private val remoteConfig: RemoteConfig,
     private val analytics: AppAnalytics,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -63,7 +62,7 @@ class FarmingInterstitialController(
                 completedSessions = completedSolves,
                 recentShowsMs = pacingStorage.getRecentShows(),
                 otherShowsMs = electricityStorage.getRecentShows(),
-                pacing = pacing(),
+                pacing = InterstitialPacingPolicy.DEFAULT,
                 adReady = true,
             )
             Napier.d(
@@ -96,7 +95,7 @@ class FarmingInterstitialController(
             completedSessions = pacingStorage.getCompletedSolves(),
             recentShowsMs = recentShows,
             otherShowsMs = electricityStorage.getRecentShows(),
-            pacing = pacing(),
+            pacing = InterstitialPacingPolicy.DEFAULT,
             adReady = interstitialAdManager.isReady.value,
         )
         Napier.d(tag = TAG, message = "left farming: outcome=${outcome.analyticsName}")
@@ -119,12 +118,6 @@ class FarmingInterstitialController(
     fun onExternalNavigation() {
         armed = false
     }
-
-    private fun pacing(): InterstitialPacingPolicy.Pacing = InterstitialPacingPolicy.pacing(
-        minIntervalMinutes = remoteConfig.getLong(RemoteConfigKeys.ADS_FARMING_MIN_INTERVAL_MINUTES),
-        maxPerDay = remoteConfig.getLong(RemoteConfigKeys.ADS_FARMING_MAX_PER_DAY),
-        freeSessions = remoteConfig.getLong(RemoteConfigKeys.ADS_FARMING_FREE_SOLVES),
-    )
 
     private fun nowMs(): Long = kotlin.time.Clock.System.now().toEpochMilliseconds()
 }

@@ -96,7 +96,6 @@ import pl.cuyer.rusthub.ui.designsystem.AppOutlinedButton
 import pl.cuyer.rusthub.ui.designsystem.AppTextButton
 import pl.cuyer.rusthub.ui.designsystem.AppTextField
 import pl.cuyer.rusthub.ui.designsystem.AuthProviderButton
-import pl.cuyer.rusthub.ui.designsystem.AuthProviderButtonsShimmer
 import pl.cuyer.rusthub.ui.designsystem.OrDivider
 import pl.cuyer.rusthub.ui.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.ui.testing.TestTags
@@ -146,7 +145,6 @@ fun OnboardingScreen(
                 emailError = { state.value.emailError },
                 isLoading = { state.value.isLoading },
                 loadingAuthProvider = { state.value.loadingAuthProvider },
-                isSocialAuthConfigResolved = { state.value.isSocialAuthConfigResolved },
                 availableSocialAuthProviders = { state.value.availableSocialAuthProviders },
                 continueAsGuestLoading = { state.value.continueAsGuestLoading },
                 isVerifyingDevice = { state.value.isVerifyingDevice }
@@ -158,7 +156,6 @@ fun OnboardingScreen(
                 emailError = { state.value.emailError },
                 isLoading = { state.value.isLoading },
                 loadingAuthProvider = { state.value.loadingAuthProvider },
-                isSocialAuthConfigResolved = { state.value.isSocialAuthConfigResolved },
                 availableSocialAuthProviders = { state.value.availableSocialAuthProviders },
                 continueAsGuestLoading = { state.value.continueAsGuestLoading },
                 isVerifyingDevice = { state.value.isVerifyingDevice }
@@ -175,7 +172,6 @@ private data class Job(
 )
 
 private enum class SocialAuthSectionState {
-    Loading,
     Visible,
     Hidden,
 }
@@ -215,7 +211,6 @@ private fun OnboardingContent(
     emailError: () -> String?,
     isLoading: () -> Boolean,
     loadingAuthProvider: () -> AuthProvider?,
-    isSocialAuthConfigResolved: () -> Boolean,
     availableSocialAuthProviders: () -> ImmutableList<AuthProvider>,
     continueAsGuestLoading: () -> Boolean,
     isVerifyingDevice: () -> Boolean,
@@ -251,7 +246,6 @@ private fun OnboardingContent(
                 emailError = emailError,
                 isLoading = isLoading,
                 loadingAuthProvider = loadingAuthProvider,
-                isSocialAuthConfigResolved = isSocialAuthConfigResolved,
                 availableSocialAuthProviders = availableSocialAuthProviders,
                 continueAsGuestLoading = continueAsGuestLoading,
                 isVerifyingDevice = isVerifyingDevice,
@@ -305,7 +299,6 @@ private fun OnboardingContentExpanded(
     emailError: () -> String?,
     isLoading: () -> Boolean,
     loadingAuthProvider: () -> AuthProvider?,
-    isSocialAuthConfigResolved: () -> Boolean,
     availableSocialAuthProviders: () -> ImmutableList<AuthProvider>,
     continueAsGuestLoading: () -> Boolean,
     isVerifyingDevice: () -> Boolean,
@@ -359,7 +352,6 @@ private fun OnboardingContentExpanded(
                 emailError = emailError,
                 isLoading = isLoading,
                 loadingAuthProvider = loadingAuthProvider,
-                isSocialAuthConfigResolved = isSocialAuthConfigResolved,
                 availableSocialAuthProviders = availableSocialAuthProviders,
                 onAction = onAction,
                 continueAsGuestLoading = continueAsGuestLoading,
@@ -396,7 +388,6 @@ private fun AuthSection(
     emailError: () -> String?,
     isLoading: () -> Boolean,
     loadingAuthProvider: () -> AuthProvider?,
-    isSocialAuthConfigResolved: () -> Boolean,
     availableSocialAuthProviders: () -> ImmutableList<AuthProvider>,
     continueAsGuestLoading: () -> Boolean,
     isVerifyingDevice: () -> Boolean,
@@ -432,7 +423,6 @@ private fun AuthSection(
             // last; the divider sits between them only while there is
             // something above it.
             val socialState = when {
-                !isSocialAuthConfigResolved() -> SocialAuthSectionState.Loading
                 availableSocialAuthProviders().isNotEmpty() -> SocialAuthSectionState.Visible
                 else -> SocialAuthSectionState.Hidden
             }
@@ -443,7 +433,6 @@ private fun AuthSection(
                 label = "onboarding-social-auth-section",
             ) { sectionState ->
                 when (sectionState) {
-                    SocialAuthSectionState.Loading -> AuthProviderButtonsShimmer()
                     SocialAuthSectionState.Visible -> SocialAuthButtons(
                         providers = availableSocialAuthProviders(),
                         loadingAuthProvider = loadingAuthProvider,
