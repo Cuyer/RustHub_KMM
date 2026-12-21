@@ -10,6 +10,7 @@ import pl.cuyer.rusthub.domain.model.electricity.ContainerRules
 import pl.cuyer.rusthub.domain.model.electricity.IndustrialParts
 import pl.cuyer.rusthub.domain.model.electricity.RuleKeys
 import pl.cuyer.rusthub.domain.model.electricity.SlotStack
+import pl.cuyer.rusthub.data.electricity.engine.industrial.ovenSlotsFor
 
 /** The container node (doc §11.2): IndustrialStorageAdaptor over the container it sits on. */
 class IndustrialStorageAdaptor(spec: EntitySpec) : IoEntity(spec) {
@@ -67,19 +68,7 @@ class IndustrialStorageAdaptor(spec: EntitySpec) : IoEntity(spec) {
     }
 
     private fun ovenSlots(): OvenSlots? =
-        when (IndustrialParts.containers[spec.component.shortName]) {
-            ContainerRules.FURNACE -> OvenSlots(
-                fuel = rule(RuleKeys.FURNACE_FUEL_SLOTS).toInt(),
-                input = rule(RuleKeys.FURNACE_INPUT_SLOTS).toInt(),
-                output = rule(RuleKeys.FURNACE_OUTPUT_SLOTS).toInt(),
-            )
-            ContainerRules.LARGE_FURNACE -> OvenSlots(
-                fuel = rule(RuleKeys.LARGE_FURNACE_FUEL_SLOTS).toInt(),
-                input = rule(RuleKeys.LARGE_FURNACE_INPUT_SLOTS).toInt(),
-                output = rule(RuleKeys.LARGE_FURNACE_OUTPUT_SLOTS).toInt(),
-            )
-            ContainerRules.PLAIN, null -> null
-        }
+        ovenSlotsFor(IndustrialParts.containers[spec.component.shortName], spec.rules)
 
     private companion object {
         /** Power In, slot 1 as in the game. */

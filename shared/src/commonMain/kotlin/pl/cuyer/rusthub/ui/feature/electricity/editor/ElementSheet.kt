@@ -171,6 +171,25 @@ internal fun ElementSheet(
                     onLabelOpened = onLabelOpened,
                 )
             }
+            if (element.shortName in IndustrialParts.containers) {
+                ContainerSection(
+                    shortName = element.shortName,
+                    contents = if (editable) {
+                        element.settings.contents
+                    } else {
+                        reading?.contents ?: element.settings.contents
+                    },
+                    storage = storage,
+                    editable = editable,
+                    onAdd = { item, amount ->
+                        onAction(ElectricityEditorAction.AddContainerItems(element.id, item, amount))
+                    },
+                    onFill = { item ->
+                        onAction(ElectricityEditorAction.FillContainer(element.id, item))
+                    },
+                    onClear = { update(element.settings.copy(contents = emptyList())) },
+                )
+            }
             if (element.shortName == IndustrialParts.CONVEYOR) {
                 ConveyorSection(
                     settings = element.settings.conveyor,

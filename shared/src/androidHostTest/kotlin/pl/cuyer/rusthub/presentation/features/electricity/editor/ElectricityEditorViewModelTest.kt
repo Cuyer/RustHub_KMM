@@ -73,6 +73,9 @@ import kotlin.test.assertTrue
 import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityStorageCatalogUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.FakeStorageCatalogDataSource
 import pl.cuyer.rusthub.data.electricity.TestStorage
+import pl.cuyer.rusthub.domain.model.electricity.SlotStack
+import kotlin.test.assertNotNull
+import pl.cuyer.rusthub.electricity_container_refused
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ElectricityEditorViewModelTest {
@@ -107,6 +110,8 @@ class ElectricityEditorViewModelTest {
                     "inserted ${args[0]}: ${args[1]}, ${args[2]}"
                 res === SharedRes.strings.electricity_circuit_hbhf_alarm_name -> "HBHF alarm"
                 res === SharedRes.strings.electricity_undo -> "undo"
+                res === SharedRes.strings.electricity_container_refused ->
+                    "${args[0]} refuses ${args[1]}"
                 else -> "other"
             }
         }
@@ -179,6 +184,47 @@ class ElectricityEditorViewModelTest {
 
     private fun store(plan: ElectricityPlan) {
         plans.plans[plan.id] = PlanDecodeResult.Decoded(plan) to false
+    }
+
+    @Test
+    fun `adding items to a container stores its start contents as one undo step`() = runTest {
+        store(plan(elements = listOf(element("b", "box.wooden"))))
+        val editor = open()
+
+        editor.act(ElectricityEditorAction.AddContainerItems("b", "metal.ore", 2500))
+        runCurrent()
+
+        assertEquals(
+            listOf(
+                SlotStack(0, "metal.ore", 1000),
+                SlotStack(1, "metal.ore", 1000),
+                SlotStack(2, "metal.ore", 500),
+            ),
+            assertNotNull(editor.state.plan).elements.single().settings.contents,
+        )
+        assertTrue(editor.state.canUndo)
+        editor.act(ElectricityEditorAction.Undo)
+        runCurrent()
+        assertEquals(
+            emptyList(),
+            assertNotNull(editor.state.plan).elements.single().settings.contents,
+        )
+    }
+
+    @Test
+    fun `a furnace given stones says why and keeps its contents`() = runTest {
+        store(plan(elements = listOf(element("f", "furnace"))))
+        val editor = open()
+
+        editor.act(ElectricityEditorAction.AddContainerItems("f", "stones", 100))
+        runCurrent()
+
+        assertEquals(
+            emptyList(),
+            assertNotNull(editor.state.plan).elements.single().settings.contents,
+        )
+        assertFalse(editor.state.canUndo)
+        assertEquals(listOf("Furnace refuses Stones"), editor.snackbars)
     }
 
     @Test

@@ -67,6 +67,12 @@ import kotlin.time.TimeSource
 import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityStorageCatalogUseCase
 import pl.cuyer.rusthub.domain.model.electricity.IndustrialParts
 import kotlinx.coroutines.flow.combine
+import pl.cuyer.rusthub.domain.usecase.electricity.ContainerContents
+import pl.cuyer.rusthub.domain.usecase.electricity.ContainerAdd
+import pl.cuyer.rusthub.domain.model.electricity.SlotStack
+import pl.cuyer.rusthub.domain.model.electricity.StorageCatalog
+import pl.cuyer.rusthub.electricity_container_refused
+import pl.cuyer.rusthub.electricity_container_full
 
 /**
  * The board editor (docs/electricity-planner.md §10). Every change goes through [edit], which
@@ -162,6 +168,14 @@ class ElectricityEditorViewModel(
             is ElectricityEditorAction.InsertCircuit -> insertCircuit(action.circuitId)
             is ElectricityEditorAction.UpdateSettings -> edit {
                 PlanEdits.updateSettings(it, action.id, action.settings)
+            }
+            is ElectricityEditorAction.AddContainerItems -> addToContainer(action.id, action.item) {
+                    shortName, contents, storage ->
+                ContainerContents.add(shortName, contents, action.item, action.amount, storage, rules)
+            }
+            is ElectricityEditorAction.FillContainer -> addToContainer(action.id, action.item) {
+                    shortName, contents, storage ->
+                ContainerContents.fill(shortName, contents, action.item, storage, rules)
             }
             is ElectricityEditorAction.Connect -> connect(action.a, action.b)
             is ElectricityEditorAction.TapPort -> tapPort(action.port)
@@ -607,6 +621,45 @@ class ElectricityEditorViewModel(
         simulation.end()
         setStatus(EditorStatus.MISSING)
         showSnackbar(SharedRes.strings.electricity_plan_removed)
+    }
+
+    /**
+     * A container sheet's add (doc §10.13): the new start contents as one undo step, and a line
+     * when the container refused the item or only part of it fit.
+     */
+    private fun addToContainer(
+        id: String,
+        item: String,
+        place: (String, List<SlotStack>, StorageCatalog) -> ContainerAdd,
+    ) {
+        val current = _state.value
+        val element = current.plan?.elements?.firstOrNull { it.id == id } ?: return
+        val result = place(element.shortName, element.settings.contents, current.storage)
+        if (result.added > 0) {
+            edit {
+                PlanEdits.updateSettings(
+                    it,
+                    id,
+                    element.settings.copy(contents = result.contents),
+                )
+            }
+        }
+        val itemName = current.storage.items[item]?.name ?: item
+        val containerName = current.catalog[element.shortName]?.name ?: element.shortName
+        val message = when {
+            result.refused -> stringProvider.get(
+                SharedRes.strings.electricity_container_refused,
+                containerName,
+                itemName,
+            )
+            result.added == 0 -> stringProvider.get(SharedRes.strings.electricity_container_full)
+            else -> null
+        }
+        if (message != null) {
+            coroutineScope.launch {
+                snackbarController.sendEvent(SnackbarEvent(message, duration = Duration.SHORT))
+            }
+        }
     }
 
     private suspend fun showSnackbar(message: StringResource) {

@@ -17,6 +17,13 @@ sealed interface ElectricityEditorAction {
     data class UpdateSettings(val id: String, val settings: ElementSettings) :
         ElectricityEditorAction
 
+    /** The container sheet's "Add": [amount] of [item] into container [id]'s start contents. */
+    data class AddContainerItems(val id: String, val item: String, val amount: Int) :
+        ElectricityEditorAction
+
+    /** The container sheet's "Fill": whole stacks of [item] into every slot that takes it. */
+    data class FillContainer(val id: String, val item: String) : ElectricityEditorAction
+
     /** Builds a ready-made circuit right of the plan, as one undo step (doc §10.12). */
     data class InsertCircuit(val circuitId: String) : ElectricityEditorAction
 
