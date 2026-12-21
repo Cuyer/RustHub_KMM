@@ -25,6 +25,22 @@ class PlanTotalsTest {
     }
 
     @Test
+    fun `power passed on by a splitter is not generated twice`() {
+        val plan = PlanBuilder().apply {
+            add(CatalogFixtures.genericSource, "src")
+            add(CatalogFixtures.electricSplitter, "sp")
+            add(CatalogFixtures.genericConsumer, "c")
+            wire("src", "Power Out A", "sp", "Power In")
+            wire("sp", "Power Out 1", "c", "Power In")
+        }.build()
+        val sim = simOf(plan)
+
+        sim.advanceSeconds(2.0)
+
+        assertEquals(100, sim.snapshot().totals.generatedRw)
+    }
+
+    @Test
     fun `a powered conveyor and container count in the power used`() {
         val plan = PlanBuilder().apply {
             add(CatalogFixtures.genericSource, "src")

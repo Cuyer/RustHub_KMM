@@ -14,7 +14,7 @@ import pl.cuyer.rusthub.data.electricity.engine.entity.IndustrialStorageAdaptor
 import pl.cuyer.rusthub.data.electricity.simOf
 import pl.cuyer.rusthub.domain.model.electricity.ElementSettings
 import pl.cuyer.rusthub.domain.model.electricity.PlanProblem
-import pl.cuyer.rusthub.domain.model.electricity.PlanProblemType.UNKNOWN_ELEMENT
+import pl.cuyer.rusthub.domain.model.electricity.PlanProblemType.LISTS_MISSING
 import pl.cuyer.rusthub.domain.model.electricity.SlotStack
 import pl.cuyer.rusthub.domain.model.electricity.StorageCatalog
 import kotlin.test.Test
@@ -73,7 +73,7 @@ class StorageAdaptorTest {
     }
 
     @Test
-    fun `a container without storage data is unknown and the rest still runs`() {
+    fun `a container without storage data waits for the lists and the rest still runs`() {
         val plan = PlanBuilder().apply {
             add(furnace, "f")
             add(genericSource, "s")
@@ -84,7 +84,7 @@ class StorageAdaptorTest {
 
         sim.advanceSeconds(3.0)
 
-        assertEquals(listOf(PlanProblem(UNKNOWN_ELEMENT, elementId = "f")), sim.buildProblems)
+        assertEquals(listOf(PlanProblem(LISTS_MISSING, elementId = "f")), sim.buildProblems)
         assertTrue(sim.snapshot().elements.getValue("c").powered)
     }
 

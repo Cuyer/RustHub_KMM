@@ -81,9 +81,16 @@ data class ItemTransfer(
     val amount: Int,
 )
 
+/** [MOVED] is the editor log's line for a conveyor run; the engine never logs it. */
 enum class SimulationEventType {
     POWER_LOST, POWER_RESTORED, EMPTY, FULL, TRIGGERED, RELEASED,
-    SWITCHED_ON, SWITCHED_OFF, RAIN_STARTED, RAIN_STOPPED, LIMIT_REACHED,
+    SWITCHED_ON, SWITCHED_OFF, RAIN_STARTED, RAIN_STOPPED, LIMIT_REACHED, MOVED,
+
+    /** A furnace burnt its last wood and went out (doc §11.9). */
+    OUT_OF_FUEL,
+
+    /** A furnace had no room for what it made and went out (doc §11.9). */
+    OVEN_FULL,
 }
 
 @Immutable
@@ -100,6 +107,15 @@ data class SimulationEvent(
 enum class PlanProblemType {
     UNKNOWN_ELEMENT, UNKNOWN_PORT, INVALID_WIRE, INPUT_UNCONNECTED,
     UNDERPOWERED, NON_ROOT_SOURCE, NO_FLUID_SOURCE, NOT_WORKING,
+
+    /** A conveyor with no container on its input pipe (doc §10.13). */
+    CONVEYOR_NO_SOURCE,
+
+    /** A conveyor with no container on its output pipe (doc §10.13). */
+    CONVEYOR_NO_DESTINATION,
+
+    /** A container whose storage lists have not downloaded yet (doc §10.13). */
+    LISTS_MISSING,
 }
 
 @Immutable

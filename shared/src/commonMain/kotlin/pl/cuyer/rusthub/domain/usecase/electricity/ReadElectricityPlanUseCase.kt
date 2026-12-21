@@ -9,6 +9,7 @@ import pl.cuyer.rusthub.domain.model.electricity.ElectricityRules
 import pl.cuyer.rusthub.domain.model.electricity.PlanReadings
 import pl.cuyer.rusthub.domain.model.electricity.RuleKeys
 import kotlin.math.max
+import pl.cuyer.rusthub.domain.model.electricity.StorageCatalog
 
 /**
  * Edit-mode readings: runs [ElectricityPlan] from its start time until one second after the
@@ -23,8 +24,9 @@ class ReadElectricityPlanUseCase {
         plan: ElectricityPlan,
         catalog: Map<String, ElectricityComponent>,
         rules: ElectricityRules,
+        storage: StorageCatalog = StorageCatalog.Empty,
     ): PlanReadings {
-        val simulation = Simulation.create(plan, catalog, rules)
+        val simulation = Simulation.create(plan, catalog, rules, storage = storage)
         simulation.advanceSeconds(runSeconds(plan, simulation, rules))
         simulation.settle()
         return PlanReadings(simulation.snapshot(), ProblemFinder.find(simulation))

@@ -70,17 +70,32 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityStorageCatalogUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.FakeStorageCatalogDataSource
+import pl.cuyer.rusthub.data.electricity.TestStorage
+import pl.cuyer.rusthub.domain.model.electricity.SlotStack
+import kotlin.test.assertNotNull
+import pl.cuyer.rusthub.electricity_container_partial
+import pl.cuyer.rusthub.electricity_container_refused
+import pl.cuyer.rusthub.domain.model.Language
+import io.mockk.coEvery
+import io.mockk.coVerify
+import pl.cuyer.rusthub.common.Result
+import pl.cuyer.rusthub.domain.usecase.electricity.RefreshElectricityStorageCatalogUseCase
+import pl.cuyer.rusthub.electricity_lists_failed
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ElectricityEditorViewModelTest {
 
     private val analytics = mockk<AppAnalytics>(relaxed = true)
+    private val refreshStorage = mockk<RefreshElectricityStorageCatalogUseCase>()
     private val strings = mockk<StringProvider>(relaxed = true)
     private val plans = FakePlanDataSource()
     private val toursSeen = FakeUserPreferencesRepository(
         UserPreferences(electricityToursSeen = ElectricityTour.entries.toSet()),
     )
     private val catalog = FakeCatalogDataSource(CatalogFixtures.all.values.toList())
+    private val storage = FakeStorageCatalogDataSource(TestStorage.catalog)
 
     private val sourceToConsumer = plan(
         elements = listOf(element("e1", "test.source"), element("e2", "test.consumer", x = 200f)),
@@ -103,6 +118,11 @@ class ElectricityEditorViewModelTest {
                     "inserted ${args[0]}: ${args[1]}, ${args[2]}"
                 res === SharedRes.strings.electricity_circuit_hbhf_alarm_name -> "HBHF alarm"
                 res === SharedRes.strings.electricity_undo -> "undo"
+                res === SharedRes.strings.electricity_container_refused ->
+                    "${args[0]} refuses ${args[1]}"
+                res === SharedRes.strings.electricity_lists_failed -> "lists_failed"
+                res === SharedRes.strings.electricity_container_partial ->
+                    "added ${args[0]} ${args[1]}, ${args[2]} left"
                 else -> "other"
             }
         }
@@ -149,6 +169,7 @@ class ElectricityEditorViewModelTest {
             duplicatePlan = DuplicateElectricityPlanUseCase(plans, FixedClock(700)) { "copy-1" },
             deletePlan = DeleteElectricityPlanUseCase(plans),
             observeCatalog = ObserveElectricityCatalogUseCase(catalog),
+            observeStorage = ObserveElectricityStorageCatalogUseCase(storage),
             readPlan = ReadElectricityPlanUseCase(),
             startSimulation = StartElectricitySimulationUseCase(),
             // Both tours seen: these tests are about editing and running, not the tours.
@@ -157,6 +178,8 @@ class ElectricityEditorViewModelTest {
             analytics = analytics,
             snackbarController = SnackbarController,
             stringProvider = strings,
+            refreshStorage = refreshStorage,
+            currentLanguage = { Language.ENGLISH },
             computeDispatcher = StandardTestDispatcher(testScheduler),
         )
         val states = mutableListOf<ElectricityEditorState>()
@@ -174,6 +197,74 @@ class ElectricityEditorViewModelTest {
 
     private fun store(plan: ElectricityPlan) {
         plans.plans[plan.id] = PlanDecodeResult.Decoded(plan) to false
+    }
+
+    @Test
+    fun `adding items to a container stores its start contents as one undo step`() = runTest {
+        store(plan(elements = listOf(element("b", "box.wooden"))))
+        val editor = open()
+
+        editor.act(ElectricityEditorAction.AddContainerItems("b", "metal.ore", 2500))
+        runCurrent()
+
+        assertEquals(
+            listOf(
+                SlotStack(0, "metal.ore", 1000),
+                SlotStack(1, "metal.ore", 1000),
+                SlotStack(2, "metal.ore", 500),
+            ),
+            assertNotNull(editor.state.plan).elements.single().settings.contents,
+        )
+        assertTrue(editor.state.canUndo)
+        editor.act(ElectricityEditorAction.Undo)
+        runCurrent()
+        assertEquals(
+            emptyList(),
+            assertNotNull(editor.state.plan).elements.single().settings.contents,
+        )
+    }
+
+    @Test
+    fun `a furnace given stones says why and keeps its contents`() = runTest {
+        store(plan(elements = listOf(element("f", "furnace"))))
+        val editor = open()
+
+        editor.act(ElectricityEditorAction.AddContainerItems("f", "stones", 100))
+        runCurrent()
+
+        assertEquals(
+            emptyList(),
+            assertNotNull(editor.state.plan).elements.single().settings.contents,
+        )
+        assertFalse(editor.state.canUndo)
+        assertEquals(listOf("Furnace refuses Stones"), editor.snackbars)
+    }
+
+    @Test
+    fun `trying the storage lists again downloads them and says when that fails`() = runTest {
+        coEvery { refreshStorage(Language.ENGLISH) } returns Result.Error(IllegalStateException())
+        store(sourceToConsumer)
+        val editor = open()
+
+        editor.act(ElectricityEditorAction.RetryStorageLists)
+        runCurrent()
+
+        coVerify(exactly = 1) { refreshStorage(Language.ENGLISH) }
+        assertEquals(listOf("lists_failed"), editor.snackbars)
+    }
+
+    @Test
+    fun `an add that only partly fits says how much stayed out`() = runTest {
+        store(plan(elements = listOf(element("f", "furnace"))))
+        val editor = open()
+
+        editor.act(ElectricityEditorAction.AddContainerItems("f", "metal.ore", 5000))
+        runCurrent()
+
+        val added = assertNotNull(editor.state.plan).elements.single().settings.contents
+            .sumOf { it.amount }
+        assertTrue(added in 1..4999, "added $added")
+        assertEquals(listOf("added $added Metal Ore, ${5000 - added} left"), editor.snackbars)
     }
 
     @Test

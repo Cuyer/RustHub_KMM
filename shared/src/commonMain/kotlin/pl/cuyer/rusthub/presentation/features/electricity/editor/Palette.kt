@@ -4,12 +4,15 @@ import androidx.compose.runtime.Immutable
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
 import pl.cuyer.rusthub.domain.model.electricity.IoKind
 import pl.cuyer.rusthub.domain.model.electricity.PortDirection
+import pl.cuyer.rusthub.domain.model.electricity.IndustrialParts
+import pl.cuyer.rusthub.domain.model.electricity.ContainerRules
 
 /**
  * The palette's tabs, in the order the sheet shows them (spec §4, doc §10.6). [CIRCUITS] holds
- * the ready-made circuits (doc §10.12), never a part.
+ * the ready-made circuits (doc §10.12), never a part; [INDUSTRIAL] the conveyor, the splitter,
+ * the combiner and the containers (doc §10.13).
  */
-enum class PaletteCategory { CIRCUITS, POWER, LOGIC, CONSUMERS, WATER, TEST }
+enum class PaletteCategory { CIRCUITS, POWER, LOGIC, CONSUMERS, WATER, INDUSTRIAL, TEST }
 
 /**
  * One tile in the palette. [powerDraw] is what the part draws in rW when it needs power, shown
@@ -28,10 +31,13 @@ data class PaletteEntry(
 
 /**
  * The palette for a catalog (doc §10.6): the items the planner can build, by category, then
- * by name. Items with ports the engine does not model (industrial, kinetic, generic), items
+ * by name. The industrial parts the engine models are in (doc §10.13); other items with
+ * industrial, kinetic or generic ports, the storage adaptor (each container carries it), items
  * without ports, and the admin-only command block are left out.
  */
 fun buildPalette(catalog: Collection<ElectricityComponent>): List<PaletteEntry> = catalog
+    // One entry per part: a container part replaces the io item of the same name before it.
+    .associateBy { it.shortName }.values
     .filter { it.isBuildable() }
     .map { component ->
         PaletteEntry(
@@ -105,10 +111,17 @@ private val logic = setOf(
     "paintabletarget.reactive",
 )
 
-private fun ElectricityComponent.isBuildable(): Boolean =
-    ports.isNotEmpty() &&
+/**
+ * A container only as the storage lists make it, with its pipes: without them an electric
+ * furnace is the bare io item, which the engine cannot build (doc §10.13).
+ */
+private fun ElectricityComponent.isBuildable(): Boolean = when {
+    shortName in IndustrialParts.containers -> ports.any { it.kind == IoKind.INDUSTRIAL }
+    shortName in IndustrialParts.shortNames -> true
+    else -> ports.isNotEmpty() &&
         ports.all { it.kind == IoKind.ELECTRIC || it.kind == IoKind.FLUID } &&
         shortName != COMMAND_BLOCK
+}
 
 /**
  * Test first, whatever the item's ports; then Water, so the pump is Water; Logic before the
@@ -116,12 +129,19 @@ private fun ElectricityComponent.isBuildable(): Boolean =
  */
 private fun ElectricityComponent.category(): PaletteCategory = when {
     shortName in unobtainable -> PaletteCategory.TEST
+    shortName in IndustrialParts.shortNames -> PaletteCategory.INDUSTRIAL
     ports.any { it.kind == IoKind.FLUID } -> PaletteCategory.WATER
     shortName in logic -> PaletteCategory.LOGIC
     generation != null || shortName in batteries || shortName in routing -> PaletteCategory.POWER
     else -> PaletteCategory.CONSUMERS
 }
 
+/**
+ * A container's adaptor draws 1 rW, but the container moves items unpowered (doc §11.2); an
+ * electric furnace smelts only on its own 3 rW (§11.9).
+ */
 private fun ElectricityComponent.needsPower(): Boolean =
-    ports.any { it.direction == PortDirection.INPUT && it.kind == IoKind.ELECTRIC } &&
+    (shortName !in IndustrialParts.containers ||
+        IndustrialParts.containers[shortName] == ContainerRules.ELECTRIC_FURNACE) &&
+        ports.any { it.direction == PortDirection.INPUT && it.kind == IoKind.ELECTRIC } &&
         (consumption ?: 0) > 0

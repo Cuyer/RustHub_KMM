@@ -28,6 +28,10 @@ sealed interface ShortVerdict {
 
     @Immutable
     data object Lasts : ShortVerdict
+
+    /** An industrial moment: a container fills or a filter reaches its Max. */
+    @Immutable
+    data class At(val time: String) : ShortVerdict
 }
 
 /** "+15 rW", "−13 rW" or "0 rW": what the plan makes less what it uses. */
@@ -54,6 +58,8 @@ fun capsuleSummary(
     verdict = when {
         verdict == null || verdictHour == null -> null
         verdict is ForecastVerdict.RunsOut -> ShortVerdict.RunsOut(formatClock(verdictHour))
+        verdict is ForecastVerdict.Fills || verdict is ForecastVerdict.LimitReached ->
+            ShortVerdict.At(formatClock(verdictHour))
         else -> ShortVerdict.Lasts
     },
 )

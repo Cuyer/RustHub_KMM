@@ -72,6 +72,7 @@ import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
 import pl.cuyer.rusthub.domain.model.electricity.ElectricityRules
 import pl.cuyer.rusthub.electricity_category_circuits
 import pl.cuyer.rusthub.electricity_category_consumers
+import pl.cuyer.rusthub.electricity_category_industrial
 import pl.cuyer.rusthub.electricity_category_logic
 import pl.cuyer.rusthub.electricity_category_power
 import pl.cuyer.rusthub.electricity_category_test
@@ -96,6 +97,9 @@ import pl.cuyer.rusthub.ui.designsystem.segmentPosition
 import pl.cuyer.rusthub.ui.testing.TestTags
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.ui.theme.spacing
+import pl.cuyer.rusthub.electricity_industrial_lists_missing
+import pl.cuyer.rusthub.retry_action
+import androidx.compose.material3.TextButton
 
 /**
  * A palette tile being dragged onto the board, in root pixels. The screen draws the ghost
@@ -128,6 +132,9 @@ internal fun PaletteSheet(
     onInsertCircuit: (String) -> Unit,
     modifier: Modifier = Modifier,
     fillHeight: Boolean = false,
+    /** No storage lists yet: the Industrial tab says so and offers to try again. */
+    listsMissing: Boolean = false,
+    onRetryLists: () -> Unit = {},
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf(PaletteCategory.POWER) }
@@ -173,6 +180,8 @@ internal fun PaletteSheet(
             nothingFound = query.isNotBlank() &&
                 if (circuitsTab) shownCards.isEmpty() else entries.isEmpty(),
             inset = inset,
+            listsMissing = listsMissing,
+            onRetryLists = onRetryLists,
         )
     }
     Column(modifier = modifier.fillMaxWidth()) {
@@ -252,6 +261,8 @@ private fun PaletteHeader(
     onCategory: (PaletteCategory) -> Unit,
     nothingFound: Boolean,
     inset: Dp,
+    listsMissing: Boolean,
+    onRetryLists: () -> Unit,
 ) {
     val searching = query.isNotBlank()
     // Outside the AnimatedVisibility, so a search that hides the row does not reset it.
@@ -325,6 +336,26 @@ private fun PaletteHeader(
                     .padding(horizontal = inset)
                     .padding(top = spacing.small),
             )
+        }
+        AnimatedVisibility(
+            visible = !searching && listsMissing && category == PaletteCategory.INDUSTRIAL,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .padding(horizontal = inset)
+                    .padding(top = spacing.small),
+            ) {
+                Text(
+                    text = stringResource(SharedRes.strings.electricity_industrial_lists_missing),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = onRetryLists) {
+                    Text(text = stringResource(SharedRes.strings.retry_action))
+                }
+            }
         }
         AnimatedVisibility(visible = !searching && category == PaletteCategory.TEST) {
             Text(
@@ -493,6 +524,7 @@ private fun PaletteCategory.label(): StringResource = when (this) {
     PaletteCategory.LOGIC -> SharedRes.strings.electricity_category_logic
     PaletteCategory.CONSUMERS -> SharedRes.strings.electricity_category_consumers
     PaletteCategory.WATER -> SharedRes.strings.electricity_category_water
+    PaletteCategory.INDUSTRIAL -> SharedRes.strings.electricity_category_industrial
     PaletteCategory.TEST -> SharedRes.strings.electricity_category_test
 }
 

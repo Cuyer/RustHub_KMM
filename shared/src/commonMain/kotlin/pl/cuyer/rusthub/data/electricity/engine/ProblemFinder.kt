@@ -7,6 +7,7 @@ import pl.cuyer.rusthub.data.electricity.engine.entity.XORSwitch
 import pl.cuyer.rusthub.domain.model.electricity.IoKind
 import pl.cuyer.rusthub.domain.model.electricity.PlanProblem
 import pl.cuyer.rusthub.domain.model.electricity.PlanProblemType
+import pl.cuyer.rusthub.data.electricity.engine.entity.IndustrialConveyor
 
 /**
  * What the planner marks on the board (docs/electricity-planner.md §3.11): the plan's build
@@ -48,6 +49,10 @@ object ProblemFinder {
             add(PlanProblemType.NO_FLUID_SOURCE)
         }
         if (isNotWorking(entity)) add(PlanProblemType.NOT_WORKING)
+        if (entity is IndustrialConveyor) {
+            if (!entity.hasSource()) add(PlanProblemType.CONVEYOR_NO_SOURCE)
+            if (!entity.hasDestination()) add(PlanProblemType.CONVEYOR_NO_DESTINATION)
+        }
     }
 
     /**

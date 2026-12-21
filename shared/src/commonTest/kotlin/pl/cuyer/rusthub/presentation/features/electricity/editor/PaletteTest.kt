@@ -8,6 +8,8 @@ import pl.cuyer.rusthub.domain.model.electricity.PortDirection
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import pl.cuyer.rusthub.data.electricity.TestStorage
+import pl.cuyer.rusthub.domain.model.electricity.IndustrialParts
 
 class PaletteTest {
 
@@ -81,13 +83,40 @@ class PaletteTest {
     }
 
     @Test
-    fun `industrial items, items without ports and the command block are hidden`() {
+    fun `unmodelled industrial items, the adaptor, portless items and the command block hide`() {
         val listed = palette.map { it.shortName }.toSet()
 
         listOf(
-            "industrial.conveyor", "hopper", "storageadaptor", "abovegroundpool",
-            "command.block", "test.kinetic",
+            "hopper", "storageadaptor", "abovegroundpool", "command.block", "test.kinetic",
         ).forEach { assertTrue(it !in listed, it) }
+    }
+
+    @Test
+    fun `the industrial tab holds the conveyor, splitter, combiner and the containers`() {
+        val withContainers = buildPalette(
+            IndustrialParts.withContainers(
+                CatalogFixtures.all.values + outsideFixtures,
+                TestStorage.catalog,
+            ),
+        )
+
+        assertEquals(
+            setOf(
+                "industrial.conveyor", "industrial.splitter", "industrial.combiner",
+                "box.wooden", "box.wooden.large", "furnace", "furnace.large", "electric.furnace",
+            ),
+            withContainers.filter { it.category == PaletteCategory.INDUSTRIAL }
+                .map { it.shortName }.toSet(),
+        )
+        assertTrue(withContainers.none { it.shortName == IndustrialParts.ADAPTOR })
+        // A furnace's 3 rW shows; boxes move items unpowered.
+        val electric = withContainers.single { it.shortName == "electric.furnace" }
+        assertTrue(electric.needsPower)
+        assertEquals(3, electric.powerDraw)
+        assertEquals(
+            listOf(PaletteCategory.WATER, PaletteCategory.INDUSTRIAL, PaletteCategory.TEST),
+            PaletteCategory.entries.takeLast(3),
+        )
     }
 
     @Test

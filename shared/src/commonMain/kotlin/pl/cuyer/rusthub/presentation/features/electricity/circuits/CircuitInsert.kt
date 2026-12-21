@@ -49,6 +49,8 @@ object CircuitInsert {
                 timerSeconds = part.timerSeconds ?: defaults.timerSeconds,
                 startLevelPercent = part.startLevelPercent ?: defaults.startLevelPercent,
                 waterSource = part.waterSource ?: defaults.waterSource,
+                contents = part.contents.ifEmpty { defaults.contents },
+                conveyor = part.conveyor ?: defaults.conveyor,
             )
             val (next, id) = PlanEdits.addElement(
                 built,

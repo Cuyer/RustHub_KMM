@@ -127,6 +127,12 @@ import pl.cuyer.rusthub.ui.util.rememberWindowSizeClass
 import kotlin.math.min
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import pl.cuyer.rusthub.presentation.features.electricity.editor.pipeConveyor
+import pl.cuyer.rusthub.domain.model.electricity.IoKind
+import pl.cuyer.rusthub.domain.model.electricity.IndustrialParts
+import androidx.compose.material3.ModalBottomSheet
+import kotlinx.collections.immutable.persistentListOf
+import pl.cuyer.rusthub.domain.model.electricity.StorageCatalog
 
 /** The sheet over the board; an element or wire sheet follows the selection. UI only. */
 enum class EditorSheet { NONE, PALETTE, ELEMENT, WIRE, PROBLEMS }
@@ -211,6 +217,8 @@ private fun EditorReady(
     var uiSheet by rememberSaveable { mutableStateOf(EditorSheet.NONE) }
     var dialog by rememberSaveable { mutableStateOf(EditorDialog.NONE) }
     var logOpen by rememberSaveable { mutableStateOf(false) }
+    // A container or conveyor tapped in simulation mode: its sheet, read-only, live.
+    var inspected by rememberSaveable { mutableStateOf<String?>(null) }
 
     val selection = state.selection
     // Simulation mode offers no edits: no sheet, palette, wire mode or buttons.
@@ -434,6 +442,7 @@ private fun EditorReady(
                         totals = state.readings?.snapshot?.totals,
                         onAction = onAction,
                         onOpenLog = { logOpen = true },
+                        storage = state.storage,
                     )
                     simulation != null -> Unit
                     else -> EditorBottomBar(
@@ -500,7 +509,14 @@ private fun EditorReady(
                     visibleHeight = visibleHeight,
                     onOutcome = { outcome ->
                         val simulation = latestSimulation.value
-                        if (simulation != null) {
+                        val tapped = ((outcome as? BoardOutcome.Select)?.selection
+                            as? EditorSelection.Element)?.id
+                        if (simulation != null && tapped != null &&
+                            tapped !in simulation.actionKinds &&
+                            plan.elements.any { it.id == tapped && it.isIndustrialPart() }
+                        ) {
+                            inspected = tapped
+                        } else if (simulation != null) {
                             // On a wide screen the panel sits beside the board and stays.
                             simulationAction(outcome, simulation, foldable = !latestWide.value)
                                 ?.let { latestOnAction.value(it) }
@@ -570,6 +586,7 @@ private fun EditorReady(
                                     collapsible = false,
                                     onAction = onAction,
                                     onOpenLog = { logOpen = true },
+                                    storage = state.storage,
                                 )
                             }
                         }
@@ -591,7 +608,25 @@ private fun EditorReady(
                 plan = plan,
                 catalog = state.catalog,
                 onDismiss = { logOpen = false },
+                storage = state.storage,
             )
+        }
+        val inspect = inspected?.let { id -> plan.elements.firstOrNull { it.id == id } }
+        if (inspect != null && simulation != null) {
+            ModalBottomSheet(onDismissRequest = { inspected = null }) {
+                ElementSheet(
+                    element = inspect,
+                    component = state.catalog[inspect.shortName],
+                    reading = state.readings?.snapshot?.elements?.get(inspect.id),
+                    problems = persistentListOf(),
+                    rules = state.rules,
+                    onAction = {},
+                    storage = state.storage,
+                    editable = false,
+                )
+            }
+        } else if (simulation == null && inspected != null) {
+            inspected = null
         }
     }
 
@@ -648,6 +683,8 @@ private fun EditorSheetContent(
             onDrop = onDrop,
             onInsertCircuit = onInsertCircuit,
             fillHeight = panel,
+            listsMissing = state.storage.containers.isEmpty(),
+            onRetryLists = { onAction(ElectricityEditorAction.RetryStorageLists) },
         )
         EditorSheet.ELEMENT -> {
             val id = (selection as? EditorSelection.Element)?.id
@@ -662,6 +699,8 @@ private fun EditorSheetContent(
                         problems.filter { it.elementId == element.id }.toImmutableList()
                     },
                     rules = state.rules,
+                    storage = state.storage,
+                    editable = state.simulation == null,
                     editLabel = labelRequest == element.id,
                     onLabelOpened = onLabelOpened,
                     onAction = onAction,
@@ -672,13 +711,20 @@ private fun EditorSheetContent(
             val id = (selection as? EditorSelection.Wire)?.id
             val wire = sheetWire(plan, id, retained.wire) ?: return
             retained.wire = wire
+            val pipe = wire.kind == IoKind.INDUSTRIAL
+            val conveyorId = remember(plan, wire.id) {
+                if (pipe) pipeConveyor(plan, wire.id) else null
+            }
+            val conveyor = conveyorId?.let { id -> plan.elements.firstOrNull { it.id == id } }
             WireSheet(
                 wire = wire,
                 title = wireTitle(wire, plan, state.catalog, unknown),
-                pill = state.readings?.let {
+                pill = state.readings?.takeIf { !pipe }?.let {
                     wirePill(wire, it.snapshot.wires[wire.id], it.problems)
                 },
                 onAction = onAction,
+                carries = conveyor?.let { pipeCarries(it.settings.conveyor, state.storage) },
+                conveyorId = conveyor?.id,
             )
         }
         EditorSheet.PROBLEMS -> {
@@ -935,6 +981,7 @@ private fun SimulationBottomBar(
     totals: PlanTotals?,
     onAction: (ElectricityEditorAction) -> Unit,
     onOpenLog: () -> Unit,
+    storage: StorageCatalog,
 ) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
         AnimatedContent(
@@ -957,6 +1004,7 @@ private fun SimulationBottomBar(
                     onAction = onAction,
                     onOpenLog = onOpenLog,
                     modifier = Modifier.heightIn(max = SimulationPanelMaxHeight),
+                    storage = storage,
                 )
             } else {
                 SimulationCapsule(simulation = simulation, totals = totals, onAction = onAction)
@@ -1107,3 +1155,7 @@ private fun EditorStatusMessage(title: String, body: String? = null) {
 private class KeptRun {
     var value: SimulationUiState? = null
 }
+
+/** A container or a conveyor: simulation mode opens their sheet, read-only (doc §10.13). */
+private fun PlacedElement.isIndustrialPart(): Boolean =
+    shortName in IndustrialParts.containers || shortName == IndustrialParts.CONVEYOR

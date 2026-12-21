@@ -10,6 +10,11 @@ import pl.cuyer.rusthub.domain.model.electricity.Wire
 import pl.cuyer.rusthub.domain.model.electricity.WireReading
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import pl.cuyer.rusthub.data.electricity.TestStorage
+import pl.cuyer.rusthub.domain.model.electricity.SlotStack
+import pl.cuyer.rusthub.domain.model.electricity.ItemAmount
+import pl.cuyer.rusthub.domain.model.electricity.ConveyorReading
+import pl.cuyer.rusthub.domain.model.electricity.ConveyorIdle
 
 class NodeValuesTest {
 
@@ -40,6 +45,39 @@ class NodeValuesTest {
         toPort = "Power In",
         kind = kind,
     )
+
+    @Test
+    fun `a container reads its slots used of total`() {
+        val reading = reading(needed = 1, levelPercent = 11).copy(
+            contents = listOf(SlotStack(0, "metal.ore", 1000), SlotStack(3, "wood", 372)),
+        )
+
+        val value = nodeValue(CatalogFixtures.woodBox, reading, TestStorage.catalog)
+
+        assertEquals(NodeValue.Slots(used = 2, total = 18), value)
+        assertEquals("2/18", value.text("charging", "draining"))
+    }
+
+    @Test
+    fun `a conveyor reads what it moved, else why it is idle`() {
+        val moved = listOf(ItemAmount("metal.ore", 128), ItemAmount("sulfur.ore", 128))
+        val running = reading(input = 100, needed = 1)
+            .copy(conveyor = ConveyorReading(moved, idle = null))
+        val idle = reading(input = 100, needed = 1)
+            .copy(conveyor = ConveyorReading(emptyList(), ConveyorIdle.NO_SOURCE))
+        val names = { item: String -> TestStorage.catalog.items.getValue(item).name }
+        val words = { reason: ConveyorIdle -> reason.name.lowercase().replace('_', ' ') }
+
+        val runningValue = nodeValue(CatalogFixtures.industrialConveyor, running)
+        val idleValue = nodeValue(CatalogFixtures.industrialConveyor, idle)
+
+        assertEquals(NodeValue.Conveyor(moved, idle = null), runningValue)
+        assertEquals(
+            "128 × Metal Ore +1",
+            runningValue.text("charging", "draining", itemName = names, idle = words),
+        )
+        assertEquals("no source", idleValue.text("charging", "draining", names, words))
+    }
 
     @Test
     fun `a source shows what it generates`() {
@@ -118,6 +156,18 @@ class NodeValuesTest {
             nodeValue(fluidSwitch, reading(input = 4, output = 4)),
         )
         assertEquals("720 ml/min", NodeValue.PassingWater(720).text("charging", "draining"))
+    }
+
+    @Test
+    fun `an industrial splitter or combiner shows no power`() {
+        for (shortName in listOf("industrial.splitter", "industrial.combiner")) {
+            val part = catalog.getValue(shortName)
+
+            val value = nodeValue(part, reading(input = 0, output = 0))
+
+            assertEquals(NodeValue.ItemsOnly, value, shortName)
+            assertEquals("", value.text("charging", "draining"), shortName)
+        }
     }
 
     @Test

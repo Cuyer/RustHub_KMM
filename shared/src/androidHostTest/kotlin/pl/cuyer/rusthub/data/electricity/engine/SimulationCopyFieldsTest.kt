@@ -115,6 +115,8 @@ class SimulationCopyFieldsTest {
                 a is Number || a is Boolean || a is String || a is Char || a is Enum<*> ->
                     if (a != b) fail("$path: $a vs $b")
                 a is IntArray -> if (!a.contentEquals(b as IntArray)) fail("$path: arrays differ")
+                a is DoubleArray ->
+                    if (!a.contentEquals(b as DoubleArray)) fail("$path: arrays differ")
                 a is Array<*> -> {
                     b as Array<*>
                     if (a.size != b.size) fail("$path: size ${a.size} vs ${b.size}")

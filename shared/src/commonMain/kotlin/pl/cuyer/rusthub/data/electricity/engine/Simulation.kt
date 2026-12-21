@@ -23,6 +23,7 @@ import pl.cuyer.rusthub.domain.model.electricity.StorageCatalog
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.sign
+import pl.cuyer.rusthub.domain.model.electricity.IndustrialParts
 
 /**
  * One run of a plan, frame by frame, the way a server runs it (docs/electricity-planner.md
@@ -266,8 +267,9 @@ class Simulation private constructor(
         var waterOut = 0.0
         var batteryFlow = 0
         for (entity in entities) {
-            // Sources only: a battery passes on stored power, and a water root sends water.
-            if (entity.isRootEntity() && entity !is ElectricBattery) {
+            // Sources only: a battery passes on stored power, a splitter or a combiner is a root
+            // that passes on what it gets, and a water root sends water.
+            if (entity.maximalPowerOutput() > 0 && entity !is ElectricBattery) {
                 generated += entity.outputs.sumOf {
                     if (it.kind == IoKind.ELECTRIC) it.lastSent else 0
                 }
@@ -649,7 +651,15 @@ class Simulation private constructor(
                 val component = catalog[element.shortName]
                 val entity = component?.let { factory(EntitySpec(element, it, rules, storage)) }
                 if (entity == null || element.id in sim.byId) {
-                    problems += PlanProblem(PlanProblemType.UNKNOWN_ELEMENT, elementId = element.id)
+                    // A container the lists do not describe yet waits for them; it is not gone.
+                    val waiting = element.shortName in IndustrialParts.containers &&
+                        element.shortName !in storage.containers
+                    val type = if (waiting) {
+                        PlanProblemType.LISTS_MISSING
+                    } else {
+                        PlanProblemType.UNKNOWN_ELEMENT
+                    }
+                    problems += PlanProblem(type, elementId = element.id)
                     continue
                 }
                 entity.host = sim

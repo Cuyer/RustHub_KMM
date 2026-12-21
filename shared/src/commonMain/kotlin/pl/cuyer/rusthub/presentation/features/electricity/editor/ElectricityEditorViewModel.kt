@@ -64,6 +64,20 @@ import pl.cuyer.rusthub.util.CrashReporter
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.plural
 import kotlin.time.TimeSource
+import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityStorageCatalogUseCase
+import pl.cuyer.rusthub.domain.model.electricity.IndustrialParts
+import kotlinx.coroutines.flow.combine
+import pl.cuyer.rusthub.domain.usecase.electricity.ContainerContents
+import pl.cuyer.rusthub.domain.usecase.electricity.ContainerAdd
+import pl.cuyer.rusthub.domain.model.electricity.SlotStack
+import pl.cuyer.rusthub.domain.model.electricity.StorageCatalog
+import pl.cuyer.rusthub.electricity_container_partial
+import pl.cuyer.rusthub.electricity_container_refused
+import pl.cuyer.rusthub.electricity_container_full
+import pl.cuyer.rusthub.domain.model.Language
+import pl.cuyer.rusthub.common.Result
+import pl.cuyer.rusthub.domain.usecase.electricity.RefreshElectricityStorageCatalogUseCase
+import pl.cuyer.rusthub.electricity_lists_failed
 
 /**
  * The board editor (docs/electricity-planner.md §10). Every change goes through [edit], which
@@ -79,6 +93,7 @@ class ElectricityEditorViewModel(
     private val duplicatePlan: DuplicateElectricityPlanUseCase,
     private val deletePlan: DeleteElectricityPlanUseCase,
     private val observeCatalog: ObserveElectricityCatalogUseCase,
+    private val observeStorage: ObserveElectricityStorageCatalogUseCase,
     private val readPlan: ReadElectricityPlanUseCase,
     startSimulation: StartElectricitySimulationUseCase,
     private val observeToursSeen: ObserveElectricityToursSeenUseCase,
@@ -86,6 +101,9 @@ class ElectricityEditorViewModel(
     private val analytics: AppAnalytics,
     private val snackbarController: SnackbarController,
     private val stringProvider: StringProvider,
+    /** Downloads the storage lists again, for the Industrial tab's "Try again". */
+    private val refreshStorage: RefreshElectricityStorageCatalogUseCase,
+    private val currentLanguage: () -> Language,
     private val computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
     /** Milliseconds on a monotonic clock, for the forecast's debounce. */
     elapsedMs: () -> Long = monotonicMs(),
@@ -156,8 +174,27 @@ class ElectricityEditorViewModel(
                 PlanEdits.duplicateElement(it, action.id)?.first
             }
             is ElectricityEditorAction.InsertCircuit -> insertCircuit(action.circuitId)
+            ElectricityEditorAction.RetryStorageLists -> retryStorageLists()
             is ElectricityEditorAction.UpdateSettings -> edit {
                 PlanEdits.updateSettings(it, action.id, action.settings)
+            }
+            is ElectricityEditorAction.AddContainerItems -> addToContainer(
+                action.id,
+                action.item,
+                requested = action.amount,
+            ) { shortName, contents, storage ->
+                ContainerContents.add(
+                    shortName,
+                    contents,
+                    action.item,
+                    action.amount,
+                    storage,
+                    rules,
+                )
+            }
+            is ElectricityEditorAction.FillContainer -> addToContainer(action.id, action.item) {
+                    shortName, contents, storage ->
+                ContainerContents.fill(shortName, contents, action.item, storage, rules)
             }
             is ElectricityEditorAction.Connect -> connect(action.a, action.b)
             is ElectricityEditorAction.TapPort -> tapPort(action.port)
@@ -250,7 +287,7 @@ class ElectricityEditorViewModel(
                 elementCount = plan.elements.size,
             ),
         )
-        simulation.start(plan, current.catalog, rules)
+        simulation.start(plan, current.catalog, rules, current.storage)
         offerSimulationTour()
     }
 
@@ -329,24 +366,27 @@ class ElectricityEditorViewModel(
             PlanDecodeResult.Invalid -> return setStatus(EditorStatus.UNREADABLE)
             null -> return setStatus(EditorStatus.MISSING)
         }
-        observeCatalog().collect { components ->
-            val opening = _state.value.status == EditorStatus.LOADING
-            _state.update {
-                it.copy(
-                    status = if (opening) EditorStatus.READY else it.status,
-                    plan = it.plan ?: plan,
-                    catalog = components.associateBy(ElectricityComponent::shortName)
-                        .toImmutableMap(),
-                    palette = buildPalette(components).toImmutableList(),
-                    rules = rules,
-                )
+        combine(observeCatalog(), observeStorage()) { io, storage -> io to storage }
+            .collect { (io, storage) ->
+                val components = IndustrialParts.withContainers(io, storage)
+                val opening = _state.value.status == EditorStatus.LOADING
+                _state.update {
+                    it.copy(
+                        status = if (opening) EditorStatus.READY else it.status,
+                        plan = it.plan ?: plan,
+                        catalog = components.associateBy(ElectricityComponent::shortName)
+                            .toImmutableMap(),
+                        palette = buildPalette(components).toImmutableList(),
+                        storage = storage,
+                        rules = rules,
+                    )
+                }
+                if (opening) {
+                    analytics.log(AnalyticsEvent.ElectricityPlanOpened(plan.elements.size))
+                    offerEditorTour()
+                }
+                refreshReadings(debounce = !opening)
             }
-            if (opening) {
-                analytics.log(AnalyticsEvent.ElectricityPlanOpened(plan.elements.size))
-                offerEditorTour()
-            }
-            refreshReadings(debounce = !opening)
-        }
     }
 
     private fun setStatus(status: EditorStatus) = _state.update { it.copy(status = status) }
@@ -516,10 +556,13 @@ class ElectricityEditorViewModel(
         // The live run owns the readings while simulation mode is on.
         if (simulation.active) return
         val catalog = current.catalog
+        val storage = current.storage
         val rules = rules
         readingsJob = coroutineScope.launch {
             if (debounce) delay(READINGS_DEBOUNCE_MS)
-            val readings = withContext(computeDispatcher) { readPlan(plan, catalog, rules) }
+            val readings = withContext(computeDispatcher) {
+                readPlan(plan, catalog, rules, storage)
+            }
             // A newer edit cancelled this run while it computed: its readings are stale.
             ensureActive()
             _state.update { it.copy(readings = readings) }
@@ -597,6 +640,65 @@ class ElectricityEditorViewModel(
         simulation.end()
         setStatus(EditorStatus.MISSING)
         showSnackbar(SharedRes.strings.electricity_plan_removed)
+    }
+
+    /**
+     * A container sheet's add (doc §10.13): the new start contents as one undo step, and a line
+     * when the container refused the item or only part of it fit.
+     */
+    /**
+     * Places [item] in container [id] as one undo step and says why when not all of it went
+     * in: the container refuses it, has no room, or took only part of the [requested] amount.
+     */
+    private fun addToContainer(
+        id: String,
+        item: String,
+        requested: Int? = null,
+        place: (String, List<SlotStack>, StorageCatalog) -> ContainerAdd,
+    ) {
+        val current = _state.value
+        val element = current.plan?.elements?.firstOrNull { it.id == id } ?: return
+        val result = place(element.shortName, element.settings.contents, current.storage)
+        if (result.added > 0) {
+            edit {
+                PlanEdits.updateSettings(
+                    it,
+                    id,
+                    element.settings.copy(contents = result.contents),
+                )
+            }
+        }
+        val itemName = current.storage.items[item]?.name ?: item
+        val containerName = current.catalog[element.shortName]?.name ?: element.shortName
+        val message = when {
+            result.refused -> stringProvider.get(
+                SharedRes.strings.electricity_container_refused,
+                containerName,
+                itemName,
+            )
+            result.added == 0 -> stringProvider.get(SharedRes.strings.electricity_container_full)
+            requested != null && result.added < requested -> stringProvider.get(
+                SharedRes.strings.electricity_container_partial,
+                result.added,
+                itemName,
+                requested - result.added,
+            )
+            else -> null
+        }
+        if (message != null) {
+            coroutineScope.launch {
+                snackbarController.sendEvent(SnackbarEvent(message, duration = Duration.SHORT))
+            }
+        }
+    }
+
+    /** The lists flow into the palette on their own once saved; only a failure is said. */
+    private fun retryStorageLists() {
+        coroutineScope.launch {
+            if (refreshStorage(currentLanguage()) is Result.Error) {
+                showSnackbar(SharedRes.strings.electricity_lists_failed)
+            }
+        }
     }
 
     private suspend fun showSnackbar(message: StringResource) {

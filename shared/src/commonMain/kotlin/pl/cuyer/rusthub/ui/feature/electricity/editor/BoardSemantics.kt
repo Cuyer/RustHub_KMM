@@ -52,6 +52,7 @@ import pl.cuyer.rusthub.presentation.features.electricity.editor.ElectricityEdit
 import pl.cuyer.rusthub.presentation.features.electricity.editor.PortRef
 import kotlin.math.max
 import kotlin.math.roundToInt
+import pl.cuyer.rusthub.domain.model.electricity.StorageCatalog
 
 /**
  * Something on the board a screen reader can focus, in board units: an element, or in wire
@@ -149,6 +150,7 @@ internal fun BoardSemanticsLayer(
                             element = element,
                             component = component,
                             reading = state.readings?.snapshot?.elements?.get(element.id),
+                            storage = state.storage,
                             selected = state.selection == EditorSelection.Element(element.id),
                             // While simulating a tap acts on a part that takes one, and does
                             // nothing on any other, so those offer no click at all.
@@ -217,15 +219,13 @@ private fun ElementNode(
     element: PlacedElement,
     component: ElectricityComponent?,
     reading: ElementReading?,
+    storage: StorageCatalog,
     selected: Boolean,
     onClick: (() -> Unit)?,
 ) {
     val name = element.settings.label ?: component?.name
         ?: stringResource(SharedRes.strings.electricity_unknown_element)
-    val value = nodeValue(component, reading).text(
-        charging = stringResource(SharedRes.strings.electricity_charging),
-        draining = stringResource(SharedRes.strings.electricity_draining),
-    )
+    val value = nodeValue(component, reading, storage).localized(storage, spoken = true)
     val head = if (value.isEmpty()) {
         name
     } else {

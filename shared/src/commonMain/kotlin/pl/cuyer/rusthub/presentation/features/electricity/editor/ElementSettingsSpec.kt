@@ -37,6 +37,9 @@ object ElementSettingsSpec {
     private val switches =
         setOf("electric.switch", "smart.switch", "fluid.switch", "electric.fuelgenerator.small")
 
+    /** Wood furnaces: lit is their switch, and a plan lights them unless told not to (§11.9). */
+    val litFurnaces = setOf("furnace", "furnace.large")
+
     private val batteries = setOf(
         "electric.battery.rechargable.small",
         "electric.battery.rechargable.medium",
@@ -91,6 +94,7 @@ object ElementSettingsSpec {
             windPercent = rules.param(RuleKeys.WINDMILL_DEFAULT_WIND_PERCENT).coerceIn(0.0, 100.0)
                 .toInt()
                 .takeIf { offered(SettingKind.WIND_PERCENT) },
+            switchedOn = shortName in litFurnaces,
         )
     }
 
@@ -100,7 +104,7 @@ object ElementSettingsSpec {
         SettingKind.TIMER_SECONDS -> shortName == TIMER
         SettingKind.COUNTER_TARGET -> shortName == COUNTER
         SettingKind.RF_FREQUENCY -> shortName == RF_BROADCASTER || shortName == RF_RECEIVER
-        SettingKind.SWITCHED_ON -> shortName in switches
+        SettingKind.SWITCHED_ON -> shortName in switches || shortName in litFurnaces
         SettingKind.WATER_SOURCE -> shortName == PUMP || shortName in containers
         SettingKind.WIND_PERCENT -> shortName == WINDMILL
         SettingKind.START_LEVEL -> shortName in batteries || shortName in containers

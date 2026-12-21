@@ -25,6 +25,7 @@ import pl.cuyer.rusthub.electricity_simulation_log_empty
 import pl.cuyer.rusthub.electricity_simulation_log_title
 import pl.cuyer.rusthub.presentation.features.electricity.editor.SimulationLogEntry
 import pl.cuyer.rusthub.ui.theme.spacing
+import pl.cuyer.rusthub.domain.model.electricity.StorageCatalog
 
 /** The run's newest events, newest first, with each part's label or catalog name. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -34,6 +35,7 @@ internal fun SimulationLogSheet(
     plan: ElectricityPlan,
     catalog: ImmutableMap<String, ElectricityComponent>,
     onDismiss: () -> Unit,
+    storage: StorageCatalog = StorageCatalog.Empty,
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -60,7 +62,7 @@ internal fun SimulationLogSheet(
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(spacing.xsmall)) {
                     items(log, key = { it.id }) { entry ->
                         Text(
-                            text = logLine(entry, plan, catalog),
+                            text = logLine(entry, plan, catalog, storage),
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }

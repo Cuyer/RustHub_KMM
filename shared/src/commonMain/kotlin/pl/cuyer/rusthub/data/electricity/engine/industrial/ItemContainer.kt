@@ -2,9 +2,32 @@ package pl.cuyer.rusthub.data.electricity.engine.industrial
 
 import pl.cuyer.rusthub.domain.model.electricity.SlotStack
 import pl.cuyer.rusthub.domain.model.electricity.StorageItem
+import pl.cuyer.rusthub.domain.model.electricity.ContainerRules
+import pl.cuyer.rusthub.domain.model.electricity.ElectricityRules
+import pl.cuyer.rusthub.domain.model.electricity.RuleKeys
 
 /** BaseOven's fuelSlots, inputSlots and outputSlots (doc §11.1). */
 data class OvenSlots(val fuel: Int, val input: Int, val output: Int)
+
+/** A furnace's slot split from [rules] (doc §11.1); null for plain storage. */
+fun ovenSlotsFor(kind: ContainerRules?, rules: ElectricityRules): OvenSlots? = when (kind) {
+    ContainerRules.FURNACE -> OvenSlots(
+        fuel = rules.param(RuleKeys.FURNACE_FUEL_SLOTS).toInt(),
+        input = rules.param(RuleKeys.FURNACE_INPUT_SLOTS).toInt(),
+        output = rules.param(RuleKeys.FURNACE_OUTPUT_SLOTS).toInt(),
+    )
+    ContainerRules.LARGE_FURNACE -> OvenSlots(
+        fuel = rules.param(RuleKeys.LARGE_FURNACE_FUEL_SLOTS).toInt(),
+        input = rules.param(RuleKeys.LARGE_FURNACE_INPUT_SLOTS).toInt(),
+        output = rules.param(RuleKeys.LARGE_FURNACE_OUTPUT_SLOTS).toInt(),
+    )
+    ContainerRules.ELECTRIC_FURNACE -> OvenSlots(
+        fuel = 0,
+        input = rules.param(RuleKeys.ELECTRIC_FURNACE_INPUT_SLOTS).toInt(),
+        output = rules.param(RuleKeys.ELECTRIC_FURNACE_OUTPUT_SLOTS).toInt(),
+    )
+    ContainerRules.PLAIN, null -> null
+}
 
 /** ItemContainer and Item.MoveToContainer for one container (doc §11.1). */
 class ItemContainer(

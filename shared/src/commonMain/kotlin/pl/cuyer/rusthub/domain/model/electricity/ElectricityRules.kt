@@ -162,6 +162,17 @@ data class ElectricityRules(val params: Map<String, Double>) {
                 RuleKeys.LARGE_FURNACE_FUEL_SLOTS to 2.0,
                 RuleKeys.LARGE_FURNACE_INPUT_SLOTS to 5.0,
                 RuleKeys.LARGE_FURNACE_OUTPUT_SLOTS to 10.0,
+                RuleKeys.ELECTRIC_FURNACE_INPUT_SLOTS to 2.0,
+                RuleKeys.ELECTRIC_FURNACE_OUTPUT_SLOTS to 3.0,
+                // §11.9: prefab and item values, calibrated against the Rust wiki (§11.8.9)
+                RuleKeys.FURNACE_SMELT_SPEED to 1.0,
+                RuleKeys.LARGE_FURNACE_SMELT_SPEED to 5.0,
+                RuleKeys.ELECTRIC_FURNACE_SMELT_SPEED to 1.0,
+                RuleKeys.METAL_ORE_COOK_TIME to 10.0,
+                RuleKeys.SULFUR_ORE_COOK_TIME to 5.0,
+                RuleKeys.HQ_METAL_ORE_COOK_TIME to 20.0,
+                RuleKeys.WOOD_FUEL_AMOUNT to 10.0,
+                RuleKeys.WOOD_CHARCOAL_SHARE to 0.75,
                 // §11.3
                 RuleKeys.CONTAINER_SOURCE_DEPTH to 32.0,
                 RuleKeys.CONTAINER_SOURCE_MAX_FOUND to 32.0,
@@ -260,6 +271,18 @@ object RuleKeys {
     const val LARGE_FURNACE_FUEL_SLOTS = "furnace.large.fuelSlots"
     const val LARGE_FURNACE_INPUT_SLOTS = "furnace.large.inputSlots"
     const val LARGE_FURNACE_OUTPUT_SLOTS = "furnace.large.outputSlots"
+    const val ELECTRIC_FURNACE_INPUT_SLOTS = "electric.furnace.inputSlots"
+    const val ELECTRIC_FURNACE_OUTPUT_SLOTS = "electric.furnace.outputSlots"
+    const val FURNACE_SMELT_SPEED = "furnace.smeltSpeed"
+    const val LARGE_FURNACE_SMELT_SPEED = "furnace.large.smeltSpeed"
+    const val ELECTRIC_FURNACE_SMELT_SPEED = "electric.furnace.smeltSpeed"
+    const val METAL_ORE_COOK_TIME = "metal.ore.cookTime"
+    const val SULFUR_ORE_COOK_TIME = "sulfur.ore.cookTime"
+    const val HQ_METAL_ORE_COOK_TIME = "hq.metal.ore.cookTime"
+    const val WOOD_FUEL_AMOUNT = "wood.fuelAmount"
+
+    /** 1 − `byproductChance`: the charcoal a burnt wood leaves on average. */
+    const val WOOD_CHARCOAL_SHARE = "wood.charcoalShare"
     const val CONTAINER_SOURCE_DEPTH = "IndustrialConveyor.MaxContainerDepth"
     const val CONTAINER_SOURCE_MAX_FOUND = "IOEntity.containerSourceMaxFound"
     const val CONTAINER_SOURCE_MAX_PER_STORAGE = "IOEntity.containerSourceMaxPerStorage"

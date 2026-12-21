@@ -13,19 +13,30 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import pl.cuyer.rusthub.data.electricity.engine.entity.IndustrialStorageAdaptor
 
 /** Every ready-made circuit does what its card says (doc §10.12), run through the engine. */
 class CircuitClaimsTest {
+
+    /** The real catalog with the storage lists' containers, as the editor builds it. */
+    private val catalog = CatalogFixtures.all
+
+    private fun Simulation.held(id: String, item: String) =
+        (entity(id) as IndustrialStorageAdaptor).container
+            .let { it.totalAmount(item, 0 until it.capacity) }
+
+    private fun Simulation.items(id: String): Set<String> =
+        (entity(id) as IndustrialStorageAdaptor).container.stacks().mapTo(HashSet()) { it.item }
 
     private fun build(id: String): Pair<Simulation, List<String>> {
         val plan = ElectricityPlan(id = "p", name = "p", createdAtMs = 0, updatedAtMs = 0)
         val result = CircuitInsert.insert(
             plan,
             ElectricityCircuits.byId(id)!!,
-            CatalogFixtures.all,
+            catalog,
             ElectricityRules.Default,
         )
-        return simOf(result.plan) to result.elementIds.map { it!! }
+        return simOf(result.plan, catalog = catalog) to result.elementIds.map { it!! }
     }
 
     /** Runs on to [hour] hours after the 12:00 start (14.0 is 14:00, 29.0 is 05:00 next day). */
@@ -33,6 +44,48 @@ class CircuitClaimsTest {
         advanceSeconds(clock.gameSecondsAfterHours(hour - 12.0) - gameSeconds)
 
     private fun Simulation.powered(id: String) = entity(id)!!.hasPower
+
+
+    @Test
+    fun `smelting furnaces fill the output box with what they make`() {
+        val (sim, ids) = build("smelt_furnaces")
+        val ore = ids[0]
+        val output = ids[10]
+        sim.advanceSeconds(300.0)
+        assertTrue(sim.held(output, "metal.fragments") > 0, "fragments")
+        assertTrue(sim.held(output, "sulfur") > 0, "sulfur")
+        assertTrue(sim.held(output, "charcoal") > 0, "charcoal")
+        assertEquals(setOf("metal.fragments", "sulfur", "charcoal"), sim.items(output))
+        assertTrue(sim.held(ore, "metal.ore") < 1000, "ore left the box")
+    }
+
+    @Test
+    fun `electric furnaces smelt with no wood`() {
+        val (sim, ids) = build("smelt_electric")
+        val output = ids[10]
+        sim.advanceSeconds(300.0)
+        assertTrue(sim.held(output, "metal.fragments") > 0, "fragments")
+        assertTrue(sim.held(output, "sulfur") > 0, "sulfur")
+        assertEquals(setOf("metal.fragments", "sulfur"), sim.items(output))
+    }
+
+    @Test
+    fun `sorted smelting puts fragments in one box and the rest in the other`() {
+        val (sim, ids) = build("smelt_sorted")
+        sim.advanceSeconds(300.0)
+        assertEquals(setOf("metal.fragments"), sim.items(ids[8]))
+        assertEquals(setOf("sulfur", "charcoal"), sim.items(ids[9]))
+    }
+
+    @Test
+    fun `the loot sorter sends each category to its box and keeps the rest`() {
+        val (sim, ids) = build("loot_sorter")
+        sim.advanceSeconds(60.0)
+        assertEquals(setOf("metal.fragments", "stones"), sim.items(ids[7]))
+        assertEquals(setOf("gears", "techparts"), sim.items(ids[8]))
+        assertEquals(setOf("rifle.ak"), sim.items(ids[9]))
+        assertEquals(setOf("ammo.rifle"), sim.items(ids[0]))
+    }
 
     @Test
     fun `night lights stay off by day and come on after dark`() {

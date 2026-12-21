@@ -66,6 +66,13 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityStorageCatalogUseCase
+import pl.cuyer.rusthub.domain.usecase.electricity.FakeStorageCatalogDataSource
+import pl.cuyer.rusthub.data.electricity.TestStorage
+import pl.cuyer.rusthub.domain.model.electricity.SlotStack
+import pl.cuyer.rusthub.domain.model.electricity.PlanProblemType
+import pl.cuyer.rusthub.domain.model.electricity.ItemAmount
+import pl.cuyer.rusthub.domain.model.Language
 
 /** Simulation mode in the editor (doc §10.9; plan 3b, Task 6). */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -78,6 +85,7 @@ class ElectricityEditorSimulationTest {
         UserPreferences(electricityToursSeen = ElectricityTour.entries.toSet()),
     )
     private val catalog = FakeCatalogDataSource(CatalogFixtures.all.values.toList())
+    private val storage = FakeStorageCatalogDataSource(TestStorage.catalog)
 
     /** A source feeding a ceiling light through a switch that starts on. */
     private val switchedLamp = plan(
@@ -89,6 +97,31 @@ class ElectricityEditorSimulationTest {
         wires = listOf(
             Wire("w1", "src", "Power Out A", "sw", "Power In", IoKind.ELECTRIC),
             Wire("w2", "sw", "Power Out", "lamp", "Power In", IoKind.ELECTRIC),
+        ),
+    )
+
+    /** A conveyor moving Metal Ore from box a to box b. */
+    private val boxToBox = plan(
+        elements = listOf(
+            element("src", "test.source"),
+            element(
+                "a",
+                "box.wooden",
+                x = 0f,
+                settings = ElementSettings(contents = listOf(SlotStack(0, "metal.ore", 1000))),
+            ),
+            element(
+                "cv",
+                "industrial.conveyor",
+                x = 100f,
+                settings = ElementSettings(switchedOn = true),
+            ),
+            element("b", "box.wooden", x = 200f),
+        ),
+        wires = listOf(
+            Wire("w1", "src", "Power Out A", "cv", "Power In", IoKind.ELECTRIC),
+            Wire("w2", "a", "Industrial Out", "cv", "Industrial Input", IoKind.INDUSTRIAL),
+            Wire("w3", "cv", "Industrial Output", "b", "Industrial In", IoKind.INDUSTRIAL),
         ),
     )
 
@@ -155,6 +188,7 @@ class ElectricityEditorSimulationTest {
             duplicatePlan = DuplicateElectricityPlanUseCase(plans, FixedClock(700)) { "copy-1" },
             deletePlan = DeleteElectricityPlanUseCase(plans),
             observeCatalog = ObserveElectricityCatalogUseCase(catalog),
+            observeStorage = ObserveElectricityStorageCatalogUseCase(storage),
             readPlan = ReadElectricityPlanUseCase(),
             startSimulation = startSimulation,
             // Both tours seen: these tests are about editing and running, not the tours.
@@ -163,6 +197,8 @@ class ElectricityEditorSimulationTest {
             analytics = analytics,
             snackbarController = SnackbarController,
             stringProvider = strings,
+            refreshStorage = mockk(relaxed = true),
+            currentLanguage = { Language.ENGLISH },
             computeDispatcher = compute,
             elapsedMs = { testScheduler.currentTime },
             reportError = reportError,
@@ -197,6 +233,78 @@ class ElectricityEditorSimulationTest {
                 analytics.log(AnalyticsEvent.ElectricitySimulationStarted("10x", 3))
             }
         }
+
+    @Test
+    fun `a plan with a box, a conveyor and a box moves items in simulation`() = runTest {
+        val editor = open(boxToBox)
+        val readings = assertNotNull(editor.state.readings)
+        assertTrue(readings.problems.none { it.type == PlanProblemType.UNKNOWN_ELEMENT })
+
+        editor.act(ElectricityEditorAction.StartSimulation)
+        runCurrent()
+        repeat(3) {
+            editor.act(ElectricityEditorAction.SimulationTick(0.5))
+            runCurrent()
+        }
+
+        val b = assertNotNull(editor.state.readings).snapshot.elements.getValue("b")
+        assertTrue(assertNotNull(b.contents).sumOf { it.amount } >= 128)
+    }
+
+    @Test
+    fun `a conveyor run is one log line with its items, a token and flowing pipes`() = runTest {
+        val editor = started(boxToBox)
+
+        repeat(3) {
+            editor.act(ElectricityEditorAction.SimulationTick(0.5))
+            runCurrent()
+        }
+
+        val run = editor.sim.log.first { it.event.type == SimulationEventType.MOVED }
+        assertEquals("cv", run.event.elementId)
+        assertEquals(listOf(ItemAmount("metal.ore", 128)), run.moved.take(1))
+        assertEquals(setOf("w2", "w3"), editor.sim.activePipes)
+        assertTrue(editor.sim.tokens.isNotEmpty())
+        assertEquals(listOf("w2", "w3"), editor.sim.tokens.first().route)
+    }
+
+    @Test
+    fun `at high speed a conveyor is one log line per update, in time order with events`() =
+        runTest {
+            val editor = started(boxToBox)
+            editor.act(ElectricityEditorAction.SetSpeed(SimulationSpeed.HOUR_PER_SECOND))
+            editor.act(ElectricityEditorAction.SimulationTick(0.5))
+            runCurrent()
+
+            val log = editor.sim.log
+            val runs = log.filter { it.event.type == SimulationEventType.MOVED }
+            assertEquals(1000, runs.sumOf { run -> run.moved.sumOf { it.amount } })
+            assertTrue(runs.size <= 5, "run lines ${runs.size}")
+            val empty = log.indexOfFirst {
+                it.event.type == SimulationEventType.EMPTY && it.event.elementId == "a"
+            }
+            assertTrue(empty >= 0, "the source box's empty event is logged")
+            val emptyAt = log[empty].event.gameSeconds
+            assertTrue(log.take(empty).all { it.event.gameSeconds >= emptyAt })
+        }
+
+    @Test
+    fun `pausing grounds the item tokens and restart stops the flow`() = runTest {
+        val editor = started(boxToBox)
+        repeat(3) {
+            editor.act(ElectricityEditorAction.SimulationTick(0.5))
+            runCurrent()
+        }
+        assertTrue(editor.sim.tokens.isNotEmpty())
+
+        editor.act(ElectricityEditorAction.TogglePause)
+        runCurrent()
+
+        assertEquals(emptyList(), editor.sim.tokens)
+        editor.act(ElectricityEditorAction.RestartSimulation)
+        runCurrent()
+        assertEquals(emptySet(), editor.sim.activePipes)
+    }
 
     @Test
     fun `a tick advances the clock by the speed`() = runTest {
@@ -241,7 +349,7 @@ class ElectricityEditorSimulationTest {
             callOriginal()
         }
         val start = mockk<StartElectricitySimulationUseCase>()
-        every { start(any(), any(), any()) } returns session
+        every { start(any(), any(), any(), any()) } returns session
         editor = open(switchedLamp, start)
         editor.act(ElectricityEditorAction.StartSimulation)
         runCurrent()
@@ -343,11 +451,8 @@ class ElectricityEditorSimulationTest {
         advanceUntilIdle()
 
         val verdict = assertNotNull(editor.sim.verdict)
-        val store = when (verdict) {
-            is ForecastVerdict.Lasts -> verdict.elementId
-            is ForecastVerdict.RunsOut -> verdict.elementId
-        }
-        assertEquals("b", store)
+        assertTrue(verdict is ForecastVerdict.Lasts || verdict is ForecastVerdict.RunsOut)
+        assertEquals("b", verdict.elementId)
         val hour = assertNotNull(editor.sim.verdictHour)
         assertTrue(hour >= 0.0 && hour < 24.0)
         assertNotNull(assertNotNull(editor.sim.chart).battery)
@@ -461,7 +566,7 @@ class ElectricityEditorSimulationTest {
             }
             every { session.forecastJob() } returns broken
             val start = mockk<StartElectricitySimulationUseCase>()
-            every { start(any(), any(), any()) } returns session
+            every { start(any(), any(), any(), any()) } returns session
             val editor = open(battery, start, reportError = { reported += it })
             editor.act(ElectricityEditorAction.StartSimulation)
             runCurrent()
@@ -511,7 +616,7 @@ class ElectricityEditorSimulationTest {
             callOriginal()
         }
         val start = mockk<StartElectricitySimulationUseCase>()
-        every { start(any(), any(), any()) } returns session
+        every { start(any(), any(), any(), any()) } returns session
         editor = open(switchedLamp, start)
         editor.act(ElectricityEditorAction.StartSimulation)
         runCurrent()

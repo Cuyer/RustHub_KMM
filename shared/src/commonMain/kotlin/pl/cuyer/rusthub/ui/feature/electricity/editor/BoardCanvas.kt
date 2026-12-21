@@ -79,6 +79,15 @@ import pl.cuyer.rusthub.ui.theme.spacing
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
+import pl.cuyer.rusthub.domain.model.electricity.ConveyorIdle
+import pl.cuyer.rusthub.domain.model.electricity.StorageCatalog
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.ItemToken
+import pl.cuyer.rusthub.ui.util.prefersReducedMotion
+import androidx.compose.runtime.withFrameMillis
+import kotlinx.collections.immutable.persistentListOf
 
 /** Live gesture state (plan Task 10), drawn over the plan; positions in board units. */
 @Immutable
@@ -126,16 +135,34 @@ fun BoardCanvas(
         charging = stringResource(SharedRes.strings.electricity_charging),
         draining = stringResource(SharedRes.strings.electricity_draining),
         unknown = stringResource(SharedRes.strings.electricity_unknown_element),
+        idle = conveyorIdleWords(),
     )
+    val storage = state.storage
+    val activePipes = state.simulation?.activePipes ?: persistentSetOf()
+    // Item tokens fly in real time, read while drawing; none with reduced motion (spec B5).
+    val reduceMotion = prefersReducedMotion()
+    val tokens = if (reduceMotion) persistentListOf() else state.simulation?.tokens.orEmpty()
+    val itemPainters = rememberItemPainters(tokens, storage)
+    val tokenClock = remember { mutableLongStateOf(NO_FRAME) }
+    val tokenStarts = remember { HashMap<Long, Long>() }
+    val flying = tokens.isNotEmpty()
+    LaunchedEffect(flying) {
+        // Between flights the clock is stale: new tokens wait for the first live frame.
+        if (!flying) tokenClock.longValue = NO_FRAME
+        while (flying) withFrameMillis { tokenClock.longValue = it }
+    }
     val painters = rememberIconPainters(plan, catalog)
-    val flowing = readings?.snapshot?.wires?.values?.any { it.amount > 0 } == true
+    val flowing = readings?.snapshot?.wires?.values?.any { it.amount > 0 } == true ||
+        activePipes.isNotEmpty()
     val spraying = remember(plan, readings) {
         val elements = readings?.snapshot?.elements
         plan?.elements.orEmpty().any { isSpraying(it.shortName, elements?.get(it.id)) }
     }
     // Each store's ring eases to a new level rather than jumping; the clock is read while
     // drawing, so the animation redraws the board without recomposing it.
-    val levels = remember(plan, catalog, readings) { storeLevels(plan, catalog, readings) }
+    val levels = remember(plan, catalog, readings, storage) {
+        storeLevels(plan, catalog, readings, storage)
+    }
     val levelAnimator = remember { LevelAnimator() }
     val levelClock = remember { mutableLongStateOf(0L) }
     LaunchedEffect(levelAnimator, levels) { animateLevels(levelAnimator, levels, levelClock) }
@@ -151,7 +178,9 @@ fun BoardCanvas(
                         null
                     } else {
                         texts.style(baseStyle)
-                        buildScene(plan, catalog, readings, painters, texts, words)
+                        buildScene(
+                            plan, catalog, readings, painters, texts, words, storage, activePipes,
+                        )
                     }
                     val strokes = BoardStrokes()
                     val gridPaint = Paint().apply {
@@ -177,6 +206,9 @@ fun BoardCanvas(
                                 scratch = scratch,
                                 levels = levelAnimator,
                                 levelNanos = levelClock.longValue,
+                                tokens = tokenDraws(
+                                    tokens, tokenClock.longValue, tokenStarts, itemPainters,
+                                ),
                             )
                         }
                     }
@@ -198,7 +230,12 @@ fun BoardCanvas(
 }
 
 @Immutable
-private data class BoardWords(val charging: String, val draining: String, val unknown: String)
+private data class BoardWords(
+    val charging: String,
+    val draining: String,
+    val unknown: String,
+    val idle: Map<ConveyorIdle, String>,
+)
 
 /** One Coil painter per distinct icon, kept while the plan uses that icon. */
 @Composable
@@ -265,15 +302,24 @@ private fun storeLevels(
     plan: ElectricityPlan?,
     catalog: Map<String, ElectricityComponent>,
     readings: PlanReadings?,
+    storage: StorageCatalog,
 ): Map<String, Int> {
     val elements = readings?.snapshot?.elements ?: return emptyMap()
     return plan?.elements.orEmpty().mapNotNull { element ->
-        val value = nodeValue(catalog[element.shortName], elements[element.id])
-        (value as? NodeValue.Level)?.let { element.id to it.percent }
+        nodeValue(catalog[element.shortName], elements[element.id], storage)
+            .ringPercent()?.let { element.id to it }
     }.toMap()
 }
 
 private const val LEVEL_FRAME_NANOS = 33_000_000L
+
+/** An item token's size on the board, in board units. */
+private const val TOKEN_RADIUS = 7f
+private const val TOKEN_RIM = 1.5f
+private const val TOKEN_ICON = 12f
+
+/** A hexagon's corners reach a little past a square port's sides, so both read the same size. */
+private const val HEXAGON_SHARE = 1.15f
 
 private const val ICON_REQUEST_PX = 96
 
@@ -358,6 +404,7 @@ private class WireDraw(
     val curve: WireCurve,
     val path: Path,
     val water: Boolean,
+    val industrial: Boolean,
     val color: Color,
     /** The dashed colour while it carries nothing. */
     val offColor: Color,
@@ -372,7 +419,61 @@ private class BoardScene(
     val wires: List<WireDraw>,
     val unknownMark: TextLayoutResult,
     val problemMark: TextLayoutResult,
-)
+) {
+    /** Each wire's curve by id, for the item tokens that follow them. */
+    val curves: Map<String, WireCurve> = wires.associate { it.id to it.curve }
+}
+
+/** One item token this frame: its route, how far along it is, and its icon. */
+private class TokenDraw(val route: List<String>, val progress: Float, val painter: Painter?)
+
+/** The tokens to draw at [nowMs], each with its icon (see [tokenProgress]). */
+private fun tokenDraws(
+    tokens: List<ItemToken>,
+    nowMs: Long,
+    starts: HashMap<Long, Long>,
+    painters: Map<String, Painter>,
+): List<TokenDraw> = tokenProgress(tokens, nowMs, starts).map { (token, progress) ->
+    TokenDraw(token.route, progress, painters[token.item])
+}
+
+/** Each token along its pipes, over the wires and under the nodes it passes. */
+private fun DrawScope.drawTokens(scene: BoardScene, tokens: List<TokenDraw>) {
+    for (token in tokens) {
+        val curves = token.route.mapNotNull(scene.curves::get)
+        if (curves.isEmpty() || curves.size != token.route.size) continue
+        val along = token.progress * curves.size
+        val index = along.toInt().coerceAtMost(curves.size - 1)
+        val at = curves[index].point(along - index)
+        drawCircle(BoardPalette.Background, TOKEN_RADIUS + TOKEN_RIM, at)
+        drawCircle(BoardPalette.IndustrialFlow, TOKEN_RADIUS, at)
+        val painter = token.painter ?: continue
+        translate(at.x - TOKEN_ICON / 2f, at.y - TOKEN_ICON / 2f) {
+            with(painter) { draw(Size(TOKEN_ICON, TOKEN_ICON)) }
+        }
+    }
+}
+
+/** One painter per item a token carries, kept while tokens carry it. */
+@Composable
+private fun rememberItemPainters(
+    tokens: List<ItemToken>,
+    storage: StorageCatalog,
+): Map<String, Painter> {
+    val items = remember(tokens) { tokens.mapTo(LinkedHashSet()) { it.item } }
+    val context = LocalPlatformContext.current
+    val painters = HashMap<String, Painter>(items.size)
+    for (item in items) {
+        val url = storage.items[item]?.iconUrl ?: continue
+        key(item) {
+            val request = remember(url, context) {
+                ImageRequest.Builder(context).data(url).size(ICON_REQUEST_PX).build()
+            }
+            painters[item] = rememberAsyncImagePainter(model = request)
+        }
+    }
+    return remember(items) { painters }
+}
 
 private fun buildScene(
     plan: ElectricityPlan,
@@ -381,6 +482,8 @@ private fun buildScene(
     painters: Map<String, Painter>,
     texts: BoardTexts,
     words: BoardWords,
+    storage: StorageCatalog,
+    activePipes: Set<String>,
 ): BoardScene {
     val problems = readings?.problems.orEmpty()
     val problemElements = problems
@@ -389,8 +492,13 @@ private fun buildScene(
     val nodes = plan.elements.map { element ->
         val component = catalog[element.shortName]
         val reading = readings?.snapshot?.elements?.get(element.id)
-        val value = nodeValue(component, reading)
-        val valueText = value.text(words.charging, words.draining)
+        val value = nodeValue(component, reading, storage)
+        val valueText = value.text(
+            charging = words.charging,
+            draining = words.draining,
+            itemName = { storage.items[it]?.name ?: it },
+            idle = { words.idle[it].orEmpty() },
+        )
         val center = Offset(element.x, element.y)
         NodeDraw(
             element = element,
@@ -398,7 +506,7 @@ private fun buildScene(
             painter = component?.iconUrl?.let(painters::get),
             label = texts.label(element.settings.label ?: component?.name ?: words.unknown),
             value = valueText.takeIf { it.isNotEmpty() }?.let(texts::label),
-            levelPercent = (value as? NodeValue.Level)?.percent,
+            levelPercent = value.ringPercent(),
             water = component != null && IoKind.FLUID in component.kinds,
             problem = element.id in problemElements,
             dimmed = value is NodeValue.Demand && value.got == 0,
@@ -421,6 +529,7 @@ private fun buildScene(
         val curve = wireCurve(plan, catalog, wire) ?: return@mapNotNull null
         val reading = readings?.snapshot?.wires?.get(wire.id)
         val pill = wirePill(wire, reading, problems)
+        val industrial = wire.kind == IoKind.INDUSTRIAL
         WireDraw(
             id = wire.id,
             fromElementId = wire.fromElementId,
@@ -430,10 +539,12 @@ private fun buildScene(
             curve = curve,
             path = Path().apply { trace(curve) },
             water = wire.kind == IoKind.FLUID,
+            industrial = industrial,
             color = BoardPalette.wire(wire.color),
             offColor = BoardPalette.offWire(wire.color),
-            flowing = (reading?.amount ?: 0) > 0,
-            pill = if (readings == null) null else texts.pill(pill.text),
+            flowing = if (industrial) wire.id in activePipes else (reading?.amount ?: 0) > 0,
+            // A pipe carries items, not an amount a pill could show.
+            pill = if (readings == null || industrial) null else texts.pill(pill.text),
             pillState = pill.state,
         )
     }
@@ -480,6 +591,18 @@ private class BoardStrokes {
     val problemRing = Stroke(width = BoardPalette.PROBLEM_RING_WIDTH)
     val selection = Stroke(width = BoardPalette.SELECTION_WIDTH)
     val portRim = Stroke(width = BoardPalette.PORT_RIM)
+
+    /** An industrial port's hexagon around the origin, as wide as a power port. */
+    val hexagon = Path().apply {
+        val radius = PORT_SIZE / 2f * HEXAGON_SHARE
+        for (corner in 0 until 6) {
+            val angle = PI / 3.0 * corner + PI / 6.0
+            val x = (radius * cos(angle)).toFloat()
+            val y = (radius * sin(angle)).toFloat()
+            if (corner == 0) moveTo(x, y) else lineTo(x, y)
+        }
+        close()
+    }
 
     /** One soft glow per tint, centred on the origin: a lamp's is drawn translated. */
     private val glows: Array<Brush> = Array(GlowTint.entries.size) { index ->
@@ -561,6 +684,7 @@ private fun DrawScope.drawScene(
     scratch: Path,
     levels: LevelAnimator,
     levelNanos: Long,
+    tokens: List<TokenDraw>,
 ) {
     val visible = visibleRect(transform, Size(size.width / density, size.height / density))
     val moving = overlay.moving
@@ -582,6 +706,7 @@ private fun DrawScope.drawScene(
             drawWire(wire, path, phase, strokes, selected = selection.isWire(wire.id))
         }
         drawSprays(scene, moving, visible, phase)
+        drawTokens(scene, tokens)
         if (showPills) {
             for (i in wires.indices) {
                 val wire = wires[i]
@@ -695,6 +820,13 @@ private fun DrawScope.drawWire(
 ) {
     if (selected) drawPath(path, BoardPalette.Accent, alpha = 0.35f, style = strokes.selectedWire)
     when {
+        wire.industrial -> {
+            drawPath(path, BoardPalette.WireOutline, style = strokes.pipeOutline)
+            drawPath(path, BoardPalette.IndustrialPipe, style = strokes.pipe)
+            if (wire.flowing) {
+                drawPath(path, BoardPalette.IndustrialFlow, style = strokes.pipeFlow[phase])
+            }
+        }
         wire.water -> {
             drawPath(path, BoardPalette.WireOutline, style = strokes.pipeOutline)
             drawPath(path, BoardPalette.Pipe, style = strokes.pipe)
@@ -881,6 +1013,11 @@ private fun DrawScope.drawPorts(
                 drawRect(BoardPalette.PowerPort, topLeft, portSize)
                 drawRect(BoardPalette.PortRim, topLeft, portSize, style = strokes.portRim)
             }
+            // Items, not power or water: an orange hexagon (spec B4).
+            PortRole.INDUSTRIAL -> translate(at.x, at.y) {
+                drawPath(strokes.hexagon, BoardPalette.IndustrialPort)
+                drawPath(strokes.hexagon, BoardPalette.PortRim, style = strokes.portRim)
+            }
             // A trigger or a status: a diamond, so the shape tells it as well as the colour.
             PortRole.TRIGGER, PortRole.STATUS -> rotate(DIAMOND_DEGREES, pivot = at) {
                 val side = PORT_SIZE * DIAMOND_SHARE
@@ -899,6 +1036,14 @@ private fun DrawScope.drawLabels(node: NodeDraw, center: Offset, alpha: Float) {
         0f
     }
     var top = center.y + NODE_RADIUS + ringRoom + BoardPalette.LABEL_GAP
+    val backdrop = labelBackdrop(center, top, node.label.size, node.value?.size)
+    drawRoundRect(
+        color = BoardPalette.Background,
+        topLeft = backdrop.topLeft,
+        size = backdrop.size,
+        cornerRadius = CornerRadius(BoardPalette.LABEL_BACKDROP_CORNER),
+        alpha = alpha * BoardPalette.LABEL_BACKDROP_ALPHA,
+    )
     drawText(
         textLayoutResult = node.label,
         topLeft = Offset(center.x - node.label.size.width / 2f, top),

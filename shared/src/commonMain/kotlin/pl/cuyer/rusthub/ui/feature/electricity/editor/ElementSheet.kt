@@ -103,6 +103,9 @@ import pl.cuyer.rusthub.ui.designsystem.AppSegment
 import pl.cuyer.rusthub.ui.designsystem.SegmentGap
 import pl.cuyer.rusthub.ui.designsystem.SegmentPosition
 import pl.cuyer.rusthub.ui.theme.spacing
+import pl.cuyer.rusthub.domain.model.electricity.StorageCatalog
+import pl.cuyer.rusthub.domain.model.electricity.IndustrialParts
+import pl.cuyer.rusthub.electricity_setting_lit
 
 /**
  * A tapped element: its name and live value with Duplicate and Delete beside them, its
@@ -119,6 +122,9 @@ internal fun ElementSheet(
     rules: ElectricityRules,
     onAction: (ElectricityEditorAction) -> Unit,
     modifier: Modifier = Modifier,
+    storage: StorageCatalog = StorageCatalog.Empty,
+    /** False in simulation mode: the industrial sections show without changing the plan. */
+    editable: Boolean = true,
     editLabel: Boolean = false,
     onLabelOpened: () -> Unit = {},
 ) {
@@ -130,19 +136,26 @@ internal fun ElementSheet(
             .padding(bottom = spacing.medium),
         verticalArrangement = Arrangement.spacedBy(spacing.xmedium),
     ) {
+        val edits = sheetEdits(editable = editable, known = component != null)
         ElementHeader(
             component = component,
             reading = reading,
-            onDuplicate = if (component != null) {
+            storage = storage,
+            onDuplicate = if (edits.duplicate) {
                 { onAction(ElectricityEditorAction.DuplicateElement(element.id)) }
             } else {
                 null
             },
-            onDelete = { onAction(ElectricityEditorAction.DeleteElement(element.id)) },
+            onDelete = if (edits.delete) {
+                { onAction(ElectricityEditorAction.DeleteElement(element.id)) }
+            } else {
+                null
+            },
         )
         problems.forEach { problem -> ProblemLine(problem.type) }
         if (component == null) {
-            if (problems.none { it.type == PlanProblemType.UNKNOWN_ELEMENT }) {
+            val missing = setOf(PlanProblemType.UNKNOWN_ELEMENT, PlanProblemType.LISTS_MISSING)
+            if (problems.none { it.type in missing }) {
                 ProblemLine(PlanProblemType.UNKNOWN_ELEMENT)
             }
         } else {
@@ -154,7 +167,7 @@ internal fun ElementSheet(
                     onAction(ElectricityEditorAction.UpdateSettings(element.id, settings))
                 }
             }
-            ElementSettingsSpec.kinds(element.shortName).forEach { kind ->
+            if (edits.settings) ElementSettingsSpec.kinds(element.shortName).forEach { kind ->
                 SettingControl(
                     kind = kind,
                     element = element,
@@ -165,6 +178,36 @@ internal fun ElementSheet(
                     onLabelOpened = onLabelOpened,
                 )
             }
+            if (element.shortName in IndustrialParts.containers) {
+                ContainerSection(
+                    shortName = element.shortName,
+                    contents = if (editable) {
+                        element.settings.contents
+                    } else {
+                        reading?.contents ?: element.settings.contents
+                    },
+                    storage = storage,
+                    editable = editable,
+                    onAdd = { item, amount ->
+                        onAction(
+                            ElectricityEditorAction.AddContainerItems(element.id, item, amount),
+                        )
+                    },
+                    onFill = { item ->
+                        onAction(ElectricityEditorAction.FillContainer(element.id, item))
+                    },
+                    onClear = { update(element.settings.copy(contents = emptyList())) },
+                )
+            }
+            if (element.shortName == IndustrialParts.CONVEYOR) {
+                ConveyorSection(
+                    settings = element.settings.conveyor,
+                    storage = storage,
+                    rules = rules,
+                    editable = editable,
+                    onChange = { update(element.settings.copy(conveyor = it)) },
+                )
+            }
         }
     }
 }
@@ -173,13 +216,11 @@ internal fun ElementSheet(
 private fun ElementHeader(
     component: ElectricityComponent?,
     reading: ElementReading?,
+    storage: StorageCatalog,
     onDuplicate: (() -> Unit)?,
-    onDelete: () -> Unit,
+    onDelete: (() -> Unit)?,
 ) {
-    val value = nodeValue(component, reading).text(
-        charging = stringResource(SharedRes.strings.electricity_charging),
-        draining = stringResource(SharedRes.strings.electricity_draining),
-    )
+    val value = nodeValue(component, reading, storage).localized(storage)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(spacing.xmedium),
@@ -220,9 +261,19 @@ private fun ElementHeader(
                 )
             }
         }
-        DeleteIconButton(onClick = onDelete)
+        if (onDelete != null) DeleteIconButton(onClick = onDelete)
     }
 }
+
+/** What a tapped element's sheet lets the player change. */
+internal data class SheetEdits(val duplicate: Boolean, val delete: Boolean, val settings: Boolean)
+
+/**
+ * The edits a sheet offers: none while it is read-only (in simulation), and for a part the
+ * catalog no longer lists only Delete.
+ */
+internal fun sheetEdits(editable: Boolean, known: Boolean): SheetEdits =
+    SheetEdits(duplicate = editable && known, delete = editable, settings = editable && known)
 
 /** The sheets' Delete: a bin in the header. Undo brings back what it removes. */
 @Composable
@@ -308,7 +359,13 @@ private fun SettingControl(
             onValue = { update(settings.copy(rfFrequency = it)) },
         )
         SettingKind.SWITCHED_ON -> SwitchSetting(
-            label = stringResource(SharedRes.strings.electricity_setting_switched_on),
+            label = stringResource(
+                if (element.shortName in ElementSettingsSpec.litFurnaces) {
+                    SharedRes.strings.electricity_setting_lit
+                } else {
+                    SharedRes.strings.electricity_setting_switched_on
+                },
+            ),
             checked = settings.switchedOn,
             onCheckedChange = { update(settings.copy(switchedOn = it)) },
         )

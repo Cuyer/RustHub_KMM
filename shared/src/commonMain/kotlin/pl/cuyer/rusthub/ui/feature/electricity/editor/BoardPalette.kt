@@ -26,6 +26,10 @@ internal object BoardPalette {
     val PipeFlow = Color(0xFFE6F7FD)
     val Spray = Color(0xFF8FD3EE)
 
+    /** Industrial pipes: copper, with a pale flow while their conveyor moves items. */
+    val IndustrialPipe = Color(0xFFB87333)
+    val IndustrialFlow = Color(0xFFFFE2C2)
+
     val PillFill = Color(0xFF232014)
     val PillStroke = Color(0xFF4E463B)
     val PillText = Color(0xFFF2C14B)
@@ -43,6 +47,7 @@ internal object BoardPalette {
     val WaterPort = Pipe
     /** Triggers and statuses: violet, away from power's yellow and water's blue. */
     val SignalPort = Color(0xFFB89CF0)
+    val IndustrialPort = Color(0xFFE8833A)
     val PortRim = Color(0xFF12100D)
 
     val SwitchOn = Color(0xFF6EE07A)
@@ -92,6 +97,11 @@ internal object BoardPalette {
     const val PILL_SP = 8f
     const val LABEL_MAX_WIDTH = 120
     const val LABEL_GAP = 4f
+
+    /** Around a node's label and value: the backdrop that keeps wires out of the text. */
+    const val LABEL_BACKDROP_PAD = 3f
+    const val LABEL_BACKDROP_CORNER = 3f
+    const val LABEL_BACKDROP_ALPHA = 0.85f
 
     const val PORT_RIM = 1.5f
     const val PORT_LIT_RADIUS = 9f
