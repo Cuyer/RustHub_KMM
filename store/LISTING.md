@@ -268,16 +268,16 @@ that traffic converts to uninstalls and policy risk).
 
 ---
 
-## What's New — 202 / 500 characters
+## What's New — 231 / 500 characters
 
 Play allows editing this per release. Never carry a claim the release does not
 ship; never carry a number the board will outgrow. First-release-of-this-copy
 version:
 
 ```text
-• Base electricity planner: industrial parts, with conveyors, pipes, boxes and furnaces.
-• Furnaces smelt ore, electric furnaces run on power, and items flow through the pipes.
-• Ready-made circuits for smelting lines and sorting loot.
+• Fixed: batteries now drain when they power electric furnaces in the electricity planner.
+• New: Clear board in the plan menu empties a plan at once, and Undo brings it back.
+• The simulation shows when a furnace runs out of wood.
 ```
 
 ---
