@@ -33,6 +33,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import shlex
 import shutil
@@ -46,7 +47,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 FLOWS = HERE / "flows"
 MOCK = HERE / "mock" / "server.py"
-PORT = 8787
+# Another local server may hold 8787 (a gateway, say): build the app for the same port.
+PORT = int(os.environ.get("RUSTHUB_SHOTS_PORT", "8787"))
 
 ANDROID_PKG = "pl.cuyer.rusthub.android"
 # Raw geometry per Android set: a 9:16 phone screen and a 10:16 portrait tablet at
@@ -195,7 +197,8 @@ class Android:
         # what that launch stored (a guest, catalogues synced in the system language:
         # monuments would not sync again in the frame's language), then set it.
         if not self.launched_once:
-            self.sh("monkey", "-p", ANDROID_PKG, "-c", "android.intent.category.LAUNCHER", "1")
+            # am, not monkey: monkey exits 251 on images without physical keys.
+            self.sh("am", "start", "-W", "-n", f"{ANDROID_PKG}/.MainActivity")
             time.sleep(4)
             self.sh("am", "force-stop", ANDROID_PKG)
             self.sh("pm", "clear", ANDROID_PKG)
