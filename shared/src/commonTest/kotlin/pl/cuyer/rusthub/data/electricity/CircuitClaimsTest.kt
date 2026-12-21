@@ -22,7 +22,8 @@ class CircuitClaimsTest {
     private val catalog = CatalogFixtures.all
 
     private fun Simulation.held(id: String, item: String) =
-        (entity(id) as IndustrialStorageAdaptor).container.let { it.totalAmount(item, 0 until it.capacity) }
+        (entity(id) as IndustrialStorageAdaptor).container
+            .let { it.totalAmount(item, 0 until it.capacity) }
 
     @Test
     fun `box to box moves the ore from one box into the other`() {

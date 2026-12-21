@@ -48,6 +48,7 @@ import kotlin.test.assertNull
 import pl.cuyer.rusthub.domain.usecase.electricity.ObserveElectricityStorageCatalogUseCase
 import pl.cuyer.rusthub.domain.usecase.electricity.FakeStorageCatalogDataSource
 import pl.cuyer.rusthub.data.electricity.TestStorage
+import pl.cuyer.rusthub.domain.model.Language
 
 /** When the editor asks for its guided tours, and what it remembers about them. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -115,6 +116,8 @@ class ElectricityEditorTourTest {
             analytics = analytics,
             snackbarController = SnackbarController,
             stringProvider = strings,
+            refreshStorage = mockk(relaxed = true),
+            currentLanguage = { Language.ENGLISH },
             computeDispatcher = StandardTestDispatcher(testScheduler),
         )
         // The state is shared while subscribed: keep it subscribed, as the screen does.

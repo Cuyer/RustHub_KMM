@@ -65,12 +65,7 @@ internal fun ItemPicker(
     val shownCategories = remember(categories, needle) {
         categories.filter { needle.isEmpty() || it.contains(needle, ignoreCase = true) }
     }
-    val items = remember(storage, needle) {
-        storage.items.values
-            .filter { needle.isEmpty() || it.name.contains(needle, ignoreCase = true) }
-            .sortedBy { it.name.lowercase() }
-            .take(PICKER_LIMIT)
-    }
+    val items = remember(storage, needle) { pickerItems(storage.items.values, needle) }
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(spacing.xsmall),
@@ -118,6 +113,27 @@ internal fun ItemPicker(
             }
         }
     }
+}
+
+/**
+ * The items whose name holds [query], best match first: the exact name, then names that start
+ * with it, then the rest, each group by name; at most [limit].
+ */
+internal fun pickerItems(
+    items: Collection<StorageItem>,
+    query: String,
+    limit: Int = PICKER_LIMIT,
+): List<StorageItem> {
+    val needle = query.trim()
+    return items
+        .filter { needle.isEmpty() || it.name.contains(needle, ignoreCase = true) }
+        .sortedWith(
+            compareBy<StorageItem>(
+                { !it.name.equals(needle, ignoreCase = true) },
+                { !it.name.startsWith(needle, ignoreCase = true) },
+            ).thenBy { it.name.lowercase() },
+        )
+        .take(limit)
 }
 
 @Composable

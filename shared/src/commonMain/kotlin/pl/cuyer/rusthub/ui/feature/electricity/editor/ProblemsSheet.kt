@@ -39,6 +39,7 @@ import pl.cuyer.rusthub.ui.designsystem.AppListItem
 import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.electricity_problem_conveyor_no_source
 import pl.cuyer.rusthub.electricity_problem_conveyor_no_destination
+import pl.cuyer.rusthub.electricity_problem_lists_missing
 
 /** One row of the Problems sheet: what has the problem, named as the board names it. */
 @Immutable
@@ -57,6 +58,7 @@ internal fun PlanProblemType.message(): StringResource = when (this) {
         SharedRes.strings.electricity_problem_conveyor_no_source
     PlanProblemType.CONVEYOR_NO_DESTINATION ->
         SharedRes.strings.electricity_problem_conveyor_no_destination
+    PlanProblemType.LISTS_MISSING -> SharedRes.strings.electricity_problem_lists_missing
 }
 
 internal fun ConnectRejection.message(): StringResource = when (this) {

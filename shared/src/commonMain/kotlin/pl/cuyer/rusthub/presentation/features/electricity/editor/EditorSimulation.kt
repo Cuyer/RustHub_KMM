@@ -29,7 +29,6 @@ import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.CHAR
 import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.ForecastSchedule
 import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.SimulationChart
 import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.StoreKind
-import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.forecastVerdict
 import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.simulationChart
 import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.storeKinds
 import kotlin.math.ceil
@@ -41,8 +40,9 @@ import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType
 import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.ItemToken
 import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.flyTokens
 import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.industrialRoute
-import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.industrialVerdict
 import kotlinx.collections.immutable.toImmutableSet
+import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.planVerdict
+import kotlinx.collections.immutable.persistentSetOf
 
 /**
  * The editor's simulation mode (doc §10.9; plan 3b rulings 3, 6, 7 and 9): one live run,
@@ -176,7 +176,13 @@ internal class EditorSimulation(
             is ElectricityEditorAction.SetSpeed -> updateUi { it.copy(speed = action.speed) }
             ElectricityEditorAction.TogglePause -> {
                 if (!current.paused) pendingRealSeconds = 0.0
-                updateUi { it.copy(paused = !it.paused) }
+                // Paused, nothing flies: tokens in the air would keep the board redrawing.
+                updateUi {
+                    it.copy(
+                        paused = !it.paused,
+                        tokens = if (it.paused) it.tokens else persistentListOf(),
+                    )
+                }
             }
             ElectricityEditorAction.StepSimulation ->
                 if (current.paused) onEngine(dirty = false) { it.step() }
@@ -257,6 +263,7 @@ internal class EditorSimulation(
             // The chart and the verdict stay on screen until the new forecast replaces them,
             // so nothing blinks out and back (owner, 2026-12-16).
             holdChart = kinds.isNotEmpty()
+            lastRoutes.clear()
             state.update {
                 it.copy(
                     readings = frame.readings,
@@ -264,6 +271,8 @@ internal class EditorSimulation(
                         clock = frame.clock,
                         raining = frame.raining,
                         log = newestFirst(live, frame.events, persistentListOf()),
+                        activePipes = persistentSetOf(),
+                        tokens = persistentListOf(),
                     ),
                 )
             }
@@ -288,14 +297,13 @@ internal class EditorSimulation(
         val nowMs = elapsedMs()
         state.update {
             val simulation = it.simulation ?: return@update it
-            val events = newestFirst(live, frame.events, simulation.log)
             it.copy(
                 readings = frame.readings,
                 simulation = simulation.copy(
                     clock = frame.clock,
                     raining = frame.raining,
                     chart = if (holdChart) simulation.chart else chartAt(frame.clock.gameSeconds),
-                    log = withRuns(live, frame.transfers, events),
+                    log = withFrame(live, frame.events, frame.transfers, simulation.log),
                     activePipes = activePipes,
                     tokens = flyTokens(simulation.tokens, arrivals, nowMs).toImmutableList(),
                 ),
@@ -358,9 +366,7 @@ internal class EditorSimulation(
             if (generation != run) return@launch
             forecastSamples = result?.samples.orEmpty()
             holdChart = false
-            val verdict = result?.let {
-                forecastVerdict(it, kinds) ?: industrialVerdict(it, containerIds)
-            }
+            val verdict = result?.let { planVerdict(it, kinds, containerIds) }
             val verdictHour = verdict?.let { live.hourOfDay(it.atSeconds) }
             val chart = chartAt(state.value.simulation?.clock?.gameSeconds ?: now)
             updateUi { it.copy(verdict = verdict, verdictHour = verdictHour, chart = chart) }
@@ -388,7 +394,9 @@ internal class EditorSimulation(
         val runPipes = HashMap<String, MutableSet<String>>()
         val tokens = transfers.mapNotNull { transfer ->
             val key = Triple(transfer.conveyorId, transfer.fromId, transfer.toId)
-            val route = routes.getOrPut(key) { industrialRoute(plan, transfer) }
+            // A move with no drawable path is remembered too, so it is looked up only once.
+            val route = (if (key in routes) routes[key] else industrialRoute(plan, transfer))
+                .also { routes[key] = it }
                 ?: return@mapNotNull null
             runPipes.getOrPut(transfer.conveyorId) { HashSet() } += route
             ItemToken(++lastTokenId, route, transfer.item, now)
@@ -397,25 +405,35 @@ internal class EditorSimulation(
         return tokens
     }
 
-    /** Each conveyor run as one log line with its moves summed by item, newest first. */
-    private fun withRuns(
+    /**
+     * The frame's engine [events] and conveyor moves as log lines, newest first: a conveyor's
+     * moves in one update are one line with its items summed, at its latest move, so a fast
+     * run cannot crowd out the events, which keep their place in game time.
+     */
+    private fun withFrame(
         live: ElectricitySimulationSession,
+        events: List<SimulationEvent>,
         transfers: List<ItemTransfer>,
         log: ImmutableList<SimulationLogEntry>,
     ): ImmutableList<SimulationLogEntry> {
-        if (transfers.isEmpty()) return log
-        val runs = transfers.groupBy { it.conveyorId to it.gameSeconds }.map { (key, moves) ->
-            val (conveyorId, seconds) = key
+        val runs = transfers.groupBy { it.conveyorId }.map { (conveyorId, moves) ->
             val moved = moves.groupBy { it.item }
                 .map { (item, byItem) -> ItemAmount(item, byItem.sumOf { it.amount }) }
+            val at = moves.maxOf { it.gameSeconds }
+            SimulationEvent(at, conveyorId, SimulationEventType.MOVED) to moved
+        }
+        val lines = (events.map { it to emptyList<ItemAmount>() } + runs)
+            .sortedBy { it.first.gameSeconds }
+        if (lines.isEmpty()) return log
+        val entries = lines.map { (event, moved) ->
             SimulationLogEntry(
-                event = SimulationEvent(seconds, conveyorId, SimulationEventType.MOVED),
-                hourOfDay = live.hourOfDay(seconds),
+                event = event,
+                hourOfDay = live.hourOfDay(event.gameSeconds),
                 id = ++lastLogId,
                 moved = moved.toImmutableList(),
             )
         }.asReversed()
-        return (runs + log).take(SIMULATION_LOG_LIMIT).toImmutableList()
+        return (entries + log).take(SIMULATION_LOG_LIMIT).toImmutableList()
     }
 
     private fun newestFirst(

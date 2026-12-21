@@ -159,6 +159,18 @@ class NodeValuesTest {
     }
 
     @Test
+    fun `an industrial splitter or combiner shows no power`() {
+        for (shortName in listOf("industrial.splitter", "industrial.combiner")) {
+            val part = catalog.getValue(shortName)
+
+            val value = nodeValue(part, reading(input = 0, output = 0))
+
+            assertEquals(NodeValue.ItemsOnly, value, shortName)
+            assertEquals("", value.text("charging", "draining"), shortName)
+        }
+    }
+
+    @Test
     fun `no component or no reading is Unknown`() {
         val turret = catalog.getValue("autoturret")
 

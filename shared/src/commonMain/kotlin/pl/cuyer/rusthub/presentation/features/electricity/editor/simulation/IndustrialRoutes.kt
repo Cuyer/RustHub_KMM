@@ -35,18 +35,22 @@ fun industrialRoute(plan: ElectricityPlan, transfer: ItemTransfer): List<String>
 }
 
 /**
- * The tokens still flying at [nowMs] after [arrivals] set off: each flies [TOKEN_FLIGHT_MS],
- * and a route keeps its [MAX_TOKENS_PER_ROUTE] newest.
+ * The tokens still flying at [nowMs] after [arrivals] set off: each flies [TOKEN_FLIGHT_MS].
+ * A route holds at most [MAX_TOKENS_PER_ROUTE]: those in flight finish, and arrivals beyond
+ * that are counted in the log, not drawn (spec B5), so a token never vanishes midway.
  */
 fun flyTokens(current: List<ItemToken>, arrivals: List<ItemToken>, nowMs: Long): List<ItemToken> =
     (current + arrivals)
         .filter { nowMs - it.startMs < TOKEN_FLIGHT_MS }
         .groupBy { it.route }
         .values
-        .flatMap { it.takeLast(MAX_TOKENS_PER_ROUTE) }
+        .flatMap { it.sortedBy(ItemToken::id).take(MAX_TOKENS_PER_ROUTE) }
         .sortedBy { it.id }
 
-/** The shortest chain of pipes from [from] to [to] that passes only splitters and combiners. */
+/**
+ * The shortest chain of pipes from [from] to [to] through splitters, combiners and
+ * containers, which the engine's container walk passes too (doc §11.3); never a conveyor.
+ */
 private fun pipePath(
     plan: ElectricityPlan,
     elements: Map<String, String>,
@@ -77,4 +81,5 @@ private fun pipePath(
     return path.toList()
 }
 
-private val passThrough = setOf(IndustrialParts.SPLITTER, IndustrialParts.COMBINER)
+private val passThrough =
+    setOf(IndustrialParts.SPLITTER, IndustrialParts.COMBINER) + IndustrialParts.containers.keys

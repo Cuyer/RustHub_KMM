@@ -1012,6 +1012,7 @@
     <string name="electricity_container_furnace_note">Печі в цій версії не плавлять.</string>
     <string name="electricity_container_refused">%1$s не приймає %2$s.</string>
     <string name="electricity_container_full">Немає місця.</string>
+    <string name="electricity_container_partial">Додано: %1$d × %2$s. Не вмістилося: %3$d.</string>
     <string name="electricity_container_empty">Порожньо</string>
     <string name="electricity_category_test">Тестові</string>
     <string name="electricity_category_test_note">Не можна отримати в грі. Для перевірки схем.</string>
@@ -1048,6 +1049,9 @@
     <string name="electricity_delete_body">Це не можна скасувати.</string>
     <string name="electricity_start_time">Час старту</string>
     <string name="electricity_problem_unknown_element">Цієї деталі більше немає в грі.</string>
+    <string name="electricity_problem_lists_missing">Цей контейнер завантажиться разом зі списками предметів. Під’єднайтеся до інтернету й знову відкрийте планувальник.</string>
+    <string name="electricity_lists_failed">Не вдалося завантажити списки предметів. Перевірте з’єднання.</string>
+    <string name="electricity_industrial_lists_missing">Контейнери й предмети надходять зі списками предметів, які ще не завантажилися.</string>
     <string name="electricity_problem_unknown_port">Роз’єму цього дроту більше немає.</string>
     <string name="electricity_problem_invalid_wire">Ці роз’єми не можна з’єднати.</string>
     <string name="electricity_problem_input_unconnected">Не під’єднано до живлення.</string>

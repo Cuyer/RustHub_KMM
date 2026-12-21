@@ -29,6 +29,9 @@ class PipeConveyorTest {
             element("f2", "furnace"),
             element("z", "box.wooden"),
             element("y", "box.wooden"),
+            element("b1", "box.wooden"),
+            element("b2", "box.wooden"),
+            element("cv2", "industrial.conveyor"),
         ),
         wires = listOf(
             pipe("w1", "a", "Industrial Out", "cv", "Industrial Input"),
@@ -36,6 +39,8 @@ class PipeConveyorTest {
             pipe("w3", "sp", "Industrial Out 1", "f1", "Industrial In"),
             pipe("w4", "sp", "Industrial Out 2", "f2", "Industrial In"),
             pipe("w5", "z", "Industrial Out", "y", "Industrial In"),
+            pipe("w6", "b1", "Industrial Out", "b2", "Industrial In"),
+            pipe("w7", "b2", "Industrial Out", "cv2", "Industrial Input"),
         ),
     )
 
@@ -46,5 +51,10 @@ class PipeConveyorTest {
         // Upstream of the conveyor: the conveyor that pulls through it.
         assertEquals("cv", pipeConveyor(plan, "w1"))
         assertNull(pipeConveyor(plan, "w5"))
+    }
+
+    @Test
+    fun `a pipe between chained boxes names the conveyor that pulls through them`() {
+        assertEquals("cv2", pipeConveyor(plan, "w6"))
     }
 }

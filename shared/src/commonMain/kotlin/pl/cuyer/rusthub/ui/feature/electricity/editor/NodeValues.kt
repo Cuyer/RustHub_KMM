@@ -54,6 +54,10 @@ sealed interface NodeValue {
     @Immutable
     data class Conveyor(val moved: List<ItemAmount>, val idle: ConveyorIdle?) : NodeValue
 
+    /** A part that only routes items, like the industrial splitter: nothing of its own. */
+    @Immutable
+    data object ItemsOnly : NodeValue
+
     /** No catalog entry or no reading yet. */
     @Immutable
     data object Unknown : NodeValue
@@ -82,6 +86,7 @@ fun nodeValue(
         val total = storage.containers[component.shortName]?.slots ?: 0
         return NodeValue.Slots(used = contents.size, total = total)
     }
+    if (component.kinds == setOf(IoKind.INDUSTRIAL)) return NodeValue.ItemsOnly
     val usesPower = reading.needed > 0 && component.inputs.any { it.kind == IoKind.ELECTRIC }
     val level = reading.levelPercent
     return when {
@@ -157,7 +162,7 @@ fun NodeValue.text(
             else -> ""
         }
     }
-    NodeValue.Unknown -> ""
+    NodeValue.ItemsOnly, NodeValue.Unknown -> ""
 }
 
 /** The ring around the node: a store's level, a container's share of slots in use. */

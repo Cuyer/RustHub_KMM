@@ -1347,6 +1347,7 @@
     <string name="electricity_container_furnace_note">Furnaces do not smelt in this version.</string>
     <string name="electricity_container_refused">%1$s does not take %2$s.</string>
     <string name="electricity_container_full">No room for it.</string>
+    <string name="electricity_container_partial">Added: %1$d × %2$s. No room for %3$d more.</string>
     <string name="electricity_container_empty">Empty</string>
     <string name="electricity_category_test">Test</string>
     <string name="electricity_category_test_note">Not obtainable in the game. For testing circuits.</string>
@@ -1383,6 +1384,9 @@
     <string name="electricity_delete_body">This can\'t be undone.</string>
     <string name="electricity_start_time">Start time</string>
     <string name="electricity_problem_unknown_element">This part is no longer in the game.</string>
+    <string name="electricity_problem_lists_missing">This container loads with the item lists. Connect to the internet and reopen the planner.</string>
+    <string name="electricity_lists_failed">Couldn\'t download the item lists. Check your connection.</string>
+    <string name="electricity_industrial_lists_missing">Containers and items come with the item lists, which have not downloaded yet.</string>
     <string name="electricity_problem_unknown_port">This wire\'s socket no longer exists.</string>
     <string name="electricity_problem_invalid_wire">These sockets can\'t be wired together.</string>
     <string name="electricity_problem_input_unconnected">Not connected to power.</string>

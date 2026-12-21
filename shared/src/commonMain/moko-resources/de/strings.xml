@@ -1010,8 +1010,9 @@
     <string name="electricity_container_clear">Leeren</string>
     <string name="electricity_container_start_note">Das ist der Startzustand der Simulation. Zurücksetzen kehrt dorthin zurück.</string>
     <string name="electricity_container_furnace_note">Öfen schmelzen in dieser Version nicht.</string>
-    <string name="electricity_container_refused">%1$s nimmt kein %2$s.</string>
+    <string name="electricity_container_refused">%1$s nimmt %2$s nicht an.</string>
     <string name="electricity_container_full">Kein Platz dafür.</string>
+    <string name="electricity_container_partial">Hinzugefügt: %1$d × %2$s. Kein Platz für %3$d weitere.</string>
     <string name="electricity_container_empty">Leer</string>
     <string name="electricity_category_test">Test</string>
     <string name="electricity_category_test_note">Im Spiel nicht erhältlich. Zum Testen von Schaltungen.</string>
@@ -1048,6 +1049,9 @@
     <string name="electricity_delete_body">Das kann nicht rückgängig gemacht werden.</string>
     <string name="electricity_start_time">Startzeit</string>
     <string name="electricity_problem_unknown_element">Dieses Teil gibt es im Spiel nicht mehr.</string>
+    <string name="electricity_problem_lists_missing">Dieser Behälter lädt mit den Gegenstandslisten. Verbinde dich mit dem Internet und öffne den Planer erneut.</string>
+    <string name="electricity_lists_failed">Die Gegenstandslisten konnten nicht geladen werden. Prüfe deine Verbindung.</string>
+    <string name="electricity_industrial_lists_missing">Behälter und Gegenstände kommen mit den Gegenstandslisten, die noch nicht geladen sind.</string>
     <string name="electricity_problem_unknown_port">Die Buchse dieses Kabels gibt es nicht mehr.</string>
     <string name="electricity_problem_invalid_wire">Diese Buchsen lassen sich nicht verbinden.</string>
     <string name="electricity_problem_input_unconnected">Nicht mit Strom verbunden.</string>

@@ -85,7 +85,6 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.ItemToken
-import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.TOKEN_FLIGHT_MS
 import pl.cuyer.rusthub.ui.util.prefersReducedMotion
 import androidx.compose.runtime.withFrameMillis
 import kotlinx.collections.immutable.persistentListOf
@@ -144,10 +143,12 @@ fun BoardCanvas(
     val reduceMotion = prefersReducedMotion()
     val tokens = if (reduceMotion) persistentListOf() else state.simulation?.tokens.orEmpty()
     val itemPainters = rememberItemPainters(tokens, storage)
-    val tokenClock = remember { mutableLongStateOf(0L) }
+    val tokenClock = remember { mutableLongStateOf(NO_FRAME) }
     val tokenStarts = remember { HashMap<Long, Long>() }
     val flying = tokens.isNotEmpty()
     LaunchedEffect(flying) {
+        // Between flights the clock is stale: new tokens wait for the first live frame.
+        if (!flying) tokenClock.longValue = NO_FRAME
         while (flying) withFrameMillis { tokenClock.longValue = it }
     }
     val painters = rememberIconPainters(plan, catalog)
@@ -426,27 +427,14 @@ private class BoardScene(
 /** One item token this frame: its route, how far along it is, and its icon. */
 private class TokenDraw(val route: List<String>, val progress: Float, val painter: Painter?)
 
-/**
- * The tokens to draw at [nowMs]: each counts its flight from the first frame that saw it, and
- * one that has arrived is not drawn. [starts] keeps those first frames across draws.
- */
+/** The tokens to draw at [nowMs], each with its icon (see [tokenProgress]). */
 private fun tokenDraws(
     tokens: List<ItemToken>,
     nowMs: Long,
     starts: HashMap<Long, Long>,
     painters: Map<String, Painter>,
-): List<TokenDraw> {
-    if (tokens.isEmpty()) {
-        starts.clear()
-        return emptyList()
-    }
-    val live = tokens.mapTo(HashSet()) { it.id }
-    starts.keys.retainAll(live)
-    return tokens.mapNotNull { token ->
-        val start = starts.getOrPut(token.id) { nowMs }
-        val progress = (nowMs - start).toFloat() / TOKEN_FLIGHT_MS
-        if (progress >= 1f) null else TokenDraw(token.route, progress, painters[token.item])
-    }
+): List<TokenDraw> = tokenProgress(tokens, nowMs, starts).map { (token, progress) ->
+    TokenDraw(token.route, progress, painters[token.item])
 }
 
 /** Each token along its pipes, over the wires and under the nodes it passes. */

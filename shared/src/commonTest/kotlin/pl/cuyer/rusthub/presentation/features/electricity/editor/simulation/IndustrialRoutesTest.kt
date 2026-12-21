@@ -49,6 +49,17 @@ class IndustrialRoutesTest {
     }
 
     @Test
+    fun `a route runs through a chained container, as the conveyor pulls through it`() {
+        val chained = plan(
+            pipe("w1", "f1", "Industrial Out", "a", "Industrial In"),
+            pipe("w2", "a", "Industrial Out", "cv", "Industrial Input"),
+            pipe("w3", "cv", "Industrial Output", "f2", "Industrial In"),
+        )
+
+        assertEquals(listOf("w1", "w2", "w3"), industrialRoute(chained, moved("f1", "f2")))
+    }
+
+    @Test
     fun `a looped or open route yields no token path`() {
         val looped = plan(
             pipe("w1", "a", "Industrial Out", "cb", "Industrial In 1"),
@@ -68,7 +79,10 @@ class IndustrialRoutesTest {
         val five = (1L..5L).map { ItemToken(it, route, "metal.ore", startMs = 0L) }
         val flying = flyTokens(emptyList(), five + ItemToken(6, other, "wood", 0L), nowMs = 100L)
 
-        assertEquals(listOf(3L, 4L, 5L, 6L), flying.map { it.id })
+        assertEquals(listOf(1L, 2L, 3L, 6L), flying.map { it.id })
+        // A full route keeps its tokens in flight to the end and drops new arrivals.
+        val later = flyTokens(flying, listOf(ItemToken(7, route, "metal.ore", 50L)), nowMs = 100L)
+        assertEquals(listOf(1L, 2L, 3L, 6L), later.map { it.id })
         assertEquals(emptyList(), flyTokens(flying, emptyList(), nowMs = TOKEN_FLIGHT_MS))
     }
 }

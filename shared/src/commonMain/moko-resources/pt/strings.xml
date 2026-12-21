@@ -1011,6 +1011,7 @@
     <string name="electricity_container_furnace_note">Fornalhas não fundem nesta versão.</string>
     <string name="electricity_container_refused">%1$s não aceita %2$s.</string>
     <string name="electricity_container_full">Sem espaço.</string>
+    <string name="electricity_container_partial">Adicionado: %1$d × %2$s. Sem espaço para mais %3$d.</string>
     <string name="electricity_container_empty">Vazio</string>
     <string name="electricity_category_test">Teste</string>
     <string name="electricity_category_test_note">Não pode ser obtido no jogo. Para testar circuitos.</string>
@@ -1047,6 +1048,9 @@
     <string name="electricity_delete_body">Isso não pode ser desfeito.</string>
     <string name="electricity_start_time">Hora de início</string>
     <string name="electricity_problem_unknown_element">Esta peça não existe mais no jogo.</string>
+    <string name="electricity_problem_lists_missing">Este contêiner carrega com as listas de itens. Conecte-se à internet e abra o planejador de novo.</string>
+    <string name="electricity_lists_failed">Não foi possível baixar as listas de itens. Verifique sua conexão.</string>
+    <string name="electricity_industrial_lists_missing">Contêineres e itens vêm com as listas de itens, que ainda não foram baixadas.</string>
     <string name="electricity_problem_unknown_port">O soquete deste fio não existe mais.</string>
     <string name="electricity_problem_invalid_wire">Esses soquetes não podem ser ligados.</string>
     <string name="electricity_problem_input_unconnected">Não está ligado à energia.</string>

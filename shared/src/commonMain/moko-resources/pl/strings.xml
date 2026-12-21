@@ -1291,7 +1291,7 @@
     <string name="electricity_category_logic">Logika</string>
     <string name="electricity_category_consumers">Odbiorniki</string>
     <string name="electricity_category_water">Woda</string>
-    <string name="electricity_category_industrial">Industrial</string>
+    <string name="electricity_category_industrial">Przemysł</string>
     <string name="electricity_conveyor_idle_no_power">Brak prądu</string>
     <string name="electricity_conveyor_idle_off">Wyłączony</string>
     <string name="electricity_conveyor_idle_no_source">Nie ma skąd brać</string>
@@ -1328,7 +1328,7 @@
     <string name="electricity_container_live">Zawartość teraz</string>
     <string name="electricity_container_add">Dodaj przedmioty</string>
     <string name="electricity_container_amount">Ilość</string>
-    <string name="electricity_container_one_stack">Jeden stack</string>
+    <string name="electricity_container_one_stack">Jeden stos</string>
     <string name="electricity_container_fill">Wypełnij</string>
     <string name="electricity_container_add_confirm">Dodaj</string>
     <string name="electricity_container_clear">Wyczyść</string>
@@ -1336,6 +1336,7 @@
     <string name="electricity_container_furnace_note">Piece nie przetapiają w tej wersji.</string>
     <string name="electricity_container_refused">%1$s nie przyjmuje: %2$s.</string>
     <string name="electricity_container_full">Brak miejsca.</string>
+    <string name="electricity_container_partial">Dodano: %1$d × %2$s. Zabrakło miejsca na %3$d.</string>
     <string name="electricity_container_empty">Pusto</string>
     <string name="electricity_category_test">Testowe</string>
     <string name="electricity_category_test_note">Niedostępne w grze. Do testowania obwodów.</string>
@@ -1372,6 +1373,9 @@
     <string name="electricity_delete_body">Tego nie da się cofnąć.</string>
     <string name="electricity_start_time">Godzina startu</string>
     <string name="electricity_problem_unknown_element">Tej części nie ma już w grze.</string>
+    <string name="electricity_problem_lists_missing">Ten pojemnik wczyta się z listami przedmiotów. Połącz się z internetem i otwórz planer ponownie.</string>
+    <string name="electricity_lists_failed">Nie udało się pobrać list przedmiotów. Sprawdź połączenie.</string>
+    <string name="electricity_industrial_lists_missing">Pojemniki i przedmioty przychodzą z listami przedmiotów, które jeszcze się nie pobrały.</string>
     <string name="electricity_problem_unknown_port">Gniazdo tego kabla już nie istnieje.</string>
     <string name="electricity_problem_invalid_wire">Tych gniazd nie da się połączyć.</string>
     <string name="electricity_problem_input_unconnected">Brak podłączenia do zasilania.</string>
@@ -1472,7 +1476,7 @@
     <string name="electricity_circuit_sprinkler_switch_name">Zraszacze na przełącznik</string>
     <string name="electricity_circuit_sprinkler_switch_description">Po włączeniu przełącznika woda z beczki płynie do zraszaczy.</string>
     <string name="electricity_circuit_industrial_box_to_box_name">Ze skrzyni do skrzyni</string>
-    <string name="electricity_circuit_industrial_box_to_box_description">Conveyor przenosi rudę z jednej skrzyni do drugiej, do 128 ze stacka co 5 sekund.</string>
+    <string name="electricity_circuit_industrial_box_to_box_description">Conveyor przenosi rudę z jednej skrzyni do drugiej, do 128 ze stosu co 5 sekund.</string>
     <string name="electricity_circuit_industrial_two_furnaces_name">Dwa piece</string>
     <string name="electricity_circuit_industrial_two_furnaces_description">Splitter dzieli każdą porcję rudy między dwa piece.</string>
     <string name="electricity_circuit_industrial_ore_sorter_name">Sortownik rud</string>

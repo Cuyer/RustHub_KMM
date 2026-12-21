@@ -2492,31 +2492,41 @@ changes. This section covers what it reads and how; simulation mode comes with P
   Splitter and Combiner, and the four containers the storage lists describe (Wood Box, Large
   Wood Box, Furnace, Large Furnace, §9.7); the Storage Adaptor stays hidden, because a
   container carries its own. Containers draw no power and show no power pill. Without the
-  storage lists the tab holds the pipe parts only.
+  storage lists the tab holds the pipe parts only, says the containers come with the item
+  lists, and offers "Try again" (`RetryStorageLists`, a snackbar when it fails); a container
+  already in a plan waits for them (`LISTS_MISSING`), never "no longer in the game".
 - **Board:** industrial ports are orange hexagons; pipes are copper lines without a pill.
   A container's value is "used/total" slots with a ring of how full it is; a conveyor's is
   the first item it moved last run, "+N" for the others, or why it stands (no power, no
-  source, nothing matches, destination full, Max reached). A conveyor with no pipe in or
-  out is a problem (`CONVEYOR_NO_SOURCE`, `CONVEYOR_NO_DESTINATION`).
+  source, nothing matches, destination full, Max reached); a splitter or a combiner, which
+  only routes items, shows none. A conveyor with no pipe in or out is a problem
+  (`CONVEYOR_NO_SOURCE`, `CONVEYOR_NO_DESTINATION`).
 - **Conveyor sheet** (`ConveyorSection`, `ConveyorEdits`): mode Any / All / Except, up to
-  30 filters, each an item or a category, with Max in destination, Buffer and Min in source
-  (0 to 99 999, empty means no limit). A pipe's sheet names what flows through it and its
-  conveyor (upstream first, else downstream: `pipeConveyor`), with "Change" opening it.
+  30 filters, each an item or a category, with Max in destination, Buffer and Keep in source
+  (0 to 99 999, 0 means no limit). A pipe's sheet names what flows through it ("everything"
+  with no filters, in every mode) and its conveyor, upstream first, else downstream, through
+  splitters, combiners and containers as the engine walks them (`pipeConveyor`), with
+  "Change" opening it. The item search puts the exact name first, then names that start
+  with it (`pickerItems`).
 - **Container sheet** (`ContainerSection`, `ContainerContents`): the slot grid, an amount
-  with 100 / One stack / Fill, and Clear. The contents are the plan's start contents: one
+  with 100 / One stack / Fill, and Clear; the grid steps aside while the item search is open,
+  so the keyboard never hides the results. The contents are the plan's start contents: one
   undo step each, restored by Reset in simulation. A furnace refuses what it cannot burn or
-  smelt, with a snackbar naming the item. In simulation a tap on a container shows its live
-  contents, read-only.
+  smelt, with a snackbar naming the item; an add that only partly fits says how much stayed
+  out. In simulation a tap on a container shows its live contents, read-only, with no
+  Duplicate, Delete or label (`sheetEdits`).
 - **Simulation** (`EditorSimulation`, `IndustrialRoutes`):
-  - each move sends a token with the item's icon along its pipes, through splitters and
-    combiners (`industrialRoute`), for 1.2 s of real time; at most 3 per route; none with
-    reduced motion;
-  - pipes flow while their conveyor moved something in its last run;
-  - each conveyor run is one log line with its items summed ("Conveyor · moved 128 ×
-    Metal Ore");
-  - a plan with containers gets a forecast and a verdict: a battery or water verdict first,
-    else the earliest container that empties, fills or meets a Max
-    (`industrialVerdict`).
+  - each move sends a token with the item's icon along its pipes, through splitters,
+    combiners and chained containers (`industrialRoute`), for 1.2 s of real time from the
+    first frame that draws it (`tokenProgress`); a route holds at most 3, which finish their
+    flight while later arrivals go undrawn; none with reduced motion, and none while paused;
+  - pipes flow while their conveyor moved something in its last run; Reset stops them;
+  - a conveyor's moves in one update are one log line with its items summed ("Conveyor ·
+    moved 128 × Metal Ore"), placed among the engine's events by game time, so a fast run
+    never pushes "is empty" or "is full" out of the log;
+  - a plan with containers gets a forecast and a verdict (`planVerdict`): a battery or water
+    store that runs out first, then the earliest container that empties, fills or meets a
+    Max, then the store that lasts.
 - **Ready-made circuits:** four industrial circuits in §10.12, inserted with their start
   contents and filters. Without the storage lists their containers are left out, like any
   part the catalog lacks.

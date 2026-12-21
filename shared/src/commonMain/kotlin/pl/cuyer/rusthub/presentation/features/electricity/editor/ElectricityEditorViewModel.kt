@@ -71,8 +71,13 @@ import pl.cuyer.rusthub.domain.usecase.electricity.ContainerContents
 import pl.cuyer.rusthub.domain.usecase.electricity.ContainerAdd
 import pl.cuyer.rusthub.domain.model.electricity.SlotStack
 import pl.cuyer.rusthub.domain.model.electricity.StorageCatalog
+import pl.cuyer.rusthub.electricity_container_partial
 import pl.cuyer.rusthub.electricity_container_refused
 import pl.cuyer.rusthub.electricity_container_full
+import pl.cuyer.rusthub.domain.model.Language
+import pl.cuyer.rusthub.common.Result
+import pl.cuyer.rusthub.domain.usecase.electricity.RefreshElectricityStorageCatalogUseCase
+import pl.cuyer.rusthub.electricity_lists_failed
 
 /**
  * The board editor (docs/electricity-planner.md §10). Every change goes through [edit], which
@@ -96,6 +101,9 @@ class ElectricityEditorViewModel(
     private val analytics: AppAnalytics,
     private val snackbarController: SnackbarController,
     private val stringProvider: StringProvider,
+    /** Downloads the storage lists again, for the Industrial tab's "Try again". */
+    private val refreshStorage: RefreshElectricityStorageCatalogUseCase,
+    private val currentLanguage: () -> Language,
     private val computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
     /** Milliseconds on a monotonic clock, for the forecast's debounce. */
     elapsedMs: () -> Long = monotonicMs(),
@@ -166,12 +174,23 @@ class ElectricityEditorViewModel(
                 PlanEdits.duplicateElement(it, action.id)?.first
             }
             is ElectricityEditorAction.InsertCircuit -> insertCircuit(action.circuitId)
+            ElectricityEditorAction.RetryStorageLists -> retryStorageLists()
             is ElectricityEditorAction.UpdateSettings -> edit {
                 PlanEdits.updateSettings(it, action.id, action.settings)
             }
-            is ElectricityEditorAction.AddContainerItems -> addToContainer(action.id, action.item) {
-                    shortName, contents, storage ->
-                ContainerContents.add(shortName, contents, action.item, action.amount, storage, rules)
+            is ElectricityEditorAction.AddContainerItems -> addToContainer(
+                action.id,
+                action.item,
+                requested = action.amount,
+            ) { shortName, contents, storage ->
+                ContainerContents.add(
+                    shortName,
+                    contents,
+                    action.item,
+                    action.amount,
+                    storage,
+                    rules,
+                )
             }
             is ElectricityEditorAction.FillContainer -> addToContainer(action.id, action.item) {
                     shortName, contents, storage ->
@@ -627,9 +646,14 @@ class ElectricityEditorViewModel(
      * A container sheet's add (doc §10.13): the new start contents as one undo step, and a line
      * when the container refused the item or only part of it fit.
      */
+    /**
+     * Places [item] in container [id] as one undo step and says why when not all of it went
+     * in: the container refuses it, has no room, or took only part of the [requested] amount.
+     */
     private fun addToContainer(
         id: String,
         item: String,
+        requested: Int? = null,
         place: (String, List<SlotStack>, StorageCatalog) -> ContainerAdd,
     ) {
         val current = _state.value
@@ -653,11 +677,26 @@ class ElectricityEditorViewModel(
                 itemName,
             )
             result.added == 0 -> stringProvider.get(SharedRes.strings.electricity_container_full)
+            requested != null && result.added < requested -> stringProvider.get(
+                SharedRes.strings.electricity_container_partial,
+                result.added,
+                itemName,
+                requested - result.added,
+            )
             else -> null
         }
         if (message != null) {
             coroutineScope.launch {
                 snackbarController.sendEvent(SnackbarEvent(message, duration = Duration.SHORT))
+            }
+        }
+    }
+
+    /** The lists flow into the palette on their own once saved; only a failure is said. */
+    private fun retryStorageLists() {
+        coroutineScope.launch {
+            if (refreshStorage(currentLanguage()) is Result.Error) {
+                showSnackbar(SharedRes.strings.electricity_lists_failed)
             }
         }
     }

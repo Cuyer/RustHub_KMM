@@ -683,6 +683,8 @@ private fun EditorSheetContent(
             onDrop = onDrop,
             onInsertCircuit = onInsertCircuit,
             fillHeight = panel,
+            listsMissing = state.storage.containers.isEmpty(),
+            onRetryLists = { onAction(ElectricityEditorAction.RetryStorageLists) },
         )
         EditorSheet.ELEMENT -> {
             val id = (selection as? EditorSelection.Element)?.id

@@ -79,14 +79,19 @@ internal fun ContainerSection(
             ),
             style = MaterialTheme.typography.titleSmall,
         )
+        // While the picker is open the grid steps aside, so the keyboard never hides the
+        // results under 48 slots; the header still says how many are in use.
+        val showGrid = !(editable && picking)
         val bySlot = contents.associateBy(SlotStack::slot)
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(CellGap),
-            verticalArrangement = Arrangement.spacedBy(CellGap),
-        ) {
-            repeat(slots) { slot -> SlotCell(bySlot[slot], storage) }
+        if (showGrid) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(CellGap),
+                verticalArrangement = Arrangement.spacedBy(CellGap),
+            ) {
+                repeat(slots) { slot -> SlotCell(bySlot[slot], storage) }
+            }
         }
-        if (contents.isEmpty()) {
+        if (showGrid && contents.isEmpty()) {
             Text(
                 text = stringResource(SharedRes.strings.electricity_container_empty),
                 style = MaterialTheme.typography.bodyMedium,
@@ -210,7 +215,9 @@ private fun AddRow(
             )
             OutlinedTextField(
                 value = amount,
-                onValueChange = { typed -> amount = typed.filter(Char::isDigit).take(AMOUNT_DIGITS) },
+                onValueChange = { typed ->
+                    amount = typed.filter(Char::isDigit).take(AMOUNT_DIGITS)
+                },
                 label = { Text(stringResource(SharedRes.strings.electricity_container_amount)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),

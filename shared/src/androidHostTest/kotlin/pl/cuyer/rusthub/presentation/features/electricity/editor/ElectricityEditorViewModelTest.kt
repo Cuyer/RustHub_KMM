@@ -75,12 +75,20 @@ import pl.cuyer.rusthub.domain.usecase.electricity.FakeStorageCatalogDataSource
 import pl.cuyer.rusthub.data.electricity.TestStorage
 import pl.cuyer.rusthub.domain.model.electricity.SlotStack
 import kotlin.test.assertNotNull
+import pl.cuyer.rusthub.electricity_container_partial
 import pl.cuyer.rusthub.electricity_container_refused
+import pl.cuyer.rusthub.domain.model.Language
+import io.mockk.coEvery
+import io.mockk.coVerify
+import pl.cuyer.rusthub.common.Result
+import pl.cuyer.rusthub.domain.usecase.electricity.RefreshElectricityStorageCatalogUseCase
+import pl.cuyer.rusthub.electricity_lists_failed
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ElectricityEditorViewModelTest {
 
     private val analytics = mockk<AppAnalytics>(relaxed = true)
+    private val refreshStorage = mockk<RefreshElectricityStorageCatalogUseCase>()
     private val strings = mockk<StringProvider>(relaxed = true)
     private val plans = FakePlanDataSource()
     private val toursSeen = FakeUserPreferencesRepository(
@@ -112,6 +120,9 @@ class ElectricityEditorViewModelTest {
                 res === SharedRes.strings.electricity_undo -> "undo"
                 res === SharedRes.strings.electricity_container_refused ->
                     "${args[0]} refuses ${args[1]}"
+                res === SharedRes.strings.electricity_lists_failed -> "lists_failed"
+                res === SharedRes.strings.electricity_container_partial ->
+                    "added ${args[0]} ${args[1]}, ${args[2]} left"
                 else -> "other"
             }
         }
@@ -167,6 +178,8 @@ class ElectricityEditorViewModelTest {
             analytics = analytics,
             snackbarController = SnackbarController,
             stringProvider = strings,
+            refreshStorage = refreshStorage,
+            currentLanguage = { Language.ENGLISH },
             computeDispatcher = StandardTestDispatcher(testScheduler),
         )
         val states = mutableListOf<ElectricityEditorState>()
@@ -225,6 +238,33 @@ class ElectricityEditorViewModelTest {
         )
         assertFalse(editor.state.canUndo)
         assertEquals(listOf("Furnace refuses Stones"), editor.snackbars)
+    }
+
+    @Test
+    fun `trying the storage lists again downloads them and says when that fails`() = runTest {
+        coEvery { refreshStorage(Language.ENGLISH) } returns Result.Error(IllegalStateException())
+        store(sourceToConsumer)
+        val editor = open()
+
+        editor.act(ElectricityEditorAction.RetryStorageLists)
+        runCurrent()
+
+        coVerify(exactly = 1) { refreshStorage(Language.ENGLISH) }
+        assertEquals(listOf("lists_failed"), editor.snackbars)
+    }
+
+    @Test
+    fun `an add that only partly fits says how much stayed out`() = runTest {
+        store(plan(elements = listOf(element("f", "furnace"))))
+        val editor = open()
+
+        editor.act(ElectricityEditorAction.AddContainerItems("f", "metal.ore", 5000))
+        runCurrent()
+
+        val added = assertNotNull(editor.state.plan).elements.single().settings.contents
+            .sumOf { it.amount }
+        assertTrue(added in 1..4999, "added $added")
+        assertEquals(listOf("added $added Metal Ore, ${5000 - added} left"), editor.snackbars)
     }
 
     @Test

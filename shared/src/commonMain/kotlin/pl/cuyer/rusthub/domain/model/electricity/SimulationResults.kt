@@ -107,6 +107,9 @@ enum class PlanProblemType {
 
     /** A conveyor with no container on its output pipe (doc §10.13). */
     CONVEYOR_NO_DESTINATION,
+
+    /** A container whose storage lists have not downloaded yet (doc §10.13). */
+    LISTS_MISSING,
 }
 
 @Immutable

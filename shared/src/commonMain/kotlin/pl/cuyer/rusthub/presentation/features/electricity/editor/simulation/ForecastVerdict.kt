@@ -90,6 +90,21 @@ fun forecastVerdict(forecast: ForecastResult, kinds: Map<String, StoreKind>): Fo
     )
 }
 
+/**
+ * The verdict for a plan with stores [kinds] and [containers]: a store that runs out first,
+ * then the earliest container that empties, fills or meets a Max, then the store that lasts.
+ * A battery that lasts the day says nothing about a box that runs dry at noon.
+ */
+fun planVerdict(
+    forecast: ForecastResult,
+    kinds: Map<String, StoreKind>,
+    containers: Set<String>,
+): ForecastVerdict? {
+    val store = forecastVerdict(forecast, kinds)
+    if (store is ForecastVerdict.RunsOut) return store
+    return industrialVerdict(forecast, containers) ?: store
+}
+
 /** When [store] is first empty: at its first 0 % level or its first `EMPTY`, the earlier. */
 private fun emptySeconds(store: StorageForecast): Double? {
     val atZero = store.minAtSeconds.takeIf { store.minPercent == 0 }

@@ -367,7 +367,8 @@ object ElectricityCircuits {
         ElectricityCircuit(
             id = "industrial_furnace_topup",
             name = SharedRes.strings.electricity_circuit_industrial_furnace_topup_name,
-            description = SharedRes.strings.electricity_circuit_industrial_furnace_topup_description,
+            description =
+                SharedRes.strings.electricity_circuit_industrial_furnace_topup_description,
             parts = listOf(
                 CircuitPart(GENERATOR, 360f, 0f, switchedOn = true),
                 CircuitPart(LARGE_BOX, 120f, 0f, contents = stacks(METAL_ORE to 5)),

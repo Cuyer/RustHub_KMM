@@ -7,9 +7,9 @@ import pl.cuyer.rusthub.domain.model.electricity.PlacedElement
 
 /**
  * The conveyor whose filter says what flows through pipe [wireId] (doc §10.13): the nearest
- * conveyor upstream, walking back through splitters and combiners; for a pipe that feeds a
- * conveyor, the nearest conveyor downstream, which pulls through it. Null when no conveyor
- * moves items through the pipe.
+ * conveyor upstream, walking back through splitters, combiners and containers, as the engine's
+ * container walk does (§11.3); for a pipe that feeds a conveyor, the nearest conveyor
+ * downstream, which pulls through it. Null when no conveyor moves items through the pipe.
  */
 fun pipeConveyor(plan: ElectricityPlan, wireId: String): String? {
     val wire = plan.wires.firstOrNull { it.id == wireId && it.kind == IoKind.INDUSTRIAL }
@@ -32,8 +32,8 @@ private fun nearestConveyor(
         if (!seen.add(id)) continue
         when (elements[id]?.shortName) {
             IndustrialParts.CONVEYOR -> return id
-            // A splitter or a combiner passes items on; anything else ends the walk there.
-            IndustrialParts.SPLITTER, IndustrialParts.COMBINER -> plan.wires
+            // A splitter, a combiner or a container passes items on; nothing else does.
+            in passOn -> plan.wires
                 .filter { wire ->
                     wire.kind == IoKind.INDUSTRIAL &&
                         (if (upstream) wire.toElementId else wire.fromElementId) == id
@@ -45,3 +45,6 @@ private fun nearestConveyor(
     }
     return null
 }
+
+private val passOn =
+    setOf(IndustrialParts.SPLITTER, IndustrialParts.COMBINER) + IndustrialParts.containers.keys

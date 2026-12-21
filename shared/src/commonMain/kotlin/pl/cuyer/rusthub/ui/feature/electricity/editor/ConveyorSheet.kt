@@ -272,19 +272,41 @@ internal fun filterName(filter: ConveyorFilter, storage: StorageCatalog): String
 /** What a pipe carries under [settings]: the pipe chip's words (doc §10.13). */
 @Composable
 internal fun pipeCarries(settings: ConveyorSettings?, storage: StorageCatalog): String {
+    val names = settings?.filters.orEmpty().associateWith { filterName(it, storage) }
+    val everything = stringResource(SharedRes.strings.electricity_pipe_everything)
+    val allOf = SharedRes.strings.electricity_pipe_all
+    val except = SharedRes.strings.electricity_pipe_except
+    val listed = names.values.joinToString(", ")
+    val allOfText = if (names.isEmpty()) "" else stringResource(allOf, listed)
+    val exceptText = if (names.isEmpty()) "" else stringResource(except, listed)
+    return pipeCarriesText(
+        settings = settings,
+        name = { names.getValue(it) },
+        everything = everything,
+        allOf = { allOfText },
+        except = { exceptText },
+    )
+}
+
+/**
+ * The pipe chip's words for [settings], from the given words: with no filters a conveyor
+ * moves everything in every mode, as the engine does (§11.4); else its filters' [name]s, as
+ * "all of" them or "everything except" them by mode.
+ */
+internal fun pipeCarriesText(
+    settings: ConveyorSettings?,
+    name: (ConveyorFilter) -> String,
+    everything: String,
+    allOf: (String) -> String,
+    except: (String) -> String,
+): String {
     val current = settings ?: ConveyorSettings()
-    if (current.filters.isEmpty()) {
-        return if (current.mode == ConveyorMode.ALL) {
-            ""
-        } else {
-            stringResource(SharedRes.strings.electricity_pipe_everything)
-        }
-    }
-    val names = current.filters.map { filterName(it, storage) }.joinToString(", ")
+    if (current.filters.isEmpty()) return everything
+    val names = current.filters.joinToString(", ") { name(it) }
     return when (current.mode) {
         ConveyorMode.ANY -> names
-        ConveyorMode.ALL -> stringResource(SharedRes.strings.electricity_pipe_all, names)
-        ConveyorMode.EXCEPT -> stringResource(SharedRes.strings.electricity_pipe_except, names)
+        ConveyorMode.ALL -> allOf(names)
+        ConveyorMode.EXCEPT -> except(names)
     }
 }
 

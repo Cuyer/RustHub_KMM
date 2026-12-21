@@ -72,6 +72,7 @@ import pl.cuyer.rusthub.data.electricity.TestStorage
 import pl.cuyer.rusthub.domain.model.electricity.SlotStack
 import pl.cuyer.rusthub.domain.model.electricity.PlanProblemType
 import pl.cuyer.rusthub.domain.model.electricity.ItemAmount
+import pl.cuyer.rusthub.domain.model.Language
 
 /** Simulation mode in the editor (doc §10.9; plan 3b, Task 6). */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -196,6 +197,8 @@ class ElectricityEditorSimulationTest {
             analytics = analytics,
             snackbarController = SnackbarController,
             stringProvider = strings,
+            refreshStorage = mockk(relaxed = true),
+            currentLanguage = { Language.ENGLISH },
             computeDispatcher = compute,
             elapsedMs = { testScheduler.currentTime },
             reportError = reportError,
@@ -263,6 +266,44 @@ class ElectricityEditorSimulationTest {
         assertEquals(setOf("w2", "w3"), editor.sim.activePipes)
         assertTrue(editor.sim.tokens.isNotEmpty())
         assertEquals(listOf("w2", "w3"), editor.sim.tokens.first().route)
+    }
+
+    @Test
+    fun `at high speed a conveyor is one log line per update, in time order with events`() =
+        runTest {
+            val editor = started(boxToBox)
+            editor.act(ElectricityEditorAction.SetSpeed(SimulationSpeed.HOUR_PER_SECOND))
+            editor.act(ElectricityEditorAction.SimulationTick(0.5))
+            runCurrent()
+
+            val log = editor.sim.log
+            val runs = log.filter { it.event.type == SimulationEventType.MOVED }
+            assertEquals(1000, runs.sumOf { run -> run.moved.sumOf { it.amount } })
+            assertTrue(runs.size <= 5, "run lines ${runs.size}")
+            val empty = log.indexOfFirst {
+                it.event.type == SimulationEventType.EMPTY && it.event.elementId == "a"
+            }
+            assertTrue(empty >= 0, "the source box's empty event is logged")
+            val emptyAt = log[empty].event.gameSeconds
+            assertTrue(log.take(empty).all { it.event.gameSeconds >= emptyAt })
+        }
+
+    @Test
+    fun `pausing grounds the item tokens and restart stops the flow`() = runTest {
+        val editor = started(boxToBox)
+        repeat(3) {
+            editor.act(ElectricityEditorAction.SimulationTick(0.5))
+            runCurrent()
+        }
+        assertTrue(editor.sim.tokens.isNotEmpty())
+
+        editor.act(ElectricityEditorAction.TogglePause)
+        runCurrent()
+
+        assertEquals(emptyList(), editor.sim.tokens)
+        editor.act(ElectricityEditorAction.RestartSimulation)
+        runCurrent()
+        assertEquals(emptySet(), editor.sim.activePipes)
     }
 
     @Test

@@ -135,20 +135,26 @@ internal fun ElementSheet(
             .padding(bottom = spacing.medium),
         verticalArrangement = Arrangement.spacedBy(spacing.xmedium),
     ) {
+        val edits = sheetEdits(editable = editable, known = component != null)
         ElementHeader(
             component = component,
             reading = reading,
             storage = storage,
-            onDuplicate = if (component != null) {
+            onDuplicate = if (edits.duplicate) {
                 { onAction(ElectricityEditorAction.DuplicateElement(element.id)) }
             } else {
                 null
             },
-            onDelete = { onAction(ElectricityEditorAction.DeleteElement(element.id)) },
+            onDelete = if (edits.delete) {
+                { onAction(ElectricityEditorAction.DeleteElement(element.id)) }
+            } else {
+                null
+            },
         )
         problems.forEach { problem -> ProblemLine(problem.type) }
         if (component == null) {
-            if (problems.none { it.type == PlanProblemType.UNKNOWN_ELEMENT }) {
+            val missing = setOf(PlanProblemType.UNKNOWN_ELEMENT, PlanProblemType.LISTS_MISSING)
+            if (problems.none { it.type in missing }) {
                 ProblemLine(PlanProblemType.UNKNOWN_ELEMENT)
             }
         } else {
@@ -160,7 +166,7 @@ internal fun ElementSheet(
                     onAction(ElectricityEditorAction.UpdateSettings(element.id, settings))
                 }
             }
-            ElementSettingsSpec.kinds(element.shortName).forEach { kind ->
+            if (edits.settings) ElementSettingsSpec.kinds(element.shortName).forEach { kind ->
                 SettingControl(
                     kind = kind,
                     element = element,
@@ -182,7 +188,9 @@ internal fun ElementSheet(
                     storage = storage,
                     editable = editable,
                     onAdd = { item, amount ->
-                        onAction(ElectricityEditorAction.AddContainerItems(element.id, item, amount))
+                        onAction(
+                            ElectricityEditorAction.AddContainerItems(element.id, item, amount),
+                        )
                     },
                     onFill = { item ->
                         onAction(ElectricityEditorAction.FillContainer(element.id, item))
@@ -209,7 +217,7 @@ private fun ElementHeader(
     reading: ElementReading?,
     storage: StorageCatalog,
     onDuplicate: (() -> Unit)?,
-    onDelete: () -> Unit,
+    onDelete: (() -> Unit)?,
 ) {
     val value = nodeValue(component, reading, storage).localized(storage)
     Row(
@@ -252,9 +260,19 @@ private fun ElementHeader(
                 )
             }
         }
-        DeleteIconButton(onClick = onDelete)
+        if (onDelete != null) DeleteIconButton(onClick = onDelete)
     }
 }
+
+/** What a tapped element's sheet lets the player change. */
+internal data class SheetEdits(val duplicate: Boolean, val delete: Boolean, val settings: Boolean)
+
+/**
+ * The edits a sheet offers: none while it is read-only (in simulation), and for a part the
+ * catalog no longer lists only Delete.
+ */
+internal fun sheetEdits(editable: Boolean, known: Boolean): SheetEdits =
+    SheetEdits(duplicate = editable && known, delete = editable, settings = editable && known)
 
 /** The sheets' Delete: a bin in the header. Undo brings back what it removes. */
 @Composable

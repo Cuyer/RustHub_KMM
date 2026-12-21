@@ -36,4 +36,34 @@ class IndustrialVerdictTest {
         )
         assertNull(industrialVerdict(forecast.copy(limits = emptyList()), emptySet()))
     }
+
+    @Test
+    fun `a battery that lasts gives way to a box that runs empty, one that runs out does not`() {
+        val battery = StorageForecast("b", 40, 600.0, emptyAtSeconds = null, fullAtSeconds = null)
+        val forecast = ForecastResult(
+            samples = emptyList(),
+            storages = listOf(battery, store("box", empty = 1200.0)),
+        )
+        val kinds = mapOf("b" to StoreKind.BATTERY)
+
+        assertEquals(
+            ForecastVerdict.RunsOut("box", StoreKind.CONTAINER, 1200.0),
+            planVerdict(forecast, kinds, setOf("box")),
+        )
+        val drained = forecast.copy(
+            storages = listOf(battery.copy(minPercent = 0, minAtSeconds = 1500.0), store("box")),
+        )
+        assertEquals(
+            ForecastVerdict.RunsOut("b", StoreKind.BATTERY, 1500.0),
+            planVerdict(drained, kinds, setOf("box")),
+        )
+        assertEquals(
+            ForecastVerdict.Lasts("b", StoreKind.BATTERY, 40, 600.0),
+            planVerdict(
+                forecast.copy(storages = listOf(battery, store("box"))),
+                kinds,
+                setOf("box"),
+            ),
+        )
+    }
 }
