@@ -59,7 +59,8 @@ UPSTREAM_CDN = "https://cdn.rusthub.me/"
 USER_AGENT = "RustHub-screenshot-recorder/1.0"
 
 # Public GETs that are recorded from production rather than authored.
-RECORDABLE = ("items", "items/details", "items/io", "monuments", "config/limits")
+RECORDABLE = ("items", "items/details", "items/io", "items/storage", "monuments",
+              "config/limits")
 
 GUEST = {
     # LOCAL with a confirmed email rather than ANONYMOUS: favourites, alerts and

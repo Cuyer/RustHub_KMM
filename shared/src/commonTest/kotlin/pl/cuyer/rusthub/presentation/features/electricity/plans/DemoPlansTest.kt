@@ -10,6 +10,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import pl.cuyer.rusthub.data.electricity.TestStorage
+import pl.cuyer.rusthub.domain.model.electricity.IndustrialParts
+import pl.cuyer.rusthub.domain.model.electricity.IoKind
 
 class DemoPlansTest {
 
@@ -43,6 +46,26 @@ class DemoPlansTest {
             PlanProblemType.INVALID_WIRE,
         )
         assertEquals(emptyList(), readings.problems.filter { it.type in broken })
+    }
+
+    @Test
+    fun `the showcase shows power, water and industrial, all wired and working`() {
+        // The plans screen's catalog: the io items, without the storage lists' containers.
+        val io = catalog.filterKeys { it !in IndustrialParts.containers }
+
+        val showcase = DemoPlans.showcasePlan(io, id = "show", nowMs = 42, name = "Base")
+
+        assertEquals(11, showcase.elements.size)
+        assertEquals(9, showcase.wires.size)
+        val kinds = showcase.wires.mapTo(HashSet()) { it.kind }
+        assertEquals(setOf(IoKind.ELECTRIC, IoKind.FLUID, IoKind.INDUSTRIAL), kinds)
+        val readings = ReadElectricityPlanUseCase()(
+            showcase,
+            catalog,
+            ElectricityRules.Default,
+            storage = TestStorage.catalog,
+        )
+        assertEquals(emptyList(), readings.problems)
     }
 
     @Test
