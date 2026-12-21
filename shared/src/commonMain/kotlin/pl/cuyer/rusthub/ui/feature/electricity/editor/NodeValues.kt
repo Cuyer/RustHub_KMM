@@ -10,6 +10,9 @@ import pl.cuyer.rusthub.domain.model.electricity.WireReading
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sign
+import pl.cuyer.rusthub.domain.model.electricity.ConveyorIdle
+import pl.cuyer.rusthub.domain.model.electricity.ItemAmount
+import pl.cuyer.rusthub.domain.model.electricity.StorageCatalog
 
 // What the board writes under a node and on a wire's pill; pure, tested in commonTest.
 // Units stay untranslated: "rW" is the game's, and water reads in ml/min like its item texts.
@@ -43,6 +46,14 @@ sealed interface NodeValue {
     @Immutable
     data class PassingWater(val mlPerMinute: Int) : NodeValue
 
+    /** A container: how many of its [total] slots hold a stack. */
+    @Immutable
+    data class Slots(val used: Int, val total: Int) : NodeValue
+
+    /** A conveyor: what its last run moved, by item, or why it is idle; neither before a run. */
+    @Immutable
+    data class Conveyor(val moved: List<ItemAmount>, val idle: ConveyorIdle?) : NodeValue
+
     /** No catalog entry or no reading yet. */
     @Immutable
     data object Unknown : NodeValue
@@ -59,8 +70,18 @@ data class WirePill(val text: String, val state: PillState)
  * gets, and else what it passes on, in ml/min when all its outputs are pipes. A pump is all
  * of these at once: it shows its water while it pumps and the power it lacks while it cannot.
  */
-fun nodeValue(component: ElectricityComponent?, reading: ElementReading?): NodeValue {
+fun nodeValue(
+    component: ElectricityComponent?,
+    reading: ElementReading?,
+    storage: StorageCatalog = StorageCatalog.Empty,
+): NodeValue {
     if (component == null || reading == null) return NodeValue.Unknown
+    // Industrial parts first: a container's adaptor draws power, but what it holds matters.
+    reading.conveyor?.let { return NodeValue.Conveyor(it.lastMoved, it.idle) }
+    reading.contents?.let { contents ->
+        val total = storage.containers[component.shortName]?.slots ?: 0
+        return NodeValue.Slots(used = contents.size, total = total)
+    }
     val usesPower = reading.needed > 0 && component.inputs.any { it.kind == IoKind.ELECTRIC }
     val level = reading.levelPercent
     return when {
@@ -101,8 +122,16 @@ fun wirePill(wire: Wire, reading: WireReading?, problems: List<PlanProblem>): Wi
     return WirePill(text, state)
 }
 
-/** The text under the node; [charging] and [draining] are the translated trend words. */
-fun NodeValue.text(charging: String, draining: String): String = when (this) {
+/**
+ * The text under the node; [charging] and [draining] are the translated trend words, [itemName]
+ * names an item by short name and [idle] says why a conveyor is idle.
+ */
+fun NodeValue.text(
+    charging: String,
+    draining: String,
+    itemName: (String) -> String = { it },
+    idle: (ConveyorIdle) -> String = { "" },
+): String = when (this) {
     is NodeValue.Generating -> "$rw rW"
     is NodeValue.Demand -> "$got / $needed rW"
     is NodeValue.Level -> when {
@@ -117,5 +146,23 @@ fun NodeValue.text(charging: String, draining: String): String = when (this) {
     }
     is NodeValue.Passing -> "$rw rW"
     is NodeValue.PassingWater -> "$mlPerMinute ml/min"
+    is NodeValue.Slots -> "$used/$total"
+    is NodeValue.Conveyor -> {
+        val first = moved.firstOrNull()
+        val reason = this.idle
+        when {
+            first != null -> "${first.amount} × ${itemName(first.item)}" +
+                if (moved.size > 1) " +${moved.size - 1}" else ""
+            reason != null -> idle(reason)
+            else -> ""
+        }
+    }
     NodeValue.Unknown -> ""
+}
+
+/** The ring around the node: a store's level, a container's share of slots in use. */
+fun NodeValue.ringPercent(): Int? = when (this) {
+    is NodeValue.Level -> percent
+    is NodeValue.Slots -> if (total > 0) used * 100 / total else 0
+    else -> null
 }

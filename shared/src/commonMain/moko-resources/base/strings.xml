@@ -1303,6 +1303,14 @@
     <string name="electricity_category_consumers">Consumers</string>
     <string name="electricity_category_water">Water</string>
     <string name="electricity_category_industrial">Industrial</string>
+    <string name="electricity_conveyor_idle_no_power">No power</string>
+    <string name="electricity_conveyor_idle_off">Off</string>
+    <string name="electricity_conveyor_idle_no_source">Nothing to pull from</string>
+    <string name="electricity_conveyor_idle_no_destination">Nowhere to put</string>
+    <string name="electricity_conveyor_idle_nothing_matches">Nothing matches</string>
+    <string name="electricity_conveyor_idle_destination_full">Destination full</string>
+    <string name="electricity_conveyor_idle_limit_reached">Max reached</string>
+    <string name="electricity_a11y_slots">%1$d of %2$d slots</string>
     <string name="electricity_category_test">Test</string>
     <string name="electricity_category_test_note">Not obtainable in the game. For testing circuits.</string>
     <string name="electricity_palette_power_draw">uses %1$d rW</string>
@@ -1345,6 +1353,8 @@
     <string name="electricity_problem_non_root_source">A root combiner only takes power straight from a generator, battery or panel.</string>
     <string name="electricity_problem_no_fluid_source">No water reaches this.</string>
     <string name="electricity_problem_not_working">Stuck: check for a loop.</string>
+    <string name="electricity_problem_conveyor_no_source">Nothing to pull from: pipe a container into its input.</string>
+    <string name="electricity_problem_conveyor_no_destination">Nowhere to put items: pipe its output to a container.</string>
     <string name="electricity_reject_kind">Power and water don\'t connect.</string>
     <string name="electricity_reject_direction">Connect an output to an input.</string>
     <string name="electricity_reject_taken">That socket already has a wire.</string>

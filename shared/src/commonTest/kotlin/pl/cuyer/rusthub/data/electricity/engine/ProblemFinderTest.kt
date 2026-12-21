@@ -25,9 +25,36 @@ import pl.cuyer.rusthub.domain.model.electricity.PlanProblemType.UNKNOWN_ELEMENT
 import pl.cuyer.rusthub.domain.model.electricity.WaterSource.SALT
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import pl.cuyer.rusthub.data.electricity.CatalogFixtures.industrialConveyor
+import pl.cuyer.rusthub.data.electricity.industrial.boxToBox
+import pl.cuyer.rusthub.data.electricity.industrial.ORE
+import pl.cuyer.rusthub.domain.model.electricity.SlotStack
+import pl.cuyer.rusthub.domain.model.electricity.PlanProblemType.CONVEYOR_NO_SOURCE
+import pl.cuyer.rusthub.domain.model.electricity.PlanProblemType.CONVEYOR_NO_DESTINATION
+import kotlin.test.assertTrue
 
 /** Doc §3.11. */
 class ProblemFinderTest {
+
+    @Test
+    fun `a conveyor without a source or a destination is a problem`() {
+        val lone = PlanBuilder().apply {
+            add(genericSource, "src")
+            add(industrialConveyor, "cv", ElementSettings(switchedOn = true))
+            wire("src", "Power Out A", "cv", "Power In")
+        }.build()
+        val alone = simOf(lone).apply { advanceSeconds(2.0) }
+        val chain = simOf(boxToBox(listOf(SlotStack(0, ORE, 10)))).apply { advanceSeconds(2.0) }
+
+        val found = ProblemFinder.find(alone)
+        assertTrue(PlanProblem(CONVEYOR_NO_SOURCE, elementId = "cv") in found)
+        assertTrue(PlanProblem(CONVEYOR_NO_DESTINATION, elementId = "cv") in found)
+        assertTrue(
+            ProblemFinder.find(chain).none {
+                it.type == CONVEYOR_NO_SOURCE || it.type == CONVEYOR_NO_DESTINATION
+            },
+        )
+    }
 
     @Test
     fun `INPUT_UNCONNECTED is reported`() {

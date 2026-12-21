@@ -19,9 +19,10 @@ import kotlin.math.sin
  * reports its state (a status). The catalog has no such field, so triggers and statuses are
  * the socket names the engine doc's inventory treats so (doc §2, §10.4).
  */
-enum class PortRole { POWER, WATER, TRIGGER, STATUS }
+enum class PortRole { POWER, WATER, TRIGGER, STATUS, INDUSTRIAL }
 
 fun portRole(port: IoPort): PortRole = when {
+    port.kind == IoKind.INDUSTRIAL -> PortRole.INDUSTRIAL
     port.kind == IoKind.FLUID -> PortRole.WATER
     port.direction == PortDirection.INPUT && port.name in triggerInputs -> PortRole.TRIGGER
     port.direction == PortDirection.OUTPUT && port.name in statusOutputs -> PortRole.STATUS

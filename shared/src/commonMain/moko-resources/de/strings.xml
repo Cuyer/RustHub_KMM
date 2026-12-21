@@ -968,6 +968,14 @@
     <string name="electricity_category_consumers">Verbraucher</string>
     <string name="electricity_category_water">Wasser</string>
     <string name="electricity_category_industrial">Industrie</string>
+    <string name="electricity_conveyor_idle_no_power">Kein Strom</string>
+    <string name="electricity_conveyor_idle_off">Aus</string>
+    <string name="electricity_conveyor_idle_no_source">Keine Quelle</string>
+    <string name="electricity_conveyor_idle_no_destination">Kein Ziel</string>
+    <string name="electricity_conveyor_idle_nothing_matches">Nichts passt</string>
+    <string name="electricity_conveyor_idle_destination_full">Ziel voll</string>
+    <string name="electricity_conveyor_idle_limit_reached">Maximum erreicht</string>
+    <string name="electricity_a11y_slots">%1$d von %2$d Plätzen</string>
     <string name="electricity_category_test">Test</string>
     <string name="electricity_category_test_note">Im Spiel nicht erhältlich. Zum Testen von Schaltungen.</string>
     <string name="electricity_palette_power_draw">verbraucht %1$d rW</string>
@@ -1010,6 +1018,8 @@
     <string name="electricity_problem_non_root_source">Ein Root Combiner nimmt Strom nur direkt von einem Generator, einer Batterie oder einem Panel.</string>
     <string name="electricity_problem_no_fluid_source">Hier kommt kein Wasser an.</string>
     <string name="electricity_problem_not_working">Hängt: Prüfe auf eine Schleife.</string>
+    <string name="electricity_problem_conveyor_no_source">Nichts zum Entnehmen: Leite einen Behälter in den Eingang.</string>
+    <string name="electricity_problem_conveyor_no_destination">Kein Ziel für Gegenstände: Leite den Ausgang zu einem Behälter.</string>
     <string name="electricity_reject_kind">Strom und Wasser lassen sich nicht verbinden.</string>
     <string name="electricity_reject_direction">Verbinde einen Ausgang mit einem Eingang.</string>
     <string name="electricity_reject_taken">An dieser Buchse hängt schon ein Kabel.</string>

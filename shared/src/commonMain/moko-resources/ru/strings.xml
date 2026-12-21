@@ -968,6 +968,14 @@
     <string name="electricity_category_consumers">Потребители</string>
     <string name="electricity_category_water">Вода</string>
     <string name="electricity_category_industrial">Индустриал</string>
+    <string name="electricity_conveyor_idle_no_power">Нет питания</string>
+    <string name="electricity_conveyor_idle_off">Выключен</string>
+    <string name="electricity_conveyor_idle_no_source">Неоткуда брать</string>
+    <string name="electricity_conveyor_idle_no_destination">Некуда класть</string>
+    <string name="electricity_conveyor_idle_nothing_matches">Ничего не подходит</string>
+    <string name="electricity_conveyor_idle_destination_full">Цель заполнена</string>
+    <string name="electricity_conveyor_idle_limit_reached">Достигнут максимум</string>
+    <string name="electricity_a11y_slots">%1$d из %2$d слотов</string>
     <string name="electricity_category_test">Тестовые</string>
     <string name="electricity_category_test_note">Нельзя получить в игре. Для проверки схем.</string>
     <string name="electricity_palette_power_draw">потребляет %1$d rW</string>
@@ -1010,6 +1018,8 @@
     <string name="electricity_problem_non_root_source">Root combiner принимает энергию только напрямую от генератора, батареи или панели.</string>
     <string name="electricity_problem_no_fluid_source">Сюда не доходит вода.</string>
     <string name="electricity_problem_not_working">Зависло: проверьте, нет ли петли.</string>
+    <string name="electricity_problem_conveyor_no_source">Неоткуда брать: подведите трубу от хранилища ко входу.</string>
+    <string name="electricity_problem_conveyor_no_destination">Некуда класть: подведите выход трубой к хранилищу.</string>
     <string name="electricity_reject_kind">Электричество и воду нельзя соединить.</string>
     <string name="electricity_reject_direction">Соедините выход со входом.</string>
     <string name="electricity_reject_taken">К этому разъёму уже подключён провод.</string>

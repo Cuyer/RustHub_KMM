@@ -662,6 +662,7 @@ private fun EditorSheetContent(
                         problems.filter { it.elementId == element.id }.toImmutableList()
                     },
                     rules = state.rules,
+                    storage = state.storage,
                     editLabel = labelRequest == element.id,
                     onLabelOpened = onLabelOpened,
                     onAction = onAction,

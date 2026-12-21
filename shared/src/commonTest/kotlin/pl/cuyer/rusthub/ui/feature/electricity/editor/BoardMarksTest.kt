@@ -28,6 +28,18 @@ class BoardMarksTest {
     )
 
     @Test
+    fun `an industrial port is a hexagon role`() {
+        assertEquals(
+            PortRole.INDUSTRIAL,
+            portRole(IoPort("Industrial In", INPUT, IoKind.INDUSTRIAL)),
+        )
+        assertEquals(
+            PortRole.INDUSTRIAL,
+            portRole(IoPort("Industrial Out", OUTPUT, IoKind.INDUSTRIAL)),
+        )
+    }
+
+    @Test
     fun `a socket that commands its part is a trigger`() {
         assertEquals(PortRole.TRIGGER, portRole(IoPort("Switch On", INPUT, IoKind.ELECTRIC)))
         assertEquals(PortRole.TRIGGER, portRole(IoPort("Frame 3", INPUT, IoKind.ELECTRIC)))

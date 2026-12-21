@@ -1292,6 +1292,14 @@
     <string name="electricity_category_consumers">Odbiorniki</string>
     <string name="electricity_category_water">Woda</string>
     <string name="electricity_category_industrial">Industrial</string>
+    <string name="electricity_conveyor_idle_no_power">Brak prądu</string>
+    <string name="electricity_conveyor_idle_off">Wyłączony</string>
+    <string name="electricity_conveyor_idle_no_source">Nie ma skąd brać</string>
+    <string name="electricity_conveyor_idle_no_destination">Nie ma gdzie odkładać</string>
+    <string name="electricity_conveyor_idle_nothing_matches">Nic nie pasuje</string>
+    <string name="electricity_conveyor_idle_destination_full">Cel pełny</string>
+    <string name="electricity_conveyor_idle_limit_reached">Osiągnięto Max</string>
+    <string name="electricity_a11y_slots">%1$d z %2$d slotów</string>
     <string name="electricity_category_test">Testowe</string>
     <string name="electricity_category_test_note">Niedostępne w grze. Do testowania obwodów.</string>
     <string name="electricity_palette_power_draw">pobiera %1$d rW</string>
@@ -1334,6 +1342,8 @@
     <string name="electricity_problem_non_root_source">Root combiner przyjmuje prąd tylko prosto z generatora, baterii lub panelu.</string>
     <string name="electricity_problem_no_fluid_source">Nie dociera tu woda.</string>
     <string name="electricity_problem_not_working">Zablokowane: sprawdź, czy nie ma pętli.</string>
+    <string name="electricity_problem_conveyor_no_source">Nie ma skąd brać: podłącz rurą pojemnik do wejścia.</string>
+    <string name="electricity_problem_conveyor_no_destination">Nie ma gdzie odkładać: podłącz wyjście rurą do pojemnika.</string>
     <string name="electricity_reject_kind">Prądu i wody nie da się połączyć.</string>
     <string name="electricity_reject_direction">Połącz wyjście z wejściem.</string>
     <string name="electricity_reject_taken">To gniazdo ma już kabel.</string>

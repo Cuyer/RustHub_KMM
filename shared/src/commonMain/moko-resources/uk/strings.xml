@@ -968,6 +968,14 @@
     <string name="electricity_category_consumers">Споживачі</string>
     <string name="electricity_category_water">Вода</string>
     <string name="electricity_category_industrial">Індустріал</string>
+    <string name="electricity_conveyor_idle_no_power">Немає живлення</string>
+    <string name="electricity_conveyor_idle_off">Вимкнено</string>
+    <string name="electricity_conveyor_idle_no_source">Нема звідки брати</string>
+    <string name="electricity_conveyor_idle_no_destination">Нема куди класти</string>
+    <string name="electricity_conveyor_idle_nothing_matches">Нічого не підходить</string>
+    <string name="electricity_conveyor_idle_destination_full">Ціль заповнена</string>
+    <string name="electricity_conveyor_idle_limit_reached">Досягнуто максимуму</string>
+    <string name="electricity_a11y_slots">%1$d з %2$d слотів</string>
     <string name="electricity_category_test">Тестові</string>
     <string name="electricity_category_test_note">Не можна отримати в грі. Для перевірки схем.</string>
     <string name="electricity_palette_power_draw">споживає %1$d rW</string>
@@ -1010,6 +1018,8 @@
     <string name="electricity_problem_non_root_source">Root combiner приймає енергію лише напряму від генератора, батареї чи панелі.</string>
     <string name="electricity_problem_no_fluid_source">Сюди не доходить вода.</string>
     <string name="electricity_problem_not_working">Зависло: перевірте, чи немає петлі.</string>
+    <string name="electricity_problem_conveyor_no_source">Нема звідки брати: підведіть трубу від сховища до входу.</string>
+    <string name="electricity_problem_conveyor_no_destination">Нема куди класти: підведіть вихід трубою до сховища.</string>
     <string name="electricity_reject_kind">Електрику й воду не можна з’єднати.</string>
     <string name="electricity_reject_direction">З’єднайте вихід із входом.</string>
     <string name="electricity_reject_taken">До цього роз’єму вже під’єднано дріт.</string>

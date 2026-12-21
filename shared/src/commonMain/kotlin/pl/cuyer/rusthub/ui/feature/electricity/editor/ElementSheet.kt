@@ -103,6 +103,7 @@ import pl.cuyer.rusthub.ui.designsystem.AppSegment
 import pl.cuyer.rusthub.ui.designsystem.SegmentGap
 import pl.cuyer.rusthub.ui.designsystem.SegmentPosition
 import pl.cuyer.rusthub.ui.theme.spacing
+import pl.cuyer.rusthub.domain.model.electricity.StorageCatalog
 
 /**
  * A tapped element: its name and live value with Duplicate and Delete beside them, its
@@ -119,6 +120,7 @@ internal fun ElementSheet(
     rules: ElectricityRules,
     onAction: (ElectricityEditorAction) -> Unit,
     modifier: Modifier = Modifier,
+    storage: StorageCatalog = StorageCatalog.Empty,
     editLabel: Boolean = false,
     onLabelOpened: () -> Unit = {},
 ) {
@@ -133,6 +135,7 @@ internal fun ElementSheet(
         ElementHeader(
             component = component,
             reading = reading,
+            storage = storage,
             onDuplicate = if (component != null) {
                 { onAction(ElectricityEditorAction.DuplicateElement(element.id)) }
             } else {
@@ -173,13 +176,11 @@ internal fun ElementSheet(
 private fun ElementHeader(
     component: ElectricityComponent?,
     reading: ElementReading?,
+    storage: StorageCatalog,
     onDuplicate: (() -> Unit)?,
     onDelete: () -> Unit,
 ) {
-    val value = nodeValue(component, reading).text(
-        charging = stringResource(SharedRes.strings.electricity_charging),
-        draining = stringResource(SharedRes.strings.electricity_draining),
-    )
+    val value = nodeValue(component, reading, storage).localized(storage)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(spacing.xmedium),

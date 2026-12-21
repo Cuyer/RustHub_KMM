@@ -89,6 +89,8 @@ data class SimulationUiState(
     val forecasting: Boolean = false,
     /** Newest first, at most [SIMULATION_LOG_LIMIT]. */
     val log: ImmutableList<SimulationLogEntry> = persistentListOf(),
+    /** Industrial pipes whose conveyor moved items in its last run: they show a flow. */
+    val activePipes: ImmutableSet<String> = persistentSetOf(),
 )
 
 /** One event of the run's log with the hour of day it happened at. */

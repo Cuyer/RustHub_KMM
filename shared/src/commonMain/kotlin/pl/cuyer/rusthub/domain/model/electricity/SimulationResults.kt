@@ -100,6 +100,12 @@ data class SimulationEvent(
 enum class PlanProblemType {
     UNKNOWN_ELEMENT, UNKNOWN_PORT, INVALID_WIRE, INPUT_UNCONNECTED,
     UNDERPOWERED, NON_ROOT_SOURCE, NO_FLUID_SOURCE, NOT_WORKING,
+
+    /** A conveyor with no container on its input pipe (doc §10.13). */
+    CONVEYOR_NO_SOURCE,
+
+    /** A conveyor with no container on its output pipe (doc §10.13). */
+    CONVEYOR_NO_DESTINATION,
 }
 
 @Immutable

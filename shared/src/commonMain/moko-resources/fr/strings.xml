@@ -968,6 +968,14 @@
     <string name="electricity_category_consumers">Consommateurs</string>
     <string name="electricity_category_water">Eau</string>
     <string name="electricity_category_industrial">Industriel</string>
+    <string name="electricity_conveyor_idle_no_power">Pas de courant</string>
+    <string name="electricity_conveyor_idle_off">Éteint</string>
+    <string name="electricity_conveyor_idle_no_source">Aucune source</string>
+    <string name="electricity_conveyor_idle_no_destination">Aucune destination</string>
+    <string name="electricity_conveyor_idle_nothing_matches">Rien ne correspond</string>
+    <string name="electricity_conveyor_idle_destination_full">Destination pleine</string>
+    <string name="electricity_conveyor_idle_limit_reached">Maximum atteint</string>
+    <string name="electricity_a11y_slots">%1$d emplacements sur %2$d</string>
     <string name="electricity_category_test">Test</string>
     <string name="electricity_category_test_note">Impossible à obtenir dans le jeu. Pour tester des circuits.</string>
     <string name="electricity_palette_power_draw">consomme %1$d rW</string>
@@ -1010,6 +1018,8 @@
     <string name="electricity_problem_non_root_source">Un root combiner ne prend l\'énergie que directement d\'un générateur, d\'une batterie ou d\'un panneau.</string>
     <string name="electricity_problem_no_fluid_source">L\'eau n\'arrive pas jusqu\'ici.</string>
     <string name="electricity_problem_not_working">Bloqué : vérifiez s\'il y a une boucle.</string>
+    <string name="electricity_problem_conveyor_no_source">Rien à prélever : reliez un conteneur à son entrée.</string>
+    <string name="electricity_problem_conveyor_no_destination">Nulle part où déposer : reliez sa sortie à un conteneur.</string>
     <string name="electricity_reject_kind">L\'énergie et l\'eau ne se relient pas.</string>
     <string name="electricity_reject_direction">Reliez une sortie à une entrée.</string>
     <string name="electricity_reject_taken">Cette prise a déjà un câble.</string>

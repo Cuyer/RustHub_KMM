@@ -190,6 +190,18 @@ class IndustrialConveyor(spec: EntitySpec) : IoEntity(spec) {
         host.emit(this, if (wantsOn) SWITCHED_ON else SWITCHED_OFF)
     }
 
+    /** Whether a container lies on the input pipe: the walk `RunConveyor` takes. */
+    fun hasSource(): Boolean =
+        mutableListOf<ContainerInputOutput>()
+            .also { findContainerSource(it, containerDepth, input = true) }
+            .isNotEmpty()
+
+    /** Whether a container lies on the output pipe. */
+    fun hasDestination(): Boolean =
+        mutableListOf<ContainerInputOutput>()
+            .also { findContainerSource(it, containerDepth, input = false) }
+            .isNotEmpty()
+
     /** `RunConveyor` (§11.4). */
     private fun runConveyor() {
         if (moveFrequency <= 0.0) return

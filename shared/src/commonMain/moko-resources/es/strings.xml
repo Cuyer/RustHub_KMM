@@ -968,6 +968,14 @@
     <string name="electricity_category_consumers">Consumidores</string>
     <string name="electricity_category_water">Agua</string>
     <string name="electricity_category_industrial">Industrial</string>
+    <string name="electricity_conveyor_idle_no_power">Sin energía</string>
+    <string name="electricity_conveyor_idle_off">Apagado</string>
+    <string name="electricity_conveyor_idle_no_source">Nada de donde sacar</string>
+    <string name="electricity_conveyor_idle_no_destination">Ningún destino</string>
+    <string name="electricity_conveyor_idle_nothing_matches">Nada coincide</string>
+    <string name="electricity_conveyor_idle_destination_full">Destino lleno</string>
+    <string name="electricity_conveyor_idle_limit_reached">Máximo alcanzado</string>
+    <string name="electricity_a11y_slots">%1$d de %2$d espacios</string>
     <string name="electricity_category_test">Prueba</string>
     <string name="electricity_category_test_note">No se puede conseguir en el juego. Para probar circuitos.</string>
     <string name="electricity_palette_power_draw">consume %1$d rW</string>
@@ -1010,6 +1018,8 @@
     <string name="electricity_problem_non_root_source">Un root combiner solo acepta energía directamente de un generador, una batería o un panel.</string>
     <string name="electricity_problem_no_fluid_source">Aquí no llega agua.</string>
     <string name="electricity_problem_not_working">Atascado: revisa si hay un bucle.</string>
+    <string name="electricity_problem_conveyor_no_source">Nada de donde sacar: conecta un contenedor a su entrada.</string>
+    <string name="electricity_problem_conveyor_no_destination">No hay dónde dejar objetos: conecta su salida a un contenedor.</string>
     <string name="electricity_reject_kind">La energía y el agua no se conectan.</string>
     <string name="electricity_reject_direction">Conecta una salida a una entrada.</string>
     <string name="electricity_reject_taken">Ese enchufe ya tiene un cable.</string>

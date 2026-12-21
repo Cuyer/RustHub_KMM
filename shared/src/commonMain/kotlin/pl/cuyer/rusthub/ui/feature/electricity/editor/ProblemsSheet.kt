@@ -37,6 +37,8 @@ import pl.cuyer.rusthub.electricity_reject_unknown_port
 import pl.cuyer.rusthub.presentation.features.electricity.editor.ConnectRejection
 import pl.cuyer.rusthub.ui.designsystem.AppListItem
 import pl.cuyer.rusthub.ui.theme.spacing
+import pl.cuyer.rusthub.electricity_problem_conveyor_no_source
+import pl.cuyer.rusthub.electricity_problem_conveyor_no_destination
 
 /** One row of the Problems sheet: what has the problem, named as the board names it. */
 @Immutable
@@ -51,6 +53,10 @@ internal fun PlanProblemType.message(): StringResource = when (this) {
     PlanProblemType.NON_ROOT_SOURCE -> SharedRes.strings.electricity_problem_non_root_source
     PlanProblemType.NO_FLUID_SOURCE -> SharedRes.strings.electricity_problem_no_fluid_source
     PlanProblemType.NOT_WORKING -> SharedRes.strings.electricity_problem_not_working
+    PlanProblemType.CONVEYOR_NO_SOURCE ->
+        SharedRes.strings.electricity_problem_conveyor_no_source
+    PlanProblemType.CONVEYOR_NO_DESTINATION ->
+        SharedRes.strings.electricity_problem_conveyor_no_destination
 }
 
 internal fun ConnectRejection.message(): StringResource = when (this) {
