@@ -46,6 +46,12 @@ import pl.cuyer.rusthub.electricity_colour_yellow
 import pl.cuyer.rusthub.electricity_wire_colour
 import pl.cuyer.rusthub.presentation.features.electricity.editor.ElectricityEditorAction
 import pl.cuyer.rusthub.ui.theme.spacing
+import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
+import pl.cuyer.rusthub.electricity_pipe_carries
+import pl.cuyer.rusthub.electricity_pipe_nothing
+import pl.cuyer.rusthub.electricity_pipe_change
+import pl.cuyer.rusthub.presentation.features.electricity.editor.EditorSelection
 
 /**
  * A tapped wire: what joins what and what it carries, with Delete beside them, then its
@@ -60,6 +66,9 @@ internal fun WireSheet(
     pill: WirePill?,
     onAction: (ElectricityEditorAction) -> Unit,
     modifier: Modifier = Modifier,
+    /** For a pipe: what its conveyor moves, and the conveyor; both null without one. */
+    carries: String? = null,
+    conveyorId: String? = null,
 ) {
     Column(
         modifier = modifier
@@ -93,6 +102,14 @@ internal fun WireSheet(
                 }
             }
             DeleteIconButton(onClick = { onAction(ElectricityEditorAction.DeleteWire(wire.id)) })
+        }
+        if (wire.kind == IoKind.INDUSTRIAL) {
+            PipeChip(
+                carries = carries,
+                onChange = conveyorId?.let { id ->
+                    { onAction(ElectricityEditorAction.Select(EditorSelection.Element(id))) }
+                },
+            )
         }
         if (wire.kind == IoKind.ELECTRIC) {
             Text(
@@ -160,3 +177,33 @@ private fun WireColor.label(): StringResource = when (this) {
 
 private val SwatchTouch = 48.dp
 private val SwatchSize = 34.dp
+
+/** What a pipe carries, and "Change" to open its conveyor (doc §10.13). */
+@Composable
+private fun PipeChip(carries: String?, onChange: (() -> Unit)?) {
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = spacing.medium, vertical = spacing.small),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = if (carries != null && onChange != null) {
+                    stringResource(SharedRes.strings.electricity_pipe_carries, carries)
+                } else {
+                    stringResource(SharedRes.strings.electricity_pipe_nothing)
+                },
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.weight(1f),
+            )
+            if (onChange != null) {
+                TextButton(onClick = onChange) {
+                    Text(text = stringResource(SharedRes.strings.electricity_pipe_change))
+                }
+            }
+        }
+    }
+}

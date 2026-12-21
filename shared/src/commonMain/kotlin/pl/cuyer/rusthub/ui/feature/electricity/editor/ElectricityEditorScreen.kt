@@ -127,6 +127,8 @@ import pl.cuyer.rusthub.ui.util.rememberWindowSizeClass
 import kotlin.math.min
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import pl.cuyer.rusthub.presentation.features.electricity.editor.pipeConveyor
+import pl.cuyer.rusthub.domain.model.electricity.IoKind
 
 /** The sheet over the board; an element or wire sheet follows the selection. UI only. */
 enum class EditorSheet { NONE, PALETTE, ELEMENT, WIRE, PROBLEMS }
@@ -663,6 +665,7 @@ private fun EditorSheetContent(
                     },
                     rules = state.rules,
                     storage = state.storage,
+                    editable = state.simulation == null,
                     editLabel = labelRequest == element.id,
                     onLabelOpened = onLabelOpened,
                     onAction = onAction,
@@ -673,13 +676,20 @@ private fun EditorSheetContent(
             val id = (selection as? EditorSelection.Wire)?.id
             val wire = sheetWire(plan, id, retained.wire) ?: return
             retained.wire = wire
+            val pipe = wire.kind == IoKind.INDUSTRIAL
+            val conveyorId = remember(plan, wire.id) {
+                if (pipe) pipeConveyor(plan, wire.id) else null
+            }
+            val conveyor = conveyorId?.let { id -> plan.elements.firstOrNull { it.id == id } }
             WireSheet(
                 wire = wire,
                 title = wireTitle(wire, plan, state.catalog, unknown),
-                pill = state.readings?.let {
+                pill = state.readings?.takeIf { !pipe }?.let {
                     wirePill(wire, it.snapshot.wires[wire.id], it.problems)
                 },
                 onAction = onAction,
+                carries = conveyor?.let { pipeCarries(it.settings.conveyor, state.storage) },
+                conveyorId = conveyor?.id,
             )
         }
         EditorSheet.PROBLEMS -> {

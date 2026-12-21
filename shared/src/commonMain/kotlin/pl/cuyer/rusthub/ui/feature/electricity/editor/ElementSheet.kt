@@ -104,6 +104,7 @@ import pl.cuyer.rusthub.ui.designsystem.SegmentGap
 import pl.cuyer.rusthub.ui.designsystem.SegmentPosition
 import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.domain.model.electricity.StorageCatalog
+import pl.cuyer.rusthub.domain.model.electricity.IndustrialParts
 
 /**
  * A tapped element: its name and live value with Duplicate and Delete beside them, its
@@ -121,6 +122,8 @@ internal fun ElementSheet(
     onAction: (ElectricityEditorAction) -> Unit,
     modifier: Modifier = Modifier,
     storage: StorageCatalog = StorageCatalog.Empty,
+    /** False in simulation mode: the industrial sections show without changing the plan. */
+    editable: Boolean = true,
     editLabel: Boolean = false,
     onLabelOpened: () -> Unit = {},
 ) {
@@ -166,6 +169,15 @@ internal fun ElementSheet(
                     update = update,
                     editLabel = editLabel,
                     onLabelOpened = onLabelOpened,
+                )
+            }
+            if (element.shortName == IndustrialParts.CONVEYOR) {
+                ConveyorSection(
+                    settings = element.settings.conveyor,
+                    storage = storage,
+                    rules = rules,
+                    editable = editable,
+                    onChange = { update(element.settings.copy(conveyor = it)) },
                 )
             }
         }
