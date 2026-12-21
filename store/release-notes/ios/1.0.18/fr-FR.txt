@@ -1,0 +1,3 @@
+• Planificateur électrique de base : pièces industrielles avec convoyeurs, tuyaux, coffres et fours.
+• Les fours fondent le minerai, les fours électriques tournent sur le courant et les objets circulent dans les tuyaux.
+• Circuits prêts pour les lignes de fonte et le tri du butin.

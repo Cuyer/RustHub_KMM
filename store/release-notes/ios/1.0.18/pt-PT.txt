@@ -1,0 +1,3 @@
+• Planejador elétrico da base: peças industriais com esteiras, canos, caixas e fornalhas.
+• As fornalhas fundem minério, as elétricas funcionam com energia e os itens fluem pelos canos.
+• Circuitos prontos para linhas de fundição e para separar o saque.
