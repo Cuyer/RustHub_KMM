@@ -3608,10 +3608,10 @@ public fun pl.cuyer.rusthub.android.util.prefersReducedMotion(): kotlin.Boolean
 
 @Composable
 private fun pl.cuyer.rusthub.android.widget.ForceWipeWidget.WidgetContent(context: android.content.Context, title: kotlin.String, showDate: kotlin.Boolean, countdown: kotlin.String, dateLabel: kotlin.String): kotlin.Unit
-  skippable: false
+  skippable: true
   restartable: true
   params:
-    - context: UNKNOWN (interface or non-final class; concrete implementation unknown)
+    - context: UNSTABLE (Java class; stability cannot be inferred)
     - title: STABLE (String is immutable)
     - showDate: STABLE (primitive type)
     - countdown: STABLE (String is immutable)
