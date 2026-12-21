@@ -41,7 +41,7 @@ Rust Server & Wipe-Alarme: Karten, Items, Monumente, Raid-Rechner, Gene.
 ## Play full description (limit 4000)
 
 ```text
-RustHub ist eine Begleiter-App für das Survival-Spiel Rust am PC und auf der Konsole: ein Server-Browser mit Wipe-Tracking, Datenbanken für Items und Monumente, ein Raid-Rechner, ein Gen-Planer und ein Raid-Planer — alles zusammen auf deinem Handy.
+RustHub ist eine Begleiter-App für das Survival-Spiel Rust am PC und auf der Konsole: ein Server-Browser mit Wipe-Tracking, Datenbanken für Items und Monumente, ein Raid-Rechner, ein Strom-Planer, ein Gen-Planer und ein Raid-Planer — alles zusammen auf deinem Handy.
 
 Was RustHub nicht ist: eine Begleiter- und Server-Tracking-App für Leute, die Rust am PC oder auf der Konsole spielen. Es ist keine spielbare Mobilversion des Spiels.
 
@@ -55,7 +55,7 @@ Durchsuche Rust-Server mit Filtern für Region, Land, Kartentyp, Schwierigkeit (
 
 Wipe-Alarme für die Server, die du wirklich spielst
 
-Folge einem Server und RustHub benachrichtigt dich vor seinem nächsten Wipe, dazu eine Erinnerung vor dem monatlichen Force Wipe. Folgen ist ein Tipp aus der Liste und zugleich der Alarm — einen zweiten Schalter gibt es nicht. Der Wipe-Zeitplan auf der Server-Seite zeigt, was kommt — Map- und Blueprint-Wipes (BP) inklusive.
+Folge einem Server und RustHub benachrichtigt dich vor seinem nächsten Wipe, dazu eine Erinnerung vor dem monatlichen Force Wipe. Der Wipe-Zeitplan auf der Server-Seite zeigt, was kommt.
 
 Server für Rust Console Edition
 
@@ -67,11 +67,15 @@ Schlag ein Item mitten im Run nach: Werte, Craftingkosten, Forschungs- und Tech-
 
 Raid-Rechner
 
-Öffne eine Wand, eine Tür oder ein beliebiges Bauteil und sieh, was es braucht, um durchzukommen: C4, Raketen, Sprengmunition, Satchels und mehr — damit der Sprengstoff, den du den ganzen Wipe gefarmt hast, nicht in der falschen Wand landet.
+Öffne eine Wand, eine Tür oder ein beliebiges Bauteil und sieh, was es braucht, um durchzukommen: C4, Raketen, Sprengmunition, Satchels und mehr.
 
 Monumente, Puzzles und Kamera-Codes
 
-Monument-Seiten zeigen den Loot, Keycard-Puzzle-Routen, NPC- und Gegner-Spawns, Recycler, Bergbau- und Automaten-Infos, CCTV-Kamera-Codes und eine Übersichtskarte — soweit das Monument sie hat. Lies den Run, bevor du dich auf ihn einlässt.
+Monument-Seiten zeigen den Loot, Keycard-Puzzle-Routen, NPC- und Gegner-Spawns, Recycler, Bergbau- und Automaten-Infos, CCTV-Kamera-Codes und eine Übersichtskarte — soweit das Monument sie hat.
+
+Strom-Planer für die Basis
+
+Plane Strom-, Wasser- und Industrie-Schaltungen: Solarpanels, Batterien, Sprinkler, Förderbänder und Öfen. Simuliere Tag und Nacht und sieh, was Strom hat und wohin jedes Item geht, oder starte mit fertigen Schaltungen.
 
 Der Gen-Planer
 
@@ -93,9 +97,9 @@ Zum Stöbern brauchst du keine Registrierung. Ein kostenloses Konto synchronisie
 ## What's New (limit 500)
 
 ```text
-• Server für Rust Console Edition: offizielle und Community-Server, die zuletzt gewipten zuerst.
-• Folge einem Konsolen-Server und RustHub meldet sich, nachdem es einen Wipe erkannt hat.
-• Fehlerbehebungen und Leistungsverbesserungen.
+• Strom-Planer für die Basis: Industrie-Teile mit Förderbändern, Rohren, Kisten und Öfen.
+• Öfen schmelzen Erz, Elektroöfen laufen mit Strom, und Items fließen durch die Rohre.
+• Fertige Schaltungen für Schmelzlinien und das Sortieren von Beute.
 ```
 
 ## Apple name (limit 30)

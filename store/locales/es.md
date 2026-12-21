@@ -40,7 +40,7 @@ Servidores Rust y wipes: mapas, objetos, monumentos, calculadora de raid.
 ## Play full description (limit 4000)
 
 ```text
-RustHub es una aplicación compañera para el juego de supervivencia Rust en PC y consola: un navegador de servidores con seguimiento de wipes, bases de objetos y monumentos, una calculadora de raid, un planificador de genes y un planificador de raids — todo junto, en tu teléfono.
+RustHub es una aplicación compañera para el juego de supervivencia Rust en PC y consola: un navegador de servidores con seguimiento de wipes, bases de objetos y monumentos, una calculadora de raid, un planificador eléctrico, un planificador de genes y un planificador de raids — todo junto, en tu teléfono.
 
 Lo que RustHub no es: es una aplicación compañera y de seguimiento de servidores para quienes juegan Rust en PC o consola. No es una versión móvil jugable del juego.
 
@@ -54,7 +54,7 @@ Busca servidores de Rust con filtros por región, país, tipo de mapa, dificulta
 
 Alertas de wipe para los servidores que de verdad juegas
 
-Sigue un servidor y RustHub te avisa antes de su próximo wipe, más un recordatorio antes del force wipe mensual. Seguir es un toque desde la lista y ya es la alerta: no hay un segundo interruptor. El calendario del servidor muestra lo que viene, wipes de mapa y de blueprints incluidos.
+Sigue un servidor y RustHub te avisa antes de su próximo wipe, más un recordatorio antes del force wipe mensual. El calendario del servidor muestra lo que viene.
 
 Servidores de Rust Console Edition
 
@@ -66,11 +66,15 @@ Consulta un objeto en plena partida: estadísticas, costes de crafteo, de invest
 
 Calculadora de raid
 
-Abre una pared, puerta o cualquier pieza de construcción y mira qué hace falta para atravesarla: C4, cohetes, munición explosiva, satchels y más — para que los explosivos que farmeaste todo el wipe no acaben en la pared equivocada.
+Abre una pared, puerta o cualquier pieza de construcción y mira qué hace falta para atravesarla: C4, cohetes, munición explosiva, satchels y más.
 
 Monumentos, puzles y códigos de cámaras
 
-Las páginas de monumentos cubren el loot, las rutas de puzles de tarjetas, los spawns de NPC y enemigos, los recicladores, minería y máquinas expendedoras, los códigos de cámaras CCTV y un plano del monumento — allí donde el monumento los tiene. Lee la incursión antes de comprometerte con ella.
+Las páginas de monumentos cubren el loot, las rutas de puzles de tarjetas, los spawns de NPC y enemigos, los recicladores, minería y máquinas expendedoras, los códigos de cámaras CCTV y un plano del monumento — allí donde el monumento los tiene.
+
+Planificador eléctrico de la base
+
+Diseña circuitos de energía, agua e industria: paneles solares, baterías, aspersores, cintas y hornos. Simula día y noche para ver qué tiene energía y adónde va cada objeto, o empieza con circuitos listos.
 
 El planificador de genes
 
@@ -92,9 +96,9 @@ No hace falta registrarse para consultar. Una cuenta gratuita sincroniza favorit
 ## What's New (limit 500)
 
 ```text
-• Servidores de Rust Console Edition: oficiales y de comunidad, con los wipes más recientes primero.
-• Sigue un servidor de consola y RustHub te avisa cuando detecta un wipe.
-• Corrección de errores y mejoras de rendimiento.
+• Planificador eléctrico de la base: piezas industriales con cintas, tuberías, cajas y hornos.
+• Los hornos funden mineral, los eléctricos funcionan con energía y los objetos fluyen por las tuberías.
+• Circuitos listos para líneas de fundición y para clasificar el botín.
 ```
 
 ## Apple name (limit 30)

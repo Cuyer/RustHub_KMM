@@ -135,7 +135,7 @@ Not indexed. Pure conversion: the Play description with the platform deltas
 below, not a keyword pass.
 
 ```text
-RustHub is a companion app for the survival game Rust on PC and console: a server browser with wipe tracking, item and monument databases, a raid calculator, a farming gene planner and a raid scheduler, together on your iPhone and iPad.
+RustHub is a companion app for the survival game Rust on PC and console: a server browser with wipe tracking, item and monument databases, a raid calculator, an electricity planner, a farming gene planner and a raid scheduler, together on your iPhone and iPad.
 
 One thing it is not: RustHub is a companion and server-tracking utility for people who play Rust on PC or console. It is not a playable mobile version of the game.
 
@@ -149,7 +149,7 @@ Search Rust servers and filter by region, country, map type, difficulty (vanilla
 
 Wipe Alerts For Servers You Actually Play
 
-Follow a server and RustHub alerts you before its next wipe, plus a reminder ahead of the monthly force wipe that resets every server. Following is one tap from the list and it is the alert — there is no second switch to find. Follow one whose schedule is not known yet and RustHub keeps watching, then alerts you once a schedule appears. The wipe schedule on the server page shows what is coming, map and blueprint wipes included.
+Follow a server and RustHub alerts you before its next wipe, plus a reminder ahead of the monthly force wipe that resets every server. The wipe schedule on the server page shows what is coming, map and blueprint wipes included.
 
 Rust Console Edition Servers
 
@@ -161,11 +161,15 @@ Look up an item mid-run: stats and attributes, crafting costs, research and tech
 
 Raid Calculator
 
-Open a wall, a door or any building block and see what it takes to get through: C4, rockets, explosive ammo, satchels and the rest, so the boom you farmed all wipe is not spent on the wrong wall.
+Open a wall, a door or any building block and see what it takes to get through: C4, rockets, explosive ammo, satchels and the rest.
 
 Monuments, Puzzles And CCTV Codes
 
-Monument pages cover the loot found there, keycard puzzle routes, NPC and enemy spawns, recyclers, mining and vending information, CCTV camera codes and a layout map, where the monument has them — read the run before you commit to it.
+Monument pages cover the loot found there, keycard puzzle routes, NPC and enemy spawns, recyclers, mining and vending information, CCTV camera codes and a layout map, where the monument has them.
+
+Base Electricity Planner
+
+Lay out power, water and industrial circuits: solar panels, batteries, sprinklers, conveyors and furnaces. Simulate day and night to see what stays powered and where every item goes, or start from ready-made circuits such as a smelting line.
 
 The Farming Gene Planner
 
@@ -208,9 +212,9 @@ Privacy Policy: https://rusthub.me/privacy
 ## What's New — 202 / 4,000 characters
 
 ```text
-• Rust Console Edition servers: official and community, the most recently wiped first.
-• Follow a console server and RustHub alerts you after it detects a wipe.
-• Bug fixes and performance improvements.
+• Base electricity planner: industrial parts, with conveyors, pipes, boxes and furnaces.
+• Furnaces smelt ore, electric furnaces run on power, and items flow through the pipes.
+• Ready-made circuits for smelting lines and sorting loot.
 ```
 
 ---

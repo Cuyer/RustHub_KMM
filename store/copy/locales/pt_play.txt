@@ -1,4 +1,4 @@
-RustHub é um aplicativo companheiro para o jogo de sobrevivência Rust no PC e no console: um navegador de servidores com acompanhamento de wipes, bancos de dados de itens e monumentos, uma calculadora de raid, um planejador de genes e um planejador de raids — tudo junto, no seu celular.
+RustHub é um aplicativo companheiro para o jogo de sobrevivência Rust no PC e no console: um navegador de servidores com acompanhamento de wipes, bancos de dados de itens e monumentos, uma calculadora de raid, um planejador elétrico, um planejador de genes e um planejador de raids — tudo junto, no seu celular.
 
 O que o RustHub não é: é um aplicativo companheiro e rastreador de servidores para quem joga Rust no PC ou no console. Não é uma versão mobile jogável do jogo.
 
@@ -12,7 +12,7 @@ Pesquise servidores de Rust com filtros por região, país, tipo de mapa, dificu
 
 Alertas de wipe para os servidores que você joga de verdade
 
-Siga um servidor e o RustHub avisa você antes do próximo wipe dele, mais um lembrete antes do force wipe mensal. Seguir é um toque na lista e já é o alerta — não há um segundo botão para achar. O calendário na página do servidor mostra o que vem por aí, incluindo os wipes de mapa e de blueprints (BP).
+Siga um servidor e o RustHub avisa você antes do próximo wipe dele, mais um lembrete antes do force wipe mensal. O calendário na página do servidor mostra o que vem por aí.
 
 Servidores do Rust Console Edition
 
@@ -24,11 +24,15 @@ Consulte um item no meio da run: estatísticas, custos de craft, custos de pesqu
 
 Calculadora de raid
 
-Abra uma parede, uma porta ou qualquer peça de construção e veja o que é preciso para atravessar: C4, foguetes, munição explosiva, satchels e mais — para que os explosivos farmados o wipe inteiro não acabem na parede errada.
+Abra uma parede, uma porta ou qualquer peça de construção e veja o que é preciso para atravessar: C4, foguetes, munição explosiva, satchels e mais.
 
 Monumentos, puzzles e códigos de câmeras
 
-As páginas de monumentos cobrem o loot, as rotas dos puzzles de cartão, os spawns de NPCs e inimigos, os recicladores, as informações de mineração e máquinas de venda, os códigos das câmeras CCTV e um mapa do monumento — onde o monumento os tem. Leia a run antes de se comprometer com ela.
+As páginas de monumentos cobrem o loot, as rotas dos puzzles de cartão, os spawns de NPCs e inimigos, os recicladores, as informações de mineração e máquinas de venda, os códigos das câmeras CCTV e um mapa do monumento — onde o monumento os tem.
+
+Planejador elétrico da base
+
+Monte circuitos elétricos, de água e industriais: painéis solares, baterias, aspersores, esteiras e fornalhas. Simule o dia e a noite para ver o que tem energia e para onde vai cada item, ou comece com circuitos prontos.
 
 O planejador de genes
 
