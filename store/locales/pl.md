@@ -96,9 +96,9 @@ Do przeglądania nie trzeba się rejestrować. Darmowe konto synchronizuje ulubi
 ## What's New (limit 500)
 
 ```text
-• Planer elektryki bazy: industrial, czyli conveyory, rury, skrzynie i piece.
-• Piece przetapiają rudę, piece elektryczne działają na prąd, a przedmioty płyną rurami.
-• Gotowe obwody: linie przetopu i sortowanie łupu.
+• Naprawione: w planerze elektryki bateria rozładowuje się, gdy zasila piece elektryczne.
+• Nowe: „Wyczyść planszę” w menu planu usuwa wszystko naraz, a „Cofnij” przywraca.
+• Symulacja pokazuje, kiedy w piecu skończy się drewno.
 ```
 
 ## Apple name (limit 30)

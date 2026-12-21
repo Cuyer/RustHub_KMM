@@ -97,9 +97,9 @@ Zum Stöbern brauchst du keine Registrierung. Ein kostenloses Konto synchronisie
 ## What's New (limit 500)
 
 ```text
-• Strom-Planer für die Basis: Industrie-Teile mit Förderbändern, Rohren, Kisten und Öfen.
-• Öfen schmelzen Erz, Elektroöfen laufen mit Strom, und Items fließen durch die Rohre.
-• Fertige Schaltungen für Schmelzlinien und das Sortieren von Beute.
+• Behoben: Im Strom-Planer entladen sich Batterien jetzt, wenn sie Elektroöfen versorgen.
+• Neu: „Board leeren“ im Plan-Menü räumt alles auf einmal ab, „Rückgängig“ holt es zurück.
+• Die Simulation zeigt, wann einem Ofen das Holz ausgeht.
 ```
 
 ## Apple name (limit 30)

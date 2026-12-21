@@ -1,0 +1,4 @@
+• Planificador eléctrico de la base: piezas industriales con cintas, tuberías, cajas y hornos.
+• Los hornos funden mineral, los eléctricos funcionan con energía y los objetos fluyen por las tuberías.
+• Circuitos listos para líneas de fundición y para clasificar el botín.
+• «Vaciar el tablero», en el menú del plan, borra todo de una vez, y «Deshacer» lo recupera.

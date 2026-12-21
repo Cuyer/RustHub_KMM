@@ -1,0 +1,4 @@
+• Base electricity planner: industrial parts, with conveyors, pipes, boxes and furnaces.
+• Furnaces smelt ore, electric furnaces run on power, and items flow through the pipes.
+• Ready-made circuits for smelting lines and sorting loot.
+• Clear board in the plan menu empties a plan at once, and Undo brings it back.

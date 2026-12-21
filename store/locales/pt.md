@@ -101,9 +101,9 @@ Não precisa se cadastrar para navegar. Uma conta gratuita sincroniza favoritos,
 ## What's New (limit 500)
 
 ```text
-• Planejador elétrico da base: peças industriais com esteiras, canos, caixas e fornalhas.
-• As fornalhas fundem minério, as elétricas funcionam com energia e os itens fluem pelos canos.
-• Circuitos prontos para linhas de fundição e para separar o saque.
+• Corrigido: no planejador elétrico, as baterias descarregam quando alimentam fornalhas elétricas.
+• Novo: "Limpar o quadro", no menu do plano, apaga tudo de uma vez, e "Desfazer" traz de volta.
+• A simulação mostra quando uma fornalha fica sem madeira.
 ```
 
 ## Apple name (limit 30)

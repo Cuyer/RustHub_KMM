@@ -92,9 +92,9 @@ Aucune inscription n'est nécessaire pour consulter. Un compte gratuit synchroni
 ## What's New (limit 500)
 
 ```text
-• Planificateur électrique de base : pièces industrielles avec convoyeurs, tuyaux, coffres et fours.
-• Les fours fondent le minerai, les fours électriques tournent sur le courant et les objets circulent dans les tuyaux.
-• Circuits prêts pour les lignes de fonte et le tri du butin.
+• Corrigé : dans le planificateur électrique, les batteries se déchargent quand elles alimentent des fours électriques.
+• Nouveau : « Vider le plan de travail » dans le menu du plan efface tout d’un coup, et « Annuler » le rétablit.
+• La simulation montre quand un four n’a plus de bois.
 ```
 
 ## Apple name (limit 30)

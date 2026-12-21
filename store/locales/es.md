@@ -96,9 +96,9 @@ No hace falta registrarse para consultar. Una cuenta gratuita sincroniza favorit
 ## What's New (limit 500)
 
 ```text
-• Planificador eléctrico de la base: piezas industriales con cintas, tuberías, cajas y hornos.
-• Los hornos funden mineral, los eléctricos funcionan con energía y los objetos fluyen por las tuberías.
-• Circuitos listos para líneas de fundición y para clasificar el botín.
+• Corregido: en el planificador eléctrico, las baterías se descargan cuando alimentan hornos eléctricos.
+• Nuevo: «Vaciar el tablero», en el menú del plan, borra todo de una vez, y «Deshacer» lo recupera.
+• La simulación muestra cuándo un horno se queda sin madera.
 ```
 
 ## Apple name (limit 30)
