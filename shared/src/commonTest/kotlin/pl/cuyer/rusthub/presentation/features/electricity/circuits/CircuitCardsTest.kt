@@ -23,6 +23,10 @@ class CircuitCardsTest {
         "farm_sprinklers" to "Farm sprinklers",
         "sea_water" to "Fresh water from the sea",
         "sprinkler_switch" to "Sprinklers on a switch",
+        "industrial_box_to_box" to "Box to box",
+        "industrial_two_furnaces" to "Feed two furnaces",
+        "industrial_ore_sorter" to "Ore sorter",
+        "industrial_furnace_topup" to "Keep a furnace topped up",
     )
 
     private val resolve: (StringResource) -> String = { res ->

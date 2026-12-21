@@ -1147,6 +1147,14 @@
     <string name="electricity_circuit_sea_water_description">Una bomba saca agua salada, el purificador la vuelve dulce y el barril la guarda.</string>
     <string name="electricity_circuit_sprinkler_switch_name">Aspersores con interruptor</string>
     <string name="electricity_circuit_sprinkler_switch_description">Activa el interruptor y el interruptor de fluidos deja pasar el agua del barril a los aspersores.</string>
+    <string name="electricity_circuit_industrial_box_to_box_name">De caja a caja</string>
+    <string name="electricity_circuit_industrial_box_to_box_description">Una cinta lleva el mineral de una caja a otra, hasta 128 por pila cada 5 segundos.</string>
+    <string name="electricity_circuit_industrial_two_furnaces_name">Alimentar dos hornos</string>
+    <string name="electricity_circuit_industrial_two_furnaces_description">Un divisor reparte cada envío de mineral entre dos hornos.</string>
+    <string name="electricity_circuit_industrial_ore_sorter_name">Clasificador de mineral</string>
+    <string name="electricity_circuit_industrial_ore_sorter_description">Una cinta toma los minerales y la otra todo lo demás, cada una a su caja.</string>
+    <string name="electricity_circuit_industrial_furnace_topup_name">Mantener el horno lleno</string>
+    <string name="electricity_circuit_industrial_furnace_topup_description">La cinta se detiene cuando el horno tiene 1000 de mineral de metal.</string>
     <string name="electricity_circuit_inserted">Insertado «%1$s»: %2$s, %3$s.</string>
     <string name="electricity_category_circuits">Circuitos</string>
     <string name="electricity_circuits_note">Circuitos listos y cableados. Toca uno para ver qué hace.</string>

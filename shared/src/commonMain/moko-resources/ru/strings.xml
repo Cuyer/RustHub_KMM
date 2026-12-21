@@ -1147,6 +1147,14 @@
     <string name="electricity_circuit_sea_water_description">Насос качает солёную воду, очиститель делает её пресной, а бочка хранит.</string>
     <string name="electricity_circuit_sprinkler_switch_name">Разбрызгиватели на выключателе</string>
     <string name="electricity_circuit_sprinkler_switch_description">Включите выключатель, и жидкостный переключатель пустит воду из бочки к разбрызгивателям.</string>
+    <string name="electricity_circuit_industrial_box_to_box_name">Из ящика в ящик</string>
+    <string name="electricity_circuit_industrial_box_to_box_description">Конвейер переносит руду из одного ящика в другой, до 128 из стопки каждые 5 секунд.</string>
+    <string name="electricity_circuit_industrial_two_furnaces_name">Две печи</string>
+    <string name="electricity_circuit_industrial_two_furnaces_description">Разветвитель делит каждую партию руды между двумя печами.</string>
+    <string name="electricity_circuit_industrial_ore_sorter_name">Сортировщик руды</string>
+    <string name="electricity_circuit_industrial_ore_sorter_description">Один конвейер забирает руду, другой — всё остальное, каждый в свой ящик.</string>
+    <string name="electricity_circuit_industrial_furnace_topup_name">Подпитка печи</string>
+    <string name="electricity_circuit_industrial_furnace_topup_description">Конвейер останавливается, когда в печи 1000 металлической руды.</string>
     <string name="electricity_circuit_inserted">Вставлено «%1$s»: %2$s, %3$s.</string>
     <string name="electricity_category_circuits">Схемы</string>
     <string name="electricity_circuits_note">Готовые схемы с проводами. Нажмите на схему, чтобы узнать, что она делает.</string>

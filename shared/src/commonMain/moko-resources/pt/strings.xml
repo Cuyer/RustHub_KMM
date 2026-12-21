@@ -1146,6 +1146,14 @@
     <string name="electricity_circuit_sea_water_description">Uma bomba puxa água salgada, o purificador a torna doce e o barril a guarda.</string>
     <string name="electricity_circuit_sprinkler_switch_name">Aspersores no interruptor</string>
     <string name="electricity_circuit_sprinkler_switch_description">Ligue o interruptor e a chave de fluido deixa a água do barril chegar aos aspersores.</string>
+    <string name="electricity_circuit_industrial_box_to_box_name">De caixa a caixa</string>
+    <string name="electricity_circuit_industrial_box_to_box_description">Uma esteira leva o minério de uma caixa a outra, até 128 por pilha a cada 5 segundos.</string>
+    <string name="electricity_circuit_industrial_two_furnaces_name">Alimentar duas fornalhas</string>
+    <string name="electricity_circuit_industrial_two_furnaces_description">Um divisor reparte cada envio de minério entre duas fornalhas.</string>
+    <string name="electricity_circuit_industrial_ore_sorter_name">Separador de minério</string>
+    <string name="electricity_circuit_industrial_ore_sorter_description">Uma esteira pega os minérios e a outra todo o resto, cada uma para sua caixa.</string>
+    <string name="electricity_circuit_industrial_furnace_topup_name">Manter a fornalha cheia</string>
+    <string name="electricity_circuit_industrial_furnace_topup_description">A esteira para quando a fornalha tem 1000 de minério de metal.</string>
     <string name="electricity_circuit_inserted">Inserido “%1$s”: %2$s, %3$s.</string>
     <string name="electricity_category_circuits">Circuitos</string>
     <string name="electricity_circuits_note">Circuitos prontos e ligados. Toque em um para ver o que ele faz.</string>

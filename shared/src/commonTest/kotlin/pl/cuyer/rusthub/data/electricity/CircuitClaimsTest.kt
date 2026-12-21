@@ -13,19 +13,64 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import pl.cuyer.rusthub.data.electricity.engine.entity.IndustrialStorageAdaptor
 
 /** Every ready-made circuit does what its card says (doc §10.12), run through the engine. */
 class CircuitClaimsTest {
+
+    /** The real catalog with the storage lists' containers, as the editor builds it. */
+    private val catalog = CatalogFixtures.all
+
+    private fun Simulation.held(id: String, item: String) =
+        (entity(id) as IndustrialStorageAdaptor).container.let { it.totalAmount(item, 0 until it.capacity) }
+
+    @Test
+    fun `box to box moves the ore from one box into the other`() {
+        val (sim, ids) = build("industrial_box_to_box")
+        sim.advanceSeconds(60.0)
+        val moved = sim.held(ids[3], "metal.ore")
+        assertTrue(moved >= 512, "moved $moved")
+        assertEquals(2000, moved + sim.held(ids[1], "metal.ore"))
+    }
+
+    @Test
+    fun `two furnaces share each move of ore`() {
+        val (sim, ids) = build("industrial_two_furnaces")
+        sim.advanceSeconds(60.0)
+        val first = sim.held(ids[4], "metal.ore")
+        assertTrue(first > 0)
+        assertEquals(first, sim.held(ids[5], "metal.ore"))
+    }
+
+    @Test
+    fun `the ore sorter sends ores one way and the rest the other`() {
+        val (sim, ids) = build("industrial_ore_sorter")
+        sim.advanceSeconds(120.0)
+        val ores = ids[6]
+        val rest = ids[7]
+        assertTrue(sim.held(ores, "metal.ore") > 0 && sim.held(ores, "sulfur.ore") > 0)
+        assertEquals(0, sim.held(ores, "stones") + sim.held(ores, "wood"))
+        assertTrue(sim.held(rest, "stones") > 0 && sim.held(rest, "wood") > 0)
+        assertEquals(0, sim.held(rest, "metal.ore") + sim.held(rest, "sulfur.ore"))
+    }
+
+    @Test
+    fun `the top-up stops once the furnace holds a thousand ore`() {
+        val (sim, ids) = build("industrial_furnace_topup")
+        sim.advanceSeconds(300.0)
+        assertEquals(1000, sim.held(ids[3], "metal.ore"))
+        assertEquals(4000, sim.held(ids[1], "metal.ore"))
+    }
 
     private fun build(id: String): Pair<Simulation, List<String>> {
         val plan = ElectricityPlan(id = "p", name = "p", createdAtMs = 0, updatedAtMs = 0)
         val result = CircuitInsert.insert(
             plan,
             ElectricityCircuits.byId(id)!!,
-            CatalogFixtures.all,
+            catalog,
             ElectricityRules.Default,
         )
-        return simOf(result.plan) to result.elementIds.map { it!! }
+        return simOf(result.plan, catalog = catalog) to result.elementIds.map { it!! }
     }
 
     /** Runs on to [hour] hours after the 12:00 start (14.0 is 14:00, 29.0 is 05:00 next day). */

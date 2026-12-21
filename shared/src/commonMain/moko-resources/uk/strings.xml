@@ -1147,6 +1147,14 @@
     <string name="electricity_circuit_sea_water_description">Насос качає солону воду, очищувач робить її прісною, а бочка зберігає.</string>
     <string name="electricity_circuit_sprinkler_switch_name">Розбризкувачі на вимикачі</string>
     <string name="electricity_circuit_sprinkler_switch_description">Увімкніть вимикач, і перемикач рідини пустить воду з бочки до розбризкувачів.</string>
+    <string name="electricity_circuit_industrial_box_to_box_name">Зі скрині в скриню</string>
+    <string name="electricity_circuit_industrial_box_to_box_description">Конвеєр переносить руду з однієї скрині в іншу, до 128 зі стопки кожні 5 секунд.</string>
+    <string name="electricity_circuit_industrial_two_furnaces_name">Дві печі</string>
+    <string name="electricity_circuit_industrial_two_furnaces_description">Розгалужувач ділить кожну партію руди між двома печами.</string>
+    <string name="electricity_circuit_industrial_ore_sorter_name">Сортувальник руди</string>
+    <string name="electricity_circuit_industrial_ore_sorter_description">Один конвеєр бере руду, інший — усе інше, кожен у свою скриню.</string>
+    <string name="electricity_circuit_industrial_furnace_topup_name">Підживлення печі</string>
+    <string name="electricity_circuit_industrial_furnace_topup_description">Конвеєр зупиняється, коли в печі 1000 металевої руди.</string>
     <string name="electricity_circuit_inserted">Вставлено «%1$s»: %2$s, %3$s.</string>
     <string name="electricity_category_circuits">Схеми</string>
     <string name="electricity_circuits_note">Готові схеми з дротами. Торкніться схеми, щоб дізнатися, що вона робить.</string>

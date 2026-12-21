@@ -1482,6 +1482,14 @@
     <string name="electricity_circuit_sea_water_description">A pump draws salt water, the purifier makes it fresh and the barrel stores it.</string>
     <string name="electricity_circuit_sprinkler_switch_name">Sprinklers on a switch</string>
     <string name="electricity_circuit_sprinkler_switch_description">Flip the switch and the fluid switch lets the barrel’s water through to the sprinklers.</string>
+    <string name="electricity_circuit_industrial_box_to_box_name">Box to box</string>
+    <string name="electricity_circuit_industrial_box_to_box_description">A conveyor moves the ore from one box into another, up to 128 a stack every 5 seconds.</string>
+    <string name="electricity_circuit_industrial_two_furnaces_name">Feed two furnaces</string>
+    <string name="electricity_circuit_industrial_two_furnaces_description">A splitter shares each move of ore between two furnaces.</string>
+    <string name="electricity_circuit_industrial_ore_sorter_name">Ore sorter</string>
+    <string name="electricity_circuit_industrial_ore_sorter_description">One conveyor takes the ores, the other everything else, each into its own box.</string>
+    <string name="electricity_circuit_industrial_furnace_topup_name">Keep a furnace topped up</string>
+    <string name="electricity_circuit_industrial_furnace_topup_description">The conveyor stops once the furnace holds 1000 Metal Ore.</string>
     <string name="electricity_circuit_inserted">Inserted “%1$s”: %2$s, %3$s.</string>
     <string name="electricity_category_circuits">Circuits</string>
     <string name="electricity_circuits_note">Ready, wired circuits. Tap one to see what it does.</string>

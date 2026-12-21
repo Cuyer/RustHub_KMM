@@ -1147,6 +1147,14 @@
     <string name="electricity_circuit_sea_water_description">Eine Pumpe fördert Salzwasser, der Reiniger macht es trinkbar und das Fass speichert es.</string>
     <string name="electricity_circuit_sprinkler_switch_name">Sprinkler am Schalter</string>
     <string name="electricity_circuit_sprinkler_switch_description">Schalte ein, und der Flüssigkeitsschalter lässt das Wasser aus dem Fass zu den Sprinklern.</string>
+    <string name="electricity_circuit_industrial_box_to_box_name">Kiste zu Kiste</string>
+    <string name="electricity_circuit_industrial_box_to_box_description">Ein Förderband bringt das Erz von einer Kiste in die andere, bis zu 128 pro Stapel alle 5 Sekunden.</string>
+    <string name="electricity_circuit_industrial_two_furnaces_name">Zwei Öfen beliefern</string>
+    <string name="electricity_circuit_industrial_two_furnaces_description">Ein Verteiler teilt jede Erzlieferung auf zwei Öfen auf.</string>
+    <string name="electricity_circuit_industrial_ore_sorter_name">Erzsortierer</string>
+    <string name="electricity_circuit_industrial_ore_sorter_description">Ein Förderband nimmt die Erze, das andere alles andere, jeweils in eine eigene Kiste.</string>
+    <string name="electricity_circuit_industrial_furnace_topup_name">Ofen nachfüllen</string>
+    <string name="electricity_circuit_industrial_furnace_topup_description">Das Förderband stoppt, sobald der Ofen 1000 Metallerz enthält.</string>
     <string name="electricity_circuit_inserted">„%1$s“ eingefügt: %2$s, %3$s.</string>
     <string name="electricity_category_circuits">Schaltungen</string>
     <string name="electricity_circuits_note">Fertige, verkabelte Schaltungen. Tippe eine an, um zu sehen, was sie tut.</string>

@@ -1147,6 +1147,14 @@
     <string name="electricity_circuit_sea_water_description">Une pompe puise l’eau salée, le purificateur la rend douce et le tonneau la stocke.</string>
     <string name="electricity_circuit_sprinkler_switch_name">Arroseurs sur interrupteur</string>
     <string name="electricity_circuit_sprinkler_switch_description">Active l’interrupteur : le commutateur de fluide laisse passer l’eau du tonneau vers les arroseurs.</string>
+    <string name="electricity_circuit_industrial_box_to_box_name">De coffre à coffre</string>
+    <string name="electricity_circuit_industrial_box_to_box_description">Un convoyeur déplace le minerai d’un coffre à l’autre, jusqu’à 128 par pile toutes les 5 secondes.</string>
+    <string name="electricity_circuit_industrial_two_furnaces_name">Alimenter deux fours</string>
+    <string name="electricity_circuit_industrial_two_furnaces_description">Un répartiteur partage chaque envoi de minerai entre deux fours.</string>
+    <string name="electricity_circuit_industrial_ore_sorter_name">Trieur de minerai</string>
+    <string name="electricity_circuit_industrial_ore_sorter_description">Un convoyeur prend les minerais, l’autre tout le reste, chacun vers son coffre.</string>
+    <string name="electricity_circuit_industrial_furnace_topup_name">Garder un four plein</string>
+    <string name="electricity_circuit_industrial_furnace_topup_description">Le convoyeur s’arrête dès que le four contient 1000 minerais de métal.</string>
     <string name="electricity_circuit_inserted">« %1$s » inséré : %2$s, %3$s.</string>
     <string name="electricity_category_circuits">Circuits</string>
     <string name="electricity_circuits_note">Des circuits prêts et câblés. Touchez-en un pour voir ce qu’il fait.</string>

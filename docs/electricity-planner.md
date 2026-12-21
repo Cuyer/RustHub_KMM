@@ -2432,8 +2432,8 @@ changes. This section covers what it reads and how; simulation mode comes with P
 
 ### 10.12 Circuits
 
-- **What:** eleven ready, wired circuits on the palette's first tab, eight for power and
-  three for water (`ElectricityCircuits.all`, bundled data: parts, positions, settings and
+- **What:** fifteen ready, wired circuits on the palette's first tab, eight for power,
+  three for water and four industrial (§10.13) (`ElectricityCircuits.all`, bundled data: parts, positions, settings and
   wires by the catalog's English port names). A card shows up to four of its parts' icons,
   the name, one line on what it does and how many parts it has, with "N parts missing" when
   the cached catalog lacks some. While the tab is open the search matches circuit names.
@@ -2447,7 +2447,8 @@ changes. This section covers what it reads and how; simulation mode comes with P
     rightmost element, level with its topmost; an empty plan gets it at the origin;
   - new ids continue after the highest in use (`e8` after `e7`);
   - each part starts with its defaults (`ElementSettingsSpec.defaults`) plus the circuit's
-    overrides (switched on, branch amount, timer length, start level, water source);
+    overrides (switched on, branch amount, timer length, start level, water source, a
+    container's start contents, a conveyor's mode and filters);
   - a part the catalog lacks is left out with its wires, and the snackbar says how many;
     an insert that would add nothing does nothing;
   - it is one undo step, refused in simulation mode like any edit;
@@ -2471,6 +2472,10 @@ changes. This section covers what it reads and how; simulation mode comes with P
 | `farm_sprinklers` | Large Water Catcher (half full), Fluid Splitter, Sprinkler ×3 | All three spray after 10 s, with no power anywhere. | `farm sprinklers spray from the catcher` |
 | `sea_water` | Small Generator (on), Splitter, Water Pump (salt water), Powered Water Purifier, Water Barrel | After 5 min the barrel holds fresh water. | `sea water fills the barrel with fresh water` |
 | `sprinkler_switch` | Small Generator (on), Switch, Water Barrel (full), Fluid Switch, Sprinkler ×2 | Dry until the switch is flipped; both spray 3 s later. | `sprinklers wait for the switch` |
+| `industrial_box_to_box` | Small Generator (on), Large Wood Box (2000 Metal Ore), Conveyor, Large Wood Box | After 60 s at least 512 ore has moved and none is lost. | `box to box moves the ore from one box into the other` |
+| `industrial_two_furnaces` | Small Generator (on), Large Wood Box (2000 Metal Ore), Conveyor, Industrial Splitter, Furnace ×2 | After 60 s both furnaces hold the same amount of ore. | `two furnaces share each move of ore` |
+| `industrial_ore_sorter` | Small Generator (on), Splitter, Large Wood Box (Metal Ore, Sulfur Ore, Stones, Wood), Industrial Splitter, Conveyor (ores, Any), Conveyor (ores, Except), Large Wood Box ×2 | After 2 min one box holds only the ores, the other only the rest. | `the ore sorter sends ores one way and the rest the other` |
+| `industrial_furnace_topup` | Small Generator (on), Large Wood Box (5000 Metal Ore), Conveyor (Metal Ore, Max 1000 in destination), Furnace | After 5 min the furnace holds exactly 1000 ore and the box the other 4000. | `the top-up stops once the furnace holds a thousand ore` |
 
 - **If the engine contradicts a claim,** the circuit is fixed, never the test.
 - **Every circuit runs clean:** no problem at 12:00 plus 2 s, 14:00, 22:00 or 04:00
@@ -2480,6 +2485,41 @@ changes. This section covers what it reads and how; simulation mode comes with P
   radius below its output; no wire passes within a node radius plus 8 of a part it does not
   join; parts keep four node radii apart. The palette's light is the Ceiling Light, the one
   players use most.
+
+### 10.13 Industrial editor
+
+- **Palette:** the Industrial tab (between Water and Test) holds the Conveyor, the Industrial
+  Splitter and Combiner, and the four containers the storage lists describe (Wood Box, Large
+  Wood Box, Furnace, Large Furnace, §9.7); the Storage Adaptor stays hidden, because a
+  container carries its own. Containers draw no power and show no power pill. Without the
+  storage lists the tab holds the pipe parts only.
+- **Board:** industrial ports are orange hexagons; pipes are copper lines without a pill.
+  A container's value is "used/total" slots with a ring of how full it is; a conveyor's is
+  the first item it moved last run, "+N" for the others, or why it stands (no power, no
+  source, nothing matches, destination full, Max reached). A conveyor with no pipe in or
+  out is a problem (`CONVEYOR_NO_SOURCE`, `CONVEYOR_NO_DESTINATION`).
+- **Conveyor sheet** (`ConveyorSection`, `ConveyorEdits`): mode Any / All / Except, up to
+  30 filters, each an item or a category, with Max in destination, Buffer and Min in source
+  (0 to 99 999, empty means no limit). A pipe's sheet names what flows through it and its
+  conveyor (upstream first, else downstream: `pipeConveyor`), with "Change" opening it.
+- **Container sheet** (`ContainerSection`, `ContainerContents`): the slot grid, an amount
+  with 100 / One stack / Fill, and Clear. The contents are the plan's start contents: one
+  undo step each, restored by Reset in simulation. A furnace refuses what it cannot burn or
+  smelt, with a snackbar naming the item. In simulation a tap on a container shows its live
+  contents, read-only.
+- **Simulation** (`EditorSimulation`, `IndustrialRoutes`):
+  - each move sends a token with the item's icon along its pipes, through splitters and
+    combiners (`industrialRoute`), for 1.2 s of real time; at most 3 per route; none with
+    reduced motion;
+  - pipes flow while their conveyor moved something in its last run;
+  - each conveyor run is one log line with its items summed ("Conveyor · moved 128 ×
+    Metal Ore");
+  - a plan with containers gets a forecast and a verdict: a battery or water verdict first,
+    else the earliest container that empties, fills or meets a Max
+    (`industrialVerdict`).
+- **Ready-made circuits:** four industrial circuits in §10.12, inserted with their start
+  contents and filters. Without the storage lists their containers are left out, like any
+  part the catalog lacks.
 
 ---
 

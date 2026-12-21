@@ -11,9 +11,12 @@ import pl.cuyer.rusthub.presentation.features.electricity.editor.PlanEdits
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import pl.cuyer.rusthub.domain.model.electricity.IndustrialParts
+import pl.cuyer.rusthub.domain.model.electricity.ConveyorFilter
 
 class CircuitInsertTest {
 
+    /** The real catalog with the storage lists' containers, as the editor builds it. */
     private val catalog = CatalogFixtures.all
     private val rules = ElectricityRules.Default
 
@@ -48,14 +51,46 @@ class CircuitInsertTest {
     }
 
     @Test
-    fun `there are eleven circuits with unique ids`() {
+    fun `there are fifteen circuits with unique ids`() {
         assertEquals(
             listOf(
                 "night_lights", "solar_battery", "turret_defense", "hbhf_alarm", "pad_trap",
                 "button_toggle", "timer_light", "smart_lights", "farm_sprinklers", "sea_water",
-                "sprinkler_switch",
+                "sprinkler_switch", "industrial_box_to_box", "industrial_two_furnaces",
+                "industrial_ore_sorter", "industrial_furnace_topup",
             ),
             ElectricityCircuits.all.map { it.id },
+        )
+    }
+
+    @Test
+    fun `industrial circuits leave containers out without storage lists`() {
+        val circuit = ElectricityCircuits.byId("industrial_box_to_box")!!
+
+        val noLists = catalog.filterKeys { it !in IndustrialParts.containers }
+
+        val result = CircuitInsert.insert(empty(), circuit, noLists, rules)
+
+        assertEquals(2, result.partsLeftOut)
+        assertEquals(
+            listOf("electric.fuelgenerator.small", "industrial.conveyor"),
+            result.plan.elements.map { it.shortName },
+        )
+        assertEquals(1, result.wiresAdded)
+    }
+
+    @Test
+    fun `an industrial circuit's start contents and filters reach the plan`() {
+        val circuit = ElectricityCircuits.byId("industrial_furnace_topup")!!
+
+        val result = CircuitInsert.insert(empty(), circuit, catalog, rules)
+
+        val box = result.plan.elements.first { it.shortName == "box.wooden.large" }
+        val conveyor = result.plan.elements.first { it.shortName == "industrial.conveyor" }
+        assertEquals(5000, box.settings.contents.sumOf { it.amount })
+        assertEquals(
+            listOf(ConveyorFilter("metal.ore", maxInDestination = 1000)),
+            conveyor.settings.conveyor?.filters,
         )
     }
 
