@@ -73,7 +73,6 @@ import pl.cuyer.rusthub.presentation.snackbar.Duration
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
-import pl.cuyer.rusthub.presentation.snackbar.SnackbarType
 import pl.cuyer.rusthub.util.AdsEntitlementCoordinator
 import pl.cuyer.rusthub.util.AdsSessionCoordinator
 import pl.cuyer.rusthub.util.AuthLogoutLogger
@@ -504,7 +503,6 @@ class SettingsViewModel(
                     SharedRes.strings.force_wipe_reminders_permission_required
                 ),
                 duration = Duration.LONG,
-                type = SnackbarType.LongText,
             )
         )
     }
@@ -523,7 +521,6 @@ class SettingsViewModel(
                     permissionsController.openAppSettings()
                 },
                 duration = Duration.LONG,
-                type = SnackbarType.LongText,
             )
         )
     }

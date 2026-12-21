@@ -10,7 +10,6 @@ data class SnackbarEvent(
     val message: String,
     val action: SnackbarAction? = null,
     val duration: Duration = Duration.SHORT,
-    val type: SnackbarType = SnackbarType.Default,
 )
 
 @Immutable
@@ -24,12 +23,6 @@ enum class Duration {
     SHORT,
     LONG,
     INDEFINITE
-}
-
-@Immutable
-enum class SnackbarType {
-    Default,
-    LongText
 }
 
 object SnackbarController {

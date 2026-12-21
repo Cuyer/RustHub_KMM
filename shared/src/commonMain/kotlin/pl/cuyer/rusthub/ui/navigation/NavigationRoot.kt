@@ -17,7 +17,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -75,6 +74,7 @@ import pl.cuyer.rusthub.presentation.features.ads.AdPlacementViewModel
 import pl.cuyer.rusthub.ui.util.rememberPlatformActivity
 import pl.cuyer.rusthub.util.ElectricityInterstitialController
 import pl.cuyer.rusthub.util.FarmingInterstitialController
+import pl.cuyer.rusthub.ui.designsystem.AppSnackbar
 import pl.cuyer.rusthub.ui.designsystem.LocalSharedTransitionScope
 import pl.cuyer.rusthub.ui.navigation.BottomNavKey
 import pl.cuyer.rusthub.ui.navigation.NavigationState
@@ -111,7 +111,6 @@ import pl.cuyer.rusthub.presentation.navigation.UpgradeAccount
 import pl.cuyer.rusthub.presentation.navigation.toAnalyticsScreenName
 import pl.cuyer.rusthub.presentation.snackbar.Duration
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
-import pl.cuyer.rusthub.presentation.snackbar.SnackbarType
 import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.AuthLogoutLogger
 
@@ -130,7 +129,6 @@ fun NavigationRoot(
     onEnterAuthenticatedShell: () -> Unit = {},
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
-    var snackbarType by remember { mutableStateOf(SnackbarType.Default) }
     val keyboardController by rememberUpdatedState(LocalSoftwareKeyboardController.current)
     // Remembered: Navigator has no equals, so a fresh instance per recomposition would fail
     // the skip comparison of everything it is passed to (AppScaffold, the bottom bar lambdas).
@@ -303,7 +301,6 @@ fun NavigationRoot(
     LaunchedEffect(snackbarHostState) {
         SnackbarController.events.collectLatest { event ->
             keyboardController?.hide()
-            snackbarType = event.type
             snackbarHostState.currentSnackbarData?.dismiss()
             val result = snackbarHostState.showSnackbar(
                 message = event.message,
@@ -465,7 +462,6 @@ fun NavigationRoot(
                 content = {
                     AppScaffold(
                         snackbarHostState = snackbarHostState,
-                        snackbarType = snackbarType,
                         navigationState = navigationState,
                         entryDecorators = entryDecorators,
                         navigator = navigator,
@@ -479,7 +475,6 @@ fun NavigationRoot(
         } else {
             AppScaffold(
                 snackbarHostState = snackbarHostState,
-                snackbarType = snackbarType,
                 navigationState = navigationState,
                 entryDecorators = entryDecorators,
                 navigator = navigator,
@@ -495,7 +490,6 @@ fun NavigationRoot(
 @Composable
 private fun AppScaffold(
     snackbarHostState: SnackbarHostState,
-    snackbarType: SnackbarType,
     navigationState: NavigationState,
     entryDecorators: NavEntryDecorators,
     navigator: Navigator,
@@ -599,24 +593,7 @@ private fun AppScaffold(
                             if (hasBottomNav) NoWindowInsets else WindowInsets.navigationBars
                         )
                         .align(Alignment.BottomCenter),
-                    snackbar = { snackbarData ->
-                        // A snackbar has to read as a layer above the page, and
-                        // its action has to read as a control. surfaceContainerLow
-                        // is a page surface: against the sand background it barely
-                        // separated, and the action inherited inversePrimary - a
-                        // colour meant for an inverted surface - which measured
-                        // 1.40:1 on it, far under the 4.5:1 floor and effectively
-                        // invisible. The inverse trio is the pairing Material
-                        // designs for this: 12.61:1 for the label and 8.89:1 for
-                        // the action, and a dark bar that clearly floats.
-                        Snackbar(
-                            actionOnNewLine = snackbarType == SnackbarType.LongText,
-                            snackbarData = snackbarData,
-                            containerColor = MaterialTheme.colorScheme.inverseSurface,
-                            contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-                            actionColor = MaterialTheme.colorScheme.inversePrimary,
-                        )
-                    }
+                    snackbar = { snackbarData -> AppSnackbar(snackbarData) },
                 )
             }
             if (hasBottomNav) {
