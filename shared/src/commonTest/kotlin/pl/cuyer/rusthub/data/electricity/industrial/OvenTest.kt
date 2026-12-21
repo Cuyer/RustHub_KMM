@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.data.electricity.industrial
 
+import pl.cuyer.rusthub.data.electricity.CatalogFixtures.electricBatteryRechargableSmall
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures.electricFurnaceContainer as electricFurnace
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures.furnace
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures.genericSource
@@ -18,6 +19,15 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import pl.cuyer.rusthub.data.electricity.CatalogFixtures.electricSplitter
+import pl.cuyer.rusthub.data.electricity.engine.ForecastRunner
+import pl.cuyer.rusthub.domain.model.electricity.OvenOut
+import pl.cuyer.rusthub.domain.model.electricity.PlayerAction
+import kotlin.test.assertNull
+import pl.cuyer.rusthub.data.electricity.CatalogFixtures.electricalBranch
+import pl.cuyer.rusthub.data.electricity.CatalogFixtures.electricSwitch
+import pl.cuyer.rusthub.data.electricity.engine.ProblemFinder
+import pl.cuyer.rusthub.domain.model.electricity.PlanProblemType
 
 /** BaseOven.Cook as the game runs it (doc §11.9). */
 class OvenTest {
@@ -148,6 +158,150 @@ class OvenTest {
 
         assertTrue(sim.adaptor().ovenOn)
         assertTrue(sim.held("sulfur") > 0)
+    }
+
+    @Test
+    fun `a battery drains for the electric furnace it powers, and never for a box`() {
+        fun battery(part: ElectricityComponent) = simOf(
+            PlanBuilder().apply {
+                add(
+                    electricBatteryRechargableSmall,
+                    "b",
+                    ElementSettings(startLevelPercent = 100),
+                )
+                add(part, "f", ElementSettings(contents = listOf(SlotStack(0, "metal.ore", 100))))
+                wire("b", "Power Output", "f", "Power In")
+            }.build(),
+        )
+        val furnace = battery(electricFurnace)
+        val box = battery(woodBox)
+
+        furnace.advanceSeconds(600.0)
+        box.advanceSeconds(600.0)
+
+        assertTrue(furnace.held("metal.fragments") > 0)
+        val drained = furnace.snapshot().elements.getValue("b").levelPercent!!
+        val kept = box.snapshot().elements.getValue("b").levelPercent!!
+        assertTrue(drained < kept, "furnace $drained box $kept")
+        assertEquals(100, kept)
+    }
+
+    @Test
+    fun `a burning furnace reads on, and off once it goes out`() {
+        val sim = oven(listOf(SlotStack(0, "wood", 3), SlotStack(1, "sulfur.ore", 100)))
+
+        sim.advanceSeconds(4.0)
+        assertTrue(sim.snapshot().elements.getValue("f").on)
+
+        sim.advanceSeconds(56.0)
+        assertFalse(sim.snapshot().elements.getValue("f").on)
+    }
+
+    @Test
+    fun `a full electric furnace pauses, keeps its ore and goes on when a stack leaves`() {
+        val charcoal = (2..4).map { SlotStack(it, "charcoal", 1000) }
+        val sim = simOf(
+            PlanBuilder().apply {
+                add(genericSource, "s")
+                add(electricSplitter, "sp")
+                add(
+                    electricFurnace,
+                    "f",
+                    ElementSettings(contents = listOf(SlotStack(0, "metal.ore", 100)) + charcoal),
+                )
+                add(industrialConveyor, "cv", ElementSettings(switchedOn = false))
+                add(woodBox, "b")
+                wire("s", "Power Out A", "sp", "Power In")
+                wire("sp", "Power Out 1", "f", "Power In")
+                wire("sp", "Power Out 2", "cv", "Power In")
+                wire("f", "Industrial Out", "cv", "Industrial Input")
+                wire("cv", "Industrial Output", "b", "Industrial In")
+            }.build(),
+        )
+
+        sim.advanceSeconds(60.0)
+        // The first fragment found no room and is lost, as the game drops it; then it waits.
+        assertEquals(99, sim.held("metal.ore"))
+        assertTrue(sim.adaptor().ovenOn)
+        assertFalse(sim.takeEvents().any { it.type == SimulationEventType.OVEN_FULL })
+
+        sim.act(PlayerAction.Toggle("cv"))
+        sim.advanceSeconds(60.0)
+        val box = (sim.entity("b") as IndustrialStorageAdaptor).container
+        assertTrue(sim.held("metal.fragments") + box.totalAmount("metal.fragments", 0 until 18) > 0)
+    }
+
+    @Test
+    fun `a working furnace is never logged full, and the forecast says when its wood runs out`() {
+        val sim = oven(
+            listOf(
+                SlotStack(0, "wood", 30),
+                SlotStack(1, "metal.ore", 100),
+                SlotStack(2, "sulfur.ore", 100),
+                SlotStack(3, "charcoal", 1),
+                SlotStack(4, "metal.fragments", 1),
+            ),
+        )
+
+        val forecast = ForecastRunner.forecast(sim)
+        sim.advanceSeconds(120.0)
+
+        assertFalse(sim.takeEvents().any { it.type == SimulationEventType.FULL })
+        val furnace = forecast.storages.single { it.elementId == "f" }
+        // 30 wood burn for 60 s; the next cook, half a second on, finds none.
+        assertEquals(OvenOut(60.5, full = false), furnace.wentOut)
+        assertNull(furnace.fullAtSeconds)
+    }
+
+    @Test
+    fun `an electric furnace on 2 rW stays cold`() {
+        val sim = simOf(
+            PlanBuilder().apply {
+                add(genericSource, "s")
+                add(electricalBranch, "br", ElementSettings(branchAmount = 2))
+                add(
+                    electricFurnace,
+                    "f",
+                    ElementSettings(contents = listOf(SlotStack(0, "metal.ore", 100))),
+                )
+                wire("s", "Power Out A", "br", "Power In")
+                wire("br", "Branch Out", "f", "Power In")
+            }.build(),
+        )
+
+        sim.advanceSeconds(60.0)
+
+        assertEquals(100, sim.held("metal.ore"))
+        assertFalse(sim.adaptor().ovenOn)
+        assertTrue(ProblemFinder.find(sim).any { it.type == PlanProblemType.UNDERPOWERED })
+    }
+
+    @Test
+    fun `an electric furnace stops with its power and starts again with it`() {
+        val sim = simOf(
+            PlanBuilder().apply {
+                add(genericSource, "s")
+                add(electricSwitch, "sw", ElementSettings(switchedOn = true))
+                add(
+                    electricFurnace,
+                    "f",
+                    ElementSettings(contents = listOf(SlotStack(0, "metal.ore", 100))),
+                )
+                wire("s", "Power Out A", "sw", "Power In")
+                wire("sw", "Power Out", "f", "Power In")
+            }.build(),
+        )
+
+        sim.advanceSeconds(30.0)
+        assertTrue(sim.adaptor().ovenOn)
+        sim.act(PlayerAction.Toggle("sw"))
+        sim.advanceSeconds(30.0)
+        assertFalse(sim.adaptor().ovenOn)
+        val cold = sim.held("metal.ore")
+        sim.act(PlayerAction.Toggle("sw"))
+        sim.advanceSeconds(30.0)
+        assertTrue(sim.adaptor().ovenOn)
+        assertTrue(sim.held("metal.ore") < cold)
     }
 
     @Test

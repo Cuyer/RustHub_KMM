@@ -343,6 +343,9 @@ open class IoEntity(val spec: EntitySpec) {
 
     open fun levelPercent(): Int? = null
 
+    /** Whether reaching 100 % is news: a furnace's slots are in use while it works (§11.9). */
+    open val logsFull: Boolean get() = true
+
     open fun stored(): Int? = null
 
     /** Water made (+) or used (−) now, in ml per game-second; zero for power parts. */

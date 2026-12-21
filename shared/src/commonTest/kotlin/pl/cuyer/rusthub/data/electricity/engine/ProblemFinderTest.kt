@@ -32,9 +32,26 @@ import pl.cuyer.rusthub.domain.model.electricity.SlotStack
 import pl.cuyer.rusthub.domain.model.electricity.PlanProblemType.CONVEYOR_NO_SOURCE
 import pl.cuyer.rusthub.domain.model.electricity.PlanProblemType.CONVEYOR_NO_DESTINATION
 import kotlin.test.assertTrue
+import pl.cuyer.rusthub.data.electricity.CatalogFixtures
+import pl.cuyer.rusthub.domain.model.electricity.PlanProblemType
 
 /** Doc §3.11. */
 class ProblemFinderTest {
+
+    @Test
+    fun `an electric furnace needs its power, a box does not`() {
+        val sim = simOf(
+            PlanBuilder().apply {
+                add(CatalogFixtures.electricFurnaceContainer, "f")
+                add(CatalogFixtures.woodBox, "b")
+            }.build(),
+        )
+
+        assertEquals(
+            listOf(PlanProblem(PlanProblemType.INPUT_UNCONNECTED, elementId = "f")),
+            ProblemFinder.find(sim),
+        )
+    }
 
     @Test
     fun `a conveyor without a source or a destination is a problem`() {

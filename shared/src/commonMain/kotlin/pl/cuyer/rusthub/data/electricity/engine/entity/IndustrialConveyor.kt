@@ -357,6 +357,7 @@ class IndustrialConveyor(spec: EntitySpec) : IoEntity(spec) {
             return 0
         }
         source.remove(pass.slot, inserted)
+        from.onItemsRemoved()
         target.onItemsReceived()
         if (filter != null) {
             deductBufferRemaining(filter, inserted)

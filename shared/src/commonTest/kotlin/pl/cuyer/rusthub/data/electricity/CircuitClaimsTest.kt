@@ -57,6 +57,11 @@ class CircuitClaimsTest {
         assertTrue(sim.held(output, "charcoal") > 0, "charcoal")
         assertEquals(setOf("metal.fragments", "sulfur", "charcoal"), sim.items(output))
         assertTrue(sim.held(ore, "metal.ore") < 1000, "ore left the box")
+        // The box holds enough wood to keep both furnaces lit for the first hour.
+        sim.advanceSeconds(3300.0)
+        for (furnace in listOf(ids[5], ids[6])) {
+            assertTrue((sim.entity(furnace) as IndustrialStorageAdaptor).ovenOn, furnace)
+        }
     }
 
     @Test

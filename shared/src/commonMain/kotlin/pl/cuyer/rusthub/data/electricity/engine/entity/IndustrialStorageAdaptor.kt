@@ -14,6 +14,7 @@ import pl.cuyer.rusthub.data.electricity.engine.industrial.ovenSlotsFor
 import pl.cuyer.rusthub.data.electricity.engine.industrial.Oven
 import pl.cuyer.rusthub.data.electricity.engine.industrial.OvenStop
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType
+import pl.cuyer.rusthub.domain.model.electricity.IoKind
 
 /** The container node (doc §11.2): IndustrialStorageAdaptor over the container it sits on. */
 class IndustrialStorageAdaptor(spec: EntitySpec) : IoEntity(spec) {
@@ -50,9 +51,16 @@ class IndustrialStorageAdaptor(spec: EntitySpec) : IoEntity(spec) {
     private val oven = Oven.forContainer(kind, container, spec.rules)
     private val electric = kind == ContainerRules.ELECTRIC_FURNACE
 
-    /** `IsOn`: the furnace is cooking. */
-    var ovenOn: Boolean = false
-        private set
+    /** `IsOn`: the furnace is cooking. The base state, so readings and copies carry it. */
+    val ovenOn: Boolean get() = isOn
+
+    /** An electric furnace that ran out of room waits for a stack to leave (`PauseCooking`). */
+    private var paused = false
+
+    /** Moving items needs no power (§11.2); an electric furnace smelts only on its 3 rW. */
+    val needsPower: Boolean get() = electric
+
+    override val logsFull: Boolean get() = oven == null
 
     /** A wood furnace that went out on its own: it needs a player to light it again. */
     private var wentOut = false
@@ -83,20 +91,38 @@ class IndustrialStorageAdaptor(spec: EntitySpec) : IoEntity(spec) {
         if (hasPower && !ovenOn) startCooking() else if (!hasPower && ovenOn) stopCooking(null)
     }
 
+    /**
+     * `ElectricFurnaceIO` is an Electric part, so its draw drains a battery like any
+     * consumer's; a box's adaptor is Industrial and never does.
+     */
+    override fun shouldDrainBattery(battery: IoEntity): Boolean =
+        if (electric) battery.ioType == IoKind.ELECTRIC else super.shouldDrainBattery(battery)
+
     override fun onInvoke(method: String) {
         if (method != COOK) return super.onInvoke(method)
-        val stop = oven?.cook(Oven.COOK_INTERVAL, canRunWithNoFuel = electric && hasPower)
-        if (stop != null) stopCooking(stop)
+        if (paused) return
+        val stop = oven?.cook(Oven.COOK_INTERVAL, canRunWithNoFuel = electric && hasPower) ?: return
+        if (electric && stop == OvenStop.FULL) {
+            paused = true
+            host.emit(this, SimulationEventType.FULL, null, null)
+        } else {
+            stopCooking(stop)
+        }
+    }
+
+    /** `OnItemAddedOrRemoved`: a stack that left makes room, and a paused furnace goes on. */
+    fun onItemsRemoved() {
+        paused = false
     }
 
     private fun startCooking() {
-        ovenOn = true
+        isOn = true
         host.invokeRepeating(this, COOK, Oven.COOK_INTERVAL, Oven.COOK_INTERVAL)
     }
 
     /** `StopCooking`: a wood furnace that went out stays out until a player lights it again. */
     private fun stopCooking(reason: OvenStop?) {
-        ovenOn = false
+        isOn = false
         if (reason != null) wentOut = true
         host.cancelInvoke(this, COOK)
         when (reason) {
@@ -131,7 +157,7 @@ class IndustrialStorageAdaptor(spec: EntitySpec) : IoEntity(spec) {
         super.copyStateFrom(source, parts)
         val twin = source as IndustrialStorageAdaptor
         container.copyFrom(twin.container)
-        ovenOn = twin.ovenOn
+        paused = twin.paused
         wentOut = twin.wentOut
         twin.oven?.let { oven?.copyFrom(it) }
     }

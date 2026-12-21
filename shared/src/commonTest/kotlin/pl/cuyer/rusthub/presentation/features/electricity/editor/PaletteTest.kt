@@ -120,6 +120,18 @@ class PaletteTest {
     }
 
     @Test
+    fun `without the storage lists the electric furnace stays a plain power part`() {
+        val io = CatalogFixtures.all.values
+            .filterNot { it.shortName in IndustrialParts.containers } +
+            CatalogFixtures.electricFurnace
+
+        val furnace = buildPalette(io).single { it.shortName == "electric.furnace" }
+
+        assertEquals(PaletteCategory.CONSUMERS, furnace.category)
+        assertEquals(3, furnace.powerDraw)
+    }
+
+    @Test
     fun `needs power means an electric input and a consumption above zero`() {
         assertTrue(entry("ceilinglight").needsPower)
         assertTrue(entry("waterpump").needsPower)

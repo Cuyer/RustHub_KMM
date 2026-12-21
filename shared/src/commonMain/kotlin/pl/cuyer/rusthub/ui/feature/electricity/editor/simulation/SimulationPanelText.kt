@@ -58,7 +58,8 @@ fun capsuleSummary(
     verdict = when {
         verdict == null || verdictHour == null -> null
         verdict is ForecastVerdict.RunsOut -> ShortVerdict.RunsOut(formatClock(verdictHour))
-        verdict is ForecastVerdict.Fills || verdict is ForecastVerdict.LimitReached ->
+        verdict is ForecastVerdict.Fills || verdict is ForecastVerdict.LimitReached ||
+            verdict is ForecastVerdict.GoesOut ->
             ShortVerdict.At(formatClock(verdictHour))
         else -> ShortVerdict.Lasts
     },

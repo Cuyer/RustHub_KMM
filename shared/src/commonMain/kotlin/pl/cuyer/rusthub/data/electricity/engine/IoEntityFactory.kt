@@ -44,6 +44,7 @@ import pl.cuyer.rusthub.data.electricity.engine.entity.WaterPurifier
 import pl.cuyer.rusthub.data.electricity.engine.entity.XORSwitch
 import pl.cuyer.rusthub.domain.model.electricity.IoKind
 import pl.cuyer.rusthub.domain.model.electricity.IndustrialParts
+import pl.cuyer.rusthub.domain.model.electricity.ContainerRules
 
 /** Builds the entity for a catalog item: its own class, else a generic one (§3.7). */
 object IoEntityFactory {
@@ -121,10 +122,13 @@ object IoEntityFactory {
      */
     fun create(spec: EntitySpec): IoEntity? {
         classes[spec.component.shortName]?.let { return it(spec) }
-        // §11.2: a container builds only when the storage lists know it.
-        if (spec.component.shortName in IndustrialParts.containers) {
+        // §11.2: a container builds only when the storage lists know it. An electric furnace
+        // without them is the plain 3 rW part it was before the planner modelled containers.
+        val container = IndustrialParts.containers[spec.component.shortName]
+        if (container != null) {
             val known = spec.component.shortName in spec.storage.containers
-            return if (known) IndustrialStorageAdaptor(spec) else null
+            if (known) return IndustrialStorageAdaptor(spec)
+            if (container != ContainerRules.ELECTRIC_FURNACE) return null
         }
         if (spec.component.kinds != setOf(IoKind.ELECTRIC)) return null
         return if ((spec.component.generation ?: 0) > 0) GenericSource(spec) else IoEntity(spec)

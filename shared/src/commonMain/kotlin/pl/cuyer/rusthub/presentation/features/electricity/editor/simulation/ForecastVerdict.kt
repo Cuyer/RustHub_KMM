@@ -38,6 +38,16 @@ sealed interface ForecastVerdict {
         override val atSeconds: Double,
     ) : ForecastVerdict
 
+    /** A wood furnace goes out at [atSeconds], out of wood or [full] (doc §11.9). */
+    @Immutable
+    data class GoesOut(
+        override val elementId: String,
+        override val atSeconds: Double,
+        val full: Boolean,
+    ) : ForecastVerdict {
+        override val kind: StoreKind get() = StoreKind.CONTAINER
+    }
+
     /**
      * [conveyorId]'s filter [filterIndex] first stops at its Max in destination [elementId] at
      * [atSeconds].
@@ -133,6 +143,14 @@ fun storeKinds(
  * when the forecast sees none.
  */
 fun industrialVerdict(forecast: ForecastResult, containers: Set<String>): ForecastVerdict? {
+    val out = forecast.storages
+        .filter { it.elementId in containers }
+        .mapNotNull { store ->
+            store.wentOut?.let { ForecastVerdict.GoesOut(store.elementId, it.atSeconds, it.full) }
+        }
+        .minByOrNull { it.atSeconds }
+    // A furnace that goes out stops its line, whatever box empties before it.
+    if (out != null) return out
     val candidates = buildList<ForecastVerdict> {
         forecast.storages.filter { it.elementId in containers }.forEach { store ->
             store.emptyAtSeconds?.let {
