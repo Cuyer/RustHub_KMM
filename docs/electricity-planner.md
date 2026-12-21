@@ -2472,10 +2472,10 @@ changes. This section covers what it reads and how; simulation mode comes with P
 | `farm_sprinklers` | Large Water Catcher (half full), Fluid Splitter, Sprinkler ×3 | All three spray after 10 s, with no power anywhere. | `farm sprinklers spray from the catcher` |
 | `sea_water` | Small Generator (on), Splitter, Water Pump (salt water), Powered Water Purifier, Water Barrel | After 5 min the barrel holds fresh water. | `sea water fills the barrel with fresh water` |
 | `sprinkler_switch` | Small Generator (on), Switch, Water Barrel (full), Fluid Switch, Sprinkler ×2 | Dry until the switch is flipped; both spray 3 s later. | `sprinklers wait for the switch` |
-| `industrial_box_to_box` | Small Generator (on), Large Wood Box (2000 Metal Ore), Conveyor, Large Wood Box | After 60 s at least 512 ore has moved and none is lost. | `box to box moves the ore from one box into the other` |
-| `industrial_two_furnaces` | Small Generator (on), Large Wood Box (2000 Metal Ore), Conveyor, Industrial Splitter, Furnace ×2 | After 60 s both furnaces hold the same amount of ore. | `two furnaces share each move of ore` |
-| `industrial_ore_sorter` | Small Generator (on), Splitter, Large Wood Box (Metal Ore, Sulfur Ore, Stones, Wood), Industrial Splitter, Conveyor (ores, Any), Conveyor (ores, Except), Large Wood Box ×2 | After 2 min one box holds only the ores, the other only the rest. | `the ore sorter sends ores one way and the rest the other` |
-| `industrial_furnace_topup` | Small Generator (on), Large Wood Box (5000 Metal Ore), Conveyor (Metal Ore, Max 1000 in destination), Furnace | After 5 min the furnace holds exactly 1000 ore and the box the other 4000. | `the top-up stops once the furnace holds a thousand ore` |
+| `smelt_furnaces` | Large Wood Box (Metal Ore, Sulfur Ore, 2000 Wood), Small Generator (on), Splitter ×2, Conveyor ×2, Industrial Splitter, Furnace ×2 (lit), Industrial Combiner, Large Wood Box | After 5 min the output box holds only Metal Fragments, Sulfur and Charcoal, and ore has left the ore box. | `smelting furnaces fill the output box with what they make` |
+| `smelt_electric` | Large Wood Box (Metal Ore, Sulfur Ore), Small Generator (on), Splitter ×2, Conveyor ×2, Industrial Splitter, Electric Furnace ×2, Industrial Combiner, Large Wood Box | After 5 min the output box holds Metal Fragments and Sulfur, and no charcoal: no wood burns. | `electric furnaces smelt with no wood` |
+| `smelt_sorted` | Large Wood Box (Metal Ore, Sulfur Ore, 2000 Wood), Small Generator (on), Splitter, Conveyor ×3 (Metal Fragments, Any and Except), Large Furnace (lit), Industrial Splitter, Large Wood Box ×2 | After 5 min one box holds only Metal Fragments, the other Sulfur and Charcoal. | `sorted smelting puts fragments in one box and the rest in the other` |
+| `loot_sorter` | Large Wood Box (a run's loot), Small Generator (on), Splitter, Industrial Splitter, Conveyor ×3 (Resources, Component, Weapon), Large Wood Box ×3 | After 60 s each box holds only its category; the ammunition nothing sorts stays in the loot box. | `the loot sorter sends each category to its box and keeps the rest` |
 
 - **If the engine contradicts a claim,** the circuit is fixed, never the test.
 - **Every circuit runs clean:** no problem at 12:00 plus 2 s, 14:00, 22:00 or 04:00
@@ -2527,6 +2527,10 @@ changes. This section covers what it reads and how; simulation mode comes with P
   - a plan with containers gets a forecast and a verdict (`planVerdict`): a battery or water
     store that runs out first, then the earliest container that empties, fills or meets a
     Max, then the store that lasts.
+- **Furnaces** (§11.9): a wood furnace offers Lit, on by default: its player lights it as soon
+  as it first has wood, and once it runs out of wood or room it goes out and stays out, as in
+  the game, which the log says. An electric furnace (Electric and Industrial Electric
+  Furnace) smelts while its Power In has 3 rW, with no wood; the palette shows its draw.
 - **Ready-made circuits:** four industrial circuits in §10.12, inserted with their start
   contents and filters. Without the storage lists their containers are left out, like any
   part the catalog lacks.
@@ -3069,3 +3073,49 @@ never in the count alone.
   B never stops, so b2 keeps filling.
 - **The other reading:** if A's Passthrough reads 0 once a press ends, and B stops, the
   conveyor's `ioType` is Electric, not Industrial: §11.2, §11.4 and their rows flip.
+
+#### 11.8.9 Smelting rates
+
+- **Build:** a Furnace with 100 Wood and 100 Metal Ore, lit; a Large Furnace with the same; an
+  Electric Furnace with 100 Metal Ore on a Small Generator.
+- **After 100 s:** the Furnace 10 Metal Fragments and 50 Wood left; the Large Furnace 50
+  Fragments and 50 Wood; the Electric Furnace 10 Fragments. Sulfur Ore twice as fast as Metal
+  Ore, High Quality Metal Ore half as fast. About 3 Charcoal for every 4 Wood burnt.
+- **Two stacks:** 100 + 100 Metal Ore in a Furnace make 10 Fragments in 100 s together, not 20.
+- **The other readings:** different counts are the rule values of §11.9 (smelt speeds, cook
+  times), which the decompiled code does not carry; change those rows, not the engine.
+
+### 11.9 Smelting: `BaseOven`
+
+A port of `BaseOven.Cook`, `IncreaseCookTime`, `ConsumeFuel` and `ItemModCookable.CycleCooking`
+(`data/electricity/engine/industrial/Oven.kt`), run every 0.5 s of game time while the oven is on
+(`BaseOven.UpdateRate`, the work queue).
+
+- **Speed:** each call adds `0.5 × smeltSpeed` of cook time, shared by every stack in the input
+  slots (`amount / cookingCount`): two stacks cook no faster together than one. A stack's spent
+  time turns into whole units (`1 + floor(over / cookTime)`), the rest carries over.
+- **Products:** a unit becomes `amountOfBecome` of its product, which tops up the oldest stack
+  of it in the output slots, else takes a free output slot. With no room the oven is full: it
+  goes out (`OvenFull`) and the product is lost, as the game drops it (`OVEN_FULL`).
+- **Fuel:** the first wood burns `1000 / 200 = 5` of its 10 fuel a second: a wood every 2 s.
+  A burnt wood leaves charcoal with chance 0.75; the planner carries the fraction instead of
+  rolling, so a run is the same every time (so do fractional products). Out of wood, the oven
+  goes out (`OUT_OF_FUEL`).
+- **Lighting:** a wood furnace lights when the plan has it lit and it first has wood, at the
+  start or when a conveyor brings some; once it went out it stays out until Reset. An electric
+  furnace (`ElectricFurnaceIO`) starts when its input reaches 3 rW and stops when it drops.
+- **Slots** (§11.1): Furnace fuel 1, input 2, output 3; Large Furnace 2, 5, 10; Electric
+  Furnace no fuel, input 2, output 3 (`IndustrialSlotMode.ElectricFurnace`: in 0–1, out 2–4).
+
+| Rule | Value | Source | Confidence |
+|---|---|---|---|
+| `furnace.smeltSpeed` | 1 | Rust wiki furnace table: Metal Fragments 6 a minute | medium |
+| `furnace.large.smeltSpeed` | 5 | Rust wiki: a small furnace uses about 5× the wood of a large one | low |
+| `electric.furnace.smeltSpeed` | 1 | assumed equal to the small furnace | low |
+| `metal.ore.cookTime` | 10 s | wiki: 5 Wood (10 s) per fragment | medium |
+| `sulfur.ore.cookTime` | 5 s | wiki: 2.5 Wood per sulfur | medium |
+| `hq.metal.ore.cookTime` | 20 s | wiki: 10 Wood per High Quality Metal | medium |
+| `wood.fuelAmount` | 10 | wiki: a wood every 2 s at 1000° | medium |
+| `wood.charcoalShare` | 0.75 | wiki: charcoal is three quarters of the wood burnt | medium |
+
+§11.8.9 settles them in game.

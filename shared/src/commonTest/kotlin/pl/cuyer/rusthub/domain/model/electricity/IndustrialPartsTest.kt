@@ -58,7 +58,9 @@ class IndustrialPartsTest {
         val parts = IndustrialParts.containerComponents(storage, catalog)
 
         assertEquals(
-            listOf("box.wooden", "box.wooden.large", "furnace", "furnace.large", "electric.furnace"),
+            listOf(
+                "box.wooden", "box.wooden.large", "furnace", "furnace.large", "electric.furnace",
+            ),
             parts.map { it.shortName },
         )
     }

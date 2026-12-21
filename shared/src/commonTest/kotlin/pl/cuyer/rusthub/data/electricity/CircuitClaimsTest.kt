@@ -25,43 +25,8 @@ class CircuitClaimsTest {
         (entity(id) as IndustrialStorageAdaptor).container
             .let { it.totalAmount(item, 0 until it.capacity) }
 
-    @Test
-    fun `box to box moves the ore from one box into the other`() {
-        val (sim, ids) = build("industrial_box_to_box")
-        sim.advanceSeconds(60.0)
-        val moved = sim.held(ids[3], "metal.ore")
-        assertTrue(moved >= 512, "moved $moved")
-        assertEquals(2000, moved + sim.held(ids[1], "metal.ore"))
-    }
-
-    @Test
-    fun `two furnaces share each move of ore`() {
-        val (sim, ids) = build("industrial_two_furnaces")
-        sim.advanceSeconds(60.0)
-        val first = sim.held(ids[4], "metal.ore")
-        assertTrue(first > 0)
-        assertEquals(first, sim.held(ids[5], "metal.ore"))
-    }
-
-    @Test
-    fun `the ore sorter sends ores one way and the rest the other`() {
-        val (sim, ids) = build("industrial_ore_sorter")
-        sim.advanceSeconds(120.0)
-        val ores = ids[6]
-        val rest = ids[7]
-        assertTrue(sim.held(ores, "metal.ore") > 0 && sim.held(ores, "sulfur.ore") > 0)
-        assertEquals(0, sim.held(ores, "stones") + sim.held(ores, "wood"))
-        assertTrue(sim.held(rest, "stones") > 0 && sim.held(rest, "wood") > 0)
-        assertEquals(0, sim.held(rest, "metal.ore") + sim.held(rest, "sulfur.ore"))
-    }
-
-    @Test
-    fun `the top-up stops once the furnace holds a thousand ore`() {
-        val (sim, ids) = build("industrial_furnace_topup")
-        sim.advanceSeconds(300.0)
-        assertEquals(1000, sim.held(ids[3], "metal.ore"))
-        assertEquals(4000, sim.held(ids[1], "metal.ore"))
-    }
+    private fun Simulation.items(id: String): Set<String> =
+        (entity(id) as IndustrialStorageAdaptor).container.stacks().mapTo(HashSet()) { it.item }
 
     private fun build(id: String): Pair<Simulation, List<String>> {
         val plan = ElectricityPlan(id = "p", name = "p", createdAtMs = 0, updatedAtMs = 0)
@@ -79,6 +44,48 @@ class CircuitClaimsTest {
         advanceSeconds(clock.gameSecondsAfterHours(hour - 12.0) - gameSeconds)
 
     private fun Simulation.powered(id: String) = entity(id)!!.hasPower
+
+
+    @Test
+    fun `smelting furnaces fill the output box with what they make`() {
+        val (sim, ids) = build("smelt_furnaces")
+        val ore = ids[0]
+        val output = ids[10]
+        sim.advanceSeconds(300.0)
+        assertTrue(sim.held(output, "metal.fragments") > 0, "fragments")
+        assertTrue(sim.held(output, "sulfur") > 0, "sulfur")
+        assertTrue(sim.held(output, "charcoal") > 0, "charcoal")
+        assertEquals(setOf("metal.fragments", "sulfur", "charcoal"), sim.items(output))
+        assertTrue(sim.held(ore, "metal.ore") < 1000, "ore left the box")
+    }
+
+    @Test
+    fun `electric furnaces smelt with no wood`() {
+        val (sim, ids) = build("smelt_electric")
+        val output = ids[10]
+        sim.advanceSeconds(300.0)
+        assertTrue(sim.held(output, "metal.fragments") > 0, "fragments")
+        assertTrue(sim.held(output, "sulfur") > 0, "sulfur")
+        assertEquals(setOf("metal.fragments", "sulfur"), sim.items(output))
+    }
+
+    @Test
+    fun `sorted smelting puts fragments in one box and the rest in the other`() {
+        val (sim, ids) = build("smelt_sorted")
+        sim.advanceSeconds(300.0)
+        assertEquals(setOf("metal.fragments"), sim.items(ids[8]))
+        assertEquals(setOf("sulfur", "charcoal"), sim.items(ids[9]))
+    }
+
+    @Test
+    fun `the loot sorter sends each category to its box and keeps the rest`() {
+        val (sim, ids) = build("loot_sorter")
+        sim.advanceSeconds(60.0)
+        assertEquals(setOf("metal.fragments", "stones"), sim.items(ids[7]))
+        assertEquals(setOf("gears", "techparts"), sim.items(ids[8]))
+        assertEquals(setOf("rifle.ak"), sim.items(ids[9]))
+        assertEquals(setOf("ammo.rifle"), sim.items(ids[0]))
+    }
 
     @Test
     fun `night lights stay off by day and come on after dark`() {

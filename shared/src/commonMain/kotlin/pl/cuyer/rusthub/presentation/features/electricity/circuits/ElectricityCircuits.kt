@@ -28,14 +28,14 @@ import pl.cuyer.rusthub.domain.model.electricity.SlotStack
 import pl.cuyer.rusthub.domain.model.electricity.ConveyorSettings
 import pl.cuyer.rusthub.domain.model.electricity.ConveyorFilter
 import pl.cuyer.rusthub.domain.model.electricity.ConveyorMode
-import pl.cuyer.rusthub.electricity_circuit_industrial_box_to_box_name
-import pl.cuyer.rusthub.electricity_circuit_industrial_box_to_box_description
-import pl.cuyer.rusthub.electricity_circuit_industrial_two_furnaces_name
-import pl.cuyer.rusthub.electricity_circuit_industrial_two_furnaces_description
-import pl.cuyer.rusthub.electricity_circuit_industrial_ore_sorter_name
-import pl.cuyer.rusthub.electricity_circuit_industrial_ore_sorter_description
-import pl.cuyer.rusthub.electricity_circuit_industrial_furnace_topup_name
-import pl.cuyer.rusthub.electricity_circuit_industrial_furnace_topup_description
+import pl.cuyer.rusthub.electricity_circuit_loot_sorter_description
+import pl.cuyer.rusthub.electricity_circuit_loot_sorter_name
+import pl.cuyer.rusthub.electricity_circuit_smelt_sorted_description
+import pl.cuyer.rusthub.electricity_circuit_smelt_sorted_name
+import pl.cuyer.rusthub.electricity_circuit_smelt_electric_description
+import pl.cuyer.rusthub.electricity_circuit_smelt_electric_name
+import pl.cuyer.rusthub.electricity_circuit_smelt_furnaces_description
+import pl.cuyer.rusthub.electricity_circuit_smelt_furnaces_name
 
 /**
  * The circuits the palette offers, in its order (doc §10.12). Each one's claim, what its
@@ -53,20 +53,69 @@ object ElectricityCircuits {
     private const val SPRINKLER = "electric.sprinkler"
     private const val CONVEYOR = "industrial.conveyor"
     private const val PIPE_SPLITTER = "industrial.splitter"
+    private const val PIPE_COMBINER = "industrial.combiner"
     private const val LARGE_BOX = "box.wooden.large"
     private const val FURNACE = "furnace"
+    private const val LARGE_FURNACE = "furnace.large"
+    private const val ELECTRIC_FURNACE = "electric.furnace"
     private const val METAL_ORE = "metal.ore"
     private const val SULFUR_ORE = "sulfur.ore"
+    private const val WOOD = "wood"
     private const val FULL_STACK = 1000
     private const val CONVEYOR_IN = "Industrial Input"
     private const val CONVEYOR_OUT = "Industrial Output"
     private const val CONTAINER_IN = "Industrial In"
     private const val CONTAINER_OUT = "Industrial Out"
 
-    /** The sorter's ores: Metal Ore and Sulfur Ore, in Any mode. */
-    private val oreFilter = ConveyorSettings(
-        filters = listOf(ConveyorFilter(METAL_ORE), ConveyorFilter(SULFUR_ORE)),
+    /** The game's `ItemCategory` names the loot sorter's conveyors filter on. */
+    private const val RESOURCES = "Resources"
+    private const val COMPONENTS = "Component"
+    private const val WEAPONS = "Weapon"
+
+    /** The sorted smelter's first conveyor: Metal Fragments, in Any mode. */
+    private val fragments = ConveyorSettings(filters = listOf(ConveyorFilter("metal.fragments")))
+
+    /** A loot sorter's conveyor at [x]: on, moving only [category]. */
+    private fun sorter(x: Float, category: String) = CircuitPart(
+        CONVEYOR,
+        x,
+        360f,
+        switchedOn = true,
+        conveyor = ConveyorSettings(filters = listOf(ConveyorFilter(category = category))),
     )
+
+    /** A run's loot: resources, components, weapons and ammunition nothing sorts. */
+    private val loot = listOf(
+        SlotStack(0, "metal.fragments", 1000),
+        SlotStack(1, "stones", 1000),
+        SlotStack(2, "gears", 20),
+        SlotStack(3, "techparts", 50),
+        SlotStack(4, "rifle.ak", 1),
+        SlotStack(5, "ammo.rifle", 128),
+    )
+
+    /**
+     * The ore box through a splitter into two furnaces (parts 4 to 6), their combiner (7) and
+     * the second conveyor (9) into the output box (10).
+     */
+    private val smeltingPipes = listOf(
+        CircuitWire(0, CONTAINER_OUT, 3, CONVEYOR_IN),
+        CircuitWire(3, CONVEYOR_OUT, 4, CONTAINER_IN),
+        CircuitWire(4, "Industrial Out 1", 5, CONTAINER_IN),
+        CircuitWire(4, "Industrial Out 2", 6, CONTAINER_IN),
+        CircuitWire(5, CONTAINER_OUT, 7, "Industrial In 1"),
+        CircuitWire(6, CONTAINER_OUT, 7, "Industrial In 2"),
+        CircuitWire(7, CONTAINER_OUT, 9, CONVEYOR_IN),
+        CircuitWire(9, CONVEYOR_OUT, 10, CONTAINER_IN),
+    )
+
+    /** Wood furnaces: the generator powers both conveyors through two splitters. */
+    private val smeltingWires = listOf(
+        CircuitWire(1, POWER_OUT, 2, POWER_IN),
+        CircuitWire(2, "Power Out 1", 3, POWER_IN),
+        CircuitWire(2, "Power Out 2", 8, POWER_IN),
+        CircuitWire(8, "Power Out 1", 9, POWER_IN),
+    ) + smeltingPipes
 
     private const val POWER_IN = "Power In"
     private const val POWER_OUT = "Power Out"
@@ -288,105 +337,129 @@ object ElectricityCircuits {
             ),
         ),
         ElectricityCircuit(
-            id = "industrial_box_to_box",
-            name = SharedRes.strings.electricity_circuit_industrial_box_to_box_name,
-            description = SharedRes.strings.electricity_circuit_industrial_box_to_box_description,
+            id = "smelt_furnaces",
+            name = SharedRes.strings.electricity_circuit_smelt_furnaces_name,
+            description = SharedRes.strings.electricity_circuit_smelt_furnaces_description,
             parts = listOf(
-                CircuitPart(GENERATOR, 360f, 0f, switchedOn = true),
-                CircuitPart(LARGE_BOX, 120f, 0f, contents = stacks(METAL_ORE to 2)),
-                CircuitPart(CONVEYOR, 240f, 180f, switchedOn = true),
-                CircuitPart(LARGE_BOX, 240f, 360f),
-            ),
-            wires = listOf(
-                CircuitWire(0, POWER_OUT, 2, POWER_IN),
-                CircuitWire(1, CONTAINER_OUT, 2, CONVEYOR_IN),
-                CircuitWire(2, CONVEYOR_OUT, 3, CONTAINER_IN),
-            ),
-        ),
-        ElectricityCircuit(
-            id = "industrial_two_furnaces",
-            name = SharedRes.strings.electricity_circuit_industrial_two_furnaces_name,
-            description = SharedRes.strings.electricity_circuit_industrial_two_furnaces_description,
-            parts = listOf(
-                CircuitPart(GENERATOR, 360f, 0f, switchedOn = true),
-                CircuitPart(LARGE_BOX, 120f, 0f, contents = stacks(METAL_ORE to 2)),
-                CircuitPart(CONVEYOR, 240f, 180f, switchedOn = true),
-                CircuitPart(PIPE_SPLITTER, 240f, 360f),
-                CircuitPart(FURNACE, 120f, 540f),
-                CircuitPart(FURNACE, 360f, 540f),
-            ),
-            wires = listOf(
-                CircuitWire(0, POWER_OUT, 2, POWER_IN),
-                CircuitWire(1, CONTAINER_OUT, 2, CONVEYOR_IN),
-                CircuitWire(2, CONVEYOR_OUT, 3, CONTAINER_IN),
-                CircuitWire(3, "Industrial Out 1", 4, CONTAINER_IN),
-                CircuitWire(3, "Industrial Out 2", 5, CONTAINER_IN),
-            ),
-        ),
-        ElectricityCircuit(
-            id = "industrial_ore_sorter",
-            name = SharedRes.strings.electricity_circuit_industrial_ore_sorter_name,
-            description = SharedRes.strings.electricity_circuit_industrial_ore_sorter_description,
-            parts = listOf(
-                CircuitPart(GENERATOR, 480f, 0f, switchedOn = true),
-                CircuitPart(SPLITTER, 480f, 180f),
                 CircuitPart(
                     LARGE_BOX,
-                    120f,
-                    0f,
-                    contents = stacks(
-                        METAL_ORE to 1,
-                        SULFUR_ORE to 1,
-                        "stones" to 1,
-                        "wood" to 1,
-                    ),
-                ),
-                CircuitPart(PIPE_SPLITTER, 120f, 180f),
-                CircuitPart(CONVEYOR, 0f, 360f, switchedOn = true, conveyor = oreFilter),
-                CircuitPart(
-                    CONVEYOR,
                     240f,
-                    360f,
-                    switchedOn = true,
-                    conveyor = oreFilter.copy(mode = ConveyorMode.EXCEPT),
+                    0f,
+                    contents = stacks(METAL_ORE to 1, SULFUR_ORE to 1, WOOD to 2),
                 ),
-                CircuitPart(LARGE_BOX, 0f, 540f),
-                CircuitPart(LARGE_BOX, 240f, 540f),
+                CircuitPart(GENERATOR, 720f, 0f, switchedOn = true),
+                CircuitPart(SPLITTER, 720f, 180f),
+                CircuitPart(CONVEYOR, 240f, 360f, switchedOn = true),
+                CircuitPart(PIPE_SPLITTER, 240f, 540f),
+                CircuitPart(FURNACE, 0f, 720f),
+                CircuitPart(FURNACE, 480f, 720f),
+                CircuitPart(PIPE_COMBINER, 240f, 900f),
+                CircuitPart(SPLITTER, 720f, 900f),
+                CircuitPart(CONVEYOR, 240f, 1080f, switchedOn = true),
+                CircuitPart(LARGE_BOX, 240f, 1260f),
+            ),
+            wires = smeltingWires,
+        ),
+        ElectricityCircuit(
+            id = "smelt_electric",
+            name = SharedRes.strings.electricity_circuit_smelt_electric_name,
+            description = SharedRes.strings.electricity_circuit_smelt_electric_description,
+            parts = listOf(
+                CircuitPart(
+                    LARGE_BOX,
+                    240f,
+                    0f,
+                    contents = stacks(METAL_ORE to 1, SULFUR_ORE to 1),
+                ),
+                CircuitPart(GENERATOR, 720f, 0f, switchedOn = true),
+                CircuitPart(SPLITTER, 720f, 180f),
+                CircuitPart(CONVEYOR, 240f, 360f, switchedOn = true),
+                CircuitPart(PIPE_SPLITTER, 240f, 540f),
+                CircuitPart(ELECTRIC_FURNACE, 0f, 720f),
+                CircuitPart(ELECTRIC_FURNACE, 480f, 720f),
+                CircuitPart(PIPE_COMBINER, 240f, 900f),
+                CircuitPart(SPLITTER, 720f, 540f),
+                CircuitPart(CONVEYOR, 240f, 1080f, switchedOn = true),
+                CircuitPart(LARGE_BOX, 240f, 1260f),
             ),
             wires = listOf(
-                CircuitWire(0, POWER_OUT, 1, POWER_IN),
-                CircuitWire(1, "Power Out 1", 4, POWER_IN),
-                CircuitWire(1, "Power Out 2", 5, POWER_IN),
-                CircuitWire(2, CONTAINER_OUT, 3, CONTAINER_IN),
-                CircuitWire(3, "Industrial Out 1", 4, CONVEYOR_IN),
-                CircuitWire(3, "Industrial Out 2", 5, CONVEYOR_IN),
-                CircuitWire(4, CONVEYOR_OUT, 6, CONTAINER_IN),
-                CircuitWire(5, CONVEYOR_OUT, 7, CONTAINER_IN),
+                CircuitWire(1, POWER_OUT, 2, POWER_IN),
+                CircuitWire(2, "Power Out 1", 3, POWER_IN),
+                CircuitWire(2, "Power Out 2", 6, POWER_IN),
+                CircuitWire(2, "Power Out 3", 8, POWER_IN),
+                CircuitWire(8, "Power Out 1", 5, POWER_IN),
+                CircuitWire(8, "Power Out 2", 9, POWER_IN),
+            ) + smeltingPipes,
+        ),
+        ElectricityCircuit(
+            id = "smelt_sorted",
+            name = SharedRes.strings.electricity_circuit_smelt_sorted_name,
+            description = SharedRes.strings.electricity_circuit_smelt_sorted_description,
+            parts = listOf(
+                CircuitPart(
+                    LARGE_BOX,
+                    240f,
+                    0f,
+                    contents = stacks(METAL_ORE to 1, SULFUR_ORE to 1, WOOD to 2),
+                ),
+                CircuitPart(GENERATOR, 720f, 0f, switchedOn = true),
+                CircuitPart(SPLITTER, 720f, 180f),
+                CircuitPart(CONVEYOR, 240f, 360f, switchedOn = true),
+                CircuitPart(LARGE_FURNACE, 240f, 540f),
+                CircuitPart(PIPE_SPLITTER, 240f, 720f),
+                CircuitPart(CONVEYOR, 0f, 900f, switchedOn = true, conveyor = fragments),
+                CircuitPart(
+                    CONVEYOR,
+                    480f,
+                    900f,
+                    switchedOn = true,
+                    conveyor = fragments.copy(mode = ConveyorMode.EXCEPT),
+                ),
+                CircuitPart(LARGE_BOX, 0f, 1080f),
+                CircuitPart(LARGE_BOX, 480f, 1080f),
+            ),
+            wires = listOf(
+                CircuitWire(1, POWER_OUT, 2, POWER_IN),
+                CircuitWire(2, "Power Out 1", 3, POWER_IN),
+                CircuitWire(2, "Power Out 2", 6, POWER_IN),
+                CircuitWire(2, "Power Out 3", 7, POWER_IN),
+                CircuitWire(0, CONTAINER_OUT, 3, CONVEYOR_IN),
+                CircuitWire(3, CONVEYOR_OUT, 4, CONTAINER_IN),
+                CircuitWire(4, CONTAINER_OUT, 5, CONTAINER_IN),
+                CircuitWire(5, "Industrial Out 1", 6, CONVEYOR_IN),
+                CircuitWire(5, "Industrial Out 2", 7, CONVEYOR_IN),
+                CircuitWire(6, CONVEYOR_OUT, 8, CONTAINER_IN),
+                CircuitWire(7, CONVEYOR_OUT, 9, CONTAINER_IN),
             ),
         ),
         ElectricityCircuit(
-            id = "industrial_furnace_topup",
-            name = SharedRes.strings.electricity_circuit_industrial_furnace_topup_name,
-            description =
-                SharedRes.strings.electricity_circuit_industrial_furnace_topup_description,
+            id = "loot_sorter",
+            name = SharedRes.strings.electricity_circuit_loot_sorter_name,
+            description = SharedRes.strings.electricity_circuit_loot_sorter_description,
             parts = listOf(
-                CircuitPart(GENERATOR, 360f, 0f, switchedOn = true),
-                CircuitPart(LARGE_BOX, 120f, 0f, contents = stacks(METAL_ORE to 5)),
-                CircuitPart(
-                    CONVEYOR,
-                    240f,
-                    180f,
-                    switchedOn = true,
-                    conveyor = ConveyorSettings(
-                        filters = listOf(ConveyorFilter(METAL_ORE, maxInDestination = 1000)),
-                    ),
-                ),
-                CircuitPart(FURNACE, 240f, 360f),
+                CircuitPart(LARGE_BOX, 240f, 0f, contents = loot),
+                CircuitPart(GENERATOR, 720f, 0f, switchedOn = true),
+                CircuitPart(PIPE_SPLITTER, 240f, 180f),
+                CircuitPart(SPLITTER, 720f, 180f),
+                sorter(0f, RESOURCES),
+                sorter(240f, COMPONENTS),
+                sorter(480f, WEAPONS),
+                CircuitPart(LARGE_BOX, 0f, 540f),
+                CircuitPart(LARGE_BOX, 240f, 540f),
+                CircuitPart(LARGE_BOX, 480f, 540f),
             ),
             wires = listOf(
-                CircuitWire(0, POWER_OUT, 2, POWER_IN),
-                CircuitWire(1, CONTAINER_OUT, 2, CONVEYOR_IN),
-                CircuitWire(2, CONVEYOR_OUT, 3, CONTAINER_IN),
+                CircuitWire(1, POWER_OUT, 3, POWER_IN),
+                CircuitWire(3, "Power Out 1", 4, POWER_IN),
+                CircuitWire(3, "Power Out 2", 5, POWER_IN),
+                CircuitWire(3, "Power Out 3", 6, POWER_IN),
+                CircuitWire(0, CONTAINER_OUT, 2, CONTAINER_IN),
+                CircuitWire(2, "Industrial Out 1", 4, CONVEYOR_IN),
+                CircuitWire(2, "Industrial Out 2", 5, CONVEYOR_IN),
+                CircuitWire(2, "Industrial Out 3", 6, CONVEYOR_IN),
+                CircuitWire(4, CONVEYOR_OUT, 7, CONTAINER_IN),
+                CircuitWire(5, CONVEYOR_OUT, 8, CONTAINER_IN),
+                CircuitWire(6, CONVEYOR_OUT, 9, CONTAINER_IN),
             ),
         ),
     )

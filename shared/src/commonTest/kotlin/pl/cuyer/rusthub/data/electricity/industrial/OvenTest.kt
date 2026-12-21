@@ -3,6 +3,8 @@ package pl.cuyer.rusthub.data.electricity.industrial
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures.electricFurnaceContainer as electricFurnace
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures.furnace
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures.genericSource
+import pl.cuyer.rusthub.data.electricity.CatalogFixtures.industrialConveyor
+import pl.cuyer.rusthub.data.electricity.CatalogFixtures.woodBox
 import pl.cuyer.rusthub.data.electricity.CatalogFixtures.largeFurnace
 import pl.cuyer.rusthub.data.electricity.PlanBuilder
 import pl.cuyer.rusthub.data.electricity.engine.Simulation
@@ -120,8 +122,40 @@ class OvenTest {
     }
 
     @Test
+    fun `a lit furnace lights when its first wood arrives by conveyor`() {
+        val sim = simOf(
+            PlanBuilder().apply {
+                add(genericSource, "s")
+                add(
+                    woodBox,
+                    "b",
+                    ElementSettings(
+                        contents = listOf(
+                            SlotStack(0, "wood", 100),
+                            SlotStack(1, "sulfur.ore", 100),
+                        ),
+                    ),
+                )
+                add(industrialConveyor, "cv", ElementSettings(switchedOn = true))
+                add(furnace, "f", ElementSettings(switchedOn = true))
+                wire("s", "Power Out A", "cv", "Power In")
+                wire("b", "Industrial Out", "cv", "Industrial Input")
+                wire("cv", "Industrial Output", "f", "Industrial In")
+            }.build(),
+        )
+
+        sim.advanceSeconds(60.0)
+
+        assertTrue(sim.adaptor().ovenOn)
+        assertTrue(sim.held("sulfur") > 0)
+    }
+
+    @Test
     fun `an unlit furnace does nothing`() {
-        val sim = oven(listOf(SlotStack(0, "wood", 100), SlotStack(1, "metal.ore", 100)), lit = false)
+        val sim = oven(
+            listOf(SlotStack(0, "wood", 100), SlotStack(1, "metal.ore", 100)),
+            lit = false,
+        )
 
         sim.advanceSeconds(60.0)
 

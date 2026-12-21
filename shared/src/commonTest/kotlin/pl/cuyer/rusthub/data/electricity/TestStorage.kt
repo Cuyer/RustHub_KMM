@@ -25,6 +25,10 @@ object TestStorage {
             resource("metal.refined", "High Quality Metal", 100),
             resource("charcoal", "Charcoal", 1000),
             resource("scrap", "Scrap", 1000),
+            StorageItem("gears", "Gears", null, 20, "Component"),
+            StorageItem("techparts", "Tech Trash", null, 50, "Component"),
+            StorageItem("rifle.ak", "Assault Rifle", null, 1, "Weapon"),
+            StorageItem("ammo.rifle", "5.56 Rifle Ammo", null, 128, "Ammunition"),
         ).associateBy { it.shortName },
     )
 

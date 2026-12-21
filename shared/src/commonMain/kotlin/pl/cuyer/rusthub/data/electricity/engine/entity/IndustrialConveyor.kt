@@ -357,6 +357,7 @@ class IndustrialConveyor(spec: EntitySpec) : IoEntity(spec) {
             return 0
         }
         source.remove(pass.slot, inserted)
+        target.onItemsReceived()
         if (filter != null) {
             deductBufferRemaining(filter, inserted)
             filterIndices[filter]?.let { limitsLogged.remove(LimitKey(target.id, it)) }

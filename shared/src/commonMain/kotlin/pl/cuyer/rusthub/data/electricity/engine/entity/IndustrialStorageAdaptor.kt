@@ -54,16 +54,26 @@ class IndustrialStorageAdaptor(spec: EntitySpec) : IoEntity(spec) {
     var ovenOn: Boolean = false
         private set
 
+    /** A wood furnace that went out on its own: it needs a player to light it again. */
+    private var wentOut = false
+
     /**
-     * A wood furnace starts lit when the plan lights it and it has wood (`StartCooking` needs a
-     * burnable); an electric one waits for its power.
+     * A furnace the plan lights is lit by its player as soon as it first has wood
+     * (`StartCooking` needs a burnable), at the start or when a conveyor brings it; one that
+     * went out stays out. An electric one waits for its power.
      */
     override fun onStart() {
         super.onStart()
+        lightIfReady()
+    }
+
+    /** A conveyor put items in: the first wood lights a lit furnace. */
+    fun onItemsReceived() = lightIfReady()
+
+    private fun lightIfReady() {
         val oven = oven ?: return
-        if (!electric && spec.element.settings.switchedOn && oven.burnableSlot() != null) {
-            startCooking()
-        }
+        if (electric || ovenOn || wentOut || !spec.element.settings.switchedOn) return
+        if (oven.burnableSlot() != null) startCooking()
     }
 
     /** `ElectricFurnaceIO.UpdateHasPower`: power starts the electric furnace, none stops it. */
@@ -87,6 +97,7 @@ class IndustrialStorageAdaptor(spec: EntitySpec) : IoEntity(spec) {
     /** `StopCooking`: a wood furnace that went out stays out until a player lights it again. */
     private fun stopCooking(reason: OvenStop?) {
         ovenOn = false
+        if (reason != null) wentOut = true
         host.cancelInvoke(this, COOK)
         when (reason) {
             OvenStop.OUT_OF_FUEL -> host.emit(this, SimulationEventType.OUT_OF_FUEL, null, null)
@@ -121,6 +132,7 @@ class IndustrialStorageAdaptor(spec: EntitySpec) : IoEntity(spec) {
         val twin = source as IndustrialStorageAdaptor
         container.copyFrom(twin.container)
         ovenOn = twin.ovenOn
+        wentOut = twin.wentOut
         twin.oven?.let { oven?.copyFrom(it) }
     }
 
