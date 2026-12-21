@@ -960,6 +960,8 @@
     <string name="electricity_duplicate">Дублювати</string>
     <string name="electricity_delete">Видалити</string>
     <string name="electricity_fit_to_view">Вмістити в екран</string>
+    <string name="electricity_clear_board">Очистити дошку</string>
+    <string name="electricity_board_cleared">Дошку очищено</string>
     <string name="electricity_wire_mode_start">Торкніться роз’єму, щоб почати дріт</string>
     <string name="electricity_wire_mode_end">Тепер торкніться, куди його під’єднати</string>
     <string name="electricity_search_parts">Пошук деталей</string>
@@ -1123,6 +1125,8 @@
     <string name="electricity_verdict_short_runs_out">скінчиться о %1$s</string>
     <string name="electricity_verdict_container_empty">%1$s спорожніє о %2$s</string>
     <string name="electricity_verdict_container_full">%1$s заповниться о %2$s</string>
+    <string name="electricity_verdict_out_of_wood">%1$s: о %2$s скінчаться дрова й піч згасне</string>
+    <string name="electricity_verdict_goes_out_full">%1$s: о %2$s піч заповниться й згасне</string>
     <string name="electricity_verdict_limit">%1$s досягне ліміту «%2$s» о %3$s</string>
     <string name="electricity_verdict_short_at">о %1$s</string>
     <string name="electricity_verdict_short_lasts">вистачить на добу</string>

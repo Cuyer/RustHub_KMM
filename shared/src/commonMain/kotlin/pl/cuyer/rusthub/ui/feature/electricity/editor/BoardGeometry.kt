@@ -205,8 +205,9 @@ private const val REVEAL_MARGIN = 16f
 /**
  * The transform that brings the node at [node] (board units), with its ports above and its
  * label below, into the view's band from [viewTop] to [viewBottom] (dp, less a margin), moving
- * the board up or down as little as it can. A band too short for the node centres it. Null
- * when the node is in the band already.
+ * the board up or down as little as it can. Null when the node is in the band already, or the
+ * band is too short to show it (a tall sheet over most of the board): moving would only take
+ * the rest of the plan away.
  */
 fun revealTransform(
     transform: BoardTransform,
@@ -220,12 +221,35 @@ fun revealTransform(
     val bandTop = viewTop + REVEAL_MARGIN
     val bandBottom = viewBottom - REVEAL_MARGIN
     val shift = when {
-        bottom - top > bandBottom - bandTop -> (bandTop + bandBottom) / 2f - centre
+        bottom - top > bandBottom - bandTop -> return null
         bottom > bandBottom -> bandBottom - bottom
         top < bandTop -> bandTop - top
         else -> return null
     }
     return transform.panned(Offset(0f, shift))
+}
+
+/**
+ * Where the board was before a sheet moved it to show the tapped part, to go back there when
+ * the sheet closes: a part at the end of a long plan would otherwise leave the view far down.
+ */
+class RevealMemory {
+    private var before: BoardTransform? = null
+    private var revealed: BoardTransform? = null
+
+    /** The board moves [from] here [to] show a part; with a sheet up, the first place counts. */
+    fun reveal(from: BoardTransform, to: BoardTransform) {
+        if (before == null || from != revealed) before = from
+        revealed = to
+    }
+
+    /** The sheet closed with the board at [current]: where to go back, null to stay. */
+    fun close(current: BoardTransform): BoardTransform? {
+        val back = before?.takeIf { current == revealed }
+        before = null
+        revealed = null
+        return back
+    }
 }
 
 /**

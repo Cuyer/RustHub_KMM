@@ -960,6 +960,8 @@
     <string name="electricity_duplicate">Duplicar</string>
     <string name="electricity_delete">Eliminar</string>
     <string name="electricity_fit_to_view">Ajustar a la vista</string>
+    <string name="electricity_clear_board">Vaciar el tablero</string>
+    <string name="electricity_board_cleared">Tablero vaciado</string>
     <string name="electricity_wire_mode_start">Toca un enchufe para empezar un cable</string>
     <string name="electricity_wire_mode_end">Ahora toca el destino</string>
     <string name="electricity_search_parts">Buscar piezas</string>
@@ -1123,6 +1125,8 @@
     <string name="electricity_verdict_short_runs_out">se agota a las %1$s</string>
     <string name="electricity_verdict_container_empty">%1$s se vacía a las %2$s</string>
     <string name="electricity_verdict_container_full">%1$s se llena a las %2$s</string>
+    <string name="electricity_verdict_out_of_wood">%1$s se queda sin madera y se apaga a las %2$s</string>
+    <string name="electricity_verdict_goes_out_full">%1$s se llena y se apaga a las %2$s</string>
     <string name="electricity_verdict_limit">%1$s alcanza su límite de %2$s a las %3$s</string>
     <string name="electricity_verdict_short_at">a las %1$s</string>
     <string name="electricity_verdict_short_lasts">aguanta el día</string>

@@ -61,6 +61,7 @@ import pl.cuyer.rusthub.ui.feature.electricity.editor.tour.tourTarget
 import pl.cuyer.rusthub.ui.testing.TestTags
 import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
 import pl.cuyer.rusthub.ui.theme.spacing
+import pl.cuyer.rusthub.electricity_clear_board
 
 /**
  * Back, the plan's name and size, undo, redo, ▶ and the plan menu (spec §4). While [simulating]:
@@ -167,6 +168,7 @@ internal fun EditorTopBar(
                     )
                 }
                 PlanMenu(
+                    canClear = elementCount > 0,
                     onAction = onAction,
                     onRename = onRename,
                     onDelete = onDelete,
@@ -179,6 +181,7 @@ internal fun EditorTopBar(
 
 @Composable
 private fun PlanMenu(
+    canClear: Boolean,
     onAction: (ElectricityEditorAction) -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit,
@@ -216,6 +219,14 @@ private fun PlanMenu(
                 onClick = {
                     open = false
                     onAction(ElectricityEditorAction.FitToView)
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(text = stringResource(SharedRes.strings.electricity_clear_board)) },
+                enabled = canClear,
+                onClick = {
+                    open = false
+                    onAction(ElectricityEditorAction.Clear)
                 },
             )
             DropdownMenuItem(

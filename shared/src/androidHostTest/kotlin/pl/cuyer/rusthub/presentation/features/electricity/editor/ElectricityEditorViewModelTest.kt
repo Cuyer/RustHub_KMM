@@ -83,6 +83,7 @@ import io.mockk.coVerify
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.usecase.electricity.RefreshElectricityStorageCatalogUseCase
 import pl.cuyer.rusthub.electricity_lists_failed
+import pl.cuyer.rusthub.electricity_board_cleared
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ElectricityEditorViewModelTest {
@@ -121,6 +122,7 @@ class ElectricityEditorViewModelTest {
                 res === SharedRes.strings.electricity_container_refused ->
                     "${args[0]} refuses ${args[1]}"
                 res === SharedRes.strings.electricity_lists_failed -> "lists_failed"
+                res === SharedRes.strings.electricity_board_cleared -> "cleared"
                 res === SharedRes.strings.electricity_container_partial ->
                     "added ${args[0]} ${args[1]}, ${args[2]} left"
                 else -> "other"
@@ -251,6 +253,39 @@ class ElectricityEditorViewModelTest {
 
         coVerify(exactly = 1) { refreshStorage(Language.ENGLISH) }
         assertEquals(listOf("lists_failed"), editor.snackbars)
+    }
+
+    @Test
+    fun `clearing the board empties the plan in one undo step, and its snackbar undoes it`() =
+        runTest {
+            store(sourceToConsumer)
+            val editor = open()
+
+            editor.act(ElectricityEditorAction.Clear)
+            runCurrent()
+
+            val cleared = assertNotNull(editor.state.plan)
+            assertEquals(emptyList(), cleared.elements)
+            assertEquals(emptyList(), cleared.wires)
+            assertEquals(sourceToConsumer.name, cleared.name)
+            assertEquals(listOf("cleared"), editor.snackbars)
+
+            assertNotNull(editor.snackbarEvents.single().action).action()
+            runCurrent()
+            assertEquals(sourceToConsumer.elements, assertNotNull(editor.state.plan).elements)
+            assertFalse(editor.state.canUndo)
+        }
+
+    @Test
+    fun `clearing an empty board does nothing`() = runTest {
+        store(plan())
+        val editor = open()
+
+        editor.act(ElectricityEditorAction.Clear)
+        runCurrent()
+
+        assertFalse(editor.state.canUndo)
+        assertEquals(emptyList(), editor.snackbars)
     }
 
     @Test
