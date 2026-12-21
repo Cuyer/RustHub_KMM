@@ -1,4 +1,4 @@
-RustHub est une application compagnon pour le jeu de survie Rust sur PC et console : un navigateur de serveurs avec suivi des wipes, des bases d'objets et de monuments, un calculateur de raid, un planificateur de gènes et un planificateur de raids — le tout sur votre téléphone.
+RustHub est une application compagnon pour le jeu de survie Rust sur PC et console : un navigateur de serveurs avec suivi des wipes, des bases d'objets et de monuments, un calculateur de raid, un planificateur électrique, un planificateur de gènes et un planificateur de raids — le tout sur votre téléphone.
 
 Ce que RustHub n'est pas : une application compagnon et de suivi de serveurs pour qui joue à Rust sur PC ou console. Ce n'est pas une version mobile jouable du jeu.
 
@@ -12,7 +12,7 @@ Cherchez des serveurs Rust avec des filtres par région, pays, type de carte, di
 
 Des alertes wipe pour les serveurs que vous jouez vraiment
 
-Suivez un serveur et RustHub vous prévient avant son prochain wipe, ainsi qu'avant le force wipe mensuel. Suivre tient en un geste depuis la liste, et c'est l'alerte : pas de second interrupteur. Le calendrier du serveur montre la suite, wipes de carte et de blueprints compris.
+Suivez un serveur et RustHub vous prévient avant son prochain wipe, ainsi qu'avant le force wipe mensuel. Le calendrier du serveur montre la suite.
 
 Serveurs Rust Console Edition
 
@@ -20,15 +20,19 @@ Passez en mode console : serveurs officiels et communautaires par région, plate
 
 La base d'objets
 
-Cherchez un objet en plein run : statistiques, coûts de craft, de recherche et d'arbre tech, rendement du recyclage, sources de loot, où le trouver et recettes de la table de mélange. La base est en cache sur votre téléphone — la réponse est là même sans réseau.
+Cherchez un objet en plein run : statistiques, coûts de craft, de recherche et d'arbre tech, rendement du recyclage, sources de loot, où le trouver et recettes de la table de mélange.
 
 Calculateur de raid
 
-Ouvrez un mur, une porte ou tout élément de construction et voyez ce qu'il faut pour passer : C4, roquettes, munitions explosives, satchels et plus — pour que les explosifs farmés tout le wipe ne partent pas dans le mauvais mur.
+Ouvrez un mur, une porte ou tout élément de construction et voyez ce qu'il faut pour passer : C4, roquettes, munitions explosives, satchels et plus.
 
 Monuments, énigmes et codes des caméras
 
-Les pages de monuments couvrent le loot, les parcours d'énigmes à cartes d'accès, les spawns de NPC et d'ennemis, les recycleurs, le minage et les distributeurs, les codes des caméras CCTV et un plan du monument — là où le monument en a. Lisez le run avant de vous y engager.
+Les pages de monuments couvrent le loot, les parcours d'énigmes à cartes d'accès, les spawns de NPC et d'ennemis, les recycleurs, le minage et les distributeurs, les codes des caméras CCTV et un plan du monument — là où le monument en a.
+
+Planificateur électrique de base
+
+Tracez des circuits électriques, d'eau et industriels : panneaux solaires, batteries, arroseurs, convoyeurs et fours. Simulez le jour et la nuit pour voir ce qui reste alimenté et où va chaque objet, ou partez de circuits prêts.
 
 Le planificateur de gènes
 

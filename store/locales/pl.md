@@ -40,7 +40,7 @@ Serwery Rust i wipe: mapy, przedmioty, monumenty, kalkulator raidów, geny.
 ## Play full description (limit 4000)
 
 ```text
-RustHub to aplikacja-kompan do survivalowego Rusta na PC i konsolach: przeglądarka serwerów ze śledzeniem wipe'ów, bazy przedmiotów i monumentów, kalkulator raidów, planer genów i planer raidów — wszystko razem, na Twoim telefonie.
+RustHub to aplikacja-kompan do survivalowego Rusta na PC i konsolach: przeglądarka serwerów ze śledzeniem wipe'ów, bazy przedmiotów i monumentów, kalkulator raidów, planer elektryki, planer genów i planer raidów — wszystko razem, na Twoim telefonie.
 
 Czym RustHub nie jest: to kompan i tracker serwerów dla osób grających w Rusta na PC lub konsoli. To nie jest mobilna wersja gry i nie da się w niego grać.
 
@@ -54,7 +54,7 @@ Szukaj serwerów Rust z filtrami regionu, kraju, typu mapy, poziomu trudności (
 
 Powiadomienia o wipe'ach Twoich serwerów
 
-Zacznij obserwować serwer, a RustHub powiadomi Cię przed jego najbliższym wipe'em, plus przypomnienie przed comiesięcznym force wipe'em, który resetuje wszystkie serwery. Obserwowanie to jedno tapnięcie z listy i samo w sobie jest alertem — nie trzeba szukać drugiego przełącznika. Jeśli harmonogram serwera nie jest jeszcze znany, RustHub i tak go pilnuje i odezwie się, gdy tylko się pojawi. Harmonogram na stronie serwera pokazuje, co nadchodzi, łącznie z wipe'ami mapy i blueprintów (BP).
+Zacznij obserwować serwer, a RustHub powiadomi Cię przed jego najbliższym wipe'em, plus przypomnienie przed comiesięcznym force wipe'em, który resetuje wszystkie serwery. Harmonogram na stronie serwera pokazuje, co nadchodzi, łącznie z wipe'ami mapy i blueprintów (BP).
 
 Serwery Rust Console Edition
 
@@ -66,11 +66,15 @@ Sprawdź przedmiot w trakcie gry: statystyki, koszty craftingu, cenę badań i g
 
 Kalkulator raidów
 
-Otwórz ścianę, drzwi albo dowolny element budowli i zobacz, czym go przebić: C4, rakiety, amunicja wybuchowa, satchele i inne — żeby materiały, które farmiłeś cały wipe, nie poszły w złą ścianę.
+Otwórz ścianę, drzwi albo dowolny element budowli i zobacz, czym go przebić: C4, rakiety, amunicja wybuchowa, satchele i inne.
 
 Monumenty, zagadki i kody kamer
 
-Strony monumentów: loot, trasy zagadek z kartami dostępu, spawny NPC i przeciwników, recyklery, wydobycie i automaty, kody kamer CCTV oraz mapa monumentu — tam, gdzie monument je ma. Przeczytaj run, zanim się w niego wpakujesz.
+Strony monumentów: loot, trasy zagadek z kartami dostępu, spawny NPC i przeciwników, recyklery, wydobycie i automaty, kody kamer CCTV oraz mapa monumentu — tam, gdzie monument je ma.
+
+Planer elektryki bazy
+
+Rozpisz obwody prądu, wody i industriala: panele słoneczne, baterie, zraszacze, conveyory i piece. Zasymuluj dzień i noc, żeby zobaczyć, co ma prąd i dokąd trafia każdy przedmiot, albo zacznij od gotowych obwodów, np. linii przetopu.
 
 Planer genów
 
@@ -84,7 +88,7 @@ RustHub Pro
 
 Za darmo: wszystko powyżej, z maksymalnie trzema zaplanowanymi raidami — z reklamami, które możesz wyłączać na dobę, oglądając krótką reklamę z nagrodą.
 
-Pro usuwa reklamy — bez banerów i pełnoekranowych reklam — i odblokowuje narzędzia do raidów: nielimitowane zaplanowane raidy, przypomnienie w chwili startu raidu oraz alerty, gdy śledzony gracz wchodzi do gry lub z niej wychodzi. Miesięcznie, rocznie albo jednorazowy zakup na zawsze.
+Pro usuwa reklamy i odblokowuje narzędzia do raidów: nielimitowane zaplanowane raidy, przypomnienie w chwili startu raidu oraz alerty, gdy śledzony gracz wchodzi do gry lub z niej wychodzi. Miesięcznie, rocznie albo jednorazowy zakup na zawsze.
 
 Do przeglądania nie trzeba się rejestrować. Darmowe konto synchronizuje ulubione, powiadomienia i raidy między urządzeniami, a usuniesz je w każdej chwili z poziomu aplikacji.
 ```
@@ -92,9 +96,9 @@ Do przeglądania nie trzeba się rejestrować. Darmowe konto synchronizuje ulubi
 ## What's New (limit 500)
 
 ```text
-• Serwery Rust Console Edition: oficjalne i community, od ostatnio wipe'owanych.
-• Obserwuj serwer konsolowy, a RustHub powiadomi Cię, gdy wykryje wipe.
-• Poprawki błędów i ulepszenia wydajności.
+• Planer elektryki bazy: industrial, czyli conveyory, rury, skrzynie i piece.
+• Piece przetapiają rudę, piece elektryczne działają na prąd, a przedmioty płyną rurami.
+• Gotowe obwody: linie przetopu i sortowanie łupu.
 ```
 
 ## Apple name (limit 30)

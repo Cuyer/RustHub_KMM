@@ -121,7 +121,7 @@ renders in Google's typography anyway. No emoji — the live listing's
 emoji headers went with this rewrite.
 
 ```text
-RustHub is a companion app for the survival game Rust on PC and console: a server browser with wipe tracking, item and monument databases, a raid calculator, a farming gene planner and a raid scheduler, together on your phone.
+RustHub is a companion app for the survival game Rust on PC and console: a server browser with wipe tracking, item and monument databases, a raid calculator, an electricity planner, a farming gene planner and a raid scheduler, together on your phone.
 
 One thing it is not: RustHub is a companion and server-tracking utility for people who play Rust on PC or console. It is not a playable mobile version of the game.
 
@@ -135,7 +135,7 @@ Search Rust servers and filter by region, country, map type, difficulty (vanilla
 
 Wipe Alerts For Servers You Actually Play
 
-Follow a server and RustHub alerts you before its next wipe, plus a reminder ahead of the monthly force wipe that resets every server. Following is one tap from the list and it is the alert — there is no second switch to find. Follow one whose schedule is not known yet and RustHub keeps watching, then alerts you once a schedule appears. The wipe schedule on the server page shows what is coming, map and blueprint wipes included.
+Follow a server and RustHub alerts you before its next wipe, plus a reminder ahead of the monthly force wipe that resets every server. The wipe schedule on the server page shows what is coming, map and blueprint wipes included.
 
 Rust Console Edition Servers
 
@@ -147,11 +147,15 @@ Look up an item mid-run: stats and attributes, crafting costs, research and tech
 
 Raid Calculator
 
-Open a wall, a door or any building block and see what it takes to get through: C4, rockets, explosive ammo, satchels and the rest, so the boom you farmed all wipe is not spent on the wrong wall.
+Open a wall, a door or any building block and see what it takes to get through: C4, rockets, explosive ammo, satchels and the rest.
 
 Monuments, Puzzles And CCTV Codes
 
-Monument pages cover the loot found there, keycard puzzle routes, NPC and enemy spawns, recyclers, mining and vending information, CCTV camera codes and a layout map, where the monument has them — read the run before you commit to it.
+Monument pages cover the loot found there, keycard puzzle routes, NPC and enemy spawns, recyclers, mining and vending information, CCTV camera codes and a layout map, where the monument has them.
+
+Base Electricity Planner
+
+Lay out power, water and industrial circuits: solar panels, batteries, sprinklers, conveyors and furnaces. Simulate day and night to see what stays powered and where every item goes, or start from ready-made circuits such as a smelting line.
 
 The Farming Gene Planner
 
@@ -165,7 +169,7 @@ RustHub Pro
 
 Free gets everything above, with up to three scheduled raids, supported by ads — and you can switch ads off for a day at a time by watching a rewarded ad.
 
-Pro removes the ads — no banners, no interstitials, no prompts to watch one — and unlocks the raid tools: unlimited scheduled raids, a reminder the moment a raid starts, and alerts when a tracked player comes online or goes offline. Following servers, wipe alerts and the force wipe countdown are free and stay free. Monthly, yearly, or a one-time lifetime purchase.
+Pro removes the ads and unlocks the raid tools: unlimited scheduled raids, a reminder the moment a raid starts, and alerts when a tracked player comes online or goes offline. Following servers, wipe alerts and the force wipe countdown are free and stay free. Monthly, yearly, or a one-time lifetime purchase.
 
 No sign-up is needed to browse. A free account syncs favourites, notifications and raids across devices, and you can delete it from inside the app at any time.
 ```
@@ -211,6 +215,7 @@ No sign-up is needed to browse. A free account syncs favourites, notifications a
 | Item pages: attributes, crafting, research/tech tree, recycling, loot, where to find, mixing table | `ItemDetailsPageUi.{Attributes, Crafting, Looting, Recycling, TableRecipe, WhereToFind, Contents}` + `TechTreeCostDto`, `ResearchTableCostDto` |
 | Raid calculator: explosives to break a building block | `ItemDetailsPageUi.Raiding` + `RaidingDto`, rendered by `RaidingContent` in `ItemDetailsScreen.kt` |
 | Monument pages: loot, puzzles, spawns, recyclers, mining, vending, CCTV, map | `MonumentDetails` sub-pages (attributes, spawns, renting, npcs, vending, cctv, usable entities, mining, puzzles, map) — CLAUDE.md §4 block 5 |
+| Electricity planner: power, water and industrial circuits (solar, batteries, sprinklers, conveyors, furnaces), a day-and-night simulation of what stays powered and where items go, ready-made circuits incl. a smelting line | `ui/feature/electricity/`, `data/electricity/engine/` (`Simulation`, `IndustrialConveyor`, `industrial/Oven.kt`), `presentation/features/electricity/circuits/ElectricityCircuits.kt` (`smelt_furnaces`, `loot_sorter`) |
 | Gene planner: G/Y/H/W/X strings, cross-breed plan, odds, target choice | `FarmingCalculator` destination, `GeneComponents.kt`, `PlanterGrid.kt` |
 | Raid alarm fires at the set time | `AlarmScheduler` actual (exact alarms on Android) |
 | Targets by SteamID, last-online | Steam user search + presence timeline (CLAUDE.md §4 block 6, `FetchSteamPresenceUseCase`) |
@@ -270,9 +275,9 @@ ship; never carry a number the board will outgrow. First-release-of-this-copy
 version:
 
 ```text
-• Rust Console Edition servers: official and community, the most recently wiped first.
-• Follow a console server and RustHub alerts you after it detects a wipe.
-• Bug fixes and performance improvements.
+• Base electricity planner: industrial parts, with conveyors, pipes, boxes and furnaces.
+• Furnaces smelt ore, electric furnaces run on power, and items flow through the pipes.
+• Ready-made circuits for smelting lines and sorting loot.
 ```
 
 ---
