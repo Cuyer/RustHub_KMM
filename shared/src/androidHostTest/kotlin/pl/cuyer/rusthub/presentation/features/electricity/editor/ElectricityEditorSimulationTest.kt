@@ -71,6 +71,7 @@ import pl.cuyer.rusthub.domain.usecase.electricity.FakeStorageCatalogDataSource
 import pl.cuyer.rusthub.data.electricity.TestStorage
 import pl.cuyer.rusthub.domain.model.electricity.SlotStack
 import pl.cuyer.rusthub.domain.model.electricity.PlanProblemType
+import pl.cuyer.rusthub.domain.model.electricity.ItemAmount
 
 /** Simulation mode in the editor (doc §10.9; plan 3b, Task 6). */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -248,6 +249,23 @@ class ElectricityEditorSimulationTest {
     }
 
     @Test
+    fun `a conveyor run is one log line with its items, a token and flowing pipes`() = runTest {
+        val editor = started(boxToBox)
+
+        repeat(3) {
+            editor.act(ElectricityEditorAction.SimulationTick(0.5))
+            runCurrent()
+        }
+
+        val run = editor.sim.log.first { it.event.type == SimulationEventType.MOVED }
+        assertEquals("cv", run.event.elementId)
+        assertEquals(listOf(ItemAmount("metal.ore", 128)), run.moved.take(1))
+        assertEquals(setOf("w2", "w3"), editor.sim.activePipes)
+        assertTrue(editor.sim.tokens.isNotEmpty())
+        assertEquals(listOf("w2", "w3"), editor.sim.tokens.first().route)
+    }
+
+    @Test
     fun `a tick advances the clock by the speed`() = runTest {
         val editor = started(switchedLamp)
 
@@ -392,11 +410,8 @@ class ElectricityEditorSimulationTest {
         advanceUntilIdle()
 
         val verdict = assertNotNull(editor.sim.verdict)
-        val store = when (verdict) {
-            is ForecastVerdict.Lasts -> verdict.elementId
-            is ForecastVerdict.RunsOut -> verdict.elementId
-        }
-        assertEquals("b", store)
+        assertTrue(verdict is ForecastVerdict.Lasts || verdict is ForecastVerdict.RunsOut)
+        assertEquals("b", verdict.elementId)
         val hour = assertNotNull(editor.sim.verdictHour)
         assertTrue(hour >= 0.0 && hour < 24.0)
         assertNotNull(assertNotNull(editor.sim.chart).battery)

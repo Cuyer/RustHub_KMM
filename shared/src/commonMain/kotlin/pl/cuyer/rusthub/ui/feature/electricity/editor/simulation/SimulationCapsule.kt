@@ -31,6 +31,7 @@ import pl.cuyer.rusthub.electricity_verdict_short_runs_out
 import pl.cuyer.rusthub.presentation.features.electricity.editor.ElectricityEditorAction
 import pl.cuyer.rusthub.presentation.features.electricity.editor.SimulationUiState
 import pl.cuyer.rusthub.ui.theme.spacing
+import pl.cuyer.rusthub.electricity_verdict_short_at
 
 /**
  * The folded panel (sim-mode.html variant 2): the clock, play or pause, the speed (a tap moves
@@ -78,6 +79,10 @@ internal fun SimulationCapsule(
                 )
                 ShortVerdict.Lasts -> stringResource(
                     SharedRes.strings.electricity_verdict_short_lasts,
+                )
+                is ShortVerdict.At -> stringResource(
+                    SharedRes.strings.electricity_verdict_short_at,
+                    verdict.time,
                 )
                 null -> ""
             },

@@ -1090,6 +1090,7 @@
     <string name="electricity_event_rain_started">Начался дождь</string>
     <string name="electricity_event_rain_stopped">Дождь закончился</string>
     <string name="electricity_event_limit_reached">достиг лимита фильтра</string>
+    <string name="electricity_event_moved">перенёс</string>
     <string name="electricity_action_toggle">Переключить</string>
     <string name="electricity_action_press">Нажать</string>
     <string name="electricity_simulate">Симулировать</string>
@@ -1112,6 +1113,10 @@
     <string name="electricity_verdict_runs_dry">%1$s опустеет в %2$s</string>
     <string name="electricity_verdict_lasts">%1$s продержится сутки, минимум %3$d%% в %2$s</string>
     <string name="electricity_verdict_short_runs_out">закончится в %1$s</string>
+    <string name="electricity_verdict_container_empty">%1$s опустеет в %2$s</string>
+    <string name="electricity_verdict_container_full">%1$s заполнится в %2$s</string>
+    <string name="electricity_verdict_limit">%1$s достигнет лимита «%2$s» в %3$s</string>
+    <string name="electricity_verdict_short_at">в %1$s</string>
     <string name="electricity_verdict_short_lasts">хватит на сутки</string>
     <string name="electricity_simulation_log">Журнал ›</string>
     <string name="electricity_simulation_log_title">Журнал событий</string>

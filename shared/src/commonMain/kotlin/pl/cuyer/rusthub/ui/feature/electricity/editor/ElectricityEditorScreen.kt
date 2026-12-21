@@ -132,6 +132,7 @@ import pl.cuyer.rusthub.domain.model.electricity.IoKind
 import pl.cuyer.rusthub.domain.model.electricity.IndustrialParts
 import androidx.compose.material3.ModalBottomSheet
 import kotlinx.collections.immutable.persistentListOf
+import pl.cuyer.rusthub.domain.model.electricity.StorageCatalog
 
 /** The sheet over the board; an element or wire sheet follows the selection. UI only. */
 enum class EditorSheet { NONE, PALETTE, ELEMENT, WIRE, PROBLEMS }
@@ -441,6 +442,7 @@ private fun EditorReady(
                         totals = state.readings?.snapshot?.totals,
                         onAction = onAction,
                         onOpenLog = { logOpen = true },
+                        storage = state.storage,
                     )
                     simulation != null -> Unit
                     else -> EditorBottomBar(
@@ -584,6 +586,7 @@ private fun EditorReady(
                                     collapsible = false,
                                     onAction = onAction,
                                     onOpenLog = { logOpen = true },
+                                    storage = state.storage,
                                 )
                             }
                         }
@@ -605,6 +608,7 @@ private fun EditorReady(
                 plan = plan,
                 catalog = state.catalog,
                 onDismiss = { logOpen = false },
+                storage = state.storage,
             )
         }
         val inspect = inspected?.let { id -> plan.elements.firstOrNull { it.id == id } }
@@ -975,6 +979,7 @@ private fun SimulationBottomBar(
     totals: PlanTotals?,
     onAction: (ElectricityEditorAction) -> Unit,
     onOpenLog: () -> Unit,
+    storage: StorageCatalog,
 ) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
         AnimatedContent(
@@ -997,6 +1002,7 @@ private fun SimulationBottomBar(
                     onAction = onAction,
                     onOpenLog = onOpenLog,
                     modifier = Modifier.heightIn(max = SimulationPanelMaxHeight),
+                    storage = storage,
                 )
             } else {
                 SimulationCapsule(simulation = simulation, totals = totals, onAction = onAction)

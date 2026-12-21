@@ -89,6 +89,7 @@ class ElectricitySimulationSession(
             raining = simulation.raining,
             events = simulation.takeEvents(),
             samples = simulation.takeSamples(),
+            transfers = simulation.takeTransfers(),
         )
     }
 

@@ -34,6 +34,15 @@ import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.simu
 import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.storeKinds
 import kotlin.math.ceil
 import pl.cuyer.rusthub.domain.model.electricity.StorageCatalog
+import pl.cuyer.rusthub.domain.model.electricity.IndustrialParts
+import pl.cuyer.rusthub.domain.model.electricity.ItemTransfer
+import pl.cuyer.rusthub.domain.model.electricity.ItemAmount
+import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType
+import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.ItemToken
+import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.flyTokens
+import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.industrialRoute
+import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.industrialVerdict
+import kotlinx.collections.immutable.toImmutableSet
 
 /**
  * The editor's simulation mode (doc §10.9; plan 3b rulings 3, 6, 7 and 9): one live run,
@@ -56,6 +65,19 @@ internal class EditorSimulation(
 
     private var session: ElectricitySimulationSession? = null
     private var kinds: Map<String, StoreKind> = emptyMap()
+
+    /** The plan the run started from: what item tokens find their pipes in. */
+    private var runPlan: ElectricityPlan? = null
+
+    /** The run's containers: a forecast finds when they empty, fill or meet a Max. */
+    private var containerIds: Set<String> = emptySet()
+
+    /** Each pipe route by conveyor, source and destination, found once per run. */
+    private val routes = HashMap<Triple<String, String, String>, List<String>?>()
+
+    /** The pipes of each conveyor's latest run that moved something. */
+    private val lastRoutes = HashMap<String, Set<String>>()
+    private var lastTokenId = 0L
 
     /** The run's samples from the last [CHART_WINDOW_HOURS], oldest first. */
     private val past = ArrayDeque<LevelSample>()
@@ -105,6 +127,12 @@ internal class EditorSimulation(
             if (generation != run) return@launch
             session = started
             kinds = storeKinds(plan, catalog)
+            runPlan = plan
+            containerIds = plan.elements
+                .filter { it.shortName in IndustrialParts.containers }
+                .mapTo(HashSet()) { it.id }
+            routes.clear()
+            lastRoutes.clear()
             past.clear()
             past.addAll(frame.samples)
             forecastSamples = emptyList()
@@ -252,15 +280,24 @@ internal class EditorSimulation(
         ) {
             past.removeFirst()
         }
+        val arrivals = tokensFor(frame.transfers)
+        val moving = frame.readings.snapshot.elements
+            .filterValues { it.conveyor?.lastMoved?.isNotEmpty() == true }
+            .keys
+        val activePipes = lastRoutes.filterKeys { it in moving }.values.flatten().toImmutableSet()
+        val nowMs = elapsedMs()
         state.update {
             val simulation = it.simulation ?: return@update it
+            val events = newestFirst(live, frame.events, simulation.log)
             it.copy(
                 readings = frame.readings,
                 simulation = simulation.copy(
                     clock = frame.clock,
                     raining = frame.raining,
                     chart = if (holdChart) simulation.chart else chartAt(frame.clock.gameSeconds),
-                    log = newestFirst(live, frame.events, simulation.log),
+                    log = withRuns(live, frame.transfers, events),
+                    activePipes = activePipes,
+                    tokens = flyTokens(simulation.tokens, arrivals, nowMs).toImmutableList(),
                 ),
             )
         }
@@ -275,7 +312,7 @@ internal class EditorSimulation(
 
     /** A player action or rain change: the forecast is stale once the debounce has passed. */
     private fun markDirty() {
-        if (kinds.isEmpty()) return
+        if (kinds.isEmpty() && containerIds.isEmpty()) return
         dirtySinceMs = elapsedMs()
         debounceJob?.cancel()
         debounceJob = scope.launch {
@@ -287,7 +324,7 @@ internal class EditorSimulation(
     private fun maybeForecast() {
         val live = session ?: return
         val now = state.value.simulation?.clock?.gameSeconds ?: return
-        if (kinds.isEmpty()) return
+        if (kinds.isEmpty() && containerIds.isEmpty()) return
         // A running forecast stays unless a newer action made it stale (newest wins).
         if (forecastJob?.isActive == true && dirtySinceMs == null) return
         if (!schedule.due(lastForecastFrom, now, dirtySinceMs, elapsedMs(), live.elapsedHours)) {
@@ -321,7 +358,9 @@ internal class EditorSimulation(
             if (generation != run) return@launch
             forecastSamples = result?.samples.orEmpty()
             holdChart = false
-            val verdict = result?.let { forecastVerdict(it, kinds) }
+            val verdict = result?.let {
+                forecastVerdict(it, kinds) ?: industrialVerdict(it, containerIds)
+            }
             val verdictHour = verdict?.let { live.hourOfDay(it.atSeconds) }
             val chart = chartAt(state.value.simulation?.clock?.gameSeconds ?: now)
             updateUi { it.copy(verdict = verdict, verdictHour = verdictHour, chart = chart) }
@@ -339,6 +378,44 @@ internal class EditorSimulation(
 
     private fun updateUi(change: (SimulationUiState) -> SimulationUiState) = state.update {
         it.copy(simulation = it.simulation?.let(change))
+    }
+
+    /** One token per move whose pipes the plan holds; each conveyor's run marks its pipes. */
+    private fun tokensFor(transfers: List<ItemTransfer>): List<ItemToken> {
+        val plan = runPlan ?: return emptyList()
+        if (transfers.isEmpty()) return emptyList()
+        val now = elapsedMs()
+        val runPipes = HashMap<String, MutableSet<String>>()
+        val tokens = transfers.mapNotNull { transfer ->
+            val key = Triple(transfer.conveyorId, transfer.fromId, transfer.toId)
+            val route = routes.getOrPut(key) { industrialRoute(plan, transfer) }
+                ?: return@mapNotNull null
+            runPipes.getOrPut(transfer.conveyorId) { HashSet() } += route
+            ItemToken(++lastTokenId, route, transfer.item, now)
+        }
+        lastRoutes.putAll(runPipes)
+        return tokens
+    }
+
+    /** Each conveyor run as one log line with its moves summed by item, newest first. */
+    private fun withRuns(
+        live: ElectricitySimulationSession,
+        transfers: List<ItemTransfer>,
+        log: ImmutableList<SimulationLogEntry>,
+    ): ImmutableList<SimulationLogEntry> {
+        if (transfers.isEmpty()) return log
+        val runs = transfers.groupBy { it.conveyorId to it.gameSeconds }.map { (key, moves) ->
+            val (conveyorId, seconds) = key
+            val moved = moves.groupBy { it.item }
+                .map { (item, byItem) -> ItemAmount(item, byItem.sumOf { it.amount }) }
+            SimulationLogEntry(
+                event = SimulationEvent(seconds, conveyorId, SimulationEventType.MOVED),
+                hourOfDay = live.hourOfDay(seconds),
+                id = ++lastLogId,
+                moved = moved.toImmutableList(),
+            )
+        }.asReversed()
+        return (runs + log).take(SIMULATION_LOG_LIMIT).toImmutableList()
     }
 
     private fun newestFirst(

@@ -9,8 +9,8 @@ import pl.cuyer.rusthub.domain.model.electricity.StorageForecast
 import pl.cuyer.rusthub.presentation.features.electricity.editor.ElementSettingsSpec
 import pl.cuyer.rusthub.presentation.features.electricity.editor.SettingKind
 
-/** What a store holds: batteries "run flat", water stores "run dry". */
-enum class StoreKind { BATTERY, WATER }
+/** What a store holds: batteries "run flat", water stores "run dry", containers run empty. */
+enum class StoreKind { BATTERY, WATER, CONTAINER }
 
 /** The forecast's word on the plan's most urgent store (doc §3, verdicts). */
 @Immutable
@@ -29,6 +29,28 @@ sealed interface ForecastVerdict {
         override val kind: StoreKind,
         override val atSeconds: Double,
     ) : ForecastVerdict
+
+    /** Container [elementId] fills up at [atSeconds]. */
+    @Immutable
+    data class Fills(
+        override val elementId: String,
+        override val kind: StoreKind,
+        override val atSeconds: Double,
+    ) : ForecastVerdict
+
+    /**
+     * [conveyorId]'s filter [filterIndex] first stops at its Max in destination [elementId] at
+     * [atSeconds].
+     */
+    @Immutable
+    data class LimitReached(
+        override val elementId: String,
+        override val atSeconds: Double,
+        val conveyorId: String,
+        val filterIndex: Int,
+    ) : ForecastVerdict {
+        override val kind: StoreKind get() = StoreKind.CONTAINER
+    }
 
     /** Nothing runs empty; [elementId] gets lowest, [minPercent] at [atSeconds]. */
     @Immutable
@@ -88,3 +110,33 @@ fun storeKinds(
     val fluid = catalog[element.shortName]?.ports.orEmpty().any { it.kind == IoKind.FLUID }
     element.id to if (fluid) StoreKind.WATER else StoreKind.BATTERY
 }.toMap()
+
+
+/**
+ * The verdict for a plan whose stores have none (doc §10.13): the earliest of a container in
+ * [containers] running empty or filling up, or a filter reaching its Max in one of them; null
+ * when the forecast sees none.
+ */
+fun industrialVerdict(forecast: ForecastResult, containers: Set<String>): ForecastVerdict? {
+    val candidates = buildList<ForecastVerdict> {
+        forecast.storages.filter { it.elementId in containers }.forEach { store ->
+            store.emptyAtSeconds?.let {
+                add(ForecastVerdict.RunsOut(store.elementId, StoreKind.CONTAINER, it))
+            }
+            store.fullAtSeconds?.let {
+                add(ForecastVerdict.Fills(store.elementId, StoreKind.CONTAINER, it))
+            }
+        }
+        forecast.limits.filter { it.destinationId in containers }.forEach { limit ->
+            add(
+                ForecastVerdict.LimitReached(
+                    elementId = limit.destinationId,
+                    atSeconds = limit.atSeconds,
+                    conveyorId = limit.conveyorId,
+                    filterIndex = limit.filterIndex,
+                ),
+            )
+        }
+    }
+    return candidates.minByOrNull { it.atSeconds }
+}

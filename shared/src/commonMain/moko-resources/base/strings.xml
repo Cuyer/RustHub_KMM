@@ -1425,6 +1425,7 @@
     <string name="electricity_event_rain_started">Rain started</string>
     <string name="electricity_event_rain_stopped">Rain stopped</string>
     <string name="electricity_event_limit_reached">reached a filter limit</string>
+    <string name="electricity_event_moved">moved</string>
     <string name="electricity_action_toggle">Toggle</string>
     <string name="electricity_action_press">Press</string>
     <string name="electricity_simulate">Simulate</string>
@@ -1447,6 +1448,10 @@
     <string name="electricity_verdict_runs_dry">%1$s runs dry at %2$s</string>
     <string name="electricity_verdict_lasts">%1$s lasts the day, lowest %3$d%% at %2$s</string>
     <string name="electricity_verdict_short_runs_out">runs out %1$s</string>
+    <string name="electricity_verdict_container_empty">%1$s runs empty at %2$s</string>
+    <string name="electricity_verdict_container_full">%1$s fills up at %2$s</string>
+    <string name="electricity_verdict_limit">%1$s reaches its %2$s limit at %3$s</string>
+    <string name="electricity_verdict_short_at">at %1$s</string>
     <string name="electricity_verdict_short_lasts">lasts the day</string>
     <string name="electricity_simulation_log">Log ›</string>
     <string name="electricity_simulation_log_title">Event log</string>

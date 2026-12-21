@@ -1414,6 +1414,7 @@
     <string name="electricity_event_rain_started">Zaczęło padać</string>
     <string name="electricity_event_rain_stopped">Przestało padać</string>
     <string name="electricity_event_limit_reached">osiągnął limit filtra</string>
+    <string name="electricity_event_moved">przeniósł</string>
     <string name="electricity_action_toggle">Przełącz</string>
     <string name="electricity_action_press">Naciśnij</string>
     <string name="electricity_simulate">Symuluj</string>
@@ -1436,6 +1437,10 @@
     <string name="electricity_verdict_runs_dry">%1$s opróżni się o %2$s</string>
     <string name="electricity_verdict_lasts">%1$s wytrzyma dobę, najmniej %3$d%% o %2$s</string>
     <string name="electricity_verdict_short_runs_out">pusto o %1$s</string>
+    <string name="electricity_verdict_container_empty">%1$s opróżni się o %2$s</string>
+    <string name="electricity_verdict_container_full">%1$s zapełni się o %2$s</string>
+    <string name="electricity_verdict_limit">%1$s osiągnie limit %2$s o %3$s</string>
+    <string name="electricity_verdict_short_at">o %1$s</string>
     <string name="electricity_verdict_short_lasts">starczy na dobę</string>
     <string name="electricity_simulation_log">Dziennik ›</string>
     <string name="electricity_simulation_log_title">Dziennik zdarzeń</string>

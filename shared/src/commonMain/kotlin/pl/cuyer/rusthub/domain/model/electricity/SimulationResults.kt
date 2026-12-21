@@ -81,9 +81,10 @@ data class ItemTransfer(
     val amount: Int,
 )
 
+/** [MOVED] is the editor log's line for a conveyor run; the engine never logs it. */
 enum class SimulationEventType {
     POWER_LOST, POWER_RESTORED, EMPTY, FULL, TRIGGERED, RELEASED,
-    SWITCHED_ON, SWITCHED_OFF, RAIN_STARTED, RAIN_STOPPED, LIMIT_REACHED,
+    SWITCHED_ON, SWITCHED_OFF, RAIN_STARTED, RAIN_STOPPED, LIMIT_REACHED, MOVED,
 }
 
 @Immutable

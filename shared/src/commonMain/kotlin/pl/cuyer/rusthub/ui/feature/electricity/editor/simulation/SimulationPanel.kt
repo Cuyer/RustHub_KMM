@@ -77,6 +77,11 @@ import pl.cuyer.rusthub.ui.feature.electricity.editor.tour.LocalEditorTour
 import pl.cuyer.rusthub.ui.feature.electricity.editor.tour.TourStep
 import pl.cuyer.rusthub.ui.feature.electricity.editor.tour.tourTarget
 import pl.cuyer.rusthub.ui.theme.spacing
+import pl.cuyer.rusthub.electricity_verdict_container_full
+import pl.cuyer.rusthub.electricity_verdict_container_empty
+import pl.cuyer.rusthub.electricity_verdict_limit
+import pl.cuyer.rusthub.ui.feature.electricity.editor.filterName
+import pl.cuyer.rusthub.domain.model.electricity.StorageCatalog
 
 /**
  * The simulation panel (doc §4, sim-mode.html variant 1): the clock, ↺ / play-pause / step
@@ -96,6 +101,7 @@ internal fun SimulationPanel(
     onAction: (ElectricityEditorAction) -> Unit,
     onOpenLog: () -> Unit,
     modifier: Modifier = Modifier,
+    storage: StorageCatalog = StorageCatalog.Empty,
 ) {
     Column(
         modifier = modifier
@@ -131,7 +137,7 @@ internal fun SimulationPanel(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(spacing.small),
         ) {
-            SimulationBody(simulation, plan, catalog, onAction, onOpenLog)
+            SimulationBody(simulation, plan, catalog, onAction, onOpenLog, storage)
         }
     }
 }
@@ -144,6 +150,7 @@ private fun SimulationBody(
     catalog: ImmutableMap<String, ElectricityComponent>,
     onAction: (ElectricityEditorAction) -> Unit,
     onOpenLog: () -> Unit,
+    storage: StorageCatalog,
 ) {
     SpeedGroup(simulation.speed, onAction)
     simulation.chart?.let { chart ->
@@ -160,7 +167,7 @@ private fun SimulationBody(
     val hour = simulation.verdictHour
     if (verdict != null && hour != null) {
         Text(
-            text = verdictText(verdict, hour, plan, catalog),
+            text = verdictText(verdict, hour, plan, catalog, storage),
             style = MaterialTheme.typography.bodyMedium,
             // Read out when the forecast changes its word, not on every tick.
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -168,7 +175,9 @@ private fun SimulationBody(
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
-            text = simulation.log.firstOrNull()?.let { logLine(it, plan, catalog) }.orEmpty(),
+            text = simulation.log.firstOrNull()
+                ?.let { logLine(it, plan, catalog, storage) }
+                .orEmpty(),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
@@ -362,15 +371,16 @@ private fun verdictText(
     hour: Double,
     plan: ElectricityPlan,
     catalog: ImmutableMap<String, ElectricityComponent>,
+    storage: StorageCatalog,
 ): String {
     val name = partName(verdict.elementId, plan, catalog)
     val time = formatClock(hour)
     return when (verdict) {
         is ForecastVerdict.RunsOut -> stringResource(
-            if (verdict.kind == StoreKind.WATER) {
-                SharedRes.strings.electricity_verdict_runs_dry
-            } else {
-                SharedRes.strings.electricity_verdict_runs_flat
+            when (verdict.kind) {
+                StoreKind.WATER -> SharedRes.strings.electricity_verdict_runs_dry
+                StoreKind.CONTAINER -> SharedRes.strings.electricity_verdict_container_empty
+                StoreKind.BATTERY -> SharedRes.strings.electricity_verdict_runs_flat
             },
             name,
             time,
@@ -381,6 +391,14 @@ private fun verdictText(
             time,
             verdict.minPercent,
         )
+        is ForecastVerdict.Fills ->
+            stringResource(SharedRes.strings.electricity_verdict_container_full, name, time)
+        is ForecastVerdict.LimitReached -> {
+            val filter = plan.elements.firstOrNull { it.id == verdict.conveyorId }
+                ?.settings?.conveyor?.filters?.getOrNull(verdict.filterIndex)
+            val what = filter?.let { filterName(it, storage) }.orEmpty()
+            stringResource(SharedRes.strings.electricity_verdict_limit, name, what, time)
+        }
     }
 }
 
@@ -390,11 +408,17 @@ internal fun logLine(
     entry: SimulationLogEntry,
     plan: ElectricityPlan,
     catalog: ImmutableMap<String, ElectricityComponent>,
+    storage: StorageCatalog = StorageCatalog.Empty,
 ): String {
     val event = entry.event
     val name = event.elementId?.let { partName(it, plan, catalog) }
-    return listOfNotNull(formatClock(entry.hourOfDay), name, stringResource(eventText(event)))
-        .joinToString(" · ")
+    // A conveyor run: "12:01 · Conveyor · moved 256 × Metal Ore, 128 × Sulfur Ore".
+    val moved = entry.moved.joinToString(", ") {
+        "${it.amount} × ${storage.items[it.item]?.name ?: it.item}"
+    }
+    val what = listOf(stringResource(eventText(event)), moved).filter { it.isNotEmpty() }
+        .joinToString(" ")
+    return listOfNotNull(formatClock(entry.hourOfDay), name, what).joinToString(" · ")
 }
 
 private val ChartHeight = 120.dp

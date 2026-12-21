@@ -25,4 +25,6 @@ data class SimulationFrame(
     val raining: Boolean,
     val events: List<SimulationEvent>,
     val samples: List<LevelSample>,
+    /** The conveyor moves since the last frame (doc §11.7). */
+    val transfers: List<ItemTransfer> = emptyList(),
 )

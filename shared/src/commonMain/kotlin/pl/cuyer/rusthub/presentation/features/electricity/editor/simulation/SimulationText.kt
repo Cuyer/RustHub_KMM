@@ -15,6 +15,7 @@ import pl.cuyer.rusthub.electricity_event_switched_on
 import pl.cuyer.rusthub.electricity_event_triggered
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEvent
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType
+import pl.cuyer.rusthub.electricity_event_moved
 
 /**
  * What the event log says about [event]: after the element's name, or alone for the
@@ -32,4 +33,5 @@ fun eventText(event: SimulationEvent): StringResource = when (event.type) {
     SimulationEventType.RAIN_STARTED -> SharedRes.strings.electricity_event_rain_started
     SimulationEventType.RAIN_STOPPED -> SharedRes.strings.electricity_event_rain_stopped
     SimulationEventType.LIMIT_REACHED -> SharedRes.strings.electricity_event_limit_reached
+    SimulationEventType.MOVED -> SharedRes.strings.electricity_event_moved
 }

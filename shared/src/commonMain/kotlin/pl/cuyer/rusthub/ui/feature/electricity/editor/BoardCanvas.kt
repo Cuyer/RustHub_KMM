@@ -84,6 +84,11 @@ import pl.cuyer.rusthub.domain.model.electricity.StorageCatalog
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.ItemToken
+import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.TOKEN_FLIGHT_MS
+import pl.cuyer.rusthub.ui.util.prefersReducedMotion
+import androidx.compose.runtime.withFrameMillis
+import kotlinx.collections.immutable.persistentListOf
 
 /** Live gesture state (plan Task 10), drawn over the plan; positions in board units. */
 @Immutable
@@ -135,6 +140,16 @@ fun BoardCanvas(
     )
     val storage = state.storage
     val activePipes = state.simulation?.activePipes ?: persistentSetOf()
+    // Item tokens fly in real time, read while drawing; none with reduced motion (spec B5).
+    val reduceMotion = prefersReducedMotion()
+    val tokens = if (reduceMotion) persistentListOf() else state.simulation?.tokens.orEmpty()
+    val itemPainters = rememberItemPainters(tokens, storage)
+    val tokenClock = remember { mutableLongStateOf(0L) }
+    val tokenStarts = remember { HashMap<Long, Long>() }
+    val flying = tokens.isNotEmpty()
+    LaunchedEffect(flying) {
+        while (flying) withFrameMillis { tokenClock.longValue = it }
+    }
     val painters = rememberIconPainters(plan, catalog)
     val flowing = readings?.snapshot?.wires?.values?.any { it.amount > 0 } == true ||
         activePipes.isNotEmpty()
@@ -190,6 +205,9 @@ fun BoardCanvas(
                                 scratch = scratch,
                                 levels = levelAnimator,
                                 levelNanos = levelClock.longValue,
+                                tokens = tokenDraws(
+                                    tokens, tokenClock.longValue, tokenStarts, itemPainters,
+                                ),
                             )
                         }
                     }
@@ -294,6 +312,11 @@ private fun storeLevels(
 
 private const val LEVEL_FRAME_NANOS = 33_000_000L
 
+/** An item token's size on the board, in board units. */
+private const val TOKEN_RADIUS = 7f
+private const val TOKEN_RIM = 1.5f
+private const val TOKEN_ICON = 12f
+
 /** A hexagon's corners reach a little past a square port's sides, so both read the same size. */
 private const val HEXAGON_SHARE = 1.15f
 
@@ -395,7 +418,74 @@ private class BoardScene(
     val wires: List<WireDraw>,
     val unknownMark: TextLayoutResult,
     val problemMark: TextLayoutResult,
-)
+) {
+    /** Each wire's curve by id, for the item tokens that follow them. */
+    val curves: Map<String, WireCurve> = wires.associate { it.id to it.curve }
+}
+
+/** One item token this frame: its route, how far along it is, and its icon. */
+private class TokenDraw(val route: List<String>, val progress: Float, val painter: Painter?)
+
+/**
+ * The tokens to draw at [nowMs]: each counts its flight from the first frame that saw it, and
+ * one that has arrived is not drawn. [starts] keeps those first frames across draws.
+ */
+private fun tokenDraws(
+    tokens: List<ItemToken>,
+    nowMs: Long,
+    starts: HashMap<Long, Long>,
+    painters: Map<String, Painter>,
+): List<TokenDraw> {
+    if (tokens.isEmpty()) {
+        starts.clear()
+        return emptyList()
+    }
+    val live = tokens.mapTo(HashSet()) { it.id }
+    starts.keys.retainAll(live)
+    return tokens.mapNotNull { token ->
+        val start = starts.getOrPut(token.id) { nowMs }
+        val progress = (nowMs - start).toFloat() / TOKEN_FLIGHT_MS
+        if (progress >= 1f) null else TokenDraw(token.route, progress, painters[token.item])
+    }
+}
+
+/** Each token along its pipes, over the wires and under the nodes it passes. */
+private fun DrawScope.drawTokens(scene: BoardScene, tokens: List<TokenDraw>) {
+    for (token in tokens) {
+        val curves = token.route.mapNotNull(scene.curves::get)
+        if (curves.isEmpty() || curves.size != token.route.size) continue
+        val along = token.progress * curves.size
+        val index = along.toInt().coerceAtMost(curves.size - 1)
+        val at = curves[index].point(along - index)
+        drawCircle(BoardPalette.Background, TOKEN_RADIUS + TOKEN_RIM, at)
+        drawCircle(BoardPalette.IndustrialFlow, TOKEN_RADIUS, at)
+        val painter = token.painter ?: continue
+        translate(at.x - TOKEN_ICON / 2f, at.y - TOKEN_ICON / 2f) {
+            with(painter) { draw(Size(TOKEN_ICON, TOKEN_ICON)) }
+        }
+    }
+}
+
+/** One painter per item a token carries, kept while tokens carry it. */
+@Composable
+private fun rememberItemPainters(
+    tokens: List<ItemToken>,
+    storage: StorageCatalog,
+): Map<String, Painter> {
+    val items = remember(tokens) { tokens.mapTo(LinkedHashSet()) { it.item } }
+    val context = LocalPlatformContext.current
+    val painters = HashMap<String, Painter>(items.size)
+    for (item in items) {
+        val url = storage.items[item]?.iconUrl ?: continue
+        key(item) {
+            val request = remember(url, context) {
+                ImageRequest.Builder(context).data(url).size(ICON_REQUEST_PX).build()
+            }
+            painters[item] = rememberAsyncImagePainter(model = request)
+        }
+    }
+    return remember(items) { painters }
+}
 
 private fun buildScene(
     plan: ElectricityPlan,
@@ -606,6 +696,7 @@ private fun DrawScope.drawScene(
     scratch: Path,
     levels: LevelAnimator,
     levelNanos: Long,
+    tokens: List<TokenDraw>,
 ) {
     val visible = visibleRect(transform, Size(size.width / density, size.height / density))
     val moving = overlay.moving
@@ -627,6 +718,7 @@ private fun DrawScope.drawScene(
             drawWire(wire, path, phase, strokes, selected = selection.isWire(wire.id))
         }
         drawSprays(scene, moving, visible, phase)
+        drawTokens(scene, tokens)
         if (showPills) {
             for (i in wires.indices) {
                 val wire = wires[i]
