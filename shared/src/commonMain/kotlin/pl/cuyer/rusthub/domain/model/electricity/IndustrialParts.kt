@@ -95,6 +95,14 @@ object IndustrialParts {
                     shortName = container.shortName,
                     name = container.name,
                     iconUrl = container.iconUrl,
+                    // The real electric furnace passes no power on: only its pipes and input.
+                    ports = if (containers[shortName] == ContainerRules.ELECTRIC_FURNACE) {
+                        adaptor.ports.filterNot {
+                            it.direction == PortDirection.OUTPUT && it.kind == IoKind.ELECTRIC
+                        }
+                    } else {
+                        adaptor.ports
+                    },
                     // An electric furnace draws its own 3 rW on the node's Power In (§11.9).
                     consumption = if (containers[shortName] == ContainerRules.ELECTRIC_FURNACE) {
                         catalog[shortName]?.consumption ?: ELECTRIC_FURNACE_DRAW

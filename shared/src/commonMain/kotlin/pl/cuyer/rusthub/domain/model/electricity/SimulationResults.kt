@@ -160,7 +160,13 @@ data class StorageForecast(
     val minAtSeconds: Double,
     val emptyAtSeconds: Double?,
     val fullAtSeconds: Double?,
+    /** When a wood furnace first goes out (doc §11.9); null for every other part. */
+    val wentOut: OvenOut? = null,
 )
+
+/** A furnace that goes out at [atSeconds]: out of wood, or [full] with no room for its product. */
+@Immutable
+data class OvenOut(val atSeconds: Double, val full: Boolean)
 
 /** When [conveyorId]'s filter [filterIndex] first stops moves to [destinationId] (§11.7). */
 @Immutable

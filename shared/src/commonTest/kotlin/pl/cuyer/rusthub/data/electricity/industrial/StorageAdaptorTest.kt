@@ -22,6 +22,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import pl.cuyer.rusthub.data.electricity.CatalogFixtures
 
 /** Doc §11.2. */
 class StorageAdaptorTest {
@@ -86,6 +87,27 @@ class StorageAdaptorTest {
 
         assertEquals(listOf(PlanProblem(LISTS_MISSING, elementId = "f")), sim.buildProblems)
         assertTrue(sim.snapshot().elements.getValue("c").powered)
+    }
+
+    @Test
+    fun `an electric furnace without the lists still draws its 3 rW as a plain part`() {
+        val io = CatalogFixtures.electricFurnace
+        val plan = PlanBuilder().apply {
+            add(genericSource, "s")
+            add(io, "f")
+            wire("s", "Power Out A", "f", "Power In")
+        }.build()
+        val sim = simOf(
+            plan,
+            catalog = mapOf("test.source" to genericSource, "electric.furnace" to io),
+            storage = StorageCatalog.Empty,
+        )
+
+        sim.advanceSeconds(3.0)
+
+        assertEquals(emptyList(), sim.buildProblems)
+        assertTrue(sim.snapshot().elements.getValue("f").powered)
+        assertEquals(3, sim.snapshot().totals.usedRw)
     }
 
     @Test

@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.presentation.features.electricity.editor.simulation
 
 import pl.cuyer.rusthub.domain.model.electricity.ForecastResult
 import pl.cuyer.rusthub.domain.model.electricity.LimitForecast
+import pl.cuyer.rusthub.domain.model.electricity.OvenOut
 import pl.cuyer.rusthub.domain.model.electricity.StorageForecast
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,6 +36,20 @@ class IndustrialVerdictTest {
             industrialVerdict(forecast.copy(limits = emptyList()), setOf("box")),
         )
         assertNull(industrialVerdict(forecast.copy(limits = emptyList()), emptySet()))
+    }
+
+    @Test
+    fun `a furnace that goes out comes before a box that empties earlier`() {
+        val furnace = StorageForecast("f", 0, 0.0, null, null, OvenOut(4000.0, full = false))
+        val forecast = ForecastResult(
+            samples = emptyList(),
+            storages = listOf(store("box", empty = 600.0), furnace),
+        )
+
+        assertEquals(
+            ForecastVerdict.GoesOut("f", 4000.0, full = false),
+            industrialVerdict(forecast, setOf("box", "f")),
+        )
     }
 
     @Test

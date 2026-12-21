@@ -112,11 +112,13 @@ private val logic = setOf(
 )
 
 /**
- * A container only as the storage lists make it, with its pipes: without them an electric
- * furnace is the bare io item, which the engine cannot build (doc §10.13).
+ * A box or a wood furnace only as the storage lists make it, with its pipes. An electric
+ * furnace without them is the plain power part of the io catalog (doc §11.9).
  */
 private fun ElectricityComponent.isBuildable(): Boolean = when {
-    shortName in IndustrialParts.containers -> ports.any { it.kind == IoKind.INDUSTRIAL }
+    shortName in IndustrialParts.containers &&
+        IndustrialParts.containers[shortName] != ContainerRules.ELECTRIC_FURNACE ->
+        ports.any { it.kind == IoKind.INDUSTRIAL }
     shortName in IndustrialParts.shortNames -> true
     else -> ports.isNotEmpty() &&
         ports.all { it.kind == IoKind.ELECTRIC || it.kind == IoKind.FLUID } &&
@@ -129,7 +131,7 @@ private fun ElectricityComponent.isBuildable(): Boolean = when {
  */
 private fun ElectricityComponent.category(): PaletteCategory = when {
     shortName in unobtainable -> PaletteCategory.TEST
-    shortName in IndustrialParts.shortNames -> PaletteCategory.INDUSTRIAL
+    ports.any { it.kind == IoKind.INDUSTRIAL } -> PaletteCategory.INDUSTRIAL
     ports.any { it.kind == IoKind.FLUID } -> PaletteCategory.WATER
     shortName in logic -> PaletteCategory.LOGIC
     generation != null || shortName in batteries || shortName in routing -> PaletteCategory.POWER

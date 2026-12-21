@@ -78,6 +78,7 @@ import pl.cuyer.rusthub.domain.model.Language
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.usecase.electricity.RefreshElectricityStorageCatalogUseCase
 import pl.cuyer.rusthub.electricity_lists_failed
+import pl.cuyer.rusthub.electricity_board_cleared
 
 /**
  * The board editor (docs/electricity-planner.md §10). Every change goes through [edit], which
@@ -209,6 +210,7 @@ class ElectricityEditorViewModel(
             ElectricityEditorAction.Redo -> restore { history.redo(it) }
             is ElectricityEditorAction.Rename -> rename(action.name)
             ElectricityEditorAction.Duplicate -> duplicate()
+            ElectricityEditorAction.Clear -> clearBoard()
             ElectricityEditorAction.Delete -> delete()
             is ElectricityEditorAction.Select -> _state.update {
                 it.copy(selection = action.selection.within(it.plan))
@@ -253,6 +255,9 @@ class ElectricityEditorViewModel(
         is ElectricityEditorAction.DuplicateElement,
         is ElectricityEditorAction.UpdateSettings,
         is ElectricityEditorAction.InsertCircuit,
+        is ElectricityEditorAction.AddContainerItems,
+        is ElectricityEditorAction.FillContainer,
+        ElectricityEditorAction.Clear,
         is ElectricityEditorAction.Connect,
         is ElectricityEditorAction.TapPort,
         is ElectricityEditorAction.Refused,
@@ -460,6 +465,26 @@ class ElectricityEditorViewModel(
         }
         coroutineScope.launch {
             snackbarController.sendEvent(SnackbarEvent(message, undo, Duration.LONG))
+        }
+    }
+
+    /** Empties the board as one undo step; its snackbar undoes only this, never a later edit. */
+    private fun clearBoard() {
+        val before = _state.value.plan ?: return
+        if (before.elements.isEmpty() && before.wires.isEmpty()) return
+        edit { it.copy(elements = emptyList(), wires = emptyList()) }
+        val cleared = _state.value.plan
+        val undo = SnackbarAction(stringProvider.get(SharedRes.strings.electricity_undo)) {
+            if (_state.value.plan === cleared) onAction(ElectricityEditorAction.Undo)
+        }
+        coroutineScope.launch {
+            snackbarController.sendEvent(
+                SnackbarEvent(
+                    stringProvider.get(SharedRes.strings.electricity_board_cleared),
+                    undo,
+                    Duration.LONG,
+                ),
+            )
         }
     }
 

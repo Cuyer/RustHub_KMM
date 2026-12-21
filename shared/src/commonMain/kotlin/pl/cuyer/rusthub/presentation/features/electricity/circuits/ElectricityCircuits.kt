@@ -345,7 +345,7 @@ object ElectricityCircuits {
                     LARGE_BOX,
                     240f,
                     0f,
-                    contents = stacks(METAL_ORE to 1, SULFUR_ORE to 1, WOOD to 2),
+                    contents = stacks(METAL_ORE to 1, SULFUR_ORE to 1, WOOD to 8),
                 ),
                 CircuitPart(GENERATOR, 720f, 0f, switchedOn = true),
                 CircuitPart(SPLITTER, 720f, 180f),

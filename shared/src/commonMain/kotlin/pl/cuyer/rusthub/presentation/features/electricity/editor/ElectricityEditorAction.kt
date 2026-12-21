@@ -45,6 +45,9 @@ sealed interface ElectricityEditorAction {
     data object Redo : ElectricityEditorAction
     data class Rename(val name: String) : ElectricityEditorAction
     data object Duplicate : ElectricityEditorAction
+
+    /** Removes every part and wire, as one undo step; the plan and its name stay. */
+    data object Clear : ElectricityEditorAction
     data object Delete : ElectricityEditorAction
 
     // Board

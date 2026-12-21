@@ -960,6 +960,8 @@
     <string name="electricity_duplicate">Dupliquer</string>
     <string name="electricity_delete">Supprimer</string>
     <string name="electricity_fit_to_view">Ajuster à la vue</string>
+    <string name="electricity_clear_board">Vider le plan de travail</string>
+    <string name="electricity_board_cleared">Plan de travail vidé</string>
     <string name="electricity_wire_mode_start">Touchez une prise pour commencer un câble</string>
     <string name="electricity_wire_mode_end">Touchez maintenant la destination</string>
     <string name="electricity_search_parts">Rechercher des pièces</string>
@@ -1123,6 +1125,8 @@
     <string name="electricity_verdict_short_runs_out">vide à %1$s</string>
     <string name="electricity_verdict_container_empty">%1$s se vide à %2$s</string>
     <string name="electricity_verdict_container_full">%1$s est plein à %2$s</string>
+    <string name="electricity_verdict_out_of_wood">%1$s n’a plus de bois et s’éteint à %2$s</string>
+    <string name="electricity_verdict_goes_out_full">%1$s est plein et s’éteint à %2$s</string>
     <string name="electricity_verdict_limit">%1$s atteint sa limite de %2$s à %3$s</string>
     <string name="electricity_verdict_short_at">à %1$s</string>
     <string name="electricity_verdict_short_lasts">tient la journée</string>

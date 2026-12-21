@@ -317,8 +317,31 @@ class BoardGeometryTest {
     )
 
     @Test
-    fun `a view too short for the node centres it`() = assertEquals(
-        BoardTransform(offset = Offset(0f, -250f)),
-        revealTransform(BoardTransform(), Offset(100f, 300f), viewTop = 0f, viewBottom = 100f),
+    fun `a view too short for the node leaves the board where it is`() = assertNull(
+        revealTransform(BoardTransform(), Offset(100f, 300f), viewTop = 0f, viewBottom = 60f),
     )
+
+    @Test
+    fun `closing a sheet takes the board back unless the player moved it`() {
+        val start = BoardTransform()
+        val shown = start.panned(Offset(0f, -300f))
+        val next = shown.panned(Offset(0f, 50f))
+        val moved = next.panned(Offset(40f, 0f))
+
+        val memory = RevealMemory()
+        memory.reveal(from = start, to = shown)
+        assertEquals(start, memory.close(shown))
+        assertNull(memory.close(shown), "nothing to go back to twice")
+
+        // Another part tapped while the sheet is up: the way back is still the first place.
+        memory.reveal(from = start, to = shown)
+        memory.reveal(from = shown, to = next)
+        assertEquals(start, memory.close(next))
+
+        // The player panned in between: the board stays where they left it.
+        memory.reveal(from = start, to = shown)
+        assertNull(memory.close(moved))
+        memory.reveal(from = moved, to = next)
+        assertEquals(moved, memory.close(next))
+    }
 }

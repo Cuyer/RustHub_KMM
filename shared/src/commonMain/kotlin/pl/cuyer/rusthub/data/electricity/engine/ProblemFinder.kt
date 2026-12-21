@@ -32,8 +32,9 @@ object ProblemFinder {
         parents: Map<IoEntity, IoEntity>,
     ): List<PlanProblemType> = buildList {
         val main = entity.mainPowerInput()
-        // A container moves items without power: only sorting needs it (doc §11.2).
-        val consumer = entity.isConsumer && entity !is IndustrialStorageAdaptor
+        // A container moves items without power (doc §11.2); an electric furnace needs its own.
+        val consumer = entity.isConsumer &&
+            (entity !is IndustrialStorageAdaptor || entity.needsPower)
         if (consumer && main != null && main.connectedTo == null) {
             add(PlanProblemType.INPUT_UNCONNECTED)
         }

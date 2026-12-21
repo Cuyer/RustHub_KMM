@@ -960,6 +960,8 @@
     <string name="electricity_duplicate">Duplizieren</string>
     <string name="electricity_delete">Löschen</string>
     <string name="electricity_fit_to_view">An Ansicht anpassen</string>
+    <string name="electricity_clear_board">Board leeren</string>
+    <string name="electricity_board_cleared">Board geleert</string>
     <string name="electricity_wire_mode_start">Tippe auf eine Buchse, um ein Kabel zu beginnen</string>
     <string name="electricity_wire_mode_end">Tippe jetzt auf das Ziel</string>
     <string name="electricity_search_parts">Teile suchen</string>
@@ -1097,8 +1099,8 @@
     <string name="electricity_event_rain_stopped">Der Regen hat aufgehört</string>
     <string name="electricity_event_limit_reached">hat ein Filterlimit erreicht</string>
     <string name="electricity_event_moved">bewegte</string>
-    <string name="electricity_event_out_of_fuel">hat kein Holz mehr und ist aus</string>
-    <string name="electricity_event_oven_full">ist voll und ist aus</string>
+    <string name="electricity_event_out_of_fuel">hat kein Holz mehr und ging aus</string>
+    <string name="electricity_event_oven_full">ist voll und ging aus</string>
     <string name="electricity_action_toggle">Umschalten</string>
     <string name="electricity_action_press">Drücken</string>
     <string name="electricity_simulate">Simulieren</string>
@@ -1123,6 +1125,8 @@
     <string name="electricity_verdict_short_runs_out">leer um %1$s</string>
     <string name="electricity_verdict_container_empty">%1$s ist um %2$s leer</string>
     <string name="electricity_verdict_container_full">%1$s ist um %2$s voll</string>
+    <string name="electricity_verdict_out_of_wood">%1$s hat um %2$s kein Holz mehr und geht aus</string>
+    <string name="electricity_verdict_goes_out_full">%1$s ist um %2$s voll und geht aus</string>
     <string name="electricity_verdict_limit">%1$s erreicht um %3$s sein Limit für %2$s</string>
     <string name="electricity_verdict_short_at">um %1$s</string>
     <string name="electricity_verdict_short_lasts">hält den Tag</string>

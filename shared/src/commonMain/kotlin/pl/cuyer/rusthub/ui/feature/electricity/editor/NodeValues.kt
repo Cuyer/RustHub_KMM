@@ -13,6 +13,8 @@ import kotlin.math.sign
 import pl.cuyer.rusthub.domain.model.electricity.ConveyorIdle
 import pl.cuyer.rusthub.domain.model.electricity.ItemAmount
 import pl.cuyer.rusthub.domain.model.electricity.StorageCatalog
+import pl.cuyer.rusthub.domain.model.electricity.ContainerRules
+import pl.cuyer.rusthub.domain.model.electricity.IndustrialParts
 
 // What the board writes under a node and on a wire's pill; pure, tested in commonTest.
 // Units stay untranslated: "rW" is the game's, and water reads in ml/min like its item texts.
@@ -83,6 +85,12 @@ fun nodeValue(
     // Industrial parts first: a container's adaptor draws power, but what it holds matters.
     reading.conveyor?.let { return NodeValue.Conveyor(it.lastMoved, it.idle) }
     reading.contents?.let { contents ->
+        // An electric furnace short of its power shows that first: without it nothing smelts.
+        val needsPower =
+            IndustrialParts.containers[component.shortName] == ContainerRules.ELECTRIC_FURNACE
+        if (needsPower && !reading.powered) {
+            return NodeValue.Demand(min(reading.input, reading.needed), reading.needed)
+        }
         val total = storage.containers[component.shortName]?.slots ?: 0
         return NodeValue.Slots(used = contents.size, total = total)
     }

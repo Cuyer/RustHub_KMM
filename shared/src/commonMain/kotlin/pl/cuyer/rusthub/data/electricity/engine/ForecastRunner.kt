@@ -4,6 +4,9 @@ import pl.cuyer.rusthub.domain.model.electricity.ForecastResult
 import pl.cuyer.rusthub.domain.model.electricity.LimitForecast
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType.EMPTY
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType.FULL
+import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType.OUT_OF_FUEL
+import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType.OVEN_FULL
+import pl.cuyer.rusthub.domain.model.electricity.OvenOut
 import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType.LIMIT_REACHED
 import pl.cuyer.rusthub.domain.model.electricity.StorageForecast
 
@@ -45,6 +48,8 @@ object ForecastRunner {
                 minAtSeconds = lowest.first,
                 emptyAtSeconds = empties.firstOrNull(),
                 fullAtSeconds = mine.firstOrNull { it.type == FULL }?.gameSeconds,
+                wentOut = mine.firstOrNull { it.type == OUT_OF_FUEL || it.type == OVEN_FULL }
+                    ?.let { OvenOut(it.gameSeconds, full = it.type == OVEN_FULL) },
             )
         }
         // The first time each filter's Max stops moves to each destination.

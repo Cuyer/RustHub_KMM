@@ -40,6 +40,10 @@ for l in en pl de fr es pt ru uk; do python3 compose.py --locale $l; done   # ->
 for l in en pl de fr es pt ru uk; do python3 validate.py --locale $l; done
 ```
 
+Another local server on 8787 (a gateway, say) would answer as the mock: export
+`RUSTHUB_SHOTS_PORT=8797` for shoot.py and build the app with that port in
+`RUSTHUB_SCREENSHOT_BASE_URL` / `RUSTHUB_BASE_URL`.
+
 `shoot.py --locales en,pl` shoots a subset, `--only 03-farming` re-shoots
 frames, `--record` lets the mock fetch a fixture it lacks (items, item details,
 monuments, CDN images) from production and keep it under `mock/fixtures/recorded`.
@@ -62,7 +66,8 @@ UI cut with an ellipsis) and exactly for anything shorter.
   subscribed.
 * `mock/fixtures/raids.json`: three raids, names and descriptions in all eight
   languages (`{"$i18n": ...}`, picked by the request's Accept-Language).
-* Items, item details and monuments are recorded from production per language.
+* Items, item details, monuments and the industrial storage lists (`items/storage`, the
+  planner's boxes and furnaces) are recorded from production per language.
   Polish item and monument text comes back in English: the backend maps pl to
   en, which is what the real app shows too.
 * The electricity plan and the farming clones are seeded by the app itself

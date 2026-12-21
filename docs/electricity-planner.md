@@ -2273,7 +2273,12 @@ changes. This section covers what it reads and how; simulation mode comes with P
     of going blank (`sheetElement`, `sheetWire`).
   - On a phone, a selected element the sheet would cover moves up, once the sheet is up,
     just far enough that the element and its label sit above the sheet with a 16 dp margin
-    (`revealTransform`). A focused problem centres its element instead.
+    (`revealTransform`); a sheet so tall that the element would not fit above it leaves the
+    board where it is. Closing the sheet takes the board back, unless the player moved it in
+    between (`RevealMemory`), so a tap on the last part of a long plan never strands the view
+    there. A focused problem centres its element instead.
+  - The plan menu has Clear board: every part and wire goes as one undo step, and the
+    snackbar's Undo takes back just that; the plan and its name stay.
 
 ### 10.6 Palette
 
@@ -2668,9 +2673,11 @@ One container's slots, stacking and acceptance: `ItemContainer`, `Item.MoveToCon
     entity whose `ioType` is Industrial has no main power input; the conveyor and the adaptor
     name Power In. The Industrial Splitter and Combiner, plain IO entities in the game, so show
     no power problem.
-  - The problem finder skips containers: an unpowered container still moves items.
+  - The problem finder skips containers, which move items unpowered, except electric furnaces,
+    which need their 3 rW (§11.9).
   - A container that the storage lists do not know builds as an unknown element, and the rest
-    of the run goes on.
+    of the run goes on; an electric furnace builds as the plain 3 rW consumer it was before.
+  - An electric furnace's part has no Passthrough: the game's own has only Power In.
   - Sorting (`SortSettings`) is left out.
 - **Allow-list** (`IndustrialParts.containers`):
 
@@ -3101,6 +3108,13 @@ A port of `BaseOven.Cook`, `IncreaseCookTime`, `ConsumeFuel` and `ItemModCookabl
   A burnt wood leaves charcoal with chance 0.75; the planner carries the fraction instead of
   rolling, so a run is the same every time (so do fractional products). Out of wood, the oven
   goes out (`OUT_OF_FUEL`).
+- **Power:** an electric furnace is an Electric part (`ElectricFurnaceIO`): its 3 rW drain a
+  battery like any consumer's, while a box never drains one (`shouldDrainBattery`). A wood
+  furnace needs no power.
+- **Full:** a full wood furnace goes out; a full electric one pauses until a stack leaves
+  (`ElectricOven.OvenFull`, `PauseCooking`) and then goes on, keeping its ore. A furnace never
+  logs "is full" from its slots, which are in use while it works; the forecast says when a
+  wood furnace goes out (`ForecastVerdict.GoesOut`), before any box that empties.
 - **Lighting:** a wood furnace lights when the plan has it lit and it first has wood, at the
   start or when a conveyor brings some; once it went out it stays out until Reset. An electric
   furnace (`ElectricFurnaceIO`) starts when its input reaches 3 rW and stops when it drops.

@@ -511,7 +511,7 @@ class Simulation private constructor(
             val before = level
             if (before != null && now <= 0 && before > 0) {
                 log(entity.id, SimulationEventType.EMPTY)
-            } else if (before != null && now >= 100 && before < 100) {
+            } else if (before != null && now >= 100 && before < 100 && entity.logsFull) {
                 log(entity.id, SimulationEventType.FULL)
             }
             level = now

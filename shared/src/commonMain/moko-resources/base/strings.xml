@@ -1295,6 +1295,8 @@
     <string name="electricity_duplicate">Duplicate</string>
     <string name="electricity_delete">Delete</string>
     <string name="electricity_fit_to_view">Fit to view</string>
+    <string name="electricity_clear_board">Clear board</string>
+    <string name="electricity_board_cleared">Board cleared</string>
     <string name="electricity_wire_mode_start">Tap a socket to start a wire</string>
     <string name="electricity_wire_mode_end">Now tap where it goes</string>
     <string name="electricity_search_parts">Search parts</string>
@@ -1458,6 +1460,8 @@
     <string name="electricity_verdict_short_runs_out">runs out %1$s</string>
     <string name="electricity_verdict_container_empty">%1$s runs empty at %2$s</string>
     <string name="electricity_verdict_container_full">%1$s fills up at %2$s</string>
+    <string name="electricity_verdict_out_of_wood">%1$s runs out of wood and goes out at %2$s</string>
+    <string name="electricity_verdict_goes_out_full">%1$s is full and goes out at %2$s</string>
     <string name="electricity_verdict_limit">%1$s reaches its %2$s limit at %3$s</string>
     <string name="electricity_verdict_short_at">at %1$s</string>
     <string name="electricity_verdict_short_lasts">lasts the day</string>

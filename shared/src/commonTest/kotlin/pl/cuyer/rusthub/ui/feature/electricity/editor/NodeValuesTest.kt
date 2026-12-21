@@ -159,6 +159,17 @@ class NodeValuesTest {
     }
 
     @Test
+    fun `an electric furnace short of power shows it, one with power shows its slots`() {
+        val furnace = CatalogFixtures.electricFurnaceContainer
+        val storage = TestStorage.catalog
+        val short = reading(input = 0, needed = 3).copy(powered = false, contents = emptyList())
+        val fed = reading(input = 3, needed = 3).copy(powered = true, contents = emptyList())
+
+        assertEquals(NodeValue.Demand(got = 0, needed = 3), nodeValue(furnace, short, storage))
+        assertEquals(NodeValue.Slots(used = 0, total = 5), nodeValue(furnace, fed, storage))
+    }
+
+    @Test
     fun `an industrial splitter or combiner shows no power`() {
         for (shortName in listOf("industrial.splitter", "industrial.combiner")) {
             val part = catalog.getValue(shortName)

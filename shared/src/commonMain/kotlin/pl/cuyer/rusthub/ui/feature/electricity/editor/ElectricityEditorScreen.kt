@@ -873,15 +873,22 @@ private fun EditorBoard(
     // The gestures keep the lambdas they started with: they read the catalog through this.
     val latestCatalog = rememberUpdatedState(state.catalog)
     val focusing = rememberUpdatedState(state.focusElementId)
+    val reveals = remember { RevealMemory() }
     LaunchedEffect(selectedId, size) {
-        val id = selectedId ?: return@LaunchedEffect
+        val id = selectedId
+        if (id == null) {
+            reveals.close(transform.value)?.let { animateTransform(transform, it) }
+            return@LaunchedEffect
+        }
         if (size.width <= 0f || focusing.value != null) return@LaunchedEffect
         val inView = visibleHeight.await()
         val element = latestPlan.value.elements.firstOrNull { it.id == id }
             ?: return@LaunchedEffect
         val node = Offset(element.x, element.y)
-        revealTransform(transform.value, node, viewTop = 0f, viewBottom = inView)
-            ?.let { animateTransform(transform, it) }
+        revealTransform(transform.value, node, viewTop = 0f, viewBottom = inView)?.let {
+            reveals.reveal(from = transform.value, to = it)
+            animateTransform(transform, it)
+        }
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -1051,6 +1058,8 @@ private suspend fun animateTransform(state: MutableState<BoardTransform>, target
             scale = from.scale + (target.scale - from.scale) * fraction,
         )
     }
+    // Exactly the target, not a float away: a sheet's way back compares them.
+    state.value = target
 }
 
 private const val TRANSFORM_ANIMATION_MS = 300

@@ -72,6 +72,11 @@ class IndustrialPartsTest {
 
         assertEquals(3, parts.getValue("electric.furnace").consumption)
         assertEquals(1, parts.getValue("box.wooden").consumption)
+        // The real electric furnace has no Passthrough: only the adaptor's pipes and its power.
+        assertEquals(
+            listOf("Industrial In", "Power In", "Industrial Out"),
+            parts.getValue("electric.furnace").ports.map { it.name },
+        )
     }
 
     @Test

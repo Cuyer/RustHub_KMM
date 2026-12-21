@@ -959,6 +959,8 @@
     <string name="electricity_duplicate">Duplicar</string>
     <string name="electricity_delete">Excluir</string>
     <string name="electricity_fit_to_view">Ajustar à tela</string>
+    <string name="electricity_clear_board">Limpar o quadro</string>
+    <string name="electricity_board_cleared">Quadro limpo</string>
     <string name="electricity_wire_mode_start">Toque em um soquete para começar um fio</string>
     <string name="electricity_wire_mode_end">Agora toque no destino</string>
     <string name="electricity_search_parts">Buscar peças</string>
@@ -1039,7 +1041,7 @@
     <string name="electricity_setting_counter_target">Alvo</string>
     <string name="electricity_setting_rf_frequency">Frequência</string>
     <string name="electricity_setting_switched_on">Ligado</string>
-    <string name="electricity_setting_lit">Aceso</string>
+    <string name="electricity_setting_lit">Acesa</string>
     <string name="electricity_setting_water_source">Água</string>
     <string name="electricity_setting_water_fresh">Doce</string>
     <string name="electricity_setting_water_salt">Salgada</string>
@@ -1097,7 +1099,7 @@
     <string name="electricity_event_limit_reached">atingiu um limite de filtro</string>
     <string name="electricity_event_moved">moveu</string>
     <string name="electricity_event_out_of_fuel">ficou sem madeira e apagou</string>
-    <string name="electricity_event_oven_full">está cheio e apagou</string>
+    <string name="electricity_event_oven_full">está cheia e apagou</string>
     <string name="electricity_action_toggle">Alternar</string>
     <string name="electricity_action_press">Pressionar</string>
     <string name="electricity_simulate">Simular</string>
@@ -1122,6 +1124,8 @@
     <string name="electricity_verdict_short_runs_out">acaba às %1$s</string>
     <string name="electricity_verdict_container_empty">%1$s esvazia às %2$s</string>
     <string name="electricity_verdict_container_full">%1$s enche às %2$s</string>
+    <string name="electricity_verdict_out_of_wood">%1$s fica sem madeira e apaga às %2$s</string>
+    <string name="electricity_verdict_goes_out_full">%1$s fica cheia e apaga às %2$s</string>
     <string name="electricity_verdict_limit">%1$s atinge o limite de %2$s às %3$s</string>
     <string name="electricity_verdict_short_at">às %1$s</string>
     <string name="electricity_verdict_short_lasts">aguenta o dia</string>

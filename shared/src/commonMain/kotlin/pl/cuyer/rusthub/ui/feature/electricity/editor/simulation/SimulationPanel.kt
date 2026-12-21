@@ -82,6 +82,8 @@ import pl.cuyer.rusthub.electricity_verdict_container_empty
 import pl.cuyer.rusthub.electricity_verdict_limit
 import pl.cuyer.rusthub.ui.feature.electricity.editor.filterName
 import pl.cuyer.rusthub.domain.model.electricity.StorageCatalog
+import pl.cuyer.rusthub.electricity_verdict_goes_out_full
+import pl.cuyer.rusthub.electricity_verdict_out_of_wood
 
 /**
  * The simulation panel (doc §4, sim-mode.html variant 1): the clock, ↺ / play-pause / step
@@ -393,6 +395,15 @@ private fun verdictText(
         )
         is ForecastVerdict.Fills ->
             stringResource(SharedRes.strings.electricity_verdict_container_full, name, time)
+        is ForecastVerdict.GoesOut -> stringResource(
+            if (verdict.full) {
+                SharedRes.strings.electricity_verdict_goes_out_full
+            } else {
+                SharedRes.strings.electricity_verdict_out_of_wood
+            },
+            name,
+            time,
+        )
         is ForecastVerdict.LimitReached -> {
             val filter = plan.elements.firstOrNull { it.id == verdict.conveyorId }
                 ?.settings?.conveyor?.filters?.getOrNull(verdict.filterIndex)
