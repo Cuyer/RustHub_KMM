@@ -1009,7 +1009,8 @@
     <string name="electricity_container_add_confirm">Añadir</string>
     <string name="electricity_container_clear">Vaciar</string>
     <string name="electricity_container_start_note">Este es el estado inicial de la simulación. Reiniciar vuelve a él.</string>
-    <string name="electricity_container_furnace_note">Los hornos no funden en esta versión.</string>
+    <string name="electricity_container_furnace_note">Quema una madera cada 2 s y funde el mineral en sus casillas de salida. Sin madera o sin sitio, se apaga.</string>
+    <string name="electricity_container_electric_note">Funde mientras recibe 3 rW, sin madera. El mineral entra en sus 2 primeras casillas y el resultado sale de las 3 últimas.</string>
     <string name="electricity_container_refused">%1$s no acepta %2$s.</string>
     <string name="electricity_container_full">No hay sitio.</string>
     <string name="electricity_container_partial">Añadido: %1$d × %2$s. No hay sitio para %3$d más.</string>
@@ -1039,6 +1040,7 @@
     <string name="electricity_setting_counter_target">Objetivo</string>
     <string name="electricity_setting_rf_frequency">Frecuencia</string>
     <string name="electricity_setting_switched_on">Encendido</string>
+    <string name="electricity_setting_lit">Encendido</string>
     <string name="electricity_setting_water_source">Agua</string>
     <string name="electricity_setting_water_fresh">Dulce</string>
     <string name="electricity_setting_water_salt">Salada</string>
@@ -1095,6 +1097,8 @@
     <string name="electricity_event_rain_stopped">Dejó de llover</string>
     <string name="electricity_event_limit_reached">alcanzó un límite de filtro</string>
     <string name="electricity_event_moved">movió</string>
+    <string name="electricity_event_out_of_fuel">se quedó sin madera y se apagó</string>
+    <string name="electricity_event_oven_full">está lleno y se apagó</string>
     <string name="electricity_action_toggle">Alternar</string>
     <string name="electricity_action_press">Pulsar</string>
     <string name="electricity_simulate">Simular</string>

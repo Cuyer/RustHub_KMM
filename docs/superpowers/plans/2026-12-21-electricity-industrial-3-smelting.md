@@ -1,11 +1,12 @@
-# Industrial 3: smelting, electric furnaces, drop boxes and useful ready circuits
+# Industrial 3: smelting, electric furnaces and useful ready circuits
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this
 > plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** furnaces smelt as in the game; electric furnaces and drop boxes join the containers;
-the ready industrial circuits become the setups players build (ore box → furnaces → output
-boxes, electric furnaces, sorted outputs, a drop box sorter).
+**Goal:** furnaces smelt as in the game; electric furnaces join the containers; the ready
+industrial circuits become the setups players build (ore box → furnaces → output boxes,
+electric furnaces, sorted outputs, a loot box sorted into boxes). The owner's "drop box" is a
+plain wood box where loot goes after a run, not the game's Drop Box (owner, 2026-12-21).
 
 **Why (owner, 2026-12-21):** "furnaces should smelt … normal ones are pretty useless as now";
 "you more often have setup to output from furnace to boxes … one box have ores, transfers it to
@@ -43,7 +44,7 @@ for the in-game check (§11.8).
 2. Two stacks of ore: together they smelt no faster than one.
 3. An electric furnace on a splitter with too little power: it does not smelt.
 4. A conveyor pulling from furnace outputs never takes ore or wood back out.
-5. A drop box sorter with a category nothing matches: that conveyor idles, the rest move.
+5. A loot sorter with a category nothing matches: that conveyor idles, the rest move.
 
 ---
 
@@ -60,22 +61,22 @@ tests `data/electricity/industrial/OvenTest.kt`.
   `an electric furnace smelts while it has 3 rW and needs no wood`.
 - [ ] Implement; run; commit `Feat: furnaces smelt`.
 
-### Task 2: Electric furnaces and drop boxes in the editor
+### Task 2: Electric furnaces in the editor
 
 **Files:** `IndustrialParts.kt` (containers + rules + component power), `ElementSettingsSpec.kt`
 (lit for wood furnaces), `ElementSheet.kt` (label "Lit"), `ContainerSheet.kt` (furnace note),
 `SimulationText.kt`/strings (events), tests.
 
-- [ ] Tests: palette lists Electric Furnace and Drop Box; an electric furnace part draws 3 rW
+- [ ] Tests: palette lists the Electric Furnace; an electric furnace part draws 3 rW
   with a Power In; a wood furnace offers "lit", on by default; the log names the new events.
-- [ ] Implement; run; commit `Feat: electric furnaces and drop boxes`.
+- [ ] Implement; run; commit `Feat: electric furnaces`.
 
 ### Task 3: Ready circuits players build
 
 Replace the four industrial circuits with `smelt_furnaces` (ore box → conveyor → splitter → two
 furnaces → combiner → conveyor → output box), `smelt_electric` (the same with two electric
 furnaces on a generator), `smelt_sorted` (furnaces' products into a box per product through
-filtered conveyors), `dropbox_sorter` (a drop box sorted into boxes by category). Claims tests in
+filtered conveyors), `loot_sorter` (a large wood box of loot sorted into boxes by category). Claims tests in
 `CircuitClaimsTest`, layout in `CircuitLayoutTest`, names and descriptions in 8 locales, doc
 §10.12/§11.9.
 

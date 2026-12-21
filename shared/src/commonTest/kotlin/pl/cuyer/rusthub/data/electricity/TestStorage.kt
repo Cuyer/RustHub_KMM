@@ -12,6 +12,7 @@ object TestStorage {
             StorageContainer("box.wooden.large", "Large Wood Box", null, 48, 4),
             StorageContainer("furnace", "Furnace", null, 6, 1),
             StorageContainer("furnace.large", "Large Furnace", null, 17, 4),
+            StorageContainer("electric.furnace", "Electric Furnace", null, 5, 2),
         ).associateBy { it.shortName },
         items = listOf(
             resource("wood", "Wood", 1000),

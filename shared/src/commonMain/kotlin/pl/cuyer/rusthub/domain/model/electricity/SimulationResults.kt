@@ -85,6 +85,12 @@ data class ItemTransfer(
 enum class SimulationEventType {
     POWER_LOST, POWER_RESTORED, EMPTY, FULL, TRIGGERED, RELEASED,
     SWITCHED_ON, SWITCHED_OFF, RAIN_STARTED, RAIN_STOPPED, LIMIT_REACHED, MOVED,
+
+    /** A furnace burnt its last wood and went out (doc §11.9). */
+    OUT_OF_FUEL,
+
+    /** A furnace had no room for what it made and went out (doc §11.9). */
+    OVEN_FULL,
 }
 
 @Immutable

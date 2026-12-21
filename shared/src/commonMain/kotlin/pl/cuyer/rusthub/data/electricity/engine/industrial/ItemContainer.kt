@@ -21,6 +21,11 @@ fun ovenSlotsFor(kind: ContainerRules?, rules: ElectricityRules): OvenSlots? = w
         input = rules.param(RuleKeys.LARGE_FURNACE_INPUT_SLOTS).toInt(),
         output = rules.param(RuleKeys.LARGE_FURNACE_OUTPUT_SLOTS).toInt(),
     )
+    ContainerRules.ELECTRIC_FURNACE -> OvenSlots(
+        fuel = 0,
+        input = rules.param(RuleKeys.ELECTRIC_FURNACE_INPUT_SLOTS).toInt(),
+        output = rules.param(RuleKeys.ELECTRIC_FURNACE_OUTPUT_SLOTS).toInt(),
+    )
     ContainerRules.PLAIN, null -> null
 }
 

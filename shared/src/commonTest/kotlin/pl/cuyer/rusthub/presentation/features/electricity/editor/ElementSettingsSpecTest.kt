@@ -20,6 +20,7 @@ import pl.cuyer.rusthub.presentation.features.electricity.editor.SettingKind.WAT
 import pl.cuyer.rusthub.presentation.features.electricity.editor.SettingKind.WIND_PERCENT
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.test.assertNull
 
 class ElementSettingsSpecTest {
@@ -42,6 +43,16 @@ class ElementSettingsSpecTest {
             .forEach { assertEquals(listOf(LABEL, SWITCHED_ON), spec.kinds(it), it) }
         assertEquals(listOf(LABEL, WATER_SOURCE), spec.kinds("waterpump"))
         assertEquals(listOf(LABEL, WIND_PERCENT), spec.kinds("generator.wind.scrap"))
+    }
+
+    @Test
+    fun `a wood furnace offers lit, on by default, and an electric one does not`() {
+        for (furnace in listOf("furnace", "furnace.large")) {
+            assertTrue(SettingKind.SWITCHED_ON in ElementSettingsSpec.kinds(furnace), furnace)
+            assertTrue(ElementSettingsSpec.defaults(furnace, rules).switchedOn, furnace)
+        }
+        assertTrue(SettingKind.SWITCHED_ON !in ElementSettingsSpec.kinds("electric.furnace"))
+        assertTrue(!ElementSettingsSpec.defaults("electric.switch", rules).switchedOn)
     }
 
     @Test

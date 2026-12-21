@@ -1344,7 +1344,8 @@
     <string name="electricity_container_add_confirm">Add</string>
     <string name="electricity_container_clear">Clear</string>
     <string name="electricity_container_start_note">This is the simulation\'s start state. Reset goes back to it.</string>
-    <string name="electricity_container_furnace_note">Furnaces do not smelt in this version.</string>
+    <string name="electricity_container_furnace_note">Burns a wood every 2 s and smelts ore into its output slots. Out of wood or with no room left, it goes out.</string>
+    <string name="electricity_container_electric_note">Smelts while it gets 3 rW, with no wood. Ore goes in its first 2 slots, what it makes comes out of the last 3.</string>
     <string name="electricity_container_refused">%1$s does not take %2$s.</string>
     <string name="electricity_container_full">No room for it.</string>
     <string name="electricity_container_partial">Added: %1$d × %2$s. No room for %3$d more.</string>
@@ -1374,6 +1375,7 @@
     <string name="electricity_setting_counter_target">Target</string>
     <string name="electricity_setting_rf_frequency">Frequency</string>
     <string name="electricity_setting_switched_on">Switched on</string>
+    <string name="electricity_setting_lit">Lit</string>
     <string name="electricity_setting_water_source">Water</string>
     <string name="electricity_setting_water_fresh">Fresh</string>
     <string name="electricity_setting_water_salt">Salt</string>
@@ -1430,6 +1432,8 @@
     <string name="electricity_event_rain_stopped">Rain stopped</string>
     <string name="electricity_event_limit_reached">reached a filter limit</string>
     <string name="electricity_event_moved">moved</string>
+    <string name="electricity_event_out_of_fuel">ran out of wood and went out</string>
+    <string name="electricity_event_oven_full">is full and went out</string>
     <string name="electricity_action_toggle">Toggle</string>
     <string name="electricity_action_press">Press</string>
     <string name="electricity_simulate">Simulate</string>

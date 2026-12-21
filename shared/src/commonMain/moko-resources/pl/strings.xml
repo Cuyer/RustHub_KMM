@@ -1333,7 +1333,8 @@
     <string name="electricity_container_add_confirm">Dodaj</string>
     <string name="electricity_container_clear">Wyczyść</string>
     <string name="electricity_container_start_note">To stan startowy symulacji. Reset do niego wraca.</string>
-    <string name="electricity_container_furnace_note">Piece nie przetapiają w tej wersji.</string>
+    <string name="electricity_container_furnace_note">Spala jedno drewno co 2 s i przetapia rudę do slotów wyjściowych. Bez drewna albo bez miejsca gaśnie.</string>
+    <string name="electricity_container_electric_note">Przetapia, dopóki dostaje 3 rW, bez drewna. Ruda trafia do 2 pierwszych slotów, a wynik wychodzi z 3 ostatnich.</string>
     <string name="electricity_container_refused">%1$s nie przyjmuje: %2$s.</string>
     <string name="electricity_container_full">Brak miejsca.</string>
     <string name="electricity_container_partial">Dodano: %1$d × %2$s. Zabrakło miejsca na %3$d.</string>
@@ -1363,6 +1364,7 @@
     <string name="electricity_setting_counter_target">Cel</string>
     <string name="electricity_setting_rf_frequency">Częstotliwość</string>
     <string name="electricity_setting_switched_on">Włączony</string>
+    <string name="electricity_setting_lit">Rozpalony</string>
     <string name="electricity_setting_water_source">Woda</string>
     <string name="electricity_setting_water_fresh">Słodka</string>
     <string name="electricity_setting_water_salt">Słona</string>
@@ -1419,6 +1421,8 @@
     <string name="electricity_event_rain_stopped">Przestało padać</string>
     <string name="electricity_event_limit_reached">osiągnął limit filtra</string>
     <string name="electricity_event_moved">przeniósł</string>
+    <string name="electricity_event_out_of_fuel">skończyło się drewno, zgasł</string>
+    <string name="electricity_event_oven_full">jest pełny, zgasł</string>
     <string name="electricity_action_toggle">Przełącz</string>
     <string name="electricity_action_press">Naciśnij</string>
     <string name="electricity_simulate">Symuluj</string>

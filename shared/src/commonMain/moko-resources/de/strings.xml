@@ -1009,7 +1009,8 @@
     <string name="electricity_container_add_confirm">Hinzufügen</string>
     <string name="electricity_container_clear">Leeren</string>
     <string name="electricity_container_start_note">Das ist der Startzustand der Simulation. Zurücksetzen kehrt dorthin zurück.</string>
-    <string name="electricity_container_furnace_note">Öfen schmelzen in dieser Version nicht.</string>
+    <string name="electricity_container_furnace_note">Verbrennt alle 2 s ein Holz und schmilzt Erz in seine Ausgabeplätze. Ohne Holz oder ohne Platz geht er aus.</string>
+    <string name="electricity_container_electric_note">Schmilzt, solange er 3 rW bekommt, ohne Holz. Erz kommt in die ersten 2 Plätze, das Ergebnis aus den letzten 3.</string>
     <string name="electricity_container_refused">%1$s nimmt %2$s nicht an.</string>
     <string name="electricity_container_full">Kein Platz dafür.</string>
     <string name="electricity_container_partial">Hinzugefügt: %1$d × %2$s. Kein Platz für %3$d weitere.</string>
@@ -1039,6 +1040,7 @@
     <string name="electricity_setting_counter_target">Zielwert</string>
     <string name="electricity_setting_rf_frequency">Frequenz</string>
     <string name="electricity_setting_switched_on">Eingeschaltet</string>
+    <string name="electricity_setting_lit">Brennt</string>
     <string name="electricity_setting_water_source">Wasser</string>
     <string name="electricity_setting_water_fresh">Süßwasser</string>
     <string name="electricity_setting_water_salt">Salzwasser</string>
@@ -1095,6 +1097,8 @@
     <string name="electricity_event_rain_stopped">Der Regen hat aufgehört</string>
     <string name="electricity_event_limit_reached">hat ein Filterlimit erreicht</string>
     <string name="electricity_event_moved">bewegte</string>
+    <string name="electricity_event_out_of_fuel">hat kein Holz mehr und ist aus</string>
+    <string name="electricity_event_oven_full">ist voll und ist aus</string>
     <string name="electricity_action_toggle">Umschalten</string>
     <string name="electricity_action_press">Drücken</string>
     <string name="electricity_simulate">Simulieren</string>

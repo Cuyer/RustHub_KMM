@@ -105,6 +105,7 @@ import pl.cuyer.rusthub.ui.designsystem.SegmentPosition
 import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.domain.model.electricity.StorageCatalog
 import pl.cuyer.rusthub.domain.model.electricity.IndustrialParts
+import pl.cuyer.rusthub.electricity_setting_lit
 
 /**
  * A tapped element: its name and live value with Duplicate and Delete beside them, its
@@ -358,7 +359,13 @@ private fun SettingControl(
             onValue = { update(settings.copy(rfFrequency = it)) },
         )
         SettingKind.SWITCHED_ON -> SwitchSetting(
-            label = stringResource(SharedRes.strings.electricity_setting_switched_on),
+            label = stringResource(
+                if (element.shortName in ElementSettingsSpec.litFurnaces) {
+                    SharedRes.strings.electricity_setting_lit
+                } else {
+                    SharedRes.strings.electricity_setting_switched_on
+                },
+            ),
             checked = settings.switchedOn,
             onCheckedChange = { update(settings.copy(switchedOn = it)) },
         )

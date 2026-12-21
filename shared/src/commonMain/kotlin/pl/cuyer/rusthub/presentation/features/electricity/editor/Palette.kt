@@ -5,6 +5,7 @@ import pl.cuyer.rusthub.domain.model.electricity.ElectricityComponent
 import pl.cuyer.rusthub.domain.model.electricity.IoKind
 import pl.cuyer.rusthub.domain.model.electricity.PortDirection
 import pl.cuyer.rusthub.domain.model.electricity.IndustrialParts
+import pl.cuyer.rusthub.domain.model.electricity.ContainerRules
 
 /**
  * The palette's tabs, in the order the sheet shows them (spec §4, doc §10.6). [CIRCUITS] holds
@@ -35,6 +36,8 @@ data class PaletteEntry(
  * without ports, and the admin-only command block are left out.
  */
 fun buildPalette(catalog: Collection<ElectricityComponent>): List<PaletteEntry> = catalog
+    // One entry per part: a container part replaces the io item of the same name before it.
+    .associateBy { it.shortName }.values
     .filter { it.isBuildable() }
     .map { component ->
         PaletteEntry(
@@ -108,11 +111,17 @@ private val logic = setOf(
     "paintabletarget.reactive",
 )
 
-private fun ElectricityComponent.isBuildable(): Boolean =
-    shortName in IndustrialParts.shortNames ||
-        ports.isNotEmpty() &&
+/**
+ * A container only as the storage lists make it, with its pipes: without them an electric
+ * furnace is the bare io item, which the engine cannot build (doc §10.13).
+ */
+private fun ElectricityComponent.isBuildable(): Boolean = when {
+    shortName in IndustrialParts.containers -> ports.any { it.kind == IoKind.INDUSTRIAL }
+    shortName in IndustrialParts.shortNames -> true
+    else -> ports.isNotEmpty() &&
         ports.all { it.kind == IoKind.ELECTRIC || it.kind == IoKind.FLUID } &&
         shortName != COMMAND_BLOCK
+}
 
 /**
  * Test first, whatever the item's ports; then Water, so the pump is Water; Logic before the
@@ -127,8 +136,12 @@ private fun ElectricityComponent.category(): PaletteCategory = when {
     else -> PaletteCategory.CONSUMERS
 }
 
-/** A container's adaptor draws 1 rW, but the container moves items unpowered (doc §11.2). */
+/**
+ * A container's adaptor draws 1 rW, but the container moves items unpowered (doc §11.2); an
+ * electric furnace smelts only on its own 3 rW (§11.9).
+ */
 private fun ElectricityComponent.needsPower(): Boolean =
-    shortName !in IndustrialParts.containers &&
+    (shortName !in IndustrialParts.containers ||
+        IndustrialParts.containers[shortName] == ContainerRules.ELECTRIC_FURNACE) &&
         ports.any { it.direction == PortDirection.INPUT && it.kind == IoKind.ELECTRIC } &&
         (consumption ?: 0) > 0

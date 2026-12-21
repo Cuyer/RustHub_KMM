@@ -1009,7 +1009,8 @@
     <string name="electricity_container_add_confirm">Добавить</string>
     <string name="electricity_container_clear">Очистить</string>
     <string name="electricity_container_start_note">Это начальное состояние симуляции. Сброс возвращает к нему.</string>
-    <string name="electricity_container_furnace_note">Печи в этой версии не плавят.</string>
+    <string name="electricity_container_furnace_note">Сжигает одно дерево каждые 2 с и плавит руду в слоты вывода. Без дерева или без места гаснет.</string>
+    <string name="electricity_container_electric_note">Плавит, пока получает 3 rW, без дерева. Руда идёт в первые 2 слота, результат выходит из последних 3.</string>
     <string name="electricity_container_refused">%1$s не принимает %2$s.</string>
     <string name="electricity_container_full">Нет места.</string>
     <string name="electricity_container_partial">Добавлено: %1$d × %2$s. Не поместилось: %3$d.</string>
@@ -1039,6 +1040,7 @@
     <string name="electricity_setting_counter_target">Цель</string>
     <string name="electricity_setting_rf_frequency">Частота</string>
     <string name="electricity_setting_switched_on">Включено</string>
+    <string name="electricity_setting_lit">Горит</string>
     <string name="electricity_setting_water_source">Вода</string>
     <string name="electricity_setting_water_fresh">Пресная</string>
     <string name="electricity_setting_water_salt">Солёная</string>
@@ -1095,6 +1097,8 @@
     <string name="electricity_event_rain_stopped">Дождь закончился</string>
     <string name="electricity_event_limit_reached">достиг лимита фильтра</string>
     <string name="electricity_event_moved">перенёс</string>
+    <string name="electricity_event_out_of_fuel">кончились дрова, погасла</string>
+    <string name="electricity_event_oven_full">заполнена и погасла</string>
     <string name="electricity_action_toggle">Переключить</string>
     <string name="electricity_action_press">Нажать</string>
     <string name="electricity_simulate">Симулировать</string>

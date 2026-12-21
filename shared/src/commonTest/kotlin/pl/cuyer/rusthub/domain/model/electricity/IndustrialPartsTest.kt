@@ -58,8 +58,32 @@ class IndustrialPartsTest {
         val parts = IndustrialParts.containerComponents(storage, catalog)
 
         assertEquals(
-            listOf("box.wooden", "box.wooden.large", "furnace", "furnace.large"),
+            listOf("box.wooden", "box.wooden.large", "furnace", "furnace.large", "electric.furnace"),
             parts.map { it.shortName },
         )
+    }
+
+    @Test
+    fun `an electric furnace part draws its own 3 rW, a box the adaptor's 1`() {
+        val parts = IndustrialParts.containerComponents(TestStorage.catalog, catalog)
+            .associateBy { it.shortName }
+
+        assertEquals(3, parts.getValue("electric.furnace").consumption)
+        assertEquals(1, parts.getValue("box.wooden").consumption)
+    }
+
+    @Test
+    fun `an electric furnace alone keeps a plan readable by older apps`() {
+        val plan = ElectricityPlan(
+            id = "p",
+            name = "p",
+            createdAtMs = 0,
+            updatedAtMs = 0,
+            elements = listOf(PlacedElement("e1", "electric.furnace", 0f, 0f)),
+        )
+
+        assertEquals(ElectricityPlan.BASE_SCHEMA, plan.requiredSchema())
+        val furnace = plan.copy(elements = listOf(PlacedElement("e1", "furnace", 0f, 0f)))
+        assertEquals(2, furnace.requiredSchema())
     }
 }

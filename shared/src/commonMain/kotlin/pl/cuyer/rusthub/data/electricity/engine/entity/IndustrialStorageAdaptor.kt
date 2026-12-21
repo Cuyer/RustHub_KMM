@@ -11,6 +11,9 @@ import pl.cuyer.rusthub.domain.model.electricity.IndustrialParts
 import pl.cuyer.rusthub.domain.model.electricity.RuleKeys
 import pl.cuyer.rusthub.domain.model.electricity.SlotStack
 import pl.cuyer.rusthub.data.electricity.engine.industrial.ovenSlotsFor
+import pl.cuyer.rusthub.data.electricity.engine.industrial.Oven
+import pl.cuyer.rusthub.data.electricity.engine.industrial.OvenStop
+import pl.cuyer.rusthub.domain.model.electricity.SimulationEventType
 
 /** The container node (doc §11.2): IndustrialStorageAdaptor over the container it sits on. */
 class IndustrialStorageAdaptor(spec: EntitySpec) : IoEntity(spec) {
@@ -35,11 +38,62 @@ class IndustrialStorageAdaptor(spec: EntitySpec) : IoEntity(spec) {
         }
     }
 
+    private val kind = IndustrialParts.containers[spec.component.shortName]
+
     val container = ItemContainer(
         capacity = spec.storage.containers[spec.component.shortName]?.slots ?: 0,
         oven = ovenSlots(),
         items = spec.storage.items,
     ).apply { load(spec.element.settings.contents) }
+
+    /** The furnace under the adaptor, or null for plain storage (doc §11.9). */
+    private val oven = Oven.forContainer(kind, container, spec.rules)
+    private val electric = kind == ContainerRules.ELECTRIC_FURNACE
+
+    /** `IsOn`: the furnace is cooking. */
+    var ovenOn: Boolean = false
+        private set
+
+    /**
+     * A wood furnace starts lit when the plan lights it and it has wood (`StartCooking` needs a
+     * burnable); an electric one waits for its power.
+     */
+    override fun onStart() {
+        super.onStart()
+        val oven = oven ?: return
+        if (!electric && spec.element.settings.switchedOn && oven.burnableSlot() != null) {
+            startCooking()
+        }
+    }
+
+    /** `ElectricFurnaceIO.UpdateHasPower`: power starts the electric furnace, none stops it. */
+    override fun updateHasPower(inputAmount: Int, inputSlot: Int) {
+        super.updateHasPower(inputAmount, inputSlot)
+        if (!electric || oven == null) return
+        if (hasPower && !ovenOn) startCooking() else if (!hasPower && ovenOn) stopCooking(null)
+    }
+
+    override fun onInvoke(method: String) {
+        if (method != COOK) return super.onInvoke(method)
+        val stop = oven?.cook(Oven.COOK_INTERVAL, canRunWithNoFuel = electric && hasPower)
+        if (stop != null) stopCooking(stop)
+    }
+
+    private fun startCooking() {
+        ovenOn = true
+        host.invokeRepeating(this, COOK, Oven.COOK_INTERVAL, Oven.COOK_INTERVAL)
+    }
+
+    /** `StopCooking`: a wood furnace that went out stays out until a player lights it again. */
+    private fun stopCooking(reason: OvenStop?) {
+        ovenOn = false
+        host.cancelInvoke(this, COOK)
+        when (reason) {
+            OvenStop.OUT_OF_FUEL -> host.emit(this, SimulationEventType.OUT_OF_FUEL, null, null)
+            OvenStop.FULL -> host.emit(this, SimulationEventType.OVEN_FULL, null, null)
+            null -> Unit
+        }
+    }
 
     /** IIndustrialStorage.InputSlotRange: where conveyors put items. */
     fun inputSlotRange(): IntRange {
@@ -64,7 +118,10 @@ class IndustrialStorageAdaptor(spec: EntitySpec) : IoEntity(spec) {
 
     override fun copyStateFrom(source: IoEntity, parts: PartMap) {
         super.copyStateFrom(source, parts)
-        container.copyFrom((source as IndustrialStorageAdaptor).container)
+        val twin = source as IndustrialStorageAdaptor
+        container.copyFrom(twin.container)
+        ovenOn = twin.ovenOn
+        twin.oven?.let { oven?.copyFrom(it) }
     }
 
     private fun ovenSlots(): OvenSlots? =
@@ -73,5 +130,6 @@ class IndustrialStorageAdaptor(spec: EntitySpec) : IoEntity(spec) {
     private companion object {
         /** Power In, slot 1 as in the game. */
         const val POWER_IN = 1
+        const val COOK = "Cook"
     }
 }

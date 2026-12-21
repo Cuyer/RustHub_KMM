@@ -103,12 +103,16 @@ class PaletteTest {
         assertEquals(
             setOf(
                 "industrial.conveyor", "industrial.splitter", "industrial.combiner",
-                "box.wooden", "box.wooden.large", "furnace", "furnace.large",
+                "box.wooden", "box.wooden.large", "furnace", "furnace.large", "electric.furnace",
             ),
             withContainers.filter { it.category == PaletteCategory.INDUSTRIAL }
                 .map { it.shortName }.toSet(),
         )
         assertTrue(withContainers.none { it.shortName == IndustrialParts.ADAPTOR })
+        // A furnace's 3 rW shows; boxes move items unpowered.
+        val electric = withContainers.single { it.shortName == "electric.furnace" }
+        assertTrue(electric.needsPower)
+        assertEquals(3, electric.powerDraw)
         assertEquals(
             listOf(PaletteCategory.WATER, PaletteCategory.INDUSTRIAL, PaletteCategory.TEST),
             PaletteCategory.entries.takeLast(3),

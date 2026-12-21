@@ -77,6 +77,8 @@ object CatalogFixtures {
     val largeWoodBox = containers.single { it.shortName == "box.wooden.large" }
     val furnace = containers.single { it.shortName == "furnace" }
     val largeFurnace = containers.single { it.shortName == "furnace.large" }
+    /** The Electric Furnace as a container part, over the plain io item of the same name. */
+    val electricFurnaceContainer = containers.single { it.shortName == "electric.furnace" }
 
     // Doc §2's rows that are not hidden, generated from the catalog export.
     val autoturret = item(

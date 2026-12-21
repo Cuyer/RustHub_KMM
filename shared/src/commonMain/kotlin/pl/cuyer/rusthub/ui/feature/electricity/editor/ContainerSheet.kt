@@ -49,6 +49,7 @@ import pl.cuyer.rusthub.electricity_container_start_note
 import pl.cuyer.rusthub.electricity_container_title
 import pl.cuyer.rusthub.ui.designsystem.AppAsyncImage
 import pl.cuyer.rusthub.ui.theme.spacing
+import pl.cuyer.rusthub.electricity_container_electric_note
 
 /**
  * A container's slots and, while [editable], its start contents (doc §10.13): add items by
@@ -143,9 +144,16 @@ internal fun ContainerSection(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (IndustrialParts.containers[shortName] != ContainerRules.PLAIN) {
+        val furnace = IndustrialParts.containers[shortName]
+        if (furnace != null && furnace != ContainerRules.PLAIN) {
             Text(
-                text = stringResource(SharedRes.strings.electricity_container_furnace_note),
+                text = stringResource(
+                    if (furnace == ContainerRules.ELECTRIC_FURNACE) {
+                        SharedRes.strings.electricity_container_electric_note
+                    } else {
+                        SharedRes.strings.electricity_container_furnace_note
+                    },
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

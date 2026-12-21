@@ -34,7 +34,7 @@ data class ConveyorSettings(
 data class SlotStack(val slot: Int, val item: String, val amount: Int)
 
 /** Which game rules a container follows (doc §11.1). */
-enum class ContainerRules { PLAIN, FURNACE, LARGE_FURNACE }
+enum class ContainerRules { PLAIN, FURNACE, LARGE_FURNACE, ELECTRIC_FURNACE }
 
 object IndustrialParts {
     const val CONVEYOR = "industrial.conveyor"
@@ -42,16 +42,32 @@ object IndustrialParts {
     const val COMBINER = "industrial.combiner"
     const val ADAPTOR = "storageadaptor"
 
-    /** Stage 1's containers. Every other adaptor container stays out (spec B1). */
+    /** `ElectricFurnaceIO.PowerConsumption`, for a catalog that lacks the furnace. */
+    private const val ELECTRIC_FURNACE_DRAW = 3
+
+    /**
+     * The containers the planner models (spec B1; the electric furnaces from stage 2). Every
+     * other adaptor container stays out.
+     */
     val containers: Map<String, ContainerRules> = mapOf(
         "box.wooden" to ContainerRules.PLAIN,
         "box.wooden.large" to ContainerRules.PLAIN,
         "furnace" to ContainerRules.FURNACE,
         "furnace.large" to ContainerRules.LARGE_FURNACE,
+        "electric.furnace" to ContainerRules.ELECTRIC_FURNACE,
+        "industrial.electric.furnace" to ContainerRules.ELECTRIC_FURNACE,
     )
 
-    /** The short names that make a plan schema 2: the three parts and the containers. */
+    /** The industrial parts: the three pipe parts and the containers. */
     val shortNames: Set<String> = setOf(CONVEYOR, SPLITTER, COMBINER) + containers.keys
+
+    /**
+     * The parts that make a plan schema 2. Electric furnaces were plain power parts before
+     * schema 2, so one alone keeps a plan readable by older apps; contents or a pipe on it
+     * still make it 2.
+     */
+    val schemaParts: Set<String> =
+        shortNames - containers.filterValues { it == ContainerRules.ELECTRIC_FURNACE }.keys
 
     /**
      * The editor's catalog: [io] plus each allow-listed container of [storage] as a part
@@ -79,6 +95,12 @@ object IndustrialParts {
                     shortName = container.shortName,
                     name = container.name,
                     iconUrl = container.iconUrl,
+                    // An electric furnace draws its own 3 rW on the node's Power In (§11.9).
+                    consumption = if (containers[shortName] == ContainerRules.ELECTRIC_FURNACE) {
+                        catalog[shortName]?.consumption ?: ELECTRIC_FURNACE_DRAW
+                    } else {
+                        adaptor.consumption
+                    },
                 )
             }
         }
@@ -92,7 +114,7 @@ object IndustrialParts {
  */
 fun ElectricityPlan.requiredSchema(): Int {
     val industrial = elements.any { element ->
-        element.shortName in IndustrialParts.shortNames ||
+        element.shortName in IndustrialParts.schemaParts ||
             element.settings.conveyor != null ||
             element.settings.contents.isNotEmpty()
     } || wires.any { it.kind == IoKind.INDUSTRIAL }

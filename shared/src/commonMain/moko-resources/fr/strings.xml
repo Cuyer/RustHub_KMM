@@ -1009,7 +1009,8 @@
     <string name="electricity_container_add_confirm">Ajouter</string>
     <string name="electricity_container_clear">Vider</string>
     <string name="electricity_container_start_note">C’est l’état de départ de la simulation. Réinitialiser y revient.</string>
-    <string name="electricity_container_furnace_note">Les fours ne fondent pas dans cette version.</string>
+    <string name="electricity_container_furnace_note">Brûle un bois toutes les 2 s et fond le minerai dans ses emplacements de sortie. Sans bois ou sans place, il s’éteint.</string>
+    <string name="electricity_container_electric_note">Fond tant qu’il reçoit 3 rW, sans bois. Le minerai entre dans ses 2 premiers emplacements, le résultat sort des 3 derniers.</string>
     <string name="electricity_container_refused">%1$s n’accepte pas %2$s.</string>
     <string name="electricity_container_full">Pas de place.</string>
     <string name="electricity_container_partial">Ajouté : %1$d × %2$s. Pas de place pour %3$d de plus.</string>
@@ -1039,6 +1040,7 @@
     <string name="electricity_setting_counter_target">Objectif</string>
     <string name="electricity_setting_rf_frequency">Fréquence</string>
     <string name="electricity_setting_switched_on">Allumé</string>
+    <string name="electricity_setting_lit">Allumé</string>
     <string name="electricity_setting_water_source">Eau</string>
     <string name="electricity_setting_water_fresh">Douce</string>
     <string name="electricity_setting_water_salt">Salée</string>
@@ -1095,6 +1097,8 @@
     <string name="electricity_event_rain_stopped">La pluie s'est arrêtée</string>
     <string name="electricity_event_limit_reached">a atteint une limite de filtre</string>
     <string name="electricity_event_moved">a déplacé</string>
+    <string name="electricity_event_out_of_fuel">n’a plus de bois et s’est éteint</string>
+    <string name="electricity_event_oven_full">est plein et s’est éteint</string>
     <string name="electricity_action_toggle">Basculer</string>
     <string name="electricity_action_press">Appuyer</string>
     <string name="electricity_simulate">Simuler</string>
