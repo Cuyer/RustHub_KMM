@@ -92,9 +92,10 @@ Aucune inscription n'est nécessaire pour consulter. Un compte gratuit synchroni
 ## What's New (limit 500)
 
 ```text
-• Corrigé : dans le planificateur électrique, les batteries se déchargent quand elles alimentent des fours électriques.
-• Nouveau : « Vider le plan de travail » dans le menu du plan efface tout d’un coup, et « Annuler » le rétablit.
-• La simulation montre quand un four n’a plus de bois.
+• Le plan de travail électrique suit désormais le thème clair.
+• Meilleur contraste dans toute l’application : onglets, cartes, raids et plans des monuments.
+• Dans les messages longs, le bouton passe sur une deuxième ligne.
+• Corrigé : la légende du plan d’un monument s’ouvre de nouveau en plein écran.
 ```
 
 ## Apple name (limit 30)

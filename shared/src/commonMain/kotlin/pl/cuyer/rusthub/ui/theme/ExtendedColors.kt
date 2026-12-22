@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.ui.theme
 
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -10,12 +11,9 @@ import androidx.compose.ui.graphics.luminance
 // never inline these hex values in screens.
 //
 // Contrast ratios in the comments below are WCAG 2.1 (relative luminance,
-// sRGB) against this app's own scheme values from Color.kt:
-//   light  surface #F5EFE4  surfaceContainer #E9E1D1  surfaceContainerLow #EFE8DA
-//          surfaceContainerHigh #E3DAC8  primaryContainer #F5C4B5
-//   dark   surface #12100D  surfaceContainer #1C1913  surfaceContainerLow #171410
-//          surfaceContainerHigh #232014  primaryContainer #7A2917
-// Text targets 4.5:1 (WCAG 1.4.3); meaningful graphics target 3:1 (1.4.11).
+// sRGB) against this app's own scheme values from Color.kt. Text targets 4.5:1
+// (WCAG 1.4.3); meaningful graphics target 3:1 (1.4.11).
+// ExtendedColorsContrastTest holds them to that in both schemes.
 
 /**
  * Whether the *app* is currently rendering its dark scheme.
@@ -29,8 +27,18 @@ import androidx.compose.ui.graphics.luminance
  * Material You dynamic colour alike.
  */
 @Composable
-internal fun isAppInDarkTheme(): Boolean =
-    MaterialTheme.colorScheme.background.luminance() < 0.5f
+internal fun isAppInDarkTheme(): Boolean = MaterialTheme.colorScheme.isDark
+
+/** The same answer for a scheme in hand, outside a composition. */
+internal val ColorScheme.isDark: Boolean
+    get() = background.luminance() < 0.5f
+
+/**
+ * The theme's own dark surface whichever theme is on, for artwork drawn in white, such as the
+ * map legend.
+ */
+internal val ColorScheme.darkSurface: Color
+    get() = if (isDark) surfaceContainer else inverseSurface
 
 // Legacy single-theme values (both measured ~3.9:1 on the card surfaces of
 // BOTH schemes). Kept for any non-composable callers; composables use the
@@ -38,10 +46,10 @@ internal fun isAppInDarkTheme(): Boolean =
 val StatusOnline = Color(0xFF008939)
 val StatusOffline = Color(0xFFEA1B0C)
 
-private val StatusOnlineLight = Color(0xFF336019)   // 5.25:1 on surfaceContainer, 4.67:1 on surfaceContainerHigh (light ladder widened 2026-09-02)
-private val StatusOnlineDark = Color(0xFF8FC255)    // 8.4:1 on charcoal cards
-private val StatusOfflineLight = Color(0xFFA8150A)  // 5.35:1 on surfaceContainer, 4.76:1 on surfaceContainerHigh
-private val StatusOfflineDark = Color(0xFFFF7B66)   // 6.9:1 on charcoal cards
+internal val StatusOnlineLight = Color(0xFF336019)   // 5.25:1 on surfaceContainer, 4.67:1 on surfaceContainerHigh
+internal val StatusOnlineDark = Color(0xFF8FC255)    // 8.4:1 on charcoal cards
+internal val StatusOfflineLight = Color(0xFFA8150A)  // 5.35:1 on surfaceContainer, 4.76:1 on surfaceContainerHigh
+internal val StatusOfflineDark = Color(0xFFFF7B66)   // 6.9:1 on charcoal cards
 
 @Composable
 fun statusOnlineColor(): Color =
@@ -62,8 +70,8 @@ fun statusOfflineColor(): Color =
 // a collapsed run-by-run contentDescription (PresenceTimelineBar), the legend
 // spells every state out, and the summary line repeats the totals as text. What
 // the pairs below do fix is the two worst confusions: Away vs Snooze went from
-// 1.15:1 to 1.65:1 (light) / 2.03:1 (dark), and the deuteranopia-prone
-// Online/Busy pair from 1.00:1 to 1.36:1 (light) / 1.77:1 (dark), where red is
+// 1.15:1 to 1.60:1 (light) / 2.03:1 (dark), and the deuteranopia-prone
+// Online/Busy pair from 1.00:1 to 1.39:1 (light) / 1.77:1 (dark), where red is
 // now consistently the darker of the two.
 @Immutable
 data class PersonaColors(
@@ -76,17 +84,17 @@ data class PersonaColors(
     val offline: Color,
 )
 
-private val PersonaColorsLight = PersonaColors(
-    online = Color(0xFF1E6B33),          // 4.72:1 on surfaceContainerHigh (was #4CAF50, 2.00:1)
-    busy = Color(0xFF8F1D16),            // 6.42:1 on surfaceContainerHigh (was #F44336, 2.65:1)
-    away = Color(0xFF7A5000),            // 5.09:1 on surfaceContainerHigh (was #FFC107, 1.17:1)
-    snooze = Color(0xFF5E2A00),          // 8.37:1 on surfaceContainerHigh (was #FFB74D, 1.25:1)
-    lookingToTrade = Color(0xFF14568F),  // 5.49:1 on surfaceContainerHigh (was #64B5F6, 1.60:1)
-    lookingToPlay = Color(0xFF5B3FA8),   // 5.56:1 on surfaceContainerHigh (was #9575CD, 2.65:1)
-    offline = Color(0xFF5C574E),         // 5.17:1 on surfaceContainerHigh (was #757575, 3.32:1)
+internal val PersonaColorsLight = PersonaColors(
+    online = Color(0xFF1C632F),          // 4.60:1 on surfaceContainerHigh
+    busy = Color(0xFF801A13),            // 6.37:1 on surfaceContainerHigh
+    away = Color(0xFF784E00),            // 4.58:1 on surfaceContainerHigh
+    snooze = Color(0xFF5E2A00),          // 7.31:1 on surfaceContainerHigh
+    lookingToTrade = Color(0xFF14568F),  // 4.79:1 on surfaceContainerHigh
+    lookingToPlay = Color(0xFF5B3FA8),   // 4.86:1 on surfaceContainerHigh
+    offline = Color(0xFF5C574E),         // 4.51:1 on surfaceContainerHigh
 )
 
-private val PersonaColorsDark = PersonaColors(
+internal val PersonaColorsDark = PersonaColors(
     online = Color(0xFF8FE39B),          // 10.58:1 on surfaceContainerHigh
     busy = Color(0xFFFF6F61),            //  5.98:1 on surfaceContainerHigh
     away = Color(0xFFF5C542),            // 10.05:1 on surfaceContainerHigh
@@ -100,12 +108,19 @@ private val PersonaColorsDark = PersonaColors(
 fun personaColors(): PersonaColors =
     if (isAppInDarkTheme()) PersonaColorsDark else PersonaColorsLight
 
+/**
+ * An hour of the timeline nobody recorded. Fainter than any state, since nothing is known, but
+ * not the card's own colour, which made the hour a hole in the bar.
+ */
+internal val ColorScheme.noPresenceData: Color
+    get() = outlineVariant
+
 // The word naming the paid tier on the paywall. The single bright gold was
 // unreadable on the light scheme — 1.06:1 on the unselected card and 1.13:1 on
 // the selected one, i.e. invisible. Dark keeps the original gold, which already
 // measured well; light drops to the same hue at bronze value.
-private val SubscriptionGoldLight = Color(0xFF6B4E00) // 5.95:1 on surfaceContainer, 4.95:1 on primaryContainer
-private val SubscriptionGoldDark = Color(0xFFFDDA0D)  // 12.70:1 on surfaceContainer, 7.05:1 on primaryContainer
+internal val SubscriptionGoldLight = Color(0xFF684B00) // 5.72:1 on surfaceContainer, 4.56:1 on primaryContainer
+internal val SubscriptionGoldDark = Color(0xFFFDDA0D)  // 12.70:1 on surfaceContainer, 7.05:1 on primaryContainer
 
 @Composable
 fun subscriptionGoldColor(): Color =
@@ -115,8 +130,8 @@ fun subscriptionGoldColor(): Color =
 // 3:1 graphics floor applies rather than 4.5:1 — but the single value read as
 // near-black on the charcoal scheme (2.67:1 and falling), so dark gets a lifted
 // rust that still reads as the same accent.
-private val LabelAccentLight = Color(0xFFAB2915) // 5.43:1 on surfaceContainerLow, 4.32:1 on surfaceContainerHigh
-private val LabelAccentDark = Color(0xFFE5644B)  // 5.47:1 on surfaceContainerLow, 4.86:1 on surfaceContainerHigh
+internal val LabelAccentLight = Color(0xFFAB2915) // 5.43:1 on surfaceContainerLow, 4.32:1 on surfaceContainerHigh
+internal val LabelAccentDark = Color(0xFFE5644B)  // 5.47:1 on surfaceContainerLow, 4.86:1 on surfaceContainerHigh
 
 @Composable
 fun labelAccentColor(): Color =
@@ -125,8 +140,8 @@ fun labelAccentColor(): Color =
 // Server-supplied rich text: the <t> tag highlight in server descriptions. This
 // is body text, so 4.5:1 — the old single teal measured 3.72:1 light / 4.04:1
 // dark on surfaceContainerLow and failed in both.
-private val RichTextHighlightLight = Color(0xFF006052) // 5.94:1 on surfaceContainerLow
-private val RichTextHighlightDark = Color(0xFF4FD6C4)  // 10.27:1 on surfaceContainerLow
+internal val RichTextHighlightLight = Color(0xFF006052) // 5.94:1 on surfaceContainerLow
+internal val RichTextHighlightDark = Color(0xFF4FD6C4)  // 10.27:1 on surfaceContainerLow
 
 @Composable
 fun richTextHighlightColor(): Color =

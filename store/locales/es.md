@@ -96,9 +96,10 @@ No hace falta registrarse para consultar. Una cuenta gratuita sincroniza favorit
 ## What's New (limit 500)
 
 ```text
-• Corregido: en el planificador eléctrico, las baterías se descargan cuando alimentan hornos eléctricos.
-• Nuevo: «Vaciar el tablero», en el menú del plan, borra todo de una vez, y «Deshacer» lo recupera.
-• La simulación muestra cuándo un horno se queda sin madera.
+• El tablero eléctrico ya sigue el tema claro.
+• Más contraste en toda la app: pestañas, tarjetas, raids y mapas de monumentos.
+• En los mensajes largos, el botón pasa a una segunda línea.
+• Corregido: la leyenda del mapa de monumentos vuelve a abrirse a pantalla completa.
 ```
 
 ## Apple name (limit 30)

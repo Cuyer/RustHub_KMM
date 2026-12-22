@@ -1,0 +1,4 @@
+• Le plan de travail électrique suit désormais le thème clair.
+• Meilleur contraste dans toute l’application : onglets, cartes, raids et plans des monuments.
+• Dans les messages longs, le bouton passe sur une deuxième ligne.
+• Corrigé : la légende du plan d’un monument s’ouvre de nouveau en plein écran.

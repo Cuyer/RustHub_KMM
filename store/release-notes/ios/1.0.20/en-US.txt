@@ -1,0 +1,4 @@
+• The electricity board now follows the light theme.
+• Better contrast across the app: tabs, cards, raids and monument maps.
+• Long messages put their button on a second line.
+• Fixed: the monument map legend opens full screen again.

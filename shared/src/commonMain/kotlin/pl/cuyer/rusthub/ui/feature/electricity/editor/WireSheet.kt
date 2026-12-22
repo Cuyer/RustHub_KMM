@@ -152,7 +152,8 @@ private fun ColourSwatch(colour: WireColor, selected: Boolean, onClick: () -> Un
                     color = if (selected) {
                         MaterialTheme.colorScheme.primary
                     } else {
-                        MaterialTheme.colorScheme.outlineVariant
+                        // A white swatch on the light sheet has nothing but this ring.
+                        MaterialTheme.colorScheme.outline
                     },
                     shape = CircleShape,
                 )

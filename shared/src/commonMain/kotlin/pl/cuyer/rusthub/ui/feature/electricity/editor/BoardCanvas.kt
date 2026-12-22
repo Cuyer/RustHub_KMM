@@ -127,6 +127,7 @@ fun BoardCanvas(
     val readings = state.readings
     val selection = state.selection
     val pendingPort = state.pendingPort
+    val colors = boardColors()
     val fontScale = LocalDensity.current.fontScale
     val textMeasurer = rememberTextMeasurer()
     val texts = remember(textMeasurer, fontScale) { BoardTexts(textMeasurer, fontScale) }
@@ -180,18 +181,19 @@ fun BoardCanvas(
                         texts.style(baseStyle)
                         buildScene(
                             plan, catalog, readings, painters, texts, words, storage, activePipes,
+                            colors,
                         )
                     }
-                    val strokes = BoardStrokes()
+                    val strokes = BoardStrokes(colors)
                     val gridPaint = Paint().apply {
-                        color = BoardPalette.GridDot
+                        color = colors.gridDot
                         strokeWidth = BoardPalette.GRID_DOT_DP * density
                         strokeCap = StrokeCap.Round
                     }
                     val grid = GridPoints()
                     val scratch = Path()
                     onDrawBehind {
-                        drawRect(BoardPalette.Background)
+                        drawRect(colors.ground)
                         val current = transform()
                         drawGrid(current, gridPaint, grid)
                         if (scene != null) {
@@ -201,6 +203,7 @@ fun BoardCanvas(
                                 overlay = overlay(),
                                 phase = (flowPhase?.value ?: 0) % BoardPalette.FLOW_PHASES,
                                 strokes = strokes,
+                                colors = colors,
                                 selection = selection,
                                 pendingPort = pendingPort,
                                 scratch = scratch,
@@ -219,7 +222,7 @@ fun BoardCanvas(
             Text(
                 text = stringResource(SharedRes.strings.electricity_board_empty),
                 style = MaterialTheme.typography.bodyLarge,
-                color = BoardPalette.Label,
+                color = colors.label,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .align(Alignment.Center)
@@ -340,7 +343,6 @@ private class BoardTexts(private val measurer: TextMeasurer, fontScale: Float) {
         label = base.copy(
             fontSize = BoardPalette.LABEL_SP.sp,
             lineHeight = (BoardPalette.LABEL_SP + 2).sp,
-            color = BoardPalette.Label,
         )
         pill = base.copy(fontSize = BoardPalette.PILL_SP.sp, lineHeight = BoardPalette.PILL_SP.sp)
         mark = base.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold)
@@ -438,14 +440,18 @@ private fun tokenDraws(
 }
 
 /** Each token along its pipes, over the wires and under the nodes it passes. */
-private fun DrawScope.drawTokens(scene: BoardScene, tokens: List<TokenDraw>) {
+private fun DrawScope.drawTokens(
+    scene: BoardScene,
+    tokens: List<TokenDraw>,
+    colors: BoardColors,
+) {
     for (token in tokens) {
         val curves = token.route.mapNotNull(scene.curves::get)
         if (curves.isEmpty() || curves.size != token.route.size) continue
         val along = token.progress * curves.size
         val index = along.toInt().coerceAtMost(curves.size - 1)
         val at = curves[index].point(along - index)
-        drawCircle(BoardPalette.Background, TOKEN_RADIUS + TOKEN_RIM, at)
+        drawCircle(colors.portRim, TOKEN_RADIUS + TOKEN_RIM, at)
         drawCircle(BoardPalette.IndustrialFlow, TOKEN_RADIUS, at)
         val painter = token.painter ?: continue
         translate(at.x - TOKEN_ICON / 2f, at.y - TOKEN_ICON / 2f) {
@@ -484,6 +490,7 @@ private fun buildScene(
     words: BoardWords,
     storage: StorageCatalog,
     activePipes: Set<String>,
+    colors: BoardColors,
 ): BoardScene {
     val problems = readings?.problems.orEmpty()
     val problemElements = problems
@@ -541,7 +548,7 @@ private fun buildScene(
             water = wire.kind == IoKind.FLUID,
             industrial = industrial,
             color = BoardPalette.wire(wire.color),
-            offColor = BoardPalette.offWire(wire.color),
+            offColor = colors.offWire(wire.color),
             flowing = if (industrial) wire.id in activePipes else (reading?.amount ?: 0) > 0,
             // A pipe carries items, not an amount a pill could show.
             pill = if (readings == null || industrial) null else texts.pill(pill.text),
@@ -570,7 +577,7 @@ private fun Path.trace(curve: WireCurve) {
 }
 
 /** Every stroke the board uses, flow phases included, made once per cache. */
-private class BoardStrokes {
+private class BoardStrokes(colors: BoardColors) {
     val wireOutline = Stroke(width = BoardPalette.WIRE_OUTLINE, cap = StrokeCap.Round)
     val wire = Stroke(width = BoardPalette.WIRE_STROKE, cap = StrokeCap.Round)
     val pipeOutline = Stroke(width = BoardPalette.PIPE_OUTLINE, cap = StrokeCap.Round)
@@ -606,10 +613,10 @@ private class BoardStrokes {
 
     /** One soft glow per tint, centred on the origin: a lamp's is drawn translated. */
     private val glows: Array<Brush> = Array(GlowTint.entries.size) { index ->
-        val color = BoardPalette.glow(GlowTint.entries[index])
+        val color = colors.glow(GlowTint.entries[index])
         Brush.radialGradient(
-            0f to color.copy(alpha = GLOW_CORE_ALPHA),
-            0.5f to color.copy(alpha = GLOW_EDGE_ALPHA),
+            0f to color.copy(alpha = colors.glowCoreAlpha),
+            0.5f to color.copy(alpha = colors.glowEdgeAlpha),
             1f to color.copy(alpha = 0f),
             center = Offset.Zero,
             radius = BoardPalette.GLOW_RADIUS,
@@ -679,6 +686,7 @@ private fun DrawScope.drawScene(
     overlay: BoardOverlay,
     phase: Int,
     strokes: BoardStrokes,
+    colors: BoardColors,
     selection: EditorSelection,
     pendingPort: PortRef?,
     scratch: Path,
@@ -703,17 +711,17 @@ private fun DrawScope.drawScene(
             val curve = liveCurve(wire, moving, scratch)
             if (curve == null && !isVisible(wire.curve, visible)) continue
             val path = if (curve == null) wire.path else scratch
-            drawWire(wire, path, phase, strokes, selected = selection.isWire(wire.id))
+            drawWire(wire, path, phase, strokes, colors, selected = selection.isWire(wire.id))
         }
-        drawSprays(scene, moving, visible, phase)
-        drawTokens(scene, tokens)
+        drawSprays(scene, moving, visible, phase, colors)
+        drawTokens(scene, tokens, colors)
         if (showPills) {
             for (i in wires.indices) {
                 val wire = wires[i]
                 val pill = wire.pill ?: continue
                 val curve = liveCurve(wire, moving, scratch) ?: wire.curve
                 if (!isVisible(curve, visible)) continue
-                drawPill(curve.point(0.5f), pill, wire.pillState, wire.water, strokes)
+                drawPill(curve.point(0.5f), pill, wire.pillState, wire.water, strokes, colors)
             }
         }
         val nodes = scene.nodes
@@ -729,13 +737,14 @@ private fun DrawScope.drawScene(
                 center = center ?: Offset(node.element.x, node.element.y),
                 scene = scene,
                 strokes = strokes,
+                colors = colors,
                 selected = selection.isElement(node.element.id),
                 overlay = overlay,
                 pendingPort = pendingPort,
                 showLabels = showLabels,
             )
         }
-        drawConnectLine(overlay, strokes, scratch)
+        drawConnectLine(overlay, strokes, colors, scratch)
     }
 }
 
@@ -769,6 +778,7 @@ private fun DrawScope.drawSprays(
     moving: Pair<String, Offset>?,
     visible: Rect,
     phase: Int,
+    colors: BoardColors,
 ) {
     val drops = sprayFrames[phase]
     val nodes = scene.nodes
@@ -780,7 +790,7 @@ private fun DrawScope.drawSprays(
         for (j in drops.indices) {
             val drop = drops[j]
             drawCircle(
-                color = BoardPalette.Spray,
+                color = colors.spray,
                 radius = BoardPalette.SPRAY_DROP_RADIUS,
                 center = center + drop.offset,
                 alpha = drop.alpha,
@@ -816,30 +826,31 @@ private fun DrawScope.drawWire(
     path: Path,
     phase: Int,
     strokes: BoardStrokes,
+    colors: BoardColors,
     selected: Boolean,
 ) {
-    if (selected) drawPath(path, BoardPalette.Accent, alpha = 0.35f, style = strokes.selectedWire)
+    if (selected) drawPath(path, colors.wireSelection, style = strokes.selectedWire)
     when {
         wire.industrial -> {
-            drawPath(path, BoardPalette.WireOutline, style = strokes.pipeOutline)
+            drawPath(path, colors.casing, style = strokes.pipeOutline)
             drawPath(path, BoardPalette.IndustrialPipe, style = strokes.pipe)
             if (wire.flowing) {
                 drawPath(path, BoardPalette.IndustrialFlow, style = strokes.pipeFlow[phase])
             }
         }
         wire.water -> {
-            drawPath(path, BoardPalette.WireOutline, style = strokes.pipeOutline)
+            drawPath(path, colors.casing, style = strokes.pipeOutline)
             drawPath(path, BoardPalette.Pipe, style = strokes.pipe)
             if (wire.flowing) drawPath(path, BoardPalette.PipeFlow, style = strokes.pipeFlow[phase])
         }
         wire.flowing -> {
-            drawPath(path, BoardPalette.WireOutline, style = strokes.wireOutline)
+            drawPath(path, colors.casing, style = strokes.wireOutline)
             drawPath(path, wire.color, style = strokes.wire)
             drawPath(path, BoardPalette.PowerFlow, style = strokes.flow[phase])
         }
         // Before the first readings a power wire is drawn solid in its colour.
         wire.pill == null -> {
-            drawPath(path, BoardPalette.WireOutline, style = strokes.wireOutline)
+            drawPath(path, colors.casing, style = strokes.wireOutline)
             drawPath(path, wire.color, style = strokes.wire)
         }
         // A power wire carrying nothing is dashed, as when a switch is off.
@@ -853,6 +864,7 @@ private fun DrawScope.drawPill(
     state: PillState,
     water: Boolean,
     strokes: BoardStrokes,
+    colors: BoardColors,
 ) {
     val width = max(BoardPalette.PILL_MIN_WIDTH, text.size.width + 2 * BoardPalette.PILL_PADDING)
     val height = BoardPalette.PILL_HEIGHT
@@ -860,17 +872,17 @@ private fun DrawScope.drawPill(
     val pillSize = Size(width, height)
     val corner = CornerRadius(BoardPalette.PILL_CORNER)
     val normalWater = water && state == PillState.NORMAL
-    val fill = if (normalWater) BoardPalette.WaterPillFill else BoardPalette.PillFill
+    val fill = if (normalWater) colors.waterPillFill else colors.pillFill
     val outline = when {
-        state == PillState.ERROR -> BoardPalette.ErrorStroke
-        normalWater -> BoardPalette.WaterPillStroke
-        else -> BoardPalette.PillStroke
+        state == PillState.ERROR -> colors.errorPillStroke
+        normalWater -> colors.waterPillStroke
+        else -> colors.pillStroke
     }
     val color = when {
-        state == PillState.ERROR -> BoardPalette.Error
-        state == PillState.OFF -> BoardPalette.Muted
-        water -> BoardPalette.WaterPillText
-        else -> BoardPalette.PillText
+        state == PillState.ERROR -> colors.error
+        state == PillState.OFF -> colors.muted
+        water -> colors.waterPillText
+        else -> colors.pillText
     }
     drawRoundRect(fill, topLeft, pillSize, corner)
     drawRoundRect(outline, topLeft, pillSize, corner, style = strokes.pill)
@@ -888,6 +900,7 @@ private fun DrawScope.drawNode(
     center: Offset,
     scene: BoardScene,
     strokes: BoardStrokes,
+    colors: BoardColors,
     selected: Boolean,
     overlay: BoardOverlay,
     pendingPort: PortRef?,
@@ -895,17 +908,17 @@ private fun DrawScope.drawNode(
 ) {
     val alpha = if (node.dimmed) BoardPalette.DIMMED_ALPHA else 1f
     if (node.known) {
-        drawCircle(BoardPalette.NodeFill, NODE_RADIUS, center, alpha)
-        drawCircle(BoardPalette.NodeStroke, NODE_RADIUS, center, alpha, strokes.nodeOutline)
+        drawCircle(colors.nodeFill, NODE_RADIUS, center, alpha)
+        drawCircle(colors.nodeStroke, NODE_RADIUS, center, alpha, strokes.nodeOutline)
     } else {
-        drawCircle(BoardPalette.NodeFill, NODE_RADIUS, center)
-        drawCircle(BoardPalette.Muted, NODE_RADIUS, center, style = strokes.unknownOutline)
-        drawCentered(scene.unknownMark, center, BoardPalette.Muted)
+        drawCircle(colors.nodeFill, NODE_RADIUS, center)
+        drawCircle(colors.muted, NODE_RADIUS, center, style = strokes.unknownOutline)
+        drawCentered(scene.unknownMark, center, colors.muted)
     }
-    level?.let { percent -> drawLevelRing(center, percent, node.water, strokes) }
+    level?.let { percent -> drawLevelRing(center, percent, node.water, strokes, colors) }
     if (node.problem) {
         drawCircle(
-            color = BoardPalette.Error,
+            color = colors.error,
             radius = NODE_RADIUS + BoardPalette.PROBLEM_RING_GAP,
             center = center,
             style = strokes.problemRing,
@@ -913,7 +926,7 @@ private fun DrawScope.drawNode(
     }
     if (selected) {
         drawCircle(
-            color = BoardPalette.Accent,
+            color = colors.accent,
             radius = NODE_RADIUS + BoardPalette.SELECTION_GAP,
             center = center,
             style = strokes.selection,
@@ -927,29 +940,32 @@ private fun DrawScope.drawNode(
     }
     if (node.problem) {
         val badge = center + Offset(-NODE_RADIUS * BADGE_SHARE, -NODE_RADIUS * BADGE_SHARE)
-        drawCircle(BoardPalette.Error, BoardPalette.BADGE_RADIUS, badge)
-        drawCentered(scene.problemMark, badge, BoardPalette.OnError, scale = BADGE_TEXT_SCALE)
+        drawCircle(colors.error, BoardPalette.BADGE_RADIUS, badge)
+        drawCentered(scene.problemMark, badge, colors.onError, scale = BADGE_TEXT_SCALE)
     }
-    drawPorts(node, center, strokes, overlay, pendingPort)
-    node.switchLight?.let { on -> drawSwitchLight(center, on, strokes) }
-    if (showLabels) drawLabels(node, center, alpha)
+    drawPorts(node, center, strokes, colors, overlay, pendingPort)
+    node.switchLight?.let { on -> drawSwitchLight(center, on, strokes, colors) }
+    if (showLabels) drawLabels(node, center, colors)
 }
 
 /** At the node's 3 o'clock, which no socket takes: green with a halo when on, else grey. */
-private fun DrawScope.drawSwitchLight(center: Offset, on: Boolean, strokes: BoardStrokes) {
+private fun DrawScope.drawSwitchLight(
+    center: Offset,
+    on: Boolean,
+    strokes: BoardStrokes,
+    colors: BoardColors,
+) {
     val at = center + Offset(NODE_RADIUS, 0f)
     val radius = BoardPalette.SWITCH_LIGHT_RADIUS
     if (on) {
-        drawCircle(BoardPalette.SwitchOn, radius * SWITCH_HALO_SHARE, at, SWITCH_HALO_ALPHA)
+        drawCircle(colors.switchOn, radius * SWITCH_HALO_SHARE, at, SWITCH_HALO_ALPHA)
     }
-    drawCircle(if (on) BoardPalette.SwitchOn else BoardPalette.SwitchOff, radius, at)
-    drawCircle(BoardPalette.PortRim, radius, at, style = strokes.portRim)
+    drawCircle(if (on) colors.switchOn else BoardPalette.SwitchOff, radius, at)
+    drawCircle(colors.portRim, radius, at, style = strokes.portRim)
 }
 
 private const val SWITCH_HALO_SHARE = 1.8f
 private const val SWITCH_HALO_ALPHA = 0.35f
-private const val GLOW_CORE_ALPHA = 0.55f
-private const val GLOW_EDGE_ALPHA = 0.35f
 
 private const val BADGE_SHARE = 0.8f
 private const val DIAMOND_DEGREES = 45f
@@ -961,15 +977,16 @@ private fun DrawScope.drawLevelRing(
     percent: Float,
     water: Boolean,
     strokes: BoardStrokes,
+    colors: BoardColors,
 ) {
     val radius = NODE_RADIUS + BoardPalette.RING_GAP
     val topLeft = Offset(center.x - radius, center.y - radius)
     val ringSize = Size(radius * 2, radius * 2)
-    drawCircle(BoardPalette.RingTrack, radius, center, style = strokes.ring)
+    drawCircle(colors.ringTrack, radius, center, style = strokes.ring)
     val sweep = 360f * percent.coerceIn(0f, 100f) / 100f
     if (sweep > 0f) {
         drawArc(
-            color = if (water) BoardPalette.WaterPillText else BoardPalette.Charge,
+            color = if (water) colors.waterPillText else colors.charge,
             startAngle = -90f,
             sweepAngle = sweep,
             useCenter = false,
@@ -984,6 +1001,7 @@ private fun DrawScope.drawPorts(
     node: NodeDraw,
     center: Offset,
     strokes: BoardStrokes,
+    colors: BoardColors,
     overlay: BoardOverlay,
     pendingPort: PortRef?,
 ) {
@@ -994,9 +1012,9 @@ private fun DrawScope.drawPorts(
         val at = center + port.offset
         if (port.ref in overlay.lit || port.ref == overlay.hover || port.ref == pendingPort) {
             val alpha = if (port.ref == overlay.hover || port.ref == pendingPort) 0.6f else 0.25f
-            drawCircle(BoardPalette.Accent, BoardPalette.PORT_LIT_RADIUS, at, alpha)
+            drawCircle(colors.accent, BoardPalette.PORT_LIT_RADIUS, at, alpha)
             drawCircle(
-                color = BoardPalette.Accent,
+                color = colors.accent,
                 radius = BoardPalette.PORT_LIT_RADIUS,
                 center = at,
                 style = strokes.selection,
@@ -1005,31 +1023,32 @@ private fun DrawScope.drawPorts(
         when (port.role) {
             PortRole.WATER -> {
                 drawCircle(BoardPalette.WaterPort, half, at)
-                drawCircle(BoardPalette.PortRim, half, at, style = strokes.portRim)
+                drawCircle(colors.portRim, half, at, style = strokes.portRim)
             }
             PortRole.POWER -> {
                 val topLeft = Offset(at.x - half, at.y - half)
                 val portSize = Size(PORT_SIZE, PORT_SIZE)
                 drawRect(BoardPalette.PowerPort, topLeft, portSize)
-                drawRect(BoardPalette.PortRim, topLeft, portSize, style = strokes.portRim)
+                drawRect(colors.portRim, topLeft, portSize, style = strokes.portRim)
             }
             // Items, not power or water: an orange hexagon (spec B4).
             PortRole.INDUSTRIAL -> translate(at.x, at.y) {
                 drawPath(strokes.hexagon, BoardPalette.IndustrialPort)
-                drawPath(strokes.hexagon, BoardPalette.PortRim, style = strokes.portRim)
+                drawPath(strokes.hexagon, colors.portRim, style = strokes.portRim)
             }
             // A trigger or a status: a diamond, so the shape tells it as well as the colour.
             PortRole.TRIGGER, PortRole.STATUS -> rotate(DIAMOND_DEGREES, pivot = at) {
                 val side = PORT_SIZE * DIAMOND_SHARE
                 val topLeft = Offset(at.x - side / 2f, at.y - side / 2f)
                 drawRect(BoardPalette.SignalPort, topLeft, Size(side, side))
-                drawRect(BoardPalette.PortRim, topLeft, Size(side, side), style = strokes.portRim)
+                drawRect(colors.portRim, topLeft, Size(side, side), style = strokes.portRim)
             }
         }
     }
 }
 
-private fun DrawScope.drawLabels(node: NodeDraw, center: Offset, alpha: Float) {
+private fun DrawScope.drawLabels(node: NodeDraw, center: Offset, colors: BoardColors) {
+    val alpha = if (node.dimmed) BoardPalette.DIMMED_TEXT_ALPHA else 1f
     val ringRoom = if (node.levelPercent != null) {
         BoardPalette.RING_GAP + BoardPalette.RING_WIDTH
     } else {
@@ -1038,14 +1057,15 @@ private fun DrawScope.drawLabels(node: NodeDraw, center: Offset, alpha: Float) {
     var top = center.y + NODE_RADIUS + ringRoom + BoardPalette.LABEL_GAP
     val backdrop = labelBackdrop(center, top, node.label.size, node.value?.size)
     drawRoundRect(
-        color = BoardPalette.Background,
+        color = colors.ground,
         topLeft = backdrop.topLeft,
         size = backdrop.size,
         cornerRadius = CornerRadius(BoardPalette.LABEL_BACKDROP_CORNER),
-        alpha = alpha * BoardPalette.LABEL_BACKDROP_ALPHA,
+        alpha = BoardPalette.LABEL_BACKDROP_ALPHA,
     )
     drawText(
         textLayoutResult = node.label,
+        color = colors.label,
         topLeft = Offset(center.x - node.label.size.width / 2f, top),
         alpha = alpha,
     )
@@ -1053,6 +1073,7 @@ private fun DrawScope.drawLabels(node: NodeDraw, center: Offset, alpha: Float) {
     top += node.label.size.height
     drawText(
         textLayoutResult = value,
+        color = colors.label,
         topLeft = Offset(center.x - value.size.width / 2f, top),
         alpha = alpha,
     )
@@ -1079,11 +1100,12 @@ private fun DrawScope.drawCentered(
 private fun DrawScope.drawConnectLine(
     overlay: BoardOverlay,
     strokes: BoardStrokes,
+    colors: BoardColors,
     scratch: Path,
 ) {
     val from = overlay.connectFrom ?: return
     val to = overlay.connectTo ?: return
     scratch.trace(if (overlay.connectFromInput) wireCurve(to, from) else wireCurve(from, to))
-    drawPath(scratch, BoardPalette.WireOutline, style = strokes.wireOutline)
-    drawPath(scratch, BoardPalette.Accent, style = strokes.connect)
+    drawPath(scratch, colors.casing, style = strokes.wireOutline)
+    drawPath(scratch, colors.accent, style = strokes.connect)
 }

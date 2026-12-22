@@ -97,9 +97,10 @@ Zum Stöbern brauchst du keine Registrierung. Ein kostenloses Konto synchronisie
 ## What's New (limit 500)
 
 ```text
-• Behoben: Im Strom-Planer entladen sich Batterien jetzt, wenn sie Elektroöfen versorgen.
-• Neu: „Board leeren“ im Plan-Menü räumt alles auf einmal ab, „Rückgängig“ holt es zurück.
-• Die Simulation zeigt, wann einem Ofen das Holz ausgeht.
+• Das Strom-Board folgt jetzt auch dem hellen Design.
+• Mehr Kontrast in der ganzen App: Tabs, Karten, Raids und Monumentkarten.
+• Bei langen Meldungen steht der Button in einer zweiten Zeile.
+• Behoben: Die Legende der Monumentkarte öffnet sich wieder im Vollbild.
 ```
 
 ## Apple name (limit 30)

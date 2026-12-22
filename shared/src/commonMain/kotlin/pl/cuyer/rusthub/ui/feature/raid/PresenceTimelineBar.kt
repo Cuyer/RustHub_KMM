@@ -35,6 +35,7 @@ import pl.cuyer.rusthub.online
 import pl.cuyer.rusthub.snooze
 import pl.cuyer.rusthub.unknown
 import pl.cuyer.rusthub.ui.theme.PersonaColors
+import pl.cuyer.rusthub.ui.theme.noPresenceData
 import pl.cuyer.rusthub.ui.theme.personaColors
 import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.domain.model.SteamPresenceEntry
@@ -54,7 +55,7 @@ fun PresenceTimelineBar(
     toEpochSeconds: Long,
     modifier: Modifier = Modifier,
 ) {
-    val unknownColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    val unknownColor = MaterialTheme.colorScheme.noPresenceData
     val palette = personaColors()
     val offlineColor = personaStateColor(OFFLINE_STATE, palette, unknownColor)
     val startHourEpoch = remember(fromEpochSeconds) { fromEpochSeconds.ceilToHourEpoch() }

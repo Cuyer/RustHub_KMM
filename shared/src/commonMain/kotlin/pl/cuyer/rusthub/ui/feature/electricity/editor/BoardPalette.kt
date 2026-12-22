@@ -1,60 +1,32 @@
 package pl.cuyer.rusthub.ui.feature.electricity.editor
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import pl.cuyer.rusthub.domain.model.electricity.WireColor
 
 /**
- * The board's colours and sizes, from the mockups `editor-style.html` (variant C) and
- * `water.html`. One dark blueprint palette in both app themes (plan Ruling 16); the chrome
- * around the board follows the theme. Sizes are in board units (dp at scale 1).
+ * The board's sizes, and the colours that are the game's own and so the same in both themes:
+ * the ten wire colours, pipes, ports and what flows in them. From the mockups
+ * `editor-style.html` (variant C) and `water.html`; what follows the theme is in [BoardColors].
+ * Sizes are in board units (dp at scale 1).
  */
 internal object BoardPalette {
-    val Background = Color(0xFF12100D)
-    val GridDot = Color(0xFF2A2519)
-
-    val NodeFill = Color(0xFF232014)
-    val NodeStroke = Color(0xFF4E463B)
-    val Label = Color(0xFFC6BBA6)
-    val Muted = Color(0xFF958A75)
-
-    val WireOutline = Color(0xFF0A0908)
     val PowerFlow = Color(0xFFFFF1C7)
 
     /** Pipes are thicker and a water blue apart from the blue wire (spec §4, water.html). */
     val Pipe = Color(0xFF3FA7D6)
     val PipeFlow = Color(0xFFE6F7FD)
-    val Spray = Color(0xFF8FD3EE)
 
     /** Industrial pipes: copper, with a pale flow while their conveyor moves items. */
     val IndustrialPipe = Color(0xFFB87333)
     val IndustrialFlow = Color(0xFFFFE2C2)
-
-    val PillFill = Color(0xFF232014)
-    val PillStroke = Color(0xFF4E463B)
-    val PillText = Color(0xFFF2C14B)
-    val WaterPillFill = Color(0xFF10202A)
-    val WaterPillStroke = Color(0xFF1E5A73)
-    val WaterPillText = Color(0xFF8FD3EE)
-    val ErrorStroke = Color(0xFF93000A)
-    val Error = Color(0xFFFFB4AB)
-    val OnError = Color(0xFF690005)
-
-    val RingTrack = Color(0xFF2A2519)
-    val Charge = Color(0xFFC4C89C)
 
     val PowerPort = Color(0xFFE8C547)
     val WaterPort = Pipe
     /** Triggers and statuses: violet, away from power's yellow and water's blue. */
     val SignalPort = Color(0xFFB89CF0)
     val IndustrialPort = Color(0xFFE8833A)
-    val PortRim = Color(0xFF12100D)
 
-    val SwitchOn = Color(0xFF6EE07A)
     val SwitchOff = Color(0xFF6B6353)
-
-    /** Selection, the pending port and the lit ports of a connection in progress. */
-    val Accent = Color(0xFFF2C14B)
 
     const val GRID_STEP = 24f
     const val GRID_DOT_DP = 2f
@@ -72,6 +44,9 @@ internal object BoardPalette {
     const val SELECTION_GAP = 10f
     const val SELECTION_WIDTH = 2f
     const val DIMMED_ALPHA = 0.5f
+
+    /** A dimmed part's texts fade less than its picture: at half they were 3.3:1 and 2.4:1. */
+    const val DIMMED_TEXT_ALPHA = 0.8f
 
     const val WIRE_OUTLINE = 6f
     const val WIRE_STROKE = 3.2f
@@ -113,16 +88,6 @@ internal object BoardPalette {
     const val SPRAY_REACH = 22f
     const val SPRAY_DROP_RADIUS = 2.2f
 
-    fun glow(tint: GlowTint): Color = when (tint) {
-        GlowTint.WARM -> Color(0xFFFFD27A)
-        GlowTint.COOL -> Color(0xFFCFE6FF)
-        GlowTint.RED -> Color(0xFFFF5A4E)
-        GlowTint.GREEN -> Color(0xFF6EE07A)
-        GlowTint.BLUE -> Color(0xFF5AA0FF)
-        GlowTint.AMBER -> Color(0xFFFFA63D)
-        GlowTint.NEON -> Color(0xFFFF6FD8)
-    }
-
     fun wire(color: WireColor?): Color = when (color) {
         WireColor.RED -> Color(0xFFE5534B)
         WireColor.YELLOW -> Color(0xFFE8C547)
@@ -135,16 +100,4 @@ internal object BoardPalette {
         WireColor.LIGHT_BLUE -> Color(0xFF7CC4F0)
         WireColor.GRAY, null -> Color(0xFF9E9E9E)
     }
-
-    /**
-     * A power wire carrying nothing, drawn dashed: the mockup's grey for the default colour,
-     * else the wire's own colour pulled towards that grey, so a colour picked before any
-     * power flows still shows on the board.
-     */
-    fun offWire(color: WireColor?): Color = when (color) {
-        WireColor.GRAY, null -> Muted
-        else -> lerp(wire(color), Muted, OFF_WIRE_GREY)
-    }
-
-    private const val OFF_WIRE_GREY = 0.45f
 }

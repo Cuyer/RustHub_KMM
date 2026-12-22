@@ -34,6 +34,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.CardColors
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -745,18 +746,7 @@ private fun PlanSelector(
                 onClick = { onPlanSelect(plan) },
                 enabled = !lifetimeOwned && !isCurrent,
                 shape = MaterialTheme.shapes.largeIncreased,
-                colors = appElevatedCardColors(
-                    containerColor = if (isSelected) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainer
-                    },
-                    contentColor = if (isSelected) {
-                        MaterialTheme.colorScheme.onPrimaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
-                ),
+                colors = planCardColors(selected = isSelected, current = isCurrent),
                 elevation = appElevatedCardElevation(),
                 modifier = Modifier
                     .semantics {
@@ -842,6 +832,27 @@ private fun PlanSelector(
             }
         }
     }
+}
+
+/**
+ * A plan's card. Both the plan already held and a plan that cannot be bought are disabled, but
+ * only the second is dimmed: the first is where the subscriber is, not a dead card.
+ */
+@Composable
+internal fun planCardColors(selected: Boolean, current: Boolean): CardColors {
+    val colors = appElevatedCardColors(
+        containerColor = if (selected) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainer
+        },
+        contentColor = if (selected) {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        },
+    )
+    return if (current) colors.copy(disabledContentColor = colors.contentColor) else colors
 }
 
 @Composable

@@ -1,0 +1,4 @@
+• O quadro elétrico agora segue o tema claro.
+• Mais contraste no app inteiro: abas, cartões, raides e mapas de monumentos.
+• Nas mensagens longas, o botão vai para uma segunda linha.
+• Corrigido: a legenda do mapa do monumento volta a abrir em tela cheia.

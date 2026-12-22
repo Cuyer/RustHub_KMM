@@ -34,7 +34,7 @@ private val RustHubShapes = Shapes(
     extraExtraLarge = RoundedCornerShape(16.dp),
 )
 
-private val lightScheme = lightColorScheme(
+internal val lightScheme = lightColorScheme(
     primary = PrimaryLight,
     onPrimary = OnPrimaryLight,
     primaryContainer = PrimaryContainerLight,
@@ -85,7 +85,7 @@ private val lightScheme = lightColorScheme(
     onTertiaryFixedVariant = OnTertiaryFixedVariant,
 )
 
-private val darkScheme = darkColorScheme(
+internal val darkScheme = darkColorScheme(
     primary = PrimaryDark,
     onPrimary = OnPrimaryDark,
     primaryContainer = PrimaryContainerDark,

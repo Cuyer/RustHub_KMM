@@ -2,6 +2,7 @@ package pl.cuyer.rusthub.ui.designsystem
 
 import androidx.compose.animation.core.AnimationState
 import androidx.compose.animation.core.animateTo
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -56,6 +57,7 @@ import pl.cuyer.rusthub.map_gesture_hint
 import pl.cuyer.rusthub.zoom_in
 import pl.cuyer.rusthub.zoom_out
 import pl.cuyer.rusthub.ui.theme.spacing
+import pl.cuyer.rusthub.ui.util.painterResource
 import dev.icerock.moko.resources.ImageResource
 
 @Composable
@@ -185,65 +187,75 @@ private fun ZoomableImageDialog(
             val sd = stringResource(SharedRes.strings.map_gesture_hint)
             val zoomInLabel = stringResource(SharedRes.strings.zoom_in)
             val zoomOutLabel = stringResource(SharedRes.strings.zoom_out)
-            SubcomposeAsyncImage(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .graphicsLayer {
-                        translationX = -offset.x * zoom
-                        translationY = -offset.y * zoom
-                        scaleX = zoom
-                        scaleY = zoom
-                        transformOrigin = TransformOrigin(0f, 0f)
-                    }
-                    // Merged so the image's own content description, the gesture
-                    // hint and the actions below all land on the single node
-                    // TalkBack focuses — split across two nodes, focus went to
-                    // the inner image and the actions were unreachable.
-                    .semantics(mergeDescendants = true) {
-                        stateDescription = sd
-                        // Pinch and double-tap were the only ways to zoom, which
-                        // leaves out anyone driving the app through a screen
-                        // reader or a switch — the hint above told them about a
-                        // gesture they cannot make. These put the same range in
-                        // the actions menu.
-                        customActions = listOf(
-                            CustomAccessibilityAction(zoomInLabel) {
-                                zoomBy(ZoomActionStep)
-                                true
-                            },
-                            CustomAccessibilityAction(zoomOutLabel) {
-                                zoomBy(1f / ZoomActionStep)
-                                true
-                            },
-                        )
-                },
-                model = when (imageModel) {
-                    is ZoomableImageModel.DrawableResource -> imageModel.resId
-                    is ZoomableImageModel.Url -> imageModel.value
-                },
-                contentDescription = contentDescription,
-                contentScale = ContentScale.Fit,
-                loading = {
-                    Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .shimmer()
-                    )
-                },
-                error = {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(200.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = stringResource(SharedRes.strings.error_image_emote),
-                            style = MaterialTheme.typography.headlineMedium
-                        )
-                    }
+            val imageModifier = Modifier
+                .align(Alignment.Center)
+                .graphicsLayer {
+                    translationX = -offset.x * zoom
+                    translationY = -offset.y * zoom
+                    scaleX = zoom
+                    scaleY = zoom
+                    transformOrigin = TransformOrigin(0f, 0f)
                 }
-            )
+                // Merged so the image's own content description, the gesture
+                // hint and the actions below all land on the single node
+                // TalkBack focuses — split across two nodes, focus went to
+                // the inner image and the actions were unreachable.
+                .semantics(mergeDescendants = true) {
+                    stateDescription = sd
+                    // Pinch and double-tap were the only ways to zoom, which
+                    // leaves out anyone driving the app through a screen
+                    // reader or a switch — the hint above told them about a
+                    // gesture they cannot make. These put the same range in
+                    // the actions menu.
+                    customActions = listOf(
+                        CustomAccessibilityAction(zoomInLabel) {
+                            zoomBy(ZoomActionStep)
+                            true
+                        },
+                        CustomAccessibilityAction(zoomOutLabel) {
+                            zoomBy(1f / ZoomActionStep)
+                            true
+                        },
+                    )
+                }
+            when (imageModel) {
+                // Drawn by the painter: Coil has no fetcher for moko's resource type, so the
+                // bundled legend used to open as the error face.
+                is ZoomableImageModel.DrawableResource -> Image(
+                    modifier = imageModifier.fillMaxSize(),
+                    painter = painterResource(imageModel.resId),
+                    contentDescription = contentDescription,
+                    contentScale = ContentScale.Fit,
+                )
+
+                is ZoomableImageModel.Url -> SubcomposeAsyncImage(
+                    modifier = imageModifier,
+                    model = imageModel.value,
+                    contentDescription = contentDescription,
+                    contentScale = ContentScale.Fit,
+                    loading = {
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .shimmer()
+                        )
+                    },
+                    error = {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(200.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = stringResource(SharedRes.strings.error_image_emote),
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = Color.White,
+                            )
+                        }
+                    }
+                )
+            }
             val dismissLabel = stringResource(SharedRes.strings.dismiss)
             IconButton(
                 onClick = onDismiss,

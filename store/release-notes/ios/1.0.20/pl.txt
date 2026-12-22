@@ -1,0 +1,4 @@
+• Plansza elektryki działa teraz także w jasnym motywie.
+• Lepszy kontrast w całej aplikacji: zakładki, karty, raidy i mapy monumentów.
+• W długich komunikatach przycisk przechodzi do drugiej linii.
+• Naprawione: legenda mapy monumentu znów otwiera się na pełnym ekranie.

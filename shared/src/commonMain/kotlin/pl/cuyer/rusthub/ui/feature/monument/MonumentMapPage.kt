@@ -51,6 +51,7 @@ import pl.cuyer.rusthub.ui.designsystem.MonumentSectionCard
 import pl.cuyer.rusthub.ui.designsystem.rememberImageRequest
 import pl.cuyer.rusthub.ui.designsystem.shimmer
 import pl.cuyer.rusthub.ui.theme.appDetailsContentPadding
+import pl.cuyer.rusthub.ui.theme.darkSurface
 import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
@@ -123,7 +124,7 @@ fun MonumentMapPage(
                     style = MaterialTheme.typography.titleLargeEmphasized,
                 )
                 val legendRes = SharedRes.images.il_legend
-                MonumentSectionCard {
+                MonumentSectionCard(color = MaterialTheme.colorScheme.darkSurface) {
                     Image(
                         modifier = Modifier
                             .fillMaxWidth()

@@ -101,9 +101,10 @@ Não precisa se cadastrar para navegar. Uma conta gratuita sincroniza favoritos,
 ## What's New (limit 500)
 
 ```text
-• Corrigido: no planejador elétrico, as baterias descarregam quando alimentam fornalhas elétricas.
-• Novo: "Limpar o quadro", no menu do plano, apaga tudo de uma vez, e "Desfazer" traz de volta.
-• A simulação mostra quando uma fornalha fica sem madeira.
+• O quadro elétrico agora segue o tema claro.
+• Mais contraste no app inteiro: abas, cartões, raides e mapas de monumentos.
+• Nas mensagens longas, o botão vai para uma segunda linha.
+• Corrigido: a legenda do mapa do monumento volta a abrir em tela cheia.
 ```
 
 ## Apple name (limit 30)

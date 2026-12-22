@@ -209,13 +209,13 @@ Privacy Policy: https://rusthub.me/privacy
 - **Everything else is word-for-word Play** — one voice; a reviewer diffing
   the stores should see platform truth as the only difference.
 
-## What's New — 315 / 4,000 characters
+## What's New — 233 / 4,000 characters
 
 ```text
-• Base electricity planner: industrial parts, with conveyors, pipes, boxes and furnaces.
-• Furnaces smelt ore, electric furnaces run on power, and items flow through the pipes.
-• Ready-made circuits for smelting lines and sorting loot.
-• Clear board in the plan menu empties a plan at once, and Undo brings it back.
+• The electricity board now follows the light theme.
+• Better contrast across the app: tabs, cards, raids and monument maps.
+• Long messages put their button on a second line.
+• Fixed: the monument map legend opens full screen again.
 ```
 
 ---

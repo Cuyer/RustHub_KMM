@@ -32,11 +32,13 @@ import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -57,6 +59,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import dev.icerock.moko.resources.compose.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -130,6 +133,7 @@ import pl.cuyer.rusthub.ui.designsystem.ServerListItemShimmer
 import pl.cuyer.rusthub.ui.designsystem.defaultFadeTransition
 import pl.cuyer.rusthub.ui.designsystem.rememberImageRequest
 import pl.cuyer.rusthub.ui.designsystem.shimmer
+import pl.cuyer.rusthub.ui.theme.PersonaColors
 import pl.cuyer.rusthub.ui.theme.personaColors
 import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.ui.util.rememberScreenHeightDp
@@ -305,6 +309,7 @@ private fun PlayerPickerModeSelector(
                 selected = selected == mode,
                 onClick = { onSelected(mode) },
                 enabled = enabled,
+                unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 text = {
                     Text(
                         text = label,
@@ -639,13 +644,7 @@ private fun ServerPlayerListItem(
                 toggleableState = ToggleableState(checked)
                 this.stateDescription = stateDescription
             },
-        colors = AppListItemDefaults.colors(
-            containerColor = if (checked) {
-                MaterialTheme.colorScheme.secondaryContainer
-            } else {
-                MaterialTheme.colorScheme.surfaceContainer
-            },
-        ),
+        colors = playerRowColors(checked = checked, alreadyAdded = alreadyAdded),
         leadingContent = {
             // Avatar arrives as a cache-only enrichment from the backend — most entries
             // fall back to the placeholder icon, matching the manual-search rows' look.
@@ -892,13 +891,7 @@ private fun SteamUserListItem(
                 toggleableState = ToggleableState(checked)
                 this.stateDescription = stateDescription
             },
-        colors = AppListItemDefaults.colors(
-            containerColor = if (checked) {
-                MaterialTheme.colorScheme.secondaryContainer
-            } else {
-                MaterialTheme.colorScheme.surfaceContainer
-            },
-        ),
+        colors = playerRowColors(checked = checked, alreadyAdded = alreadyAdded),
         leadingContent = { SteamUserAvatar(user = user) },
         trailingContent = {
             Checkbox(
@@ -927,10 +920,11 @@ private fun SteamUserListItem(
                     Text(
                         text = personaStateLabel(user.personaState),
                         style = MaterialTheme.typography.bodySmall,
-                        color = personaStateColor(
+                        color = playerStateColor(
                             state = user.personaState,
+                            picked = selected,
+                            scheme = MaterialTheme.colorScheme,
                             palette = personaColors(),
-                            unknownColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         ),
                     )
                 }
@@ -979,6 +973,41 @@ private fun SteamUserAvatar(user: SteamUser) {
     }
 }
 
+/**
+ * A player's row. One already on the raid is disabled only because there is nothing left to pick,
+ * so it is not dimmed: its name is what the user came to check.
+ */
+@Composable
+internal fun playerRowColors(checked: Boolean, alreadyAdded: Boolean): ListItemColors {
+    val colors = AppListItemDefaults.colors(
+        containerColor = if (checked) {
+            MaterialTheme.colorScheme.secondaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainer
+        },
+    )
+    return if (alreadyAdded) {
+        with(AppListItemDefaults) { colors.withoutDisabledDimming() }
+    } else {
+        colors
+    }
+}
+
+/**
+ * What a Steam state is written in on a player's row. The state's own colour reads on the plain
+ * row only; on the tint of a picked one the label is written like the line above it.
+ */
+internal fun playerStateColor(
+    state: Int,
+    picked: Boolean,
+    scheme: ColorScheme,
+    palette: PersonaColors,
+): Color = if (picked) {
+    scheme.onSurfaceVariant
+} else {
+    personaStateColor(state, palette, unknownColor = scheme.onSurfaceVariant)
+}
+
 @Composable
 private fun PlayerRowShimmer() {
     AppListItem(
@@ -987,6 +1016,10 @@ private fun PlayerRowShimmer() {
         modifier = Modifier
             .fillMaxWidth()
             .clearAndSetSemantics { },
+        // The colour of the rows it stands in for.
+        colors = AppListItemDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        ),
         leadingContent = {
             Box(
                 modifier = Modifier

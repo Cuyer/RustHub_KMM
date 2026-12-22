@@ -38,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -138,6 +139,10 @@ fun MonumentDetailsScreen(
     val bandState = rememberCollapsingBandState()
     val bandConnection = rememberCollapsingBandConnection(bandState)
     Scaffold(
+        // Transparent like item details, so RustHubBackground's gradient shows through; the
+        // default painted a flat page over it.
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         modifier = Modifier
             .testTag(TestTags.MONUMENT_DETAILS_ROOT)
             .nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -224,7 +229,10 @@ fun MonumentDetailsScreen(
                             .fillMaxSize()
                             .riseIn(),
                     ) {
-                        PrimaryScrollableTabRow(selectedTabIndex = pagerState.currentPage) {
+                        PrimaryScrollableTabRow(
+                            selectedTabIndex = pagerState.currentPage,
+                            containerColor = Color.Transparent,
+                        ) {
                             tabs.forEachIndexed { index, tab ->
                                 key(tab.title) {
                                     // Tag the "Map" tab so the monument-details journey
@@ -240,6 +248,8 @@ fun MonumentDetailsScreen(
                                         onClick = {
                                             scope.launch { pagerState.animateScrollToPage(index) }
                                         },
+                                        unselectedContentColor =
+                                            MaterialTheme.colorScheme.onSurfaceVariant,
                                         text = { MonumentTabLabel(tab = tab) }
                                     )
                                 }

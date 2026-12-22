@@ -127,8 +127,9 @@ fun OnboardingScreen(
 
     Box(
         modifier = Modifier
+            // No page colour of its own: RustHubBackground's gradient shows through, as on
+            // every other screen.
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding()

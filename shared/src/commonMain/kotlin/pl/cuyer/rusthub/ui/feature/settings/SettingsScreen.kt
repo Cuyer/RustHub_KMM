@@ -941,23 +941,20 @@ private fun OtherSection(
     SettingsGroup(title = stringResource(SharedRes.strings.other)) {
         if (!subscribed) {
             row { position ->
-                val buttonText = when {
-                    isAdSuppressed -> stringResource(
-                        SharedRes.strings.ad_suppression_active,
-                        (suppressionRemainingSeconds / 3_600).coerceAtLeast(1),
-                    )
-                    else -> stringResource(SharedRes.strings.remove_ads_for_duration)
-                }
                 AppGroupedRow(
                     position = position,
-                    text = buttonText,
+                    text = stringResource(SharedRes.strings.remove_ads_for_duration),
                     // The ad loads on demand once the row is tapped, so the row
                     // says it is finding one; a greyed row with no reason reads
-                    // as broken.
-                    supportingText = if (isFindingAd) {
-                        stringResource(SharedRes.strings.remove_ads_finding)
-                    } else {
-                        null
+                    // as broken. The time left is a reason too, and only this
+                    // line of a disabled row is not dimmed.
+                    supportingText = when {
+                        isFindingAd -> stringResource(SharedRes.strings.remove_ads_finding)
+                        isAdSuppressed -> stringResource(
+                            SharedRes.strings.ad_suppression_active,
+                            (suppressionRemainingSeconds / 3_600).coerceAtLeast(1),
+                        )
+                        else -> null
                     },
                     icon = Icons.Default.SmartDisplay,
                     enabled = canWatchRewardedAd && !isFindingAd,
