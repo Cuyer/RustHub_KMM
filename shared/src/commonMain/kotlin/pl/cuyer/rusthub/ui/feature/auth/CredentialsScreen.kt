@@ -55,14 +55,10 @@ import kotlinx.collections.immutable.ImmutableList
 import pl.cuyer.rusthub.SharedRes
 import pl.cuyer.rusthub.account
 import pl.cuyer.rusthub.continue_further
-import pl.cuyer.rusthub.continue_with_apple
-import pl.cuyer.rusthub.continue_with_google
-import pl.cuyer.rusthub.continue_with_vk
 import pl.cuyer.rusthub.create_new_account
 import pl.cuyer.rusthub.enter_your_password
 import pl.cuyer.rusthub.enter_your_username
 import pl.cuyer.rusthub.forgot_password
-import pl.cuyer.rusthub.google_sign_in_disabled
 import pl.cuyer.rusthub.ic_padlock
 import pl.cuyer.rusthub.navigate_up
 import pl.cuyer.rusthub.padlock_icon
@@ -70,8 +66,8 @@ import pl.cuyer.rusthub.password
 import pl.cuyer.rusthub.protect_your_account_by_providing_a_strong_password
 import pl.cuyer.rusthub.this_rust_hub_account_is_already_connected_with_social_account
 import pl.cuyer.rusthub.use_your_password_to_sign_in_to_an_existing_account
+import pl.cuyer.rusthub.use_another_email
 import pl.cuyer.rusthub.username
-import pl.cuyer.rusthub.vk_sign_in_disabled
 import pl.cuyer.rusthub.welcome_back
 import pl.cuyer.rusthub.ui.designsystem.AppFilledButton
 import pl.cuyer.rusthub.ui.designsystem.AppSecureTextField
@@ -280,6 +276,7 @@ private fun CredentialsContent(
                 modifier = Modifier
                     .weight(1f)
                     .verticalScroll(rememberScrollState()),
+                email = email,
                 userExists = userExists,
                 provider = provider,
                 usernameState = usernameState,
@@ -308,6 +305,7 @@ private fun CredentialsContent(
                 provider = provider,
             )
             CredentialsForm(
+                email = email,
                 userExists = userExists,
                 provider = provider,
                 usernameState = usernameState,
@@ -328,6 +326,7 @@ private fun CredentialsContent(
 @Composable
 private fun CredentialsForm(
     modifier: Modifier = Modifier,
+    email: String,
     userExists: Boolean,
     provider: AuthProvider?,
     usernameState: TextFieldState,
@@ -382,11 +381,15 @@ private fun CredentialsForm(
                     }
 
                     CredentialsSocialAuthState.Disabled -> {
-                        Text(
-                            text = provider.signInDisabledText(),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(spacing.medium)) {
+                            OtherPlatformAccountText(provider = provider, email = email)
+                            AppFilledButton(
+                                modifier = Modifier.fillMaxWidth(),
+                                onClick = { onAction(CredentialsAction.OnNavigateUp) },
+                            ) {
+                                Text(stringResource(SharedRes.strings.use_another_email))
+                            }
+                        }
                     }
                 }
             }
@@ -477,29 +480,5 @@ private fun SubmitButton(
             .fillMaxWidth(),
     ) {
         Text(stringResource(SharedRes.strings.continue_further))
-    }
-}
-
-@Composable
-private fun AuthProvider.continueText(): String {
-    return when (this) {
-        AuthProvider.GOOGLE -> stringResource(SharedRes.strings.continue_with_google)
-        AuthProvider.VK -> stringResource(SharedRes.strings.continue_with_vk)
-        AuthProvider.APPLE -> stringResource(SharedRes.strings.continue_with_apple)
-        AuthProvider.LOCAL,
-        AuthProvider.ANONYMOUS -> ""
-    }
-}
-
-@Composable
-private fun AuthProvider.signInDisabledText(): String {
-    return when (this) {
-        AuthProvider.GOOGLE -> stringResource(SharedRes.strings.google_sign_in_disabled)
-        AuthProvider.VK -> stringResource(SharedRes.strings.vk_sign_in_disabled)
-        // Apple sign-in is iOS-only; socialAuthProviders leaves it off Android,
-        // so it shares the inert branch rather than needing Android assets.
-        AuthProvider.APPLE,
-        AuthProvider.LOCAL,
-        AuthProvider.ANONYMOUS -> ""
     }
 }

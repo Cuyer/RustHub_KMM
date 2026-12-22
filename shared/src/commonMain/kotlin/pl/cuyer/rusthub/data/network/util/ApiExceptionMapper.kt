@@ -12,6 +12,7 @@ import pl.cuyer.rusthub.domain.exception.FavoriteLimitException
 import pl.cuyer.rusthub.domain.exception.FiltersOptionsException
 import pl.cuyer.rusthub.domain.exception.ForbiddenException
 import pl.cuyer.rusthub.domain.exception.HttpStatusException
+import pl.cuyer.rusthub.domain.exception.InternalServerErrorException
 import pl.cuyer.rusthub.domain.exception.InvalidCredentialsException
 import pl.cuyer.rusthub.domain.exception.InvalidRefreshTokenException
 import pl.cuyer.rusthub.domain.exception.NetworkUnavailableException
@@ -41,6 +42,8 @@ object ApiExceptionMapper {
     private const val CAUSE_SUBSCRIPTION_LIMIT = "SubscriptionLimitException"
     private const val CAUSE_RAID_LIMIT = "RaidLimitException"
 
+    private val SERVER_ERRORS = 500..599
+
     /**
      * `ErrorResponse.reason` under [CAUSE_ANONYMOUS_UPGRADE]: the identity the
      * guest upgraded with already has an account. The backend keeps the cause
@@ -51,7 +54,11 @@ object ApiExceptionMapper {
     /** Under [CAUSE_USER_ALREADY_EXISTS]: registration met an account with this e-mail. */
     internal const val REASON_EMAIL_TAKEN = "email_taken"
 
-    fun fromErrorResponse(errorResponse: ErrorResponse): Throwable {
+    /**
+     * [statusCode] settles a server failure whose body names no cause: the backend's catch-all
+     * 500 carries only an English sentence, which must not reach the user as it is.
+     */
+    fun fromErrorResponse(errorResponse: ErrorResponse, statusCode: Int? = null): Throwable {
         // Normalize cause so API variations (fully-qualified names or British/American
         // spelling differences like "FavouriteLimitException") are handled.
         val simpleCause = errorResponse.cause?.substringAfterLast('.')
@@ -102,6 +109,7 @@ object ApiExceptionMapper {
                 errorResponse.message ?: "Raid limit error"
             )
             else -> fromLimitPayload(errorResponse)
+                ?: statusCode?.takeIf { it in SERVER_ERRORS }?.let(::fromStatusCode)
                 ?: Exception(errorResponse.message)
         }
     }
@@ -113,6 +121,7 @@ object ApiExceptionMapper {
             404 -> NotFoundException("Resource not found.")
             429 -> TooManyRequestsException("You’re doing that too much. Please wait a moment.")
             503 -> ServiceUnavailableException("Service temporarily unavailable. Try again later.")
+            in SERVER_ERRORS -> InternalServerErrorException("HTTP $statusCode error")
             else -> HttpStatusException("HTTP $statusCode error")
         }
     }

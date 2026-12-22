@@ -6,6 +6,6 @@ package pl.cuyer.rusthub.util
  * this exists so `commonMain` has an actual to bind to.
  */
 actual class AppleAuthClient {
-    actual suspend fun signIn(): AppleCredential? = null
+    actual suspend fun signIn(): AppleSignInResult = AppleSignInResult.Failed
     actual suspend fun signOut() = Unit
 }

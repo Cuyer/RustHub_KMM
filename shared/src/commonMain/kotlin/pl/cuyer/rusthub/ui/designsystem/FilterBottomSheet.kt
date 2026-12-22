@@ -34,6 +34,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.InputChip
+import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
@@ -68,6 +69,7 @@ import pl.cuyer.rusthub.disabled
 import pl.cuyer.rusthub.verified_only
 import pl.cuyer.rusthub.verified_servers_hint
 import pl.cuyer.rusthub.presentation.model.CHECKBOX_VERIFIED
+import pl.cuyer.rusthub.presentation.model.RANGE_RANKING
 import pl.cuyer.rusthub.active_filters
 import pl.cuyer.rusthub.apply_filters
 import pl.cuyer.rusthub.filter_options
@@ -90,6 +92,7 @@ import pl.cuyer.rusthub.presentation.model.FilterRangeOption
 import pl.cuyer.rusthub.presentation.model.FilterServerTypeUi
 import pl.cuyer.rusthub.presentation.model.FilterSortOption
 import pl.cuyer.rusthub.presentation.model.FilterUi
+import pl.cuyer.rusthub.presentation.model.isRankingCapped
 import pl.cuyer.rusthub.presentation.model.withDerivedUi
 import pl.cuyer.rusthub.util.StringProvider
 
@@ -263,7 +266,8 @@ private fun FilterBottomSheetLoaded(
             // three separate questions, and each is now a chip row like every
             // other filter in the sheet.
             filters.ranges.forEachIndexed { index, range ->
-                if (range.buckets.isNotEmpty()) {
+                val isOffered = index != RANGE_RANKING || filters.isRankingCapped
+                if (range.buckets.isNotEmpty() && isOffered) {
                     key(range.label) {
                         FilterSection(title = range.label) {
                             FilterBucketGroup(
@@ -348,6 +352,11 @@ private fun ActiveFiltersSection(
                 key = { it.key },
                 contentType = { "active_filter_chip" }
             ) { chip ->
+                val remove = chip.removeAction
+                if (remove == null) {
+                    DefaultSortChip(label = chip.label, modifier = Modifier.animateItem())
+                    return@items
+                }
                 InputChip(
                     // The chip announces the filter it stands for, but tapping
                     // it *removes* that filter — and the close icon that says so
@@ -357,12 +366,12 @@ private fun ActiveFiltersSection(
                         .animateItem()
                         .semantics {
                             onClick(label = removeLabel) {
-                                onAction(chip.removeAction)
+                                onAction(remove)
                                 true
                             }
                         },
                     selected = true,
-                    onClick = { onAction(chip.removeAction) },
+                    onClick = { onAction(remove) },
                     label = { Text(chip.label) },
                     trailingIcon = {
                         Icon(
@@ -373,6 +382,26 @@ private fun ActiveFiltersSection(
                     }
                 )
             }
+        }
+    }
+}
+
+/** The sort the list falls back to: shown among the active chips, but with nothing to take away. */
+@Composable
+private fun DefaultSortChip(label: String, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = InputChipDefaults.shape,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+    ) {
+        Box(
+            modifier = Modifier
+                .heightIn(min = InputChipDefaults.Height)
+                .padding(horizontal = 12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(text = label, style = MaterialTheme.typography.labelLarge)
         }
     }
 }
@@ -532,7 +561,7 @@ private fun FilterChipGroup(
 
 // Same look as [FilterChipGroup], but multi-select: several sort keys can be
 // active at once (their pick order is the sort priority), so a chip toggles
-// itself instead of replacing the selection.
+// itself instead of replacing the selection. Only the default sort stands alone.
 @Composable
 private fun SortChipGroup(
     option: FilterSortOption,
@@ -686,7 +715,7 @@ private fun sampleFilterUi(): FilterUi = FilterUi(
     ),
     sort = FilterSortOption(
         label = "Sort",
-        options = persistentListOf("Ranking", "Player count", "Closest wipe"),
+        options = persistentListOf("Last wipe", "Closest wipe", "Ranking", "Player count"),
         selected = persistentListOf(0),
     ),
     checkboxes = persistentListOf(
@@ -725,7 +754,7 @@ private fun sampleFilterUi(): FilterUi = FilterUi(
         FilterRangeOption(
             label = "Max ranking",
             max = 19_998,
-            value = null,
+            value = 500,
             buckets = persistentListOf(
                 FilterBucketOption("Top 100", 100),
                 FilterBucketOption("Top 500", 500),

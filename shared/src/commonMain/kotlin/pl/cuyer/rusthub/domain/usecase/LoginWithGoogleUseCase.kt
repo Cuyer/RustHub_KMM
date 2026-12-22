@@ -1,14 +1,17 @@
 package pl.cuyer.rusthub.domain.usecase
 
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.withContext
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.model.AuthOutcome
 import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
 import pl.cuyer.rusthub.domain.repository.auth.AuthRepository
 import pl.cuyer.rusthub.util.MessagingRegistrationManager
 import pl.cuyer.rusthub.util.TokenRefresher
+import pl.cuyer.rusthub.util.registerInBackground
 
 class LoginWithGoogleUseCase(
     private val client: AuthRepository,
@@ -21,21 +24,25 @@ class LoginWithGoogleUseCase(
             when (result) {
                 is Result.Success -> {
                     with(result.data) {
-                        dataSource.clearGuestDataBeforeSwitch()
-                        dataSource.insertUser(
-                            email = email,
-                            username = username,
-                            accessToken = accessToken,
-                            refreshToken = refreshToken,
-                            obfuscatedId = obfuscatedId,
-                            provider = provider,
-                            subscribed = subscribed,
-                            emailConfirmed = emailConfirmed ?: true,
-                            accountDurability = accountDurability,
-                            anonymousExpiresAt = anonymousExpiresAt
-                        )
-                        tokenRefresher.clear()
-                        registrationManager.currentInstallationId()
+                        // The server has the account now: a cancel from here on must not
+                        // leave the phone with half a session.
+                        withContext(NonCancellable) {
+                            dataSource.clearGuestDataBeforeSwitch()
+                            dataSource.insertUser(
+                                email = email,
+                                username = username,
+                                accessToken = accessToken,
+                                refreshToken = refreshToken,
+                                obfuscatedId = obfuscatedId,
+                                provider = provider,
+                                subscribed = subscribed,
+                                emailConfirmed = emailConfirmed ?: true,
+                                accountDurability = accountDurability,
+                                anonymousExpiresAt = anonymousExpiresAt
+                            )
+                            tokenRefresher.clear()
+                            registrationManager.registerInBackground()
+                        }
                         send(Result.Success(AuthOutcome(created = created)))
                     }
                 }

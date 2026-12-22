@@ -9,6 +9,6 @@ class ClearFiltersUseCase(
     private val dataSource: FiltersDataSource
 ) {
     suspend operator fun invoke() {
-        dataSource.upsertFilters(ServerQuery())
+        dataSource.upsertFilters(ServerQuery.Default)
     }
 }

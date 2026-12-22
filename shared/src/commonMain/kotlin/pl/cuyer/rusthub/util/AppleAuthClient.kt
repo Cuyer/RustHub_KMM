@@ -8,10 +8,10 @@ package pl.cuyer.rusthub.util
  * only on that first sign-in. The caller forwards it to the backend, which
  * stores it; later sign-ins carry the identity token alone.
  *
- * Android has no Apple sign-in, so its actual returns `null`.
+ * Android has no Apple sign-in, so its actual always answers [AppleSignInResult.Failed].
  */
 expect class AppleAuthClient {
-    suspend fun signIn(): AppleCredential?
+    suspend fun signIn(): AppleSignInResult
     suspend fun signOut()
 }
 
@@ -21,3 +21,13 @@ data class AppleCredential(
     /** Present only on the user's first authorization. */
     val displayName: String?,
 )
+
+/** Outcome of an [AppleAuthClient.signIn] attempt; the same three as [GoogleSignInResult]. */
+sealed interface AppleSignInResult {
+    data class Success(val credential: AppleCredential) : AppleSignInResult
+
+    /** The user dismissed the sheet. Say nothing — they chose this. */
+    data object Cancelled : AppleSignInResult
+
+    data object Failed : AppleSignInResult
+}
