@@ -12,7 +12,10 @@ import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -483,19 +486,28 @@ private fun PageTab(
             MaterialTheme.colorScheme.onSurfaceVariant
         },
     )
+    // The touch target is taller than the pill, so the press is drawn on the pill alone.
+    val interactions = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
             .height(TabHeight)
             .widthIn(min = TabMinWidth)
-            .clip(CircleShape)
-            .selectable(selected = isSelected, role = Role.Tab, onClick = onClick)
+            .selectable(
+                selected = isSelected,
+                interactionSource = interactions,
+                indication = null,
+                role = Role.Tab,
+                onClick = onClick,
+            )
             .semantics { contentDescription = name },
         contentAlignment = Alignment.Center,
     ) {
         Row(
             modifier = Modifier
                 .height(36.dp)
-                .background(pill, CircleShape)
+                .clip(CircleShape)
+                .background(pill)
+                .indication(interactions, LocalIndication.current)
                 .padding(horizontal = 11.dp)
                 .clearAndSetSemantics { },
             verticalAlignment = Alignment.CenterVertically,
