@@ -1,0 +1,4 @@
+• Das Strom-Board folgt jetzt auch dem hellen Design.
+• Mehr Kontrast in der ganzen App: Tabs, Karten, Raids und Monumentkarten.
+• Bei langen Meldungen steht der Button in einer zweiten Zeile.
+• Behoben: Die Legende der Monumentkarte öffnet sich wieder im Vollbild.

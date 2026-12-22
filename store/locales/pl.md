@@ -96,9 +96,10 @@ Do przeglądania nie trzeba się rejestrować. Darmowe konto synchronizuje ulubi
 ## What's New (limit 500)
 
 ```text
-• Naprawione: w planerze elektryki bateria rozładowuje się, gdy zasila piece elektryczne.
-• Nowe: „Wyczyść planszę” w menu planu usuwa wszystko naraz, a „Cofnij” przywraca.
-• Symulacja pokazuje, kiedy w piecu skończy się drewno.
+• Plansza elektryki działa teraz także w jasnym motywie.
+• Lepszy kontrast w całej aplikacji: zakładki, karty, raidy i mapy monumentów.
+• W długich komunikatach przycisk przechodzi do drugiej linii.
+• Naprawione: legenda mapy monumentu znów otwiera się na pełnym ekranie.
 ```
 
 ## Apple name (limit 30)

@@ -268,16 +268,17 @@ that traffic converts to uninstalls and policy risk).
 
 ---
 
-## What's New — 231 / 500 characters
+## What's New — 233 / 500 characters
 
 Play allows editing this per release. Never carry a claim the release does not
 ship; never carry a number the board will outgrow. First-release-of-this-copy
 version:
 
 ```text
-• Fixed: batteries now drain when they power electric furnaces in the electricity planner.
-• New: Clear board in the plan menu empties a plan at once, and Undo brings it back.
-• The simulation shows when a furnace runs out of wood.
+• The electricity board now follows the light theme.
+• Better contrast across the app: tabs, cards, raids and monument maps.
+• Long messages put their button on a second line.
+• Fixed: the monument map legend opens full screen again.
 ```
 
 ---

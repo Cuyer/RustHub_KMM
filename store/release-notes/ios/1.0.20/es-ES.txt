@@ -1,0 +1,4 @@
+• El tablero eléctrico ya sigue el tema claro.
+• Más contraste en toda la app: pestañas, tarjetas, raids y mapas de monumentos.
+• En los mensajes largos, el botón pasa a una segunda línea.
+• Corregido: la leyenda del mapa de monumentos vuelve a abrirse a pantalla completa.
