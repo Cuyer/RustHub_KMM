@@ -97,6 +97,7 @@ Do przeglądania nie trzeba się rejestrować. Darmowe konto synchronizuje ulubi
 
 ```text
 • Lista serwerów otwiera się teraz na top 500, zaczynając od ostatniego wipe’a. Zmienisz to w filtrach.
+• Licznik na przycisku filtrów uwzględnia też top 500.
 • Nowy ekran powitalny z krótkim przeglądem aplikacji. Wejdziesz bez konta.
 • Błędy mówią, co poszło nie tak, a logowanie można anulować.
 • Naprawione: kilka flag serwerów rysowało się źle.

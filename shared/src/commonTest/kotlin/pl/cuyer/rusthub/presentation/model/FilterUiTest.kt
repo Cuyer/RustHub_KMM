@@ -134,7 +134,7 @@ class FilterUiTest {
     ).withDerivedUi()
 
     @Test
-    fun activeChipsNameWhatTheListOpensOnButDoNotCountIt() {
+    fun activeChipsNameWhatTheListOpensOnAndTheCapCounts() {
         val filters = opened(ranking = 500)
         assertEquals(listOf("WIPE", "Top 500"), filters.activeChips.map { it.label })
         // The default sort has nothing to take away; the cap does.
@@ -143,7 +143,7 @@ class FilterUiTest {
             ServerAction.OnRangeChange(RANGE_RANKING, null),
             filters.activeChips.last().removeAction,
         )
-        assertEquals(0, filters.activeFiltersCount())
+        assertEquals(1, filters.activeFiltersCount())
         assertEquals(1, opened(ranking = 100).activeFiltersCount())
         assertEquals(0, opened(ranking = null).activeFiltersCount())
     }

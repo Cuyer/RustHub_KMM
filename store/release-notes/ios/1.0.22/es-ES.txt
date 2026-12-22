@@ -1,0 +1,5 @@
+• La lista de servidores se abre ahora con el top 500, con el wipe más reciente primero. Puedes cambiarlo en los filtros.
+• El número del botón de filtros también cuenta el top 500.
+• Nueva pantalla de bienvenida con un breve recorrido por la app. Puedes entrar sin cuenta.
+• Los errores explican qué ha fallado y el inicio de sesión se puede cancelar.
+• Corregido: muchas banderas de servidores se veían mal.

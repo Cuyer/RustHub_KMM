@@ -1,0 +1,5 @@
+• The server list now opens on the top 500 servers, latest wipe first. You can change that in the filters.
+• The number on the filter button counts the top 500 too.
+• New welcome screen with a short tour of the app. You can start without an account.
+• Errors say what went wrong, and signing in can be cancelled.
+• Fixed: many server flags were drawn wrong.

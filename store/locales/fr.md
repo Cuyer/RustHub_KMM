@@ -93,6 +93,7 @@ Aucune inscription n'est nécessaire pour consulter. Un compte gratuit synchroni
 
 ```text
 • La liste des serveurs s’ouvre désormais sur le top 500, le wipe le plus récent en premier. Modifiable dans les filtres.
+• Le nombre sur le bouton des filtres compte aussi le top 500.
 • Nouvel écran d’accueil avec un court aperçu de l’application. Vous pouvez entrer sans compte.
 • Les erreurs indiquent leur cause et la connexion peut être annulée.
 • Corrigé : quelques drapeaux de serveurs s’affichaient mal.

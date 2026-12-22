@@ -102,6 +102,7 @@ Não precisa se cadastrar para navegar. Uma conta gratuita sincroniza favoritos,
 
 ```text
 • A lista de servidores agora abre no top 500, com o wipe mais recente primeiro. Você pode mudar isso nos filtros.
+• O número no botão de filtros também conta o top 500.
 • Nova tela de boas-vindas com um breve resumo do app. Você pode entrar sem conta.
 • Os erros dizem o que deu errado, e o login pode ser cancelado.
 • Corrigido: algumas bandeiras de servidores apareciam erradas.
