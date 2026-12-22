@@ -97,10 +97,10 @@ Zum Stöbern brauchst du keine Registrierung. Ein kostenloses Konto synchronisie
 ## What's New (limit 500)
 
 ```text
-• Das Strom-Board folgt jetzt auch dem hellen Design.
-• Mehr Kontrast in der ganzen App: Tabs, Karten, Raids und Monumentkarten.
-• Bei langen Meldungen steht der Button in einer zweiten Zeile.
-• Behoben: Die Legende der Monumentkarte öffnet sich wieder im Vollbild.
+• Die Serverliste startet jetzt mit den Top 500, der letzte Wipe steht oben. Ändern kannst du das in den Filtern.
+• Neuer Startbildschirm mit einem kurzen Rundgang durch die App. Du kannst ohne Konto loslegen.
+• Fehlermeldungen nennen die Ursache, und die Anmeldung lässt sich abbrechen.
+• Behoben: Einige Serverflaggen wurden falsch dargestellt.
 ```
 
 ## Apple name (limit 30)

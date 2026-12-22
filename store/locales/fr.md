@@ -92,10 +92,10 @@ Aucune inscription n'est nécessaire pour consulter. Un compte gratuit synchroni
 ## What's New (limit 500)
 
 ```text
-• Le plan de travail électrique suit désormais le thème clair.
-• Meilleur contraste dans toute l’application : onglets, cartes, raids et plans des monuments.
-• Dans les messages longs, le bouton passe sur une deuxième ligne.
-• Corrigé : la légende du plan d’un monument s’ouvre de nouveau en plein écran.
+• La liste des serveurs s’ouvre désormais sur le top 500, le wipe le plus récent en premier. Modifiable dans les filtres.
+• Nouvel écran d’accueil avec un court aperçu de l’application. Vous pouvez entrer sans compte.
+• Les erreurs indiquent leur cause et la connexion peut être annulée.
+• Corrigé : quelques drapeaux de serveurs s’affichaient mal.
 ```
 
 ## Apple name (limit 30)

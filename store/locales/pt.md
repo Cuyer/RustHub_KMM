@@ -101,10 +101,10 @@ Não precisa se cadastrar para navegar. Uma conta gratuita sincroniza favoritos,
 ## What's New (limit 500)
 
 ```text
-• O quadro elétrico agora segue o tema claro.
-• Mais contraste no app inteiro: abas, cartões, raides e mapas de monumentos.
-• Nas mensagens longas, o botão vai para uma segunda linha.
-• Corrigido: a legenda do mapa do monumento volta a abrir em tela cheia.
+• A lista de servidores agora abre no top 500, com o wipe mais recente primeiro. Você pode mudar isso nos filtros.
+• Nova tela de boas-vindas com um breve resumo do app. Você pode entrar sem conta.
+• Os erros dizem o que deu errado, e o login pode ser cancelado.
+• Corrigido: algumas bandeiras de servidores apareciam erradas.
 ```
 
 ## Apple name (limit 30)

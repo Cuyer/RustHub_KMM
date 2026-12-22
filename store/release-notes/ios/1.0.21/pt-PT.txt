@@ -1,0 +1,5 @@
+• A lista de servidores agora abre no top 500, com o wipe mais recente primeiro. Você pode mudar isso nos filtros.
+• Nova tela de boas-vindas com um breve resumo do app. Você pode entrar sem conta.
+• Os erros dizem o que deu errado, e o login pode ser cancelado.
+• Corrigido: muitas bandeiras de servidores apareciam erradas.
+• O quadro elétrico segue o tema claro, com mais contraste no app inteiro.
