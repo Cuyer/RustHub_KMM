@@ -1,0 +1,5 @@
+• La liste des serveurs s’ouvre désormais sur le top 500, le wipe le plus récent en premier. Modifiable dans les filtres.
+• Nouvel écran d’accueil avec un court aperçu de l’application. Vous pouvez entrer sans compte.
+• Les erreurs indiquent leur cause et la connexion peut être annulée.
+• Corrigé : de nombreux drapeaux de serveurs s’affichaient mal.
+• Le plan de travail électrique suit le thème clair, avec un meilleur contraste dans toute l’application.
