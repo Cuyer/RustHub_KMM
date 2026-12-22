@@ -98,6 +98,7 @@ Zum Stöbern brauchst du keine Registrierung. Ein kostenloses Konto synchronisie
 
 ```text
 • Die Serverliste startet jetzt mit den Top 500, der letzte Wipe steht oben. Ändern kannst du das in den Filtern.
+• Die Zahl am Filter-Button zählt auch die Top 500 mit.
 • Neuer Startbildschirm mit einem kurzen Rundgang durch die App. Du kannst ohne Konto loslegen.
 • Fehlermeldungen nennen die Ursache, und die Anmeldung lässt sich abbrechen.
 • Behoben: Einige Serverflaggen wurden falsch dargestellt.

@@ -268,7 +268,7 @@ that traffic converts to uninstalls and policy risk).
 
 ---
 
-## What's New — 300 / 500 characters
+## What's New — 358 / 500 characters
 
 Play allows editing this per release. Never carry a claim the release does not
 ship; never carry a number the board will outgrow. First-release-of-this-copy
@@ -276,6 +276,7 @@ version:
 
 ```text
 • The server list now opens on the top 500 servers, latest wipe first. You can change that in the filters.
+• The number on the filter button counts the top 500 too.
 • New welcome screen with a short tour of the app. You can start without an account.
 • Errors say what went wrong, and signing in can be cancelled.
 • Fixed: a few server flags were drawn wrong.
