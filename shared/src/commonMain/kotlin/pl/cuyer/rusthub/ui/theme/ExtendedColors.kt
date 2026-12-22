@@ -160,4 +160,17 @@ val GeneHarmfulContainer = Color(0xFF8E2A22)             // 7.69:1 with GeneOnCo
 val GeneHarmfulContainerSelected = Color(0xFFB33A30)     // 5.40:1 with GeneOnContainer
 val GeneOnContainer = Color(0xFFF5F5F5)
 
+// The same two on a card instead of on their chip: the outline and letter of a gene that a
+// cross loses. The chips' own green is 3.82:1 there in the light scheme.
+internal val GeneBeneficialLineLight = Color(0xFF265C35) // 4.96:1 on surfaceContainerHigh
+internal val GeneBeneficialLineDark = Color(0xFF8CCB9B)  // 8.64:1 on surfaceContainerHigh
+internal val GeneHarmfulLineLight = GeneHarmfulContainer // 5.28:1 on surfaceContainerHigh
+internal val GeneHarmfulLineDark = Color(0xFFF0A39B)     // 8.09:1 on surfaceContainerHigh
+
+@Composable
+fun geneLineColor(isBeneficial: Boolean): Color = when {
+    isBeneficial -> if (isAppInDarkTheme()) GeneBeneficialLineDark else GeneBeneficialLineLight
+    else -> if (isAppInDarkTheme()) GeneHarmfulLineDark else GeneHarmfulLineLight
+}
+
 val VkBrand = Color(0xFF0077FF)

@@ -32,12 +32,15 @@ fun AppLabel(
     text: String,
     /** Decorative mark before [text], tinted primary; the text carries the meaning. */
     icon: ImageVector? = null,
+    /** A step smaller, for a card that shows a server in little room. */
+    isDense: Boolean = false,
 ) {
     // The accent stripe is drawn, not laid out: the previous VerticalDivider needed
     // `height(IntrinsicSize.Max)` on the card to be given a height, which cost an extra
     // intrinsic measure pass per label — paid by every tag on every server row of the main
     // list. A drawBehind covers the same pixels for one draw call and no extra measuring.
     val stripeWidth = spacing.xsmall
+    val sidePadding = if (isDense) spacing.xmedium else spacing.medium
     // Resolved here, not inside drawBehind: that lambda runs in the draw phase,
     // which is not a composable context.
     val stripeColor = labelAccentColor()
@@ -66,7 +69,7 @@ fun AppLabel(
                     )
                 }
                 .padding(vertical = spacing.small)
-                .padding(start = stripeWidth + spacing.medium, end = spacing.medium),
+                .padding(start = stripeWidth + sidePadding, end = sidePadding),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(spacing.xsmall),
         ) {
@@ -79,7 +82,11 @@ fun AppLabel(
                 )
             }
             Text(
-                style = MaterialTheme.typography.labelLargeEmphasized,
+                style = if (isDense) {
+                    MaterialTheme.typography.labelMediumEmphasized
+                } else {
+                    MaterialTheme.typography.labelLargeEmphasized
+                },
                 text = text
             )
         }

@@ -1,767 +1,470 @@
 package pl.cuyer.rusthub.ui.feature.onboarding
 
-import dev.icerock.moko.resources.StringResource
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Event
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.GppMaybe
+import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
-import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
-import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
-import pl.cuyer.rusthub.ui.util.painterResource
-import dev.icerock.moko.resources.compose.stringResource
-import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.coroutines.delay
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
+import dev.icerock.moko.resources.compose.stringResource
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.ui.feature.auth.DeviceVerificationNote
 import pl.cuyer.rusthub.application_logo
-import pl.cuyer.rusthub.continue_with_apple
-import pl.cuyer.rusthub.continue_with_e_mail
-import pl.cuyer.rusthub.continue_with_google
-import pl.cuyer.rusthub.continue_with_vk
-import pl.cuyer.rusthub.e_mail
-import pl.cuyer.rusthub.enter_your_e_mail
-import pl.cuyer.rusthub.onboarding_account_header
-import pl.cuyer.rusthub.onboarding_disclaimer
-import pl.cuyer.rusthub.onboarding_get_started
-import pl.cuyer.rusthub.onboarding_job_find_desc
-import pl.cuyer.rusthub.onboarding_job_find_title
-import pl.cuyer.rusthub.onboarding_job_follow_desc
-import pl.cuyer.rusthub.onboarding_job_follow_title
-import pl.cuyer.rusthub.onboarding_job_plan_desc
-import pl.cuyer.rusthub.onboarding_job_plan_title
-import pl.cuyer.rusthub.onboarding_tagline
-import pl.cuyer.rusthub.privacy_policy
-import pl.cuyer.rusthub.rusthub_logo
-import pl.cuyer.rusthub.start_browsing
-import pl.cuyer.rusthub.start_browsing_support
-import pl.cuyer.rusthub.terms_conditions
-import pl.cuyer.rusthub.welcome_to_rusthub
-import pl.cuyer.rusthub.ui.designsystem.AppFilledButton
-import pl.cuyer.rusthub.ui.designsystem.AppListItem
-import pl.cuyer.rusthub.ui.designsystem.AppListItemDefaults
-import pl.cuyer.rusthub.ui.designsystem.AppOutlinedButton
-import pl.cuyer.rusthub.ui.designsystem.AppTextButton
-import pl.cuyer.rusthub.ui.designsystem.AppTextField
-import pl.cuyer.rusthub.ui.designsystem.AuthProviderButton
-import pl.cuyer.rusthub.ui.designsystem.OrDivider
-import pl.cuyer.rusthub.ui.designsystem.defaultFadeTransition
-import pl.cuyer.rusthub.ui.testing.TestTags
-import pl.cuyer.rusthub.ui.util.rememberPlatformActivity
-import pl.cuyer.rusthub.ui.theme.RustHubTheme
-import pl.cuyer.rusthub.ui.theme.spacing
-import pl.cuyer.rusthub.ui.util.prefersReducedMotion
-import pl.cuyer.rusthub.domain.model.AuthProvider
+import pl.cuyer.rusthub.cancel
+import pl.cuyer.rusthub.onboarding_audience
+import pl.cuyer.rusthub.onboarding_consent
+import pl.cuyer.rusthub.onboarding_consent_privacy
+import pl.cuyer.rusthub.onboarding_consent_terms
+import pl.cuyer.rusthub.onboarding_enter
+import pl.cuyer.rusthub.onboarding_enter_note
+import pl.cuyer.rusthub.onboarding_have_account
+import pl.cuyer.rusthub.onboarding_retry_note
+import pl.cuyer.rusthub.onboarding_waiting_note
 import pl.cuyer.rusthub.presentation.features.onboarding.OnboardingAction
+import pl.cuyer.rusthub.presentation.features.onboarding.OnboardingError
 import pl.cuyer.rusthub.presentation.features.onboarding.OnboardingState
-import pl.cuyer.rusthub.ui.util.rememberWindowSizeClass
+import pl.cuyer.rusthub.retry_action
+import pl.cuyer.rusthub.rusthub_logo
+import pl.cuyer.rusthub.ui.designsystem.AppFilledButton
+import pl.cuyer.rusthub.ui.designsystem.AppTextButton
+import pl.cuyer.rusthub.ui.testing.TestTags
+import pl.cuyer.rusthub.ui.theme.spacing
+import pl.cuyer.rusthub.ui.util.painterResource
+import pl.cuyer.rusthub.verifying_device
 
-private val OnboardingCompactMaxWidth = 560.dp
-private val OnboardingExpandedMaxWidth = 1200.dp
-
-@OptIn(
-    ExperimentalMaterial3WindowSizeClassApi::class, ExperimentalMaterial3ExpressiveApi::class,
-    ExperimentalSharedTransitionApi::class
-)
+/**
+ * The first screen: what the app does, a page at a time, over the one button that opens it.
+ * That button stays on screen whatever the window, the type size or the language; the pages
+ * above it give way.
+ */
 @Composable
 fun OnboardingScreen(
     state: State<OnboardingState>,
     onAction: (OnboardingAction) -> Unit,
 ) {
-
-    val activity = rememberPlatformActivity()
-    val windowSizeClass = rememberWindowSizeClass()
-    val isExpanded = windowSizeClass.widthSizeClass == WindowWidthSizeClass.Expanded
-
-    Box(
+    val pagerState = rememberPagerState { OnboardingPage.entries.size }
+    BoxWithConstraints(
         modifier = Modifier
             // No page colour of its own: RustHubBackground's gradient shows through, as on
             // every other screen.
             .fillMaxSize()
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .imePadding()
+            .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))
             // Anchor used by baseline-profile generation to detect that the
             // onboarding screen is visible (waitForAppReady() polls for
             // either this tag or SERVER_LIST).
             .testTag(TestTags.ONBOARDING_ROOT),
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.Center,
     ) {
-        if (isExpanded) {
-            OnboardingContentExpanded(
-                onAction = onAction,
-                email = { state.value.email },
-                emailError = { state.value.emailError },
-                isLoading = { state.value.isLoading },
-                loadingAuthProvider = { state.value.loadingAuthProvider },
-                availableSocialAuthProviders = { state.value.availableSocialAuthProviders },
-                continueAsGuestLoading = { state.value.continueAsGuestLoading },
-                isVerifyingDevice = { state.value.isVerifyingDevice }
+        val isShort = maxHeight < 480.dp
+        // Side by side on a tablet, and on a phone on its side, where the button and what
+        // belongs to it would leave the pages no height.
+        if (maxWidth >= 840.dp || (isShort && maxWidth >= 600.dp)) {
+            WideOnboarding(pagerState, state, isShort, onAction)
+        } else {
+            NarrowOnboarding(pagerState, state, maxHeight, onAction)
+        }
+    }
+    SignInSheet(state = state, onAction = onAction)
+}
+
+@Composable
+private fun NarrowOnboarding(
+    pagerState: PagerState,
+    state: State<OnboardingState>,
+    height: Dp,
+    onAction: (OnboardingAction) -> Unit,
+) {
+    val isTight = height < 700.dp
+    Column(
+        modifier = Modifier.heightIn(max = 860.dp).fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        // On the shortest screens the pages need the room more than the name does.
+        if (height >= 600.dp) {
+            BrandRow(
+                modifier = Modifier
+                    .widthIn(max = OnboardingContentMaxWidth)
+                    .fillMaxWidth()
+                    .padding(horizontal = spacing.medium)
+                    .padding(
+                        top = if (isTight) spacing.xsmall else spacing.medium,
+                        bottom = if (isTight) spacing.xmedium else 20.dp,
+                    ),
             )
         } else {
-            OnboardingContent(
-                onAction = onAction,
-                email = { state.value.email },
-                emailError = { state.value.emailError },
-                isLoading = { state.value.isLoading },
-                loadingAuthProvider = { state.value.loadingAuthProvider },
-                availableSocialAuthProviders = { state.value.availableSocialAuthProviders },
-                continueAsGuestLoading = { state.value.continueAsGuestLoading },
-                isVerifyingDevice = { state.value.isVerifyingDevice }
-            )
+            Spacer(modifier = Modifier.height(spacing.xxmedium))
         }
-    }
-}
-
-@Immutable
-private data class Job(
-    val icon: ImageVector,
-    val title: StringResource,
-    val description: StringResource
-)
-
-private enum class SocialAuthSectionState {
-    Visible,
-    Hidden,
-}
-
-/**
- * The three things a first-timer came here to do, in the order the product is
- * used: pick a server for the next wipe, follow it (which is the alert), and
- * everything else. This replaced a seven-page auto-playing carousel, one page
- * per tab, that took 35 seconds to say all of it and never said which part
- * mattered. Three rows, all visible at once, no autoplay: the heart in row two
- * is the control the first screen after this one asks for, so the promise and
- * the affordance use the same icon. The plan row's icon mirrors the Raids tab.
- */
-private val jobs = listOf(
-    Job(
-        Icons.Default.Search,
-        SharedRes.strings.onboarding_job_find_title,
-        SharedRes.strings.onboarding_job_find_desc,
-    ),
-    Job(
-        Icons.Default.Favorite,
-        SharedRes.strings.onboarding_job_follow_title,
-        SharedRes.strings.onboarding_job_follow_desc,
-    ),
-    Job(
-        Icons.Default.Event,
-        SharedRes.strings.onboarding_job_plan_title,
-        SharedRes.strings.onboarding_job_plan_desc,
-    ),
-)
-
-@OptIn(ExperimentalSharedTransitionApi::class)
-@Composable
-private fun OnboardingContent(
-    onAction: (OnboardingAction) -> Unit,
-    email: () -> String,
-    emailError: () -> String?,
-    isLoading: () -> Boolean,
-    loadingAuthProvider: () -> AuthProvider?,
-    availableSocialAuthProviders: () -> ImmutableList<AuthProvider>,
-    continueAsGuestLoading: () -> Boolean,
-    isVerifyingDevice: () -> Boolean,
-) {
-    val focusManager = LocalFocusManager.current
-
-    Column(
-        modifier = Modifier
-            // Tap-anywhere-to-dismiss-keyboard. Implemented via `pointerInput`
-            // rather than `clickable + hideFromAccessibility()` because
-            // `hideFromAccessibility()` prunes the entire subtree from the
-            // accessibility tree — which both hurts real screen-reader users
-            // and makes UIAutomator unable to find the test-tagged buttons
-            // beneath this Column. `pointerInput` doesn't add semantics, so
-            // TalkBack ignores it and our automation can still see the
-            // children.
-            .pointerInput(Unit) {
-                detectTapGestures(onTap = { focusManager.clearFocus() })
-            }
-            .widthIn(max = OnboardingCompactMaxWidth)
-            .fillMaxWidth()
-            .fillMaxHeight()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = spacing.medium, vertical = spacing.large),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(spacing.large, Alignment.CenterVertically)
-    ) {
-        HeroReveal(order = 0) { HeaderSection(expanded = false) }
-        JobsSection(revealFrom = 1)
-        HeroReveal(order = jobs.size + 1) {
-            AuthSection(
-                email = email,
-                emailError = emailError,
-                isLoading = isLoading,
-                loadingAuthProvider = loadingAuthProvider,
-                availableSocialAuthProviders = availableSocialAuthProviders,
-                continueAsGuestLoading = continueAsGuestLoading,
-                isVerifyingDevice = isVerifyingDevice,
-                onAction = onAction
-            )
-        }
-    }
-}
-
-/**
- * The hero's entrance: header, the three jobs and the actions arrive one after
- * another on the slow spatial spring, from slightly below and transparent, so
- * the first screen SETTLES rather than appears. Read in the draw layer, never
- * composed against, and skipped outright for a reader who asked the OS for
- * less motion.
- */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun HeroReveal(order: Int, content: @Composable () -> Unit) {
-    val reduceMotion = prefersReducedMotion()
-    val progress = remember { Animatable(if (reduceMotion) 1f else 0f) }
-    val spatial = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
-    LaunchedEffect(reduceMotion) {
-        if (reduceMotion) {
-            progress.snapTo(1f)
-            return@LaunchedEffect
-        }
-        delay(order * REVEAL_STAGGER_MILLIS)
-        progress.animateTo(1f, spatial)
-    }
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .graphicsLayer {
-                val p = progress.value
-                alpha = p
-                translationY = (1f - p) * 24.dp.toPx()
-            }
-    ) {
-        content()
-    }
-}
-
-private const val REVEAL_STAGGER_MILLIS = 90L
-
-@OptIn(ExperimentalSharedTransitionApi::class)
-@Composable
-private fun OnboardingContentExpanded(
-    onAction: (OnboardingAction) -> Unit,
-    email: () -> String,
-    emailError: () -> String?,
-    isLoading: () -> Boolean,
-    loadingAuthProvider: () -> AuthProvider?,
-    availableSocialAuthProviders: () -> ImmutableList<AuthProvider>,
-    continueAsGuestLoading: () -> Boolean,
-    isVerifyingDevice: () -> Boolean,
-) {
-    val focusManager = LocalFocusManager.current
-
-    Row(
-        modifier = Modifier
-            // See OnboardingContent for why this is `pointerInput` rather
-            // than `clickable + hideFromAccessibility()`.
-            .pointerInput(Unit) {
-                detectTapGestures(onTap = { focusManager.clearFocus() })
-            }
-            .widthIn(max = OnboardingExpandedMaxWidth)
-            .fillMaxSize()
-            .padding(horizontal = spacing.large, vertical = spacing.medium),
-        horizontalArrangement = Arrangement.spacedBy(spacing.large),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(
+        OnboardingPager(pagerState, modifier = Modifier.weight(1f).fillMaxWidth())
+        PageStrip(
+            pagerState,
             modifier = Modifier
-                .weight(1.1f)
-                .fillMaxHeight()
-                .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(
-                spacing.large,
-                Alignment.CenterVertically
-            )
+                .widthIn(max = OnboardingContentMaxWidth)
+                .fillMaxWidth()
+                .padding(horizontal = spacing.xxmedium),
+        )
+        OnboardingFooter(
+            state = state,
+            onAction = onAction,
+            modifier = Modifier
+                .widthIn(max = OnboardingContentMaxWidth)
+                // Only the largest type fills this; it scrolls then and leaves the pages some.
+                .heightIn(max = height * 0.7f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = spacing.medium)
+                .padding(
+                    top = spacing.xxmedium,
+                    bottom = if (isTight) spacing.xxmedium else 20.dp,
+                ),
+        )
+    }
+}
+
+@Composable
+private fun WideOnboarding(
+    pagerState: PagerState,
+    state: State<OnboardingState>,
+    isShort: Boolean,
+    onAction: (OnboardingAction) -> Unit,
+) {
+    Row(
+        modifier = Modifier.widthIn(max = 1200.dp).fillMaxSize(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            // A phone on its side has just enough width for the name in the page strip.
+            modifier = Modifier.weight(if (isShort) 1f else 1.1f).fillMaxHeight(),
+            contentAlignment = Alignment.Center,
         ) {
-            HeaderSection(expanded = true)
-            JobsSection(revealFrom = null)
+            OnboardingPager(
+                pagerState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 560.dp)
+                    .fillMaxHeight()
+                    .padding(top = if (isShort) spacing.xxmedium else 0.dp),
+            )
         }
         VerticalDivider(
-            modifier = Modifier.fillMaxHeight(0.72f),
-            color = MaterialTheme.colorScheme.outlineVariant,
+            modifier = Modifier.padding(vertical = if (isShort) spacing.medium else spacing.large),
         )
-        Column(
-            modifier = Modifier
-                .weight(0.9f)
-                .fillMaxHeight()
-                .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(
-                spacing.medium,
-                Alignment.CenterVertically
-            )
+        Box(
+            modifier = Modifier.weight(if (isShort) 1f else 0.9f).fillMaxHeight(),
+            contentAlignment = Alignment.Center,
         ) {
-            AuthSection(
-                email = email,
-                emailError = emailError,
-                isLoading = isLoading,
-                loadingAuthProvider = loadingAuthProvider,
-                availableSocialAuthProviders = availableSocialAuthProviders,
-                onAction = onAction,
-                continueAsGuestLoading = continueAsGuestLoading,
-                isVerifyingDevice = isVerifyingDevice
-            )
-        }
-    }
-}
-
-/**
- * The three jobs as a stack. On the compact layout each row takes its own
- * beat of the staggered reveal, starting at [revealFrom]; the expanded layout
- * passes null and shows all three at once beside the sign-in column.
- */
-@Composable
-private fun JobsSection(revealFrom: Int?) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(spacing.xxmedium),
-    ) {
-        jobs.forEachIndexed { index, job ->
-            if (revealFrom != null) {
-                HeroReveal(order = revealFrom + index) { JobItem(job) }
-            } else {
-                JobItem(job)
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 448.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(
+                        horizontal = if (isShort) spacing.medium else 24.dp,
+                        vertical = if (isShort) spacing.xxmedium else 24.dp,
+                    ),
+                verticalArrangement = Arrangement.spacedBy(
+                    if (isShort) spacing.xsmall else spacing.medium,
+                ),
+            ) {
+                BrandRow(logoSize = if (isShort) 40.dp else 44.dp)
+                PageStrip(pagerState, modifier = Modifier.fillMaxWidth())
+                OnboardingFooter(state = state, onAction = onAction)
             }
-        }
-    }
-}
-
-@Composable
-private fun AuthSection(
-    email: () -> String,
-    emailError: () -> String?,
-    isLoading: () -> Boolean,
-    loadingAuthProvider: () -> AuthProvider?,
-    availableSocialAuthProviders: () -> ImmutableList<AuthProvider>,
-    continueAsGuestLoading: () -> Boolean,
-    isVerifyingDevice: () -> Boolean,
-    onAction: (OnboardingAction) -> Unit
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraSmall,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-    ) {
-        Column(
-            modifier = Modifier.padding(spacing.medium),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(spacing.medium)
-        ) {
-            val focusManager = LocalFocusManager.current
-            AuthSectionTitle()
-            // Guest first and filled: an anonymous account already unlocks every
-            // feature except cross-device sync, so the least-committing path is
-            // the one we lead with. The account block below is the sync upgrade,
-            // not the entry fee.
-            StartBrowsingAction(
-                continueAsGuestLoading = continueAsGuestLoading,
-                onClick = {
-                    focusManager.clearFocus()
-                    onAction(OnboardingAction.OnContinueAsGuest)
-                }
-            )
-            DeviceVerificationNote(visible = { isVerifyingDevice() && continueAsGuestLoading() })
-            AccountSectionHeader()
-            // Social before email (2026-09-02): a provider button is the
-            // one-tap way to sync, the email form is the long way, so it comes
-            // last; the divider sits between them only while there is
-            // something above it.
-            val socialState = when {
-                availableSocialAuthProviders().isNotEmpty() -> SocialAuthSectionState.Visible
-                else -> SocialAuthSectionState.Hidden
-            }
-            val fadeTransition = defaultFadeTransition()
-            AnimatedContent(
-                targetState = socialState,
-                transitionSpec = { fadeTransition },
-                label = "onboarding-social-auth-section",
-            ) { sectionState ->
-                when (sectionState) {
-                    SocialAuthSectionState.Visible -> SocialAuthButtons(
-                        providers = availableSocialAuthProviders(),
-                        loadingAuthProvider = loadingAuthProvider,
-                        onProviderClick = { provider ->
-                            focusManager.clearFocus()
-                            onAction(OnboardingAction.OnSocialLogin(provider))
-                        },
-                    )
-                    SocialAuthSectionState.Hidden -> Unit
-                }
-            }
-            DeviceVerificationNote(visible = { isVerifyingDevice() && loadingAuthProvider() != null })
-            if (socialState != SocialAuthSectionState.Hidden) OrDivider()
-            EmailTextField(
-                email = email,
-                emailError = emailError,
-                onAction = onAction,
-            )
-            ContinueWithEmailButton(
-                email = email,
-                isLoading = isLoading,
-                onAction = onAction
-            )
-            DeviceVerificationNote(visible = { isVerifyingDevice() && isLoading() })
-            PoliciesDisclaimer(
-                onPrivacyPolicy = { onAction(OnboardingAction.OnPrivacyPolicy) },
-                onTerms = { onAction(OnboardingAction.OnTerms) },
-            )
         }
     }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun AuthSectionTitle() {
-    Text(
-        modifier = Modifier
-            .fillMaxWidth()
-            .semantics { heading() },
-        text = stringResource(SharedRes.strings.onboarding_get_started),
-        style = MaterialTheme.typography.titleLargeEmphasized,
-    )
-}
-
-/**
- * The primary way in. Browsing servers, following them, wipe alerts and every
- * reference screen work without an account, so asking for one first was a wall
- * in front of the whole product rather than a step into it. The supporting line
- * states the one thing an account does add, so choosing this is informed rather
- * than a shortcut past something.
- */
-@Composable
-private fun StartBrowsingAction(
-    onClick: () -> Unit,
-    continueAsGuestLoading: () -> Boolean,
-) {
-    AppFilledButton(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag(TestTags.ONBOARDING_CONTINUE_GUEST),
-        onClick = onClick,
-        isLoading = continueAsGuestLoading(),
-    ) {
-        Text(stringResource(SharedRes.strings.start_browsing))
-    }
-    Text(
-        modifier = Modifier.fillMaxWidth(),
-        text = stringResource(SharedRes.strings.start_browsing_support),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-}
-
-/** Heading for the account block, which is the sync upgrade rather than the gate. */
-@Composable
-private fun AccountSectionHeader() {
-    Text(
-        modifier = Modifier
-            .fillMaxWidth()
-            .semantics { heading() },
-        text = stringResource(SharedRes.strings.onboarding_account_header),
-        style = MaterialTheme.typography.titleMediumEmphasized,
-    )
-}
-
-@Composable
-private fun EmailTextField(
-    email: () -> String,
-    emailError: () -> String?,
-    onAction: (OnboardingAction) -> Unit,
-) {
-    val emailState = rememberTextFieldState(email())
-    LaunchedEffect(email) { emailState.setTextAndPlaceCursorAtEnd(email()) }
-    val currentOnAction by rememberUpdatedState(onAction)
-    LaunchedEffect(emailState) {
-        snapshotFlow { emailState.text }
-            .collect { typed ->
-                currentOnAction(OnboardingAction.OnEmailChange(typed.toString()))
-            }
-    }
-    AppTextField(
-        textFieldState = emailState,
-        labelText = stringResource(SharedRes.strings.e_mail),
-        placeholderText = stringResource(SharedRes.strings.enter_your_e_mail),
-        keyboardType = KeyboardType.Email,
-        contentType = ContentType.EmailAddress,
-        // Constant on purpose: a per-keystroke Send/Done switch restarts the IME input
-        // session, which visibly dismisses and reopens the keyboard on the first typed
-        // character. The blank case is handled in onSubmit instead — Send with an empty
-        // field just clears focus, same as Done did.
-        imeAction = ImeAction.Send,
-        isError = emailError() != null,
-        errorText = emailError(),
-        onSubmit = {
-            if (emailState.text.isNotBlank()) {
-                onAction(OnboardingAction.OnContinueWithEmail)
-            }
-        },
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag(TestTags.ONBOARDING_EMAIL_FIELD),
-    )
-}
-
-@Composable
-private fun ContinueWithEmailButton(
-    email: () -> String,
-    isLoading: () -> Boolean,
-    onAction: (OnboardingAction) -> Unit
-) {
-    val focusManager = LocalFocusManager.current
-    // Outlined, not filled: the primary emphasis on this screen belongs to
-    // Start browsing. Creating an account is the sync upgrade, so it reads as
-    // one option among several rather than the expected next step.
-    AppOutlinedButton(
-        onClick = {
-            focusManager.clearFocus()
-            onAction(OnboardingAction.OnContinueWithEmail)
-        },
-        isLoading = isLoading(),
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag(TestTags.ONBOARDING_CONTINUE_EMAIL),
-        enabled = email().isNotBlank()
-    ) {
-        Text(stringResource(SharedRes.strings.continue_with_e_mail))
-    }
-}
-
-@Composable
-private fun SocialAuthButtons(
-    providers: ImmutableList<AuthProvider>,
-    loadingAuthProvider: () -> AuthProvider?,
-    onProviderClick: (AuthProvider) -> Unit,
-) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(spacing.xxmedium)
-    ) {
-        // Apple's HIG asks Sign in with Apple to be at least as prominent as
-        // the alternatives — pin it to the top whenever it is offered.
-        providers.sortedByDescending { it == AuthProvider.APPLE }.forEach { provider ->
-            AuthProviderButton(
-                provider = provider,
-                text = provider.continueText(),
-                modifier = Modifier.fillMaxWidth(),
-                isLoading = loadingAuthProvider() == provider,
-                onClick = { onProviderClick(provider) }
-            )
-        }
-    }
-}
-
-@Composable
-private fun AuthProvider.continueText(): String {
-    return when (this) {
-        AuthProvider.GOOGLE -> stringResource(SharedRes.strings.continue_with_google)
-        AuthProvider.VK -> stringResource(SharedRes.strings.continue_with_vk)
-        AuthProvider.APPLE -> stringResource(SharedRes.strings.continue_with_apple)
-        AuthProvider.LOCAL,
-        AuthProvider.ANONYMOUS -> ""
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-/**
- * The hero. Expressive where RustHub allows it (Theme.kt: motion and state,
- * never softer corners): display-scale emphasized type over the store's own
- * one-line positioning, so the first sentence a player reads is the one the
- * listing already sold them on.
- */
-@Composable
-private fun HeaderSection(expanded: Boolean) {
+private fun BrandRow(modifier: Modifier = Modifier, logoSize: Dp = 44.dp) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(spacing.medium),
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(spacing.xmedium),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Image(
             painter = painterResource(SharedRes.images.rusthub_logo),
-            contentDescription = stringResource(
-                SharedRes.strings.application_logo
-            ),
-            modifier = Modifier.size(if (expanded) 88.dp else 72.dp),
+            contentDescription = stringResource(SharedRes.strings.application_logo),
+            modifier = Modifier.size(logoSize),
         )
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(spacing.xsmall),
-        ) {
+        Column {
             Text(
-                modifier = Modifier.semantics { heading() },
-                text = stringResource(SharedRes.strings.welcome_to_rusthub),
-                style = if (expanded) {
-                    MaterialTheme.typography.displaySmallEmphasized
-                } else {
-                    MaterialTheme.typography.headlineLargeEmphasized
-                },
+                text = APP_NAME,
+                style = MaterialTheme.typography.titleLargeEmphasized.copy(
+                    fontSize = 20.sp,
+                    lineHeight = 24.sp,
+                ),
+                color = MaterialTheme.colorScheme.onBackground,
             )
             Text(
-                text = stringResource(SharedRes.strings.onboarding_tagline),
-                style = MaterialTheme.typography.bodyLarge,
+                text = stringResource(SharedRes.strings.onboarding_audience),
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
 }
 
-@Composable
-private fun PoliciesDisclaimer(
-    onPrivacyPolicy: () -> Unit,
-    onTerms: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(spacing.xsmall),
-    ) {
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        Text(
-            text = stringResource(SharedRes.strings.onboarding_disclaimer),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(spacing.xsmall),
-        ) {
-            AppTextButton(
-                modifier = Modifier.weight(1f),
-                onClick = onPrivacyPolicy,
-            ) {
-                Text(
-                    text = stringResource(SharedRes.strings.privacy_policy),
-                    textAlign = TextAlign.Center,
-                )
-            }
-            AppTextButton(
-                modifier = Modifier.weight(1f),
-                onClick = onTerms,
-            ) {
-                Text(
-                    text = stringResource(SharedRes.strings.terms_conditions),
-                    textAlign = TextAlign.Center,
-                )
-            }
-        }
-    }
-}
+private const val APP_NAME = "RustHub"
 
-/**
- * One job. The icon tile is the same tile the first-follow sheet uses, and for
- * the follow row it is the heart the server list asks for, so the promise on
- * this screen and the control on the next one share an image.
- */
+/** The way in, why it did not work or what it waits for, and the way to an existing account. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun JobItem(job: Job, modifier: Modifier = Modifier) {
-    AppListItem(
-        modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        colors = AppListItemDefaults.colors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        ),
-        leadingContent = {
-            Box(
-                modifier = Modifier
-                    .size(JobIconTileSize)
-                    .background(
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        shape = MaterialTheme.shapes.extraSmall,
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = job.icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(JobIconSize),
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                )
-            }
-        },
-        supportingContent = {
+private fun OnboardingFooter(
+    state: State<OnboardingState>,
+    onAction: (OnboardingAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val current = state.value
+    // While the sheet is open it shows its own errors.
+    val error = current.error.takeIf { current.signInSheet == null }
+    val verifying = stringResource(SharedRes.strings.verifying_device)
+    Column(modifier = modifier) {
+        SignInError(error = error, modifier = Modifier.padding(bottom = spacing.xmedium))
+        AppFilledButton(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .testTag(TestTags.ONBOARDING_CONTINUE_GUEST)
+                // The label makes way for the loader, and the button still has to have a name.
+                .then(
+                    if (current.isEntering) {
+                        Modifier.semantics { contentDescription = verifying }
+                    } else {
+                        Modifier
+                    },
+                ),
+            isLoading = current.isEntering,
+            onClick = { onAction(OnboardingAction.OnContinueAsGuest) },
+        ) {
             Text(
-                text = stringResource(job.description),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = stringResource(
+                    if (error != null) {
+                        SharedRes.strings.retry_action
+                    } else {
+                        SharedRes.strings.onboarding_enter
+                    },
+                ),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+                textAlign = TextAlign.Center,
             )
-        },
-    ) {
-        Text(
-            text = stringResource(job.title),
-            style = MaterialTheme.typography.titleMediumEmphasized,
-        )
+        }
+        // Both stay laid out and only fade, so nothing around them moves. The consent line goes
+        // too: by now it has been accepted.
+        val isWaiting = current.isEntering && current.isVerifyingDevice
+        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+            Column(
+                modifier = Modifier.fadedOutWhen(isWaiting),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = stringResource(
+                        if (error != null) {
+                            SharedRes.strings.onboarding_retry_note
+                        } else {
+                            SharedRes.strings.onboarding_enter_note
+                        },
+                    ),
+                    modifier = Modifier.padding(top = spacing.xxmedium),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+                AppTextButton(
+                    modifier = Modifier
+                        .fadedOutWhen(current.isEntering)
+                        .testTag(TestTags.ONBOARDING_HAVE_ACCOUNT),
+                    enabled = !current.isEntering,
+                    onClick = { onAction(OnboardingAction.OnOpenSignInSheet) },
+                ) {
+                    Text(
+                        text = stringResource(SharedRes.strings.onboarding_have_account),
+                        style = MaterialTheme.typography.titleMediumEmphasized,
+                    )
+                }
+                ConsentLine(onAction = { if (!isWaiting) onAction(it) })
+            }
+            Column(
+                modifier = Modifier.fadedOutWhen(!isWaiting),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = verifying,
+                    modifier = Modifier
+                        .padding(top = spacing.xxmedium)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+                    style = MaterialTheme.typography.titleMediumEmphasized,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    textAlign = TextAlign.Center,
+                )
+                Text(
+                    text = stringResource(SharedRes.strings.onboarding_waiting_note),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+                AppTextButton(
+                    enabled = isWaiting,
+                    onClick = { onAction(OnboardingAction.OnCancelSignIn) },
+                ) {
+                    Text(
+                        text = stringResource(SharedRes.strings.cancel),
+                        style = MaterialTheme.typography.titleMediumEmphasized,
+                    )
+                }
+            }
+        }
     }
 }
 
-private val JobIconTileSize = 56.dp
-private val JobIconSize = 28.dp
+/** Keeps its place while it is out of sight, but neither a finger nor a screen reader finds it. */
+@Composable
+private fun Modifier.fadedOutWhen(isGone: Boolean): Modifier {
+    val alpha by animateFloatAsState(
+        targetValue = if (isGone) 0f else 1f,
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+    )
+    return this
+        .zIndex(if (isGone) 0f else 1f)
+        .graphicsLayer { this.alpha = alpha }
+        .then(if (isGone) Modifier.clearAndSetSemantics { } else Modifier)
+}
+
+/** Why the last sign-in did not work. It fades but does not grow, so the pages resize once. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun SignInError(error: OnboardingError?, modifier: Modifier = Modifier) {
+    Crossfade(targetState = error, label = "sign-in-error") { shown ->
+        if (shown == null) return@Crossfade
+        Surface(
+            modifier = modifier
+                .fillMaxWidth()
+                .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            shape = MaterialTheme.shapes.extraSmall,
+            color = MaterialTheme.colorScheme.errorContainer,
+            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = spacing.xmedium),
+                horizontalArrangement = Arrangement.spacedBy(spacing.xmedium),
+            ) {
+                Icon(
+                    imageVector = when (shown.kind) {
+                        OnboardingError.Kind.OFFLINE -> Icons.Filled.WifiOff
+                        OnboardingError.Kind.DEVICE -> Icons.Filled.GppMaybe
+                        OnboardingError.Kind.OTHER -> Icons.Filled.ErrorOutline
+                    },
+                    contentDescription = null,
+                )
+                Column {
+                    shown.title?.let {
+                        Text(text = it, style = MaterialTheme.typography.titleSmallEmphasized)
+                    }
+                    Text(text = shown.message, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+    }
+}
 
 @Composable
-private fun OnboardingPrev() {
-    val state = remember { mutableStateOf(OnboardingState()) }
-    RustHubTheme {
-        OnboardingScreen(
-            state = state,
-            onAction = {},
+private fun ConsentLine(onAction: (OnboardingAction) -> Unit) {
+    val currentAction by rememberUpdatedState(onAction)
+    val sentence = stringResource(
+        SharedRes.strings.onboarding_consent, TERMS_MARK.toString(), PRIVACY_MARK.toString(),
+    )
+    val terms = stringResource(SharedRes.strings.onboarding_consent_terms)
+    val privacy = stringResource(SharedRes.strings.onboarding_consent_privacy)
+    val linkColor = MaterialTheme.colorScheme.onBackground
+    val text = remember(sentence, terms, privacy, linkColor) {
+        val style = TextLinkStyles(
+            SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline),
         )
+        consentText(
+            sentence = sentence,
+            terms = terms to LinkAnnotation.Clickable("terms", style) {
+                currentAction(OnboardingAction.OnTerms)
+            },
+            privacy = privacy to LinkAnnotation.Clickable("privacy", style) {
+                currentAction(OnboardingAction.OnPrivacyPolicy)
+            },
+        )
+    }
+    Text(
+        text = text,
+        modifier = Modifier.fillMaxWidth(),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+    )
+}
+
+// Stand in for the two documents' names, which come at a different place in each language.
+private const val TERMS_MARK = '\u0001'
+private const val PRIVACY_MARK = '\u0002'
+
+private fun consentText(
+    sentence: String,
+    terms: Pair<String, LinkAnnotation>,
+    privacy: Pair<String, LinkAnnotation>,
+): AnnotatedString = buildAnnotatedString {
+    sentence.forEach { char ->
+        when (char) {
+            TERMS_MARK -> withLink(terms.second) { append(terms.first) }
+            PRIVACY_MARK -> withLink(privacy.second) { append(privacy.first) }
+            else -> append(char)
+        }
     }
 }

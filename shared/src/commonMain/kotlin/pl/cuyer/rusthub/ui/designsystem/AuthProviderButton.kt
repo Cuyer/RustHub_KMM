@@ -41,6 +41,7 @@ fun AuthProviderButton(
     provider: AuthProvider,
     text: String,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     isLoading: Boolean = false,
     onClick: () -> Unit,
 ) {
@@ -56,6 +57,7 @@ fun AuthProviderButton(
         contentDescription = provider.logoDescription(),
         text = text,
         modifier = modifier,
+        enabled = enabled,
         isLoading = isLoading,
         backgroundColor = style.background,
         contentColor = style.content,

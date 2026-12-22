@@ -79,6 +79,7 @@ import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
 import pl.cuyer.rusthub.domain.model.displayName
 import pl.cuyer.rusthub.domain.model.isAnonymous
 import pl.cuyer.rusthub.domain.model.isPasswordBased
+import pl.cuyer.rusthub.domain.model.asRequestedFor
 import pl.cuyer.rusthub.domain.model.toCacheKey
 import pl.cuyer.rusthub.domain.model.toServerListItemUi
 import pl.cuyer.rusthub.domain.repository.server.ServerQuerySyncCoordinator
@@ -92,13 +93,18 @@ import pl.cuyer.rusthub.domain.usecase.GetSearchQueriesUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.domain.usecase.SaveFiltersUseCase
 import pl.cuyer.rusthub.domain.usecase.SaveSearchQueryUseCase
+import pl.cuyer.rusthub.presentation.model.DEFAULT_SORT
 import pl.cuyer.rusthub.presentation.model.FilterSortOption
 import pl.cuyer.rusthub.presentation.model.FilterUi
+import pl.cuyer.rusthub.presentation.model.RANGE_RANKING
 import pl.cuyer.rusthub.presentation.model.SearchQueryUi
 import pl.cuyer.rusthub.presentation.model.ServerListItemUi
 import pl.cuyer.rusthub.presentation.model.activeFiltersCount
+import pl.cuyer.rusthub.presentation.model.orDefaultSort
 import pl.cuyer.rusthub.presentation.model.toDomain
+import pl.cuyer.rusthub.presentation.model.toSortSelection
 import pl.cuyer.rusthub.presentation.model.toUi
+import pl.cuyer.rusthub.presentation.model.toggled
 import pl.cuyer.rusthub.presentation.model.wipingSoonActive
 import pl.cuyer.rusthub.presentation.model.withCheckbox
 import pl.cuyer.rusthub.presentation.model.withDerivedUi
@@ -329,7 +335,7 @@ class ServerViewModel(
                     val listStrings = ServerListLocalizedStrings(stringProvider)
                     getPagedServersUseCase(
                         searchQuery = query,
-                        filters = it
+                        filters = it.asRequestedFor(query)
                     ).map { pagingData ->
                         pagingData.map { it.toServerListItemUi(listStrings) }
                     }.flowOn(Dispatchers.Default)
@@ -420,11 +426,7 @@ class ServerViewModel(
                     // the selection must survive so the chip row still knows
                     // whether "Wiping soon" is in effect.
                     sort = FilterSortOption(
-                        selected = effectiveFilters?.orders
-                            ?.map { Order.selectable.indexOf(it) }
-                            ?.filter { it >= 0 }
-                            ?.toImmutableList()
-                            ?: persistentListOf(),
+                        selected = effectiveFilters?.orders.toSortSelection(),
                     ),
                 ).withDerivedUi()
             }
@@ -551,10 +553,10 @@ class ServerViewModel(
     private fun refreshServers() {
         coroutineScope.launch {
             if (_state.value.isRefreshing) return@launch
-            val filters = filtersFlow.first()
-                ?: _state.value.filters?.toDomain(stringProvider)
-            if (filters == null) return@launch
             val searchQuery = _state.value.query.takeIf { it.isNotBlank() }
+            val filters = (filtersFlow.first() ?: _state.value.filters?.toDomain(stringProvider))
+                ?.asRequestedFor(searchQuery)
+            if (filters == null) return@launch
             updateIsRefreshing(true)
             runCatching {
                 serverQuerySyncCoordinator.refresh(
@@ -682,13 +684,17 @@ class ServerViewModel(
             val current = state.filters ?: return@update state
             val clearedLists = current.lists.map { it.copy(selectedIndex = null) }
             val clearedCheckboxes = current.checkboxes.map { it.copy(isChecked = false) }
-            val clearedRanges = current.ranges.map { it.copy(value = 0) }
+            val clearedRanges = current.ranges.mapIndexed { index, range ->
+                range.copy(
+                    value = if (index == RANGE_RANKING) ServerQuery.Default.ranking?.toInt() else 0
+                )
+            }
             val clearedFilters = current.copy(
                 lists = clearedLists.toImmutableList(),
                 checkboxes = clearedCheckboxes.toImmutableList(),
                 ranges = clearedRanges.toImmutableList(),
                 filter = ServerFilter.ALL,
-                sort = current.sort.copy(selected = persistentListOf())
+                sort = current.sort.copy(selected = persistentListOf(DEFAULT_SORT))
             )
             state.copyWithFilters(clearedFilters)
         }
@@ -1020,14 +1026,16 @@ class ServerViewModel(
     private fun Int?.normalizedRangeFilterValue(): Int? = this?.takeIf { it != 0 }
 
     private fun saveFilters() {
-        val current = _state.value.filters?.toDomain(stringProvider) ?: return
+        val picked = _state.value.filters ?: return
         filterSaveJob?.cancel()
         filterSaveJob = coroutineScope.launch {
             delay(FILTER_SAVE_DEBOUNCE_MS.milliseconds)
             runCatching {
                 // No filter_applied here: this runs for every chip, tab and sort
                 // change. The sheet decides it once, when it closes.
-                if (filtersFlow.first() != current) {
+                val saved = filtersFlow.first()
+                val current = picked.toDomain(stringProvider, saved)
+                if (saved != current) {
                     saveFiltersUseCase(current)
                 }
             }.onFailure {
@@ -1067,7 +1075,9 @@ class ServerViewModel(
             // Picking a tab dismisses the "Wiping soon" shortcut: its next-wipe
             // key leaves the sort, while sorts picked in the sheet stay.
             val nextWipeIndex = Order.selectable.indexOf(Order.NEXT_WIPE)
-            val newSelected = current.sort.selected.filterNot { it == nextWipeIndex }
+            val newSelected = current.sort.selected
+                .filterNot { it == nextWipeIndex }
+                .orDefaultSort()
             if (current.filter == filter && newSelected == current.sort.selected) {
                 return@update state
             }
@@ -1075,7 +1085,7 @@ class ServerViewModel(
             state.copyWithFilters(
                 current.copy(
                     filter = filter,
-                    sort = current.sort.copy(selected = newSelected.toImmutableList())
+                    sort = current.sort.copy(selected = newSelected)
                 )
             )
         }
@@ -1113,13 +1123,10 @@ class ServerViewModel(
         _state.update { state ->
             val current = state.filters ?: return@update state
             if (index !in Order.selectable.indices) return@update state
-            val selected = current.sort.selected
-            // Appending keeps the pick order — it is the sort priority.
-            val updated = if (index in selected) selected - index else selected + index
+            val toggled = current.sort.toggled(index)
+            if (toggled == current.sort) return@update state
             didChange = true
-            state.copyWithFilters(
-                current.copy(sort = current.sort.copy(selected = updated.toImmutableList()))
-            )
+            state.copyWithFilters(current.copy(sort = toggled))
         }
         if (!didChange) return
         saveFilters()
@@ -1143,10 +1150,10 @@ class ServerViewModel(
         resultCountJob?.cancel()
 
         resultCountJob = combine(filtersFlow, queryFlow) { filters, query ->
-            // Must derive the key exactly as GetPagedServersUseCase does, or it
-            // differs from the one the mediator writes under and the count
-            // never appears.
-            filters?.toCacheKey(query)
+            // Must derive the key exactly as `paging` and GetPagedServersUseCase
+            // do, or it differs from the one the mediator writes under and the
+            // count never appears.
+            filters?.asRequestedFor(query)?.toCacheKey(query)
         }
             .distinctUntilChanged()
             .flatMapLatest { cacheKey ->
@@ -1197,9 +1204,9 @@ private fun ServerQuery.withoutSortAndTab(): ServerQuery =
 /**
  * How many filter dimensions the user has actually set. `order` and `filter`
  * are excluded: they are the sort and the All/Favourites/Subscribed tab, not
- * filters.
+ * filters. So is the ranking cap the list opens on, which nobody picked.
  */
 private fun ServerQuery.activeDimensionCount(): Int = listOf(
-    ranking, modded, playerCount, map, flag,
+    ranking.takeIf { it != ServerQuery.Default.ranking }, modded, playerCount, map, flag,
     region, groupLimit, difficulty, wipeSchedule, official, verified,
 ).count { it != null }

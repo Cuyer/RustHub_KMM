@@ -1,64 +1,69 @@
 package pl.cuyer.rusthub.presentation.features.onboarding
 
+import dev.icerock.moko.resources.StringResource
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import pl.cuyer.rusthub.SharedRes
-import pl.cuyer.rusthub.apple_sign_in_disabled
 import pl.cuyer.rusthub.apple_sign_in_failed
-import pl.cuyer.rusthub.correct_errors_try_again
-import pl.cuyer.rusthub.error_creating_guest_account
-import pl.cuyer.rusthub.error_google_sign_in
-import pl.cuyer.rusthub.error_vk_sign_in
-import pl.cuyer.rusthub.retry_action
-import pl.cuyer.rusthub.google_sign_in_disabled
-import pl.cuyer.rusthub.google_sign_in_failed
-import pl.cuyer.rusthub.vk_sign_in_disabled
-import pl.cuyer.rusthub.vk_sign_in_failed
 import pl.cuyer.rusthub.common.BaseViewModel
 import pl.cuyer.rusthub.common.Result
-import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
-import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.domain.exception.AppCheckUnavailableException
-import pl.cuyer.rusthub.presentation.features.auth.DeviceIntegrityFix
-import pl.cuyer.rusthub.presentation.features.auth.withDeviceVerificationHint
-import pl.cuyer.rusthub.presentation.snackbar.Duration
-import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
+import pl.cuyer.rusthub.domain.model.AppCheckFailureReason
+import pl.cuyer.rusthub.domain.model.AuthOutcome
+import pl.cuyer.rusthub.domain.model.AuthProvider
+import pl.cuyer.rusthub.domain.model.UserExistsInfo
+import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
+import pl.cuyer.rusthub.domain.model.isSocial
 import pl.cuyer.rusthub.domain.usecase.AuthAnonymouslyUseCase
 import pl.cuyer.rusthub.domain.usecase.CheckUserExistsUseCase
-import pl.cuyer.rusthub.domain.usecase.LoginWithGoogleUseCase
+import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
 import pl.cuyer.rusthub.domain.usecase.LoginWithAppleUseCase
+import pl.cuyer.rusthub.domain.usecase.LoginWithGoogleUseCase
 import pl.cuyer.rusthub.domain.usecase.LoginWithVkUseCase
+import pl.cuyer.rusthub.error_unknown
+import pl.cuyer.rusthub.google_sign_in_failed
+import pl.cuyer.rusthub.onboarding_error_device_title
+import pl.cuyer.rusthub.onboarding_error_device_unreachable
+import pl.cuyer.rusthub.onboarding_error_offline_text
+import pl.cuyer.rusthub.onboarding_error_offline_title
+import pl.cuyer.rusthub.presentation.features.auth.DeviceIntegrityFix
+import pl.cuyer.rusthub.presentation.features.auth.withDeviceVerificationHint
 import pl.cuyer.rusthub.presentation.navigation.Credentials
 import pl.cuyer.rusthub.presentation.navigation.NavKey
 import pl.cuyer.rusthub.presentation.navigation.PrivacyPolicy
 import pl.cuyer.rusthub.presentation.navigation.ServerList
 import pl.cuyer.rusthub.presentation.navigation.Terms
 import pl.cuyer.rusthub.presentation.navigation.UiEvent
-import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
-import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
+import pl.cuyer.rusthub.util.AppAnalytics
+import pl.cuyer.rusthub.util.AppleAuthClient
+import pl.cuyer.rusthub.util.AppleSignInResult
+import pl.cuyer.rusthub.util.ConnectivityObserver
 import pl.cuyer.rusthub.util.GoogleAuthClient
 import pl.cuyer.rusthub.util.GoogleSignInResult
 import pl.cuyer.rusthub.util.IntegrityRemediator
-import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.StringProvider
-import pl.cuyer.rusthub.util.AppleAuthClient
-import pl.cuyer.rusthub.util.AppleCredential
 import pl.cuyer.rusthub.util.VkAuthClient
-import pl.cuyer.rusthub.util.catchAndLog
+import pl.cuyer.rusthub.util.VkSignInResult
+import pl.cuyer.rusthub.util.recordIfWorthReporting
+import pl.cuyer.rusthub.util.rethrowIfCancellation
 import pl.cuyer.rusthub.util.socialAuthProviders
-import pl.cuyer.rusthub.util.isSocialAuthProviderEnabled
 import pl.cuyer.rusthub.util.toAnalyticsReason
 import pl.cuyer.rusthub.util.toUserMessage
 import pl.cuyer.rusthub.util.validator.EmailValidator
+import pl.cuyer.rusthub.vk_sign_in_failed
 
 class OnboardingViewModel(
     private val analytics: AppAnalytics,
@@ -67,11 +72,12 @@ class OnboardingViewModel(
     private val loginWithGoogleUseCase: LoginWithGoogleUseCase,
     private val loginWithAppleUseCase: LoginWithAppleUseCase,
     private val loginWithVkUseCase: LoginWithVkUseCase,
+    private val getUserUseCase: GetUserUseCase,
     private val googleAuthClient: GoogleAuthClient,
     private val appleAuthClient: AppleAuthClient,
     private val vkAuthClient: VkAuthClient,
-    private val snackbarController: SnackbarController,
     private val emailValidator: EmailValidator,
+    private val connectivityObserver: ConnectivityObserver,
     private val stringProvider: StringProvider,
     integrityRemediator: IntegrityRemediator,
 ) : BaseViewModel() {
@@ -88,360 +94,234 @@ class OnboardingViewModel(
         initialValue = _state.value
     )
 
-    var authAnonymouslyJob: Job? = null
-    var checkEmailJob: Job? = null
-    var socialAuthJob: Job? = null
+    private var signInJob: Job? = null
 
     fun onAction(action: OnboardingAction) {
         when (action) {
-            OnboardingAction.OnContinueAsGuest -> continueAsGuest()
+            OnboardingAction.OnContinueAsGuest -> enterAsGuest()
+            OnboardingAction.OnCancelSignIn -> signInJob?.cancel()
+            OnboardingAction.OnOpenSignInSheet -> openSignInSheet()
+            OnboardingAction.OnCloseSignInSheet -> closeSignInSheet()
             is OnboardingAction.OnEmailChange -> updateEmail(action.email)
             OnboardingAction.OnContinueWithEmail -> continueWithEmail()
-            is OnboardingAction.OnSocialLogin -> startSocialLogin(action.provider)
-            OnboardingAction.OnPrivacyPolicy -> openPrivacyPolicy()
-            OnboardingAction.OnTerms -> openTerms()
+            OnboardingAction.OnUseAnotherEmail -> useAnotherEmail()
+            is OnboardingAction.OnSocialLogin -> signInWith(action.provider)
+            OnboardingAction.OnPrivacyPolicy -> navigate(PrivacyPolicy)
+            OnboardingAction.OnTerms -> navigate(Terms)
         }
     }
 
-    private fun continueAsGuest() {
-        authAnonymouslyJob?.cancel()
-        authAnonymouslyJob = coroutineScope.launch {
-            updateContinueAsGuestLoading(true)
-            analytics.log(AnalyticsEvent.AuthStarted(AUTH_METHOD_GUEST))
-            withDeviceVerificationHint(::updateVerifyingDevice) {
-                authAnonymouslyUseCase()
-                    .catchAndLog { e ->
-                        showAuthError(e, e.toUserMessage(stringProvider), ::continueAsGuest)
-                    }
-                    .collectLatest { result ->
-                        when (result) {
-                            is Result.Success -> {
-                                analytics.log(
-                                    AnalyticsEvent.AuthCompleted(
-                                        method = AUTH_METHOD_GUEST,
-                                        // POST /auth/anonymous inserts a new account
-                                        // on every call, so a backend that predates
-                                        // `created` still means true here.
-                                        isNewUser = result.data.created ?: true,
-                                    )
-                                )
-                                navigate(ServerList)
-                            }
-                            is Result.Error -> {
-                                analytics.log(
-                                    AnalyticsEvent.AuthFailed(
-                                        method = AUTH_METHOD_GUEST,
-                                        reason = result.exception.toAnalyticsReason(),
-                                    )
-                                )
-                                showAuthError(
-                                    result.exception,
-                                    stringProvider.get(SharedRes.strings.error_creating_guest_account),
-                                    ::continueAsGuest,
-                                )
-                            }
-                        }
-                    }
+    /**
+     * Runs the only sign-in the screen may have under way: a tap while one is running does
+     * nothing, so two accounts cannot be created or two sessions race for the same row.
+     */
+    private fun signIn(provider: AuthProvider, attempt: suspend () -> Unit) {
+        if (_state.value.signingInWith != null) return
+        _state.update { it.copy(signingInWith = provider, error = null) }
+        signInJob = coroutineScope.launch {
+            try {
+                attempt()
+            } catch (e: CancellationException) {
+                withContext(NonCancellable) { openListIfSignedIn() }
+                throw e
+            } finally {
+                _state.update { it.copy(signingInWith = null) }
             }
-            updateContinueAsGuestLoading(false)
         }
     }
 
-    private fun updateEmail(email: String) {
-        _state.update { it.copy(email = email, emailError = null) }
+    /**
+     * A cancel can land just after the account was stored. The player is signed in then, so
+     * staying here would offer them a second sign-in on top of the first.
+     */
+    private suspend fun openListIfSignedIn() {
+        if (getUserUseCase().first() != null) navigate(ServerList)
     }
 
-    private fun continueWithEmail() {
-        checkEmailJob?.cancel()
-        checkEmailJob = coroutineScope.launch {
-            // Trim once at submit so the user isn't punished for a stray
-            // leading/trailing space (paste-in, soft-keyboard autocorrect).
-            // Update state too so the field reflects what we actually
-            // validated and what gets forwarded to the Credentials screen.
-            val email = _state.value.email.trim()
-            if (email != _state.value.email) {
-                _state.update { it.copy(email = email) }
-            }
-            val emailResult = emailValidator.validate(email)
-            _state.update {
-                it.copy(
-                    emailError = emailResult.errorMessage
-                )
-            }
-
-            if (!emailResult.isValid) {
-                snackbarController.sendEvent(
-                    SnackbarEvent(
-                        message = stringProvider.get(SharedRes.strings.correct_errors_try_again),
-                        action = null
-                    )
-                )
-                return@launch
-            }
-
-            updateLoading(true)
-            withDeviceVerificationHint(::updateVerifyingDevice) {
-                checkUserExistsUseCase(email)
-                    .catchAndLog { e ->
-                        showAuthError(e, e.toUserMessage(stringProvider), ::continueWithEmail)
-                    }
-                    .collectLatest { result ->
-                        when (result) {
-                            is Result.Success -> navigate(
-                                Credentials(email, result.data.exists, result.data.provider)
-                            )
-                            is Result.Error -> showAuthError(
-                                result.exception,
-                                result.exception.toUserMessage(stringProvider),
-                                ::continueWithEmail,
-                            )
-                        }
-                    }
-            }
-            updateLoading(false)
-        }
+    private fun enterAsGuest() = signIn(AuthProvider.ANONYMOUS) {
+        _state.update { it.copy(signInSheet = null) }
+        analytics.log(AnalyticsEvent.AuthStarted(AuthProvider.ANONYMOUS.authMethod()))
+        startSession(AuthProvider.ANONYMOUS) { authAnonymouslyUseCase() }
     }
 
-    private fun startSocialLogin(provider: AuthProvider) {
-        // Ignore re-entry instead of cancel-and-restart, like the Credentials
-        // screen: every re-tap used to restart the flow and log another
-        // auth_started.
-        if (socialAuthJob?.isActive == true) return
-        socialAuthJob = coroutineScope.launch {
-            if (!isSocialAuthProviderEnabled(provider)) return@launch
-            // Counted only for a provider this platform offers.
+    private fun signInWith(provider: AuthProvider) {
+        // Counted only for a provider this platform offers.
+        if (provider !in _state.value.availableSocialAuthProviders) return
+        signIn(provider) {
             analytics.log(AnalyticsEvent.AuthStarted(provider.authMethod()))
             when (provider) {
-                AuthProvider.GOOGLE -> startGoogleLogin()
-                AuthProvider.APPLE -> startAppleLogin()
-                AuthProvider.VK -> startVkLogin()
+                AuthProvider.GOOGLE -> when (val result = googleAuthClient.signIn()) {
+                    is GoogleSignInResult.Success ->
+                        startSession(provider) { loginWithGoogleUseCase(result.idToken) }
+                    // The player dismissed the sheet; that is not a failure.
+                    GoogleSignInResult.Cancelled -> Unit
+                    GoogleSignInResult.Failed -> showError(SharedRes.strings.google_sign_in_failed)
+                }
+                AuthProvider.APPLE -> when (val result = appleAuthClient.signIn()) {
+                    is AppleSignInResult.Success -> with(result.credential) {
+                        startSession(provider) { loginWithAppleUseCase(identityToken, displayName) }
+                    }
+                    AppleSignInResult.Cancelled -> Unit
+                    AppleSignInResult.Failed -> showError(SharedRes.strings.apple_sign_in_failed)
+                }
+                AuthProvider.VK -> when (val result = vkAuthClient.signIn()) {
+                    is VkSignInResult.Success ->
+                        startSession(provider) { loginWithVkUseCase(result.authCode) }
+                    VkSignInResult.Cancelled -> Unit
+                    VkSignInResult.Failed -> showError(SharedRes.strings.vk_sign_in_failed)
+                }
                 AuthProvider.LOCAL,
                 AuthProvider.ANONYMOUS -> Unit
             }
         }
     }
 
-    private suspend fun startGoogleLogin() {
-        if (!isSocialAuthProviderEnabled(AuthProvider.GOOGLE)) {
-            showErrorSnackbar(
-                stringProvider.get(SharedRes.strings.google_sign_in_disabled)
-            )
-            return
-        }
-
-        updateLoadingAuthProvider(AuthProvider.GOOGLE)
-        try {
-            when (val result = googleAuthClient.signIn()) {
-                is GoogleSignInResult.Success -> loginWithGoogleToken(result.idToken)
-                // The user dismissed the sheet; that is not a failure.
-                GoogleSignInResult.Cancelled -> Unit
-                GoogleSignInResult.Failed -> showErrorSnackbar(
-                    stringProvider.get(SharedRes.strings.google_sign_in_failed)
+    private suspend fun startSession(
+        provider: AuthProvider,
+        call: () -> Flow<Result<AuthOutcome>>,
+    ) {
+        when (val answer = ask(call)) {
+            is Result.Success -> {
+                analytics.log(
+                    AnalyticsEvent.AuthCompleted(
+                        method = provider.authMethod(),
+                        // POST /auth/anonymous inserts a new account on every call, so a
+                        // backend that predates `created` still means true for a guest.
+                        isNewUser = answer.data.created
+                            ?: true.takeIf { provider == AuthProvider.ANONYMOUS },
+                    )
                 )
+                _state.update { it.copy(signInSheet = null) }
+                navigate(ServerList)
             }
-        } finally {
-            updateLoadingAuthProvider(null)
-        }
-    }
-
-    private suspend fun startAppleLogin() {
-        if (!isSocialAuthProviderEnabled(AuthProvider.APPLE)) {
-            showErrorSnackbar(
-                stringProvider.get(SharedRes.strings.apple_sign_in_disabled)
-            )
-            return
-        }
-
-        updateLoadingAuthProvider(AuthProvider.APPLE)
-        try {
-            val credential = appleAuthClient.signIn()
-            if (credential != null) {
-                loginWithAppleCredential(credential)
-            } else {
-                showErrorSnackbar(
-                    stringProvider.get(SharedRes.strings.apple_sign_in_failed)
+            is Result.Error -> {
+                analytics.log(
+                    AnalyticsEvent.AuthFailed(
+                        method = provider.authMethod(),
+                        reason = answer.exception.toAnalyticsReason(),
+                    )
                 )
+                showError(answer.exception)
             }
-        } finally {
-            updateLoadingAuthProvider(null)
         }
     }
 
-    private suspend fun loginWithAppleCredential(credential: AppleCredential) =
-        withDeviceVerificationHint(::updateVerifyingDevice) {
-            loginWithAppleUseCase(credential.identityToken, credential.displayName)
-                .catchAndLog { e ->
-                    showAuthError(e, e.toUserMessage(stringProvider)) { startSocialLogin(AuthProvider.APPLE) }
-                }
-                .collectLatest { result ->
-                    when (result) {
-                        is Result.Success -> {
-                            analytics.log(
-                                AnalyticsEvent.AuthCompleted(
-                                    method = AUTH_METHOD_APPLE,
-                                    isNewUser = result.data.created,
-                                )
-                            )
-                            navigate(ServerList)
-                        }
-                        is Result.Error -> {
-                            analytics.log(
-                                AnalyticsEvent.AuthFailed(
-                                    method = AUTH_METHOD_APPLE,
-                                    reason = result.exception.toAnalyticsReason(),
-                                )
-                            )
-                            showAuthError(
-                                result.exception,
-                                result.exception.toUserMessage(stringProvider)
-                                    ?: stringProvider.get(SharedRes.strings.apple_sign_in_failed),
-                            ) { startSocialLogin(AuthProvider.APPLE) }
-                        }
-                    }
-                }
-        }
-
-    private suspend fun startVkLogin() {
-        if (!isSocialAuthProviderEnabled(AuthProvider.VK)) {
-            showErrorSnackbar(
-                stringProvider.get(SharedRes.strings.vk_sign_in_disabled)
-            )
-            return
-        }
-
-        updateLoadingAuthProvider(AuthProvider.VK)
-        try {
-            val authCode = vkAuthClient.getAuthCode()
-            if (authCode != null) withDeviceVerificationHint(::updateVerifyingDevice) {
-                loginWithVkUseCase(authCode)
-                    .catchAndLog { e ->
-                        showAuthError(e, e.toUserMessage(stringProvider)) { startSocialLogin(AuthProvider.VK) }
-                    }
-                    .collectLatest { result ->
-                        when (result) {
-                            is Result.Success -> {
-                                analytics.log(
-                                    AnalyticsEvent.AuthCompleted(
-                                        method = AUTH_METHOD_VK,
-                                        isNewUser = result.data.created,
-                                    )
-                                )
-                                navigate(ServerList)
-                            }
-                            is Result.Error -> {
-                                analytics.log(
-                                    AnalyticsEvent.AuthFailed(
-                                        method = AUTH_METHOD_VK,
-                                        reason = result.exception.toAnalyticsReason(),
-                                    )
-                                )
-                                showAuthError(
-                                    result.exception,
-                                    result.exception.toUserMessage(stringProvider)
-                                        ?: stringProvider.get(SharedRes.strings.error_vk_sign_in),
-                                ) { startSocialLogin(AuthProvider.VK) }
-                            }
-                        }
-                    }
-            } else {
-                showErrorSnackbar(stringProvider.get(SharedRes.strings.vk_sign_in_failed))
+    private fun continueWithEmail() {
+        // Trim once at submit so the user isn't punished for a stray
+        // leading/trailing space (paste-in, soft-keyboard autocorrect).
+        // Update state too so the field reflects what we actually
+        // validated and what gets forwarded to the Credentials screen.
+        val email = _state.value.email.trim()
+        val validation = emailValidator.validate(email)
+        _state.update { it.copy(email = email, emailError = validation.errorMessage) }
+        if (!validation.isValid) return
+        signIn(AuthProvider.LOCAL) {
+            when (val answer = ask { checkUserExistsUseCase(email) }) {
+                is Result.Success -> openAccount(email, answer.data)
+                is Result.Error -> showError(answer.exception)
             }
-        } finally {
-            updateLoadingAuthProvider(null)
         }
     }
 
-    private suspend fun loginWithGoogleToken(token: String) =
-        withDeviceVerificationHint(::updateVerifyingDevice) {
-            loginWithGoogleUseCase(token)
-                .catchAndLog { e ->
-                    showAuthError(e, e.toUserMessage(stringProvider)) { startSocialLogin(AuthProvider.GOOGLE) }
-                }
-                .collectLatest { result ->
-                    when (result) {
-                        is Result.Success -> {
-                            analytics.log(
-                                AnalyticsEvent.AuthCompleted(
-                                    method = AUTH_METHOD_GOOGLE,
-                                    isNewUser = result.data.created,
-                                )
-                            )
-                            navigate(ServerList)
-                        }
-                        is Result.Error -> {
-                            analytics.log(
-                                AnalyticsEvent.AuthFailed(
-                                    method = AUTH_METHOD_GOOGLE,
-                                    reason = result.exception.toAnalyticsReason(),
-                                )
-                            )
-                            showAuthError(
-                                result.exception,
-                                result.exception.toUserMessage(stringProvider)
-                                    ?: stringProvider.get(SharedRes.strings.error_google_sign_in),
-                            ) { startSocialLogin(AuthProvider.GOOGLE) }
-                        }
-                    }
-                }
+    private fun openAccount(email: String, account: UserExistsInfo) {
+        val provider = account.provider
+        if (account.exists && provider?.isSocial == true &&
+            provider !in _state.value.availableSocialAuthProviders
+        ) {
+            _state.update {
+                it.copy(signInSheet = SignInSheet.OtherPlatformAccount(email, provider))
+            }
+        } else {
+            _state.update { it.copy(signInSheet = null) }
+            navigate(Credentials(email, account.exists, provider))
         }
-
-    private suspend fun showErrorSnackbar(message: String?) {
-        message ?: return
-        snackbarController.sendEvent(SnackbarEvent(message = message))
     }
 
     /**
-     * An App Check failure keeps its own copy (it names what went wrong with the
-     * verification) and offers to try again; anything else shows [message].
-     *
-     * One the device can repair goes to Play's fix-it dialog first, and a fix
-     * retries at once (see [DeviceIntegrityFix]). The dialog waits for the failed
-     * attempt to wind down, and so does the retry: [startSocialLogin] ignores a
-     * call while its job is still active. The jobs are named because the caller
-     * may be running inside `collectLatest`, whose own job ends first.
+     * One answer from a sign-in route. A device check that Play can repair goes to its fix-it
+     * dialog first, and a fix asks once more (see [DeviceIntegrityFix]).
      */
-    private suspend fun showAuthError(error: Throwable, message: String?, retry: () -> Unit) {
-        if (error !is AppCheckUnavailableException) return showErrorSnackbar(message)
-        coroutineScope.launch {
-            if (error.isRemediable) {
-                listOfNotNull(authAnonymouslyJob, checkEmailJob, socialAuthJob).joinAll()
-            }
-            if (deviceIntegrityFix.fix(error)) return@launch retry()
-            val copy = error.toUserMessage(stringProvider) ?: message ?: return@launch
-            snackbarController.sendEvent(
-                SnackbarEvent(
-                    message = copy,
-                    action = SnackbarAction(
-                        stringProvider.get(SharedRes.strings.retry_action)
-                    ) { retry() },
-                    duration = Duration.LONG,
+    private suspend fun <T> ask(call: () -> Flow<Result<T>>): Result<T> {
+        val answer = withDeviceVerificationHint(::updateVerifyingDevice) {
+            call()
+                .catch { error ->
+                    error.rethrowIfCancellation()
+                    error.recordIfWorthReporting()
+                    emit(Result.Error(error))
+                }
+                .first()
+        }
+        val error = (answer as? Result.Error)?.exception
+        return if (error is AppCheckUnavailableException && deviceIntegrityFix.fix(error)) {
+            ask(call)
+        } else {
+            answer
+        }
+    }
+
+    private suspend fun showError(error: Throwable) {
+        val isOffline = !connectivityObserver.isConnected.first()
+        val shown = when {
+            // Without a network the device check is what fails first, and blaming the device
+            // would send the player looking in the wrong place.
+            isOffline -> OnboardingError(
+                kind = OnboardingError.Kind.OFFLINE,
+                title = stringProvider.get(SharedRes.strings.onboarding_error_offline_title),
+                message = stringProvider.get(SharedRes.strings.onboarding_error_offline_text),
+            )
+            error is AppCheckUnavailableException &&
+                error.reason == AppCheckFailureReason.ATTESTATION_UNREACHABLE -> OnboardingError(
+                kind = OnboardingError.Kind.DEVICE,
+                title = stringProvider.get(SharedRes.strings.onboarding_error_device_title),
+                message = stringProvider.get(SharedRes.strings.onboarding_error_device_unreachable),
+            )
+            else -> OnboardingError(
+                kind = if (error is AppCheckUnavailableException) {
+                    OnboardingError.Kind.DEVICE
+                } else {
+                    OnboardingError.Kind.OTHER
+                },
+                title = null,
+                message = error.toUserMessage(stringProvider)
+                    ?: stringProvider.get(SharedRes.strings.error_unknown),
+            )
+        }
+        _state.update { it.copy(error = shown) }
+    }
+
+    /** For a provider's own sheet, which reports no exception, only that it did not work. */
+    private fun showError(message: StringResource) {
+        _state.update {
+            it.copy(
+                error = OnboardingError(
+                    kind = OnboardingError.Kind.OTHER,
+                    title = null,
+                    message = stringProvider.get(message),
                 )
             )
         }
+    }
+
+    private fun openSignInSheet() {
+        if (_state.value.signingInWith != null) return
+        _state.update { it.copy(signInSheet = SignInSheet.Methods, error = null) }
+    }
+
+    private fun closeSignInSheet() {
+        signInJob?.cancel()
+        _state.update { it.copy(signInSheet = null, error = null) }
+    }
+
+    private fun useAnotherEmail() {
+        _state.update { it.copy(signInSheet = SignInSheet.Methods, email = "", emailError = null) }
+    }
+
+    private fun updateEmail(email: String) {
+        _state.update { it.copy(email = email, emailError = null) }
     }
 
     private fun updateVerifyingDevice(isVerifying: Boolean) {
         _state.update { it.copy(isVerifyingDevice = isVerifying) }
-    }
-
-    private fun updateLoading(isLoading: Boolean) {
-        _state.update { it.copy(isLoading = isLoading) }
-    }
-
-    private fun updateLoadingAuthProvider(provider: AuthProvider?) {
-        _state.update { it.copy(loadingAuthProvider = provider) }
-    }
-
-    private fun updateContinueAsGuestLoading(isLoading: Boolean) {
-        _state.update { it.copy(continueAsGuestLoading = isLoading) }
-    }
-
-    private fun openPrivacyPolicy() {
-        navigate(PrivacyPolicy)
-    }
-
-    private fun openTerms() {
-        navigate(Terms)
     }
 
     private fun navigate(destination: NavKey) {
@@ -452,17 +332,10 @@ class OnboardingViewModel(
 
     /** Analytics' `method` for a provider; the Credentials screen sends the same values. */
     private fun AuthProvider.authMethod(): String = when (this) {
-        AuthProvider.GOOGLE -> AUTH_METHOD_GOOGLE
-        AuthProvider.APPLE -> AUTH_METHOD_APPLE
-        AuthProvider.VK -> AUTH_METHOD_VK
-        AuthProvider.LOCAL,
-        AuthProvider.ANONYMOUS -> name.lowercase()
-    }
-
-    private companion object {
-        const val AUTH_METHOD_GUEST = "guest"
-        const val AUTH_METHOD_GOOGLE = "google"
-        const val AUTH_METHOD_VK = "vk"
-        const val AUTH_METHOD_APPLE = "apple"
+        AuthProvider.ANONYMOUS -> "guest"
+        AuthProvider.GOOGLE -> "google"
+        AuthProvider.APPLE -> "apple"
+        AuthProvider.VK -> "vk"
+        AuthProvider.LOCAL -> name.lowercase()
     }
 }

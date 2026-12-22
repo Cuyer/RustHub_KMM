@@ -16,7 +16,7 @@ elsewhere in the tree exposes its value at the Android view-id surface —
 which is exactly what Robo's element descriptor `resource_id` field
 matches against.
 
-So a Robo script that taps "Continue as guest" on the onboarding screen is:
+So a Robo script that taps "Start without an account" on the onboarding screen is:
 
 ```json
 {
@@ -58,9 +58,9 @@ runtime check that the two agree.
 
 Anything in `TestTags` is fair game. The full list at the time of writing:
 
-* Onboarding: `onboarding_root`, `onboarding_email_field`,
-  `onboarding_continue_email`, `onboarding_other_options`,
-  `onboarding_continue_guest`
+* Onboarding: `onboarding_root`, `onboarding_continue_guest`,
+  `onboarding_have_account`, which opens the sheet with
+  `onboarding_email_field` and `onboarding_continue_email`
 * Bottom nav: `nav_servers`, `nav_items`, `nav_monuments`, `nav_raids`,
   `nav_settings`
 * Server: `server_list`, `server_list_item`, `server_details_root`,

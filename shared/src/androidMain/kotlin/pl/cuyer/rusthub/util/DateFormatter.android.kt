@@ -13,3 +13,8 @@ actual fun formatLocalDateTime(dateTime: LocalDateTime): String {
     ).withLocale(Locale.getDefault())
     return formatter.format(dateTime.toJavaLocalDateTime())
 }
+
+actual fun formatLocalTime(dateTime: LocalDateTime): String =
+    DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+        .withLocale(Locale.getDefault())
+        .format(dateTime.toJavaLocalDateTime())

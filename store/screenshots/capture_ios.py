@@ -523,23 +523,13 @@ class Sim:
         return bands[index] if index < len(bands) else None
 
 
-GUEST_LABELS = ("Start browsing", "Continue as Guest", "Skip")
-
-
-def guest_labels(sim) -> tuple:
-    """The onboarding CTA in this app's language, then the English fallbacks."""
-    return tuple(x for x in (sim.s.get("start_browsing"), *GUEST_LABELS) if x)
-
-
 def _guest_label(sim: Sim) -> str | None:
-    """The onboarding CTA, whatever it is called this month.
+    """The onboarding button (`onboarding_enter`) once it is on screen.
 
-    The screen moved from `continue_as_guest` to `start_browsing`; the old
-    string still exists in strings.xml, so grepping the resources does not
-    tell you which one is on screen. Try each.
+    In this app's language, or in English when the app has not switched yet.
     """
-    for label in guest_labels(sim):
-        if sim.find(label):
+    for label in dict.fromkeys((sim.s.get("onboarding_enter"), UI["en"]["onboarding_enter"])):
+        if label and sim.find(label):
             return label
     return None
 

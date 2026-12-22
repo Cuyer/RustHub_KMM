@@ -24,12 +24,12 @@ enum class Order {
 
     companion object {
         /**
-         * Orders offered as sort chips, in display order. [WIPE] is absent on
-         * purpose: it is what the backend falls back to when no sort is sent,
-         * so a chip for it would only be a second way to spell "no selection".
-         * The sheet references chips by index into this list.
+         * Orders offered as sort chips, in display order. [WIPE] is what the
+         * backend falls back to when no sort is sent, so its chip stands for
+         * "no other sort picked" and never joins another one. The sheet
+         * references chips by index into this list.
          */
-        val selectable: List<Order> = entries.filterNot { it == WIPE }
+        val selectable: List<Order> = listOf(WIPE, NEXT_WIPE, RANK, PLAYER_COUNT)
     }
 }
 

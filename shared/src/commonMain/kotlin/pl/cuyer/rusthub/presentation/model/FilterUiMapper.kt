@@ -1,5 +1,6 @@
 package pl.cuyer.rusthub.presentation.model
 
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import pl.cuyer.rusthub.SharedRes
@@ -26,6 +27,10 @@ import pl.cuyer.rusthub.domain.model.ServerFilter
 import pl.cuyer.rusthub.domain.model.ServerQuery
 import pl.cuyer.rusthub.domain.model.displayName
 import pl.cuyer.rusthub.util.StringProvider
+
+/** The sort chips these keys light, in priority order. */
+internal fun List<Order>?.toSortSelection(): ImmutableList<Int> =
+    orEmpty().map { Order.selectable.indexOf(it) }.orDefaultSort()
 
 fun ServerQuery?.toUi(
     stringProvider: StringProvider,
@@ -75,13 +80,7 @@ fun ServerQuery?.toUi(
         sort = FilterSortOption(
             label = stringProvider.get(SharedRes.strings.order),
             options = Order.selectable.map { it.displayName(stringProvider) }.toImmutableList(),
-            // Drops keys that are no longer offered (e.g. a persisted WIPE):
-            // absent from the chips, they fall back to the default sort.
-            selected = this?.orders
-                ?.map { Order.selectable.indexOf(it) }
-                ?.filter { it >= 0 }
-                ?.toImmutableList()
-                ?: persistentListOf(),
+            selected = this?.orders.toSortSelection(),
         ),
         checkboxes = persistentListOf(
             FilterCheckboxOption(

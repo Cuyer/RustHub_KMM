@@ -5,24 +5,31 @@ import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
 
 actual class AppleAuthClient {
-    actual suspend fun signIn(): AppleCredential? =
+    actual suspend fun signIn(): AppleSignInResult =
         suspendCancellableCoroutine { continuation ->
             IosAppleAuthBridge.signIn { identityToken, displayName, error ->
+                if (error != null) Napier.w { "Apple sign-in failed: $error" }
                 if (continuation.isActive) {
-                    if (identityToken.isNullOrBlank()) {
-                        Napier.w { "Apple sign-in failed: ${error ?: "no identity token"}" }
-                        continuation.resume(null)
-                    } else {
-                        continuation.resume(
-                            AppleCredential(
-                                identityToken = identityToken,
-                                displayName = displayName?.takeIf { it.isNotBlank() },
-                            ),
-                        )
-                    }
+                    continuation.resume(toResult(identityToken, displayName, error))
                 }
             }
         }
+
+    /** Neither a token nor an error is the bridge's cancellation signal, as with Google. */
+    private fun toResult(
+        identityToken: String?,
+        displayName: String?,
+        error: String?,
+    ): AppleSignInResult = when {
+        !identityToken.isNullOrBlank() -> AppleSignInResult.Success(
+            AppleCredential(
+                identityToken = identityToken,
+                displayName = displayName?.takeIf { it.isNotBlank() },
+            ),
+        )
+        error == null -> AppleSignInResult.Cancelled
+        else -> AppleSignInResult.Failed
+    }
 
     /**
      * Apple has no sign-out API — revocation happens in iOS Settings — so

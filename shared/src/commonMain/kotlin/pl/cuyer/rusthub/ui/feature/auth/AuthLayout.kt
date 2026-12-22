@@ -29,6 +29,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.compose.stringResource
 import pl.cuyer.rusthub.SharedRes
+import pl.cuyer.rusthub.continue_with_apple
+import pl.cuyer.rusthub.continue_with_google
+import pl.cuyer.rusthub.continue_with_vk
+import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.verifying_device
 import pl.cuyer.rusthub.ui.theme.spacing
 
@@ -146,5 +150,16 @@ internal fun DeviceVerificationNote(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+@Composable
+internal fun AuthProvider.continueText(): String {
+    return when (this) {
+        AuthProvider.GOOGLE -> stringResource(SharedRes.strings.continue_with_google)
+        AuthProvider.VK -> stringResource(SharedRes.strings.continue_with_vk)
+        AuthProvider.APPLE -> stringResource(SharedRes.strings.continue_with_apple)
+        AuthProvider.LOCAL,
+        AuthProvider.ANONYMOUS -> ""
     }
 }

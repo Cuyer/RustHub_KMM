@@ -31,6 +31,7 @@ import pl.cuyer.rusthub.domain.model.AuthProvider
 import pl.cuyer.rusthub.domain.exception.AppCheckUnavailableException
 import pl.cuyer.rusthub.presentation.features.auth.DeviceIntegrityFix
 import pl.cuyer.rusthub.presentation.features.auth.withDeviceVerificationHint
+import pl.cuyer.rusthub.domain.model.VkAuthCode
 import pl.cuyer.rusthub.domain.model.isPasswordBased
 import pl.cuyer.rusthub.domain.usecase.CheckEmailConfirmedUseCase
 import pl.cuyer.rusthub.domain.usecase.GetUserUseCase
@@ -57,7 +58,9 @@ import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.AppleAuthClient
 import pl.cuyer.rusthub.util.AppleCredential
+import pl.cuyer.rusthub.util.AppleSignInResult
 import pl.cuyer.rusthub.util.VkAuthClient
+import pl.cuyer.rusthub.util.VkSignInResult
 import pl.cuyer.rusthub.util.catchAndLog
 import pl.cuyer.rusthub.util.socialAuthProviders
 import pl.cuyer.rusthub.util.isSocialAuthProviderEnabled
@@ -286,11 +289,11 @@ class CredentialsViewModel(
 
         updateLoadingAuthProvider(AuthProvider.APPLE)
         try {
-            val credential = appleAuthClient.signIn()
-            if (credential != null) {
-                loginWithAppleCredential(credential)
-            } else {
-                showErrorSnackbar(
+            when (val result = appleAuthClient.signIn()) {
+                is AppleSignInResult.Success -> loginWithAppleCredential(result.credential)
+                // The user dismissed the sheet; that is not a failure.
+                AppleSignInResult.Cancelled -> Unit
+                AppleSignInResult.Failed -> showErrorSnackbar(
                     stringProvider.get(SharedRes.strings.apple_sign_in_failed)
                 )
             }
@@ -342,45 +345,52 @@ class CredentialsViewModel(
 
         updateLoadingAuthProvider(AuthProvider.VK)
         try {
-            val authCode = vkAuthClient.getAuthCode()
-            if (authCode != null) withDeviceVerificationHint(::updateVerifyingDevice) {
-                loginWithVkUseCase(authCode)
-                    .catchAndLog { e ->
-                        showAuthError(e, e.toUserMessage(stringProvider)) { startSocialLogin(AuthProvider.VK) }
-                    }
-                    .collectLatest { result ->
-                        when (result) {
-                            is Result.Success -> {
-                                analytics.log(
-                                    AnalyticsEvent.AuthCompleted(
-                                        method = AUTH_METHOD_VK,
-                                        isNewUser = result.data.created,
-                                    )
-                                )
-                                navigate(ServerList)
-                            }
-                            is Result.Error -> {
-                                analytics.log(
-                                    AnalyticsEvent.AuthFailed(
-                                        method = AUTH_METHOD_VK,
-                                        reason = result.exception.toAnalyticsReason(),
-                                    )
-                                )
-                                showAuthError(
-                                    result.exception,
-                                    result.exception.toUserMessage(stringProvider)
-                                        ?: stringProvider.get(SharedRes.strings.error_vk_sign_in),
-                                ) { startSocialLogin(AuthProvider.VK) }
-                            }
-                        }
-                    }
-            } else {
-                showErrorSnackbar(stringProvider.get(SharedRes.strings.vk_sign_in_failed))
+            when (val result = vkAuthClient.signIn()) {
+                is VkSignInResult.Success -> loginWithVkCode(result.authCode)
+                // The user backed out; that is not a failure.
+                VkSignInResult.Cancelled -> Unit
+                VkSignInResult.Failed -> showErrorSnackbar(
+                    stringProvider.get(SharedRes.strings.vk_sign_in_failed)
+                )
             }
         } finally {
             updateLoadingAuthProvider(null)
         }
     }
+
+    private suspend fun loginWithVkCode(authCode: VkAuthCode) =
+        withDeviceVerificationHint(::updateVerifyingDevice) {
+            loginWithVkUseCase(authCode)
+                .catchAndLog { e ->
+                    showAuthError(e, e.toUserMessage(stringProvider)) { startSocialLogin(AuthProvider.VK) }
+                }
+                .collectLatest { result ->
+                    when (result) {
+                        is Result.Success -> {
+                            analytics.log(
+                                AnalyticsEvent.AuthCompleted(
+                                    method = AUTH_METHOD_VK,
+                                    isNewUser = result.data.created,
+                                )
+                            )
+                            navigate(ServerList)
+                        }
+                        is Result.Error -> {
+                            analytics.log(
+                                AnalyticsEvent.AuthFailed(
+                                    method = AUTH_METHOD_VK,
+                                    reason = result.exception.toAnalyticsReason(),
+                                )
+                            )
+                            showAuthError(
+                                result.exception,
+                                result.exception.toUserMessage(stringProvider)
+                                    ?: stringProvider.get(SharedRes.strings.error_vk_sign_in),
+                            ) { startSocialLogin(AuthProvider.VK) }
+                        }
+                    }
+                }
+        }
 
     private suspend fun loginWithGoogleToken(token: String) =
         withDeviceVerificationHint(::updateVerifyingDevice) {

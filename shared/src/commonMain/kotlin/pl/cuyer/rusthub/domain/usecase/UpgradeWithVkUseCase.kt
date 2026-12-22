@@ -9,6 +9,7 @@ import pl.cuyer.rusthub.domain.repository.auth.AuthDataSource
 import pl.cuyer.rusthub.domain.repository.auth.AuthRepository
 import pl.cuyer.rusthub.util.MessagingRegistrationManager
 import pl.cuyer.rusthub.util.TokenRefresher
+import pl.cuyer.rusthub.util.registerInBackground
 
 class UpgradeWithVkUseCase(
     private val repository: AuthRepository,
@@ -38,7 +39,7 @@ class UpgradeWithVkUseCase(
                             anonymousExpiresAt = anonymousExpiresAt
                         )
                         tokenRefresher.clear()
-                        registrationManager.currentInstallationId()
+                        registrationManager.registerInBackground()
                         send(Result.Success(Unit))
                     }
                 }

@@ -74,7 +74,7 @@ abstract class BaseApiResponse(
         if (mayBeJson && body.isNotBlank()) {
             try {
                 val errorResponse = json.decodeFromString<ErrorResponse>(body)
-                return ApiExceptionMapper.fromErrorResponse(errorResponse)
+                return ApiExceptionMapper.fromErrorResponse(errorResponse, statusCode)
             } catch (_: SerializationException) {
                 // Fall through to status mapping below; malformed error bodies should not
                 // hide the original HTTP status from the UI layer.

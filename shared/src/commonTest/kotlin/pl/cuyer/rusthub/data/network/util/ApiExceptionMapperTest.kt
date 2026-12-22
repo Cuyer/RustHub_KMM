@@ -9,6 +9,9 @@ import kotlinx.coroutines.withTimeout
 import pl.cuyer.rusthub.data.network.model.ErrorResponse
 import pl.cuyer.rusthub.domain.exception.AccountAlreadyExistsException
 import pl.cuyer.rusthub.domain.exception.AnonymousUpgradeException
+import pl.cuyer.rusthub.domain.exception.InternalServerErrorException
+import pl.cuyer.rusthub.domain.exception.ServersQueryException
+import pl.cuyer.rusthub.domain.exception.ServiceUnavailableException
 import pl.cuyer.rusthub.domain.exception.UsernameTakenException
 import pl.cuyer.rusthub.domain.exception.UserAlreadyExistsException
 import pl.cuyer.rusthub.domain.exception.FavoriteLimitException
@@ -146,6 +149,19 @@ class ApiExceptionMapperTest {
             ApiExceptionMapper.fromErrorResponse(
                 ErrorResponse(message = "old", cause = "UserAlreadyExistsException")
             )
+        )
+    }
+
+    @Test
+    fun aServerFailureWithoutACauseIsNotShownInTheServersOwnWords() {
+        val catchAll = ErrorResponse(message = "Internal server error")
+
+        assertIs<InternalServerErrorException>(ApiExceptionMapper.fromErrorResponse(catchAll, 500))
+        assertIs<ServiceUnavailableException>(ApiExceptionMapper.fromErrorResponse(catchAll, 503))
+        assertIs<InternalServerErrorException>(ApiExceptionMapper.fromStatusCode(502))
+        // A cause of ours still wins over the status.
+        assertIs<ServersQueryException>(
+            ApiExceptionMapper.fromErrorResponse(ErrorResponse("q", "ServersQueryException"), 500)
         )
     }
 }
