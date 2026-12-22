@@ -297,6 +297,8 @@ extensions.configure<KotlinMultiplatformAndroidComponentsExtension> {
 // little above its largest on-screen size (flags 48x36 for a 28.dp slot,
 // illustrations 240 wide for a 184.dp tile). Android converts the same files to
 // VectorDrawables, so there the attributes only set the default dp size.
+// actool also draws a few constructs wrong, e.g. a <use> with a size; SvgResourcesTest
+// lists them.
 multiplatformResources {
     resourcesPackage.set("pl.cuyer.rusthub")
     resourcesClassName.set("SharedRes")
