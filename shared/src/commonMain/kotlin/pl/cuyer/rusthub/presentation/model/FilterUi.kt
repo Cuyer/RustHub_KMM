@@ -117,27 +117,23 @@ private fun FilterUi.buildActiveChips(): ImmutableList<ActiveFilterUi> = buildLi
             )
         }
     }
-    ranges.forEachIndexed { index, range ->
-        val value = range.value
-        val isInForce = index != RANGE_RANKING || isRankingCapped
-        if (value != null && value != 0 && isInForce) {
-            // The chip the player tapped, by its own name — "Solo" rather than
-            // "Group limit: 1", and "Top 500" rather than "Max ranking: 500".
-            // A value with no bucket can still arrive from a filter saved
-            // before the ladders existed, so the raw reading stays as the
-            // fallback rather than the chip vanishing.
-            val label = range.buckets.firstOrNull { it.value == value }?.label
-                ?: "${range.label}: $value"
-            add(
-                ActiveFilterUi(
-                    "range-$index",
-                    label,
-                    ServerAction.OnRangeChange(index, null),
-                )
-            )
-        }
+    rangesInForce().forEach { (index, range) ->
+        // The chip the player tapped, by its own name — "Solo" rather than
+        // "Group limit: 1", and "Top 500" rather than "Max ranking: 500".
+        // A value with no bucket can still arrive from a filter saved
+        // before the ladders existed, so the raw reading stays as the
+        // fallback rather than the chip vanishing.
+        val label = range.buckets.firstOrNull { it.value == range.value }?.label
+            ?: "${range.label}: ${range.value}"
+        add(ActiveFilterUi("range-$index", label, ServerAction.OnRangeChange(index, null)))
     }
 }.toImmutableList()
+
+/** The ranges that narrow the list: set, and not the ranking cap on a list it does not reach. */
+private fun FilterUi.rangesInForce(): List<IndexedValue<FilterRangeOption>> =
+    ranges.withIndex().filter { (index, range) ->
+        (range.value ?: 0) != 0 && (index != RANGE_RANKING || isRankingCapped)
+    }
 
 /**
  * Whether the state the "Wiping soon" chip stands for is in effect: every
@@ -223,16 +219,10 @@ fun FilterUi.toDomain(
     )
 }
 
-/** How many filters the player set. Last wipe and the top 500, which the list opens on, are none. */
+/** How many filters narrow the list, its opening top 500 included. Last wipe is only an order. */
 fun FilterUi.activeFiltersCount(): Int {
     val dropdownCount = lists.count { it.selectedIndex != null  && it.selectedIndex != -1}
     val checkboxCount = checkboxes.count { it.isChecked }
-    val rangeCount = ranges.withIndex().count { (index, range) ->
-        val value = range.value ?: 0
-        val isPicked = index != RANGE_RANKING ||
-            (isRankingCapped && value.toLong() != ServerQuery.Default.ranking)
-        value != 0 && isPicked
-    }
     val sortCount = sort.selected.count { it != DEFAULT_SORT }
-    return dropdownCount + checkboxCount + rangeCount + sortCount
+    return dropdownCount + checkboxCount + rangesInForce().size + sortCount
 }
