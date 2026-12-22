@@ -141,6 +141,7 @@ import pl.cuyer.rusthub.ui.designsystem.rememberDisplayedListContentState
 import pl.cuyer.rusthub.ui.designsystem.rememberPagerSwapGhostRows
 import pl.cuyer.rusthub.ui.designsystem.resolveListAppendState
 import pl.cuyer.rusthub.ui.designsystem.resolveListContentState
+import pl.cuyer.rusthub.ui.designsystem.statusBarProtection
 import pl.cuyer.rusthub.ui.testing.TestTags
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
 import pl.cuyer.rusthub.ui.theme.appElevatedCardColors
@@ -332,6 +333,7 @@ fun ServerScreen(
     }
 
     Scaffold(
+        modifier = Modifier.statusBarProtection(),
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
         floatingActionButton = {
@@ -786,10 +788,9 @@ private fun ForceWipeCard(
     // The eyebrow and the date are secondary, but they are still text and still
     // owe 4.5:1. De-emphasised with a *role* rather than with alpha: the first
     // cut used onContainer at 70%, which composites to 4.33:1 on the imminent
-    // card - under the floor. Measured 2026-09-02 for the tertiary pair:
-    // onTertiaryContainer on tertiaryContainer is 6.85:1 light (#574000 on
-    // #F5D488) and 7.25:1 dark (#FFDF9E on #5B4300); the quiet roles measure
-    // 7.61 / 9.67 as before.
+    // card - under the floor. The tertiary pair measures 5.57:1 light (#574000
+    // on #EABD53) and 7.25:1 dark (#FFDF9E on #5B4300); the quiet roles measure
+    // 7.34 / 9.67.
     val secondaryText = if (imminent) {
         MaterialTheme.colorScheme.onTertiaryContainer
     } else {

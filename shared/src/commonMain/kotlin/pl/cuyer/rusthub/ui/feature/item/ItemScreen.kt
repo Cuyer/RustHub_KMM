@@ -97,6 +97,7 @@ import pl.cuyer.rusthub.ui.designsystem.rememberDisplayedListContentState
 import pl.cuyer.rusthub.ui.designsystem.rememberPagerSwapGhostRows
 import pl.cuyer.rusthub.ui.designsystem.resolveListAppendState
 import pl.cuyer.rusthub.ui.designsystem.resolveListContentState
+import pl.cuyer.rusthub.ui.designsystem.statusBarProtection
 import pl.cuyer.rusthub.ui.testing.TestTags
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
 import pl.cuyer.rusthub.ui.theme.spacing
@@ -241,6 +242,7 @@ fun ItemScreen(
     }
 
     Scaffold(
+        modifier = Modifier.statusBarProtection(),
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
         floatingActionButton = {

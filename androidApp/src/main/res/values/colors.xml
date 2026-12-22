@@ -1,17 +1,16 @@
 <resources>
+    <!-- Every colour here repeats a role of the app's light scheme (values-night: the dark
+         one) for what Android draws without Compose. ThemeColorResourcesTest holds them
+         to it. -->
     <color name="splash_background">#F5EFE4</color>
-    <!-- Colors used to style the open source licenses activity -->
-    <color name="oss_primary">#416A00</color>
-    <color name="oss_on_primary">#EFFFD4</color>
-    <color name="oss_secondary">#5C5C7E</color>
-    <color name="oss_on_secondary">#FBF7FF</color>
+    <!-- Behind the open source licences screen until its first frame; what it draws itself
+         takes the app's scheme (rememberOssLicensesOpener). -->
     <color name="oss_background">#F5EFE4</color>
-    <color name="oss_on_background">#1D3916</color>
     <!-- Static palette for the app-widget picker preview. Mirrors what the
          Glance widget renders so the preview does not misrepresent it; kept in
          values/ and values-night/ so it follows the system theme the same way
          the real widget does. -->
-    <color name="widget_preview_background">#F4F3F7</color>
-    <color name="widget_preview_on_surface_variant">#45464F</color>
-    <color name="widget_preview_accent">#3B5BA5</color>
+    <color name="widget_preview_background">#F5EFE4</color>
+    <color name="widget_preview_on_surface_variant">#4E463B</color>
+    <color name="widget_preview_accent">#8F2D1A</color>
 </resources>

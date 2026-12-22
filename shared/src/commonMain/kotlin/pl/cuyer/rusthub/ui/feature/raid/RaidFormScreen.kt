@@ -553,7 +553,7 @@ private fun RaidPlayerAvatar(user: SteamUser?) {
         modifier = Modifier
             .size(PlayerAvatarSize)
             .clip(MaterialTheme.shapes.small)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
         contentAlignment = Alignment.Center,
     ) {
         if (avatar.isBlank()) {

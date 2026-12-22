@@ -91,6 +91,7 @@ import pl.cuyer.rusthub.ui.designsystem.rememberDisplayedListContentState
 import pl.cuyer.rusthub.ui.designsystem.rememberPagerSwapGhostRows
 import pl.cuyer.rusthub.ui.designsystem.resolveListAppendState
 import pl.cuyer.rusthub.ui.designsystem.resolveListContentState
+import pl.cuyer.rusthub.ui.designsystem.statusBarProtection
 import pl.cuyer.rusthub.ui.testing.TestTags
 import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.ui.util.PermissionsBindEffect
@@ -211,6 +212,7 @@ fun ConsoleServerScreen(
     }
 
     Scaffold(
+        modifier = Modifier.statusBarProtection(),
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
         floatingActionButton = {

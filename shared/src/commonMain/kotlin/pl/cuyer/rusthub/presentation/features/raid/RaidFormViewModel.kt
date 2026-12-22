@@ -85,7 +85,6 @@ import pl.cuyer.rusthub.presentation.snackbar.Duration
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarAction
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarController
 import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
-import pl.cuyer.rusthub.presentation.snackbar.SnackbarType
 import pl.cuyer.rusthub.util.AlarmScheduler
 import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.NotificationPermissionResult
@@ -475,7 +474,6 @@ class RaidFormViewModel(
                     action = alarmScheduler::requestExactAlarmPermission,
                 ),
                 duration = Duration.INDEFINITE,
-                type = SnackbarType.LongText,
             )
         )
         return false
@@ -521,7 +519,6 @@ class RaidFormViewModel(
                     action = permissionsController::openAppSettings,
                 ),
                 duration = Duration.LONG,
-                type = SnackbarType.LongText,
             )
         )
     }

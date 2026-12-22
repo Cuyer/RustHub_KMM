@@ -104,6 +104,7 @@ import pl.cuyer.rusthub.ui.designsystem.rememberImageRequest
 import pl.cuyer.rusthub.ui.designsystem.shimmer
 import pl.cuyer.rusthub.ui.theme.appTopAppBarColors
 import pl.cuyer.rusthub.ui.util.rememberIsWideWindow
+import pl.cuyer.rusthub.ui.theme.noPresenceData
 import pl.cuyer.rusthub.ui.theme.personaColors
 import pl.cuyer.rusthub.ui.theme.spacing
 import pl.cuyer.rusthub.domain.model.SteamPresenceEntry
@@ -465,7 +466,7 @@ private fun PresenceWindowSelector(
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun PresenceLegend() {
-    val unknownColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    val unknownColor = MaterialTheme.colorScheme.noPresenceData
     val entries = listOf(
         1 to stringResource(SharedRes.strings.online),
         0 to stringResource(SharedRes.strings.offline),
@@ -556,7 +557,7 @@ private fun PlayerRow(
                 modifier = Modifier
                     .size(AvatarSize)
                     .clip(MaterialTheme.shapes.small)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                 contentAlignment = Alignment.Center,
             ) {
                 when {

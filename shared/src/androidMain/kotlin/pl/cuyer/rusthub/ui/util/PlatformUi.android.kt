@@ -8,6 +8,7 @@ import android.os.Looper
 import android.provider.Settings
 import androidx.activity.compose.LocalActivity
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -20,10 +21,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.google.android.gms.oss.licenses.v2.OssLicensesMenuActivity
 import dev.icerock.moko.permissions.PermissionsController
 import dev.icerock.moko.permissions.compose.BindEffect
 import java.util.Locale
 import pl.cuyer.rusthub.domain.model.Language
+import pl.cuyer.rusthub.ui.theme.darkScheme
+import pl.cuyer.rusthub.ui.theme.isDark
+import pl.cuyer.rusthub.ui.theme.lightScheme
 
 /**
  * "Remove animations" in Accessibility settings, which is exactly
@@ -149,13 +154,21 @@ actual val usesAppleBilling: Boolean = false
 @Composable
 actual fun rememberOssLicensesOpener(): (String) -> Boolean {
     val ctx = LocalContext.current
-    return remember(ctx) {
+    val scheme = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
+    return remember(ctx, scheme, typography) {
         { title ->
             runCatching {
-                val intent = android.content.Intent(
-                    ctx,
-                    com.google.android.gms.oss.licenses.v2.OssLicensesMenuActivity::class.java,
-                ).putExtra("title", title)
+                // Left alone, Google's screen wears the wallpaper's colours. It picks light or
+                // dark, bar icons included, from the system rather than from the app's own
+                // setting, so each mode gets a scheme that stays legible under those icons.
+                OssLicensesMenuActivity.setTheme(
+                    if (scheme.isDark) lightScheme else scheme,
+                    if (scheme.isDark) scheme else darkScheme,
+                    typography,
+                )
+                val intent = android.content.Intent(ctx, OssLicensesMenuActivity::class.java)
+                    .putExtra("title", title)
                 if (intent.resolveActivity(ctx.packageManager) == null) {
                     false
                 } else {

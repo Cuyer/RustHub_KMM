@@ -7,7 +7,10 @@ import androidx.compose.ui.graphics.Color
  * against warm charcoal, weathered olive and torchlight amber. Dark theme is
  * the canonical in-game look; light theme is the same world sun-bleached —
  * sand, bone and faded canvas, since the game itself has no light mode.
- * Key text/surface pairs measured ≥4.5:1 (2026-08-30).
+ *
+ * The contrast of both schemes is held by ColorSchemeContrastTest: text and accent roles
+ * 4.5:1 on every surface tier, outlines 3:1, and each accent container one ladder step off
+ * the surfaces it sits on. Change a value here and run it.
  */
 
 val Seed = Color(0xFFCE422B) // Rust logo red
@@ -15,16 +18,16 @@ val Seed = Color(0xFFCE422B) // Rust logo red
 // ————— Light: sun-bleached wasteland —————
 val PrimaryLight = Color(0xFF8F2D1A)
 val OnPrimaryLight = Color(0xFFFFF8F4)
-val PrimaryContainerLight = Color(0xFFF5C4B5)
+val PrimaryContainerLight = Color(0xFFF0B5A3)
 val OnPrimaryContainerLight = Color(0xFF5A1505)
 val InversePrimaryLight = Color(0xFFFFB4A0)
-val SecondaryLight = Color(0xFF5A5D3F)
+val SecondaryLight = Color(0xFF4F5137)
 val OnSecondaryLight = Color(0xFFFBFAF0)
-val SecondaryContainerLight = Color(0xFFDFE0BF)
+val SecondaryContainerLight = Color(0xFFC1C592)
 val OnSecondaryContainerLight = Color(0xFF43462B)
-val TertiaryLight = Color(0xFF7A5900)
+val TertiaryLight = Color(0xFF674B00)
 val OnTertiaryLight = Color(0xFFFFF8EE)
-val TertiaryContainerLight = Color(0xFFF5D488)
+val TertiaryContainerLight = Color(0xFFEABD53)
 val OnTertiaryContainerLight = Color(0xFF574000)
 val BackgroundLight = Color(0xFFF5EFE4)
 val OnBackgroundLight = Color(0xFF241F19)
@@ -35,20 +38,25 @@ val OnSurfaceVariantLight = Color(0xFF4E463B)
 val SurfaceTintLight = Color(0xFF8F2D1A)
 val InverseSurfaceLight = Color(0xFF2A251E)
 val InverseOnSurfaceLight = Color(0xFFF1E9DC)
-val ErrorLight = Color(0xFFBA1A1A)
+val ErrorLight = Color(0xFF9E1616)
 val OnErrorLight = Color(0xFFFFFFFF)
-val ErrorContainerLight = Color(0xFFFFDAD4)
+val ErrorContainerLight = Color(0xFFFBB0AB)
 val OnErrorContainerLight = Color(0xFF40100A)
-val OutlineLight = Color(0xFF7A7060)
+val OutlineLight = Color(0xFF72695A)
 val OutlineVariantLight = Color(0xFFA99D85)
 val ScrimLight = Color(0xFF000000)
 // The light surface ladder was widened 2026-09-02 (owner: "very bad contrast
 // between components"). The tiers used to step ~1.07:1 each, so a card on the
-// sand background read as the same colour; they now step ~1.10 to 1.26:1 and
-// the highest tier sits 1.55:1 off the background. Text roles were re-measured
-// against the darker tiers: onSurface 9.18:1 and onSurfaceVariant 5.22:1 on
-// surfaceContainerHighest, 5.84:1 on High (all above the 4.5:1 floor). The
-// status greens and reds in ExtendedColors moved with it; see their notes.
+// sand background read as the same colour; they now step 1.10 to 1.12:1 and
+// the highest tier sits 1.55:1 off the background. Text on that tier, the
+// darkest: onSurface 9.18:1, onSurfaceVariant 5.22:1.
+//
+// The accents followed on 2026-12-22. Until then secondary, tertiary and error
+// text measured 3.6 to 4.4:1 on the darker tiers, and the containers had been
+// left at the tone of the cards: a selected row, a tonal button or an error card
+// differed from the card under it by 1.01 to 1.09:1. Now every accent is at least
+// 4.5:1 and outline 3:1 on every tier, and a container is 1.11:1 or more off each
+// tier up to High.
 val SurfaceBrightLight = Color(0xFFF5EFE4)
 val SurfaceContainerLight = Color(0xFFE2D8C4)
 val SurfaceContainerHighLight = Color(0xFFD8CCB4)

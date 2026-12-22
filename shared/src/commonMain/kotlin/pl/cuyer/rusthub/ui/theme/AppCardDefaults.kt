@@ -16,4 +16,6 @@ fun appElevatedCardColors(
 ) = CardDefaults.elevatedCardColors(
     containerColor = containerColor,
     contentColor = contentColor,
+    // Material's default is its own `surface`, a lit gap among cards on [containerColor].
+    disabledContainerColor = containerColor,
 )

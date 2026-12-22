@@ -108,12 +108,18 @@ object SettingsGroupDefaults {
      *
      * Only the container is overridden, so Material keeps its content
      * hierarchy — `onSurface` headline over `onSurfaceVariant` support — and a
-     * genuinely disabled row still renders dimmed.
+     * genuinely disabled row still renders dimmed, on the same island. Its
+     * supporting line alone keeps its colour: that is where the row says why it
+     * is off.
      */
     @Composable
     fun rowColors(
         containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    ): ListItemColors = ListItemDefaults.colors(containerColor = containerColor)
+    ): ListItemColors = ListItemDefaults.colors(
+        containerColor = containerColor,
+        disabledContainerColor = containerColor,
+        disabledSupportingContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 
     /**
      * The palette for a row that carries a tonal role of its own — the

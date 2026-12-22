@@ -2169,7 +2169,7 @@ changes. This section covers what it reads and how; simulation mode comes with P
 - **Culling:** nodes, labels and wires outside the view are not drawn (`isVisible`). Fit to
   view frames every element and its label inside the view less 48 dp, at the largest zoom
   allowed (`fitTransform`).
-- **Drawing** (`BoardCanvas.kt`, `BoardPalette.kt`):
+- **Drawing** (`BoardCanvas.kt`, `BoardColors.kt`, `BoardPalette.kt`):
   - One canvas draws from a cache rebuilt only when the plan, its readings or the selection
     change. The transform, the drag overlay and the flow phase are read while drawing, so
     pan, zoom and drags never recompose the screen.
@@ -2179,8 +2179,11 @@ changes. This section covers what it reads and how; simulation mode comes with P
     is read while drawing and advances about 30 times a second only while a ring moves.
   - Level of detail: the dot grid hides below 0.4×, labels below 0.5× and value pills below
     0.6×.
-  - The board keeps its dark blueprint palette in both app themes; the chrome around it
-    follows the theme.
+  - The board follows the app's theme (`BoardColors`): ground, nodes, labels and pills take
+    the scheme's roles, and marks the scheme has no role for (water, glow, switch light)
+    carry a light and a dark value. The game's own colours, wires, pipes and sockets, are
+    the same in both (`BoardPalette`); by day a dark casing outlines them on the sand
+    ground.
 - **Marks** (`BoardMarks.kt`):
   - **Sockets:** power is a yellow square, water a blue circle. An input that commands its
     part (Switch On/Off, Toggle, Toggle On/Play, Turn On/Off, Set, Reset, Increment, Decrement

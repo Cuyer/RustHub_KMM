@@ -438,7 +438,8 @@ fun ItemDetailsScreen(
                                     .riseIn(),
                             ) {
                                 PrimaryScrollableTabRow(
-                                    selectedTabIndex = pagerState.currentPage
+                                    selectedTabIndex = pagerState.currentPage,
+                                    containerColor = Color.Transparent,
                                 ) {
                                     pageTitleResIds.forEachIndexed { index, titleResId ->
                                         key(titleResId) {
@@ -449,6 +450,8 @@ fun ItemDetailsScreen(
                                                         pagerState.animateScrollToPage(index)
                                                     }
                                                 },
+                                                unselectedContentColor =
+                                                    MaterialTheme.colorScheme.onSurfaceVariant,
                                                 text = { Text(stringResource(titleResId)) }
                                             )
                                         }

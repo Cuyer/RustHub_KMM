@@ -249,18 +249,20 @@ private fun CircuitDrawing(plan: ElectricityPlan, board: ElectricityEditorState)
 
 @Composable
 private fun CircuitPartRow(shortName: String, entry: PaletteEntry?, count: Int) {
+    // A part the catalog lacks is greyed: Insert leaves it out. The line saying so is not.
+    val greyed = Modifier.alpha(if (entry == null) MissingAlpha else 1f)
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            // A part the catalog lacks is greyed: Insert leaves it out.
-            .alpha(if (entry == null) MissingAlpha else 1f),
+        modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(spacing.xmedium),
     ) {
-        if (entry != null) PaletteIcon(entry) else CircuitPartIcon(null)
+        Box(modifier = greyed) {
+            if (entry != null) PaletteIcon(entry) else CircuitPartIcon(null)
+        }
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = entry?.name ?: shortName,
+                modifier = greyed,
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -273,7 +275,11 @@ private fun CircuitPartRow(shortName: String, entry: PaletteEntry?, count: Int) 
                 )
             }
         }
-        Text(text = "×$count", style = MaterialTheme.typography.titleSmall)
+        Text(
+            text = "×$count",
+            modifier = greyed,
+            style = MaterialTheme.typography.titleSmall,
+        )
     }
 }
 

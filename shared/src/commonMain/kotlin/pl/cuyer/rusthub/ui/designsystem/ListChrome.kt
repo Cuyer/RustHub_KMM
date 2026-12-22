@@ -5,17 +5,23 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 
 /**
  * The chrome above a list - the search bar, the filter chips, on the server list the
@@ -101,3 +107,32 @@ fun LazyListScope.listChromeSpacer(height: Dp) {
 }
 
 private const val ListChromeSpacerKey = "list-chrome"
+
+/**
+ * Keeps the clock readable on a screen whose chrome scrolls away with its rows. Once the chrome
+ * is gone the rows run under the status bar, and its text sat on whatever was passing: a card's
+ * title, a picture. A band of the page's own colour covers the status bar and fades out along
+ * its lower edge, so a row dissolves into the page rather than being cut along a line.
+ *
+ * For the screen's Scaffold: the band is drawn over the rows and the chrome alike. At rest it
+ * lies on the app bar, which has the same colour, and ends where the search bar begins.
+ */
+@Composable
+fun Modifier.statusBarProtection(): Modifier {
+    val statusBars = WindowInsets.statusBars
+    val page = MaterialTheme.colorScheme.surface
+    return drawWithCache {
+        val bandHeight = statusBars.getTop(this).toFloat()
+        val band = Brush.verticalGradient(
+            colors = listOf(page, page.copy(alpha = 0f)),
+            startY = bandHeight - StatusBarFade.toPx(),
+            endY = bandHeight,
+        )
+        onDrawWithContent {
+            drawContent()
+            drawRect(brush = band, size = size.copy(height = bandHeight))
+        }
+    }
+}
+
+private val StatusBarFade = 8.dp

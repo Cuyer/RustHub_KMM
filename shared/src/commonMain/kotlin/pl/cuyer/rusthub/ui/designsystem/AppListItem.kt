@@ -44,6 +44,9 @@ object AppListItemDefaults {
         containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ): ListItemColors = ListItemDefaults.colors(
         containerColor = containerColor,
+        // Material's default here is its own `surface`, which lit a disabled row up among its
+        // neighbours and took the selected tint off a player already on the raid.
+        disabledContainerColor = containerColor,
         draggedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
     )
 

@@ -31,13 +31,13 @@ import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.CHAR
 import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.ChartLine
 import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.ChartPoint
 import pl.cuyer.rusthub.presentation.features.electricity.editor.simulation.SimulationChart
-import pl.cuyer.rusthub.ui.feature.electricity.editor.BoardPalette
+import pl.cuyer.rusthub.ui.feature.electricity.editor.boardColors
 import pl.cuyer.rusthub.ui.theme.spacing
 
 /**
  * The batteries' and water's level from 12 game hours ago to 12 hours ahead, around a "now"
  * line, 0–100 % (plan ruling 11): the past solid, the forecast dashed, in the board's power
- * yellow and water blue on the board's own dark ground, so the colours hold in both themes.
+ * and water colours on the board's own ground, so it reads as part of the board in both themes.
  * The paths are built once per chart; drawing allocates nothing.
  */
 @Composable
@@ -47,10 +47,11 @@ internal fun SimulationChartCanvas(
     modifier: Modifier = Modifier,
 ) {
     val description = stringResource(SharedRes.strings.electricity_simulation_chart)
+    val colors = boardColors()
     Box(
         modifier = modifier
             .clip(MaterialTheme.shapes.medium)
-            .background(BoardPalette.Background)
+            .background(colors.ground)
             .semantics { contentDescription = description },
     ) {
         Spacer(
@@ -78,8 +79,8 @@ internal fun SimulationChartCanvas(
                         line?.let { Line(path(it.past), path(it.forecast), color) }
 
                     val lines = listOfNotNull(
-                        line(chart.water, BoardPalette.Pipe),
-                        line(chart.battery, BoardPalette.PillText),
+                        line(chart.water, colors.waterLine),
+                        line(chart.battery, colors.pillText),
                     )
                     val width = 2.dp.toPx()
                     val solid = Stroke(width = width)
@@ -94,14 +95,14 @@ internal fun SimulationChartCanvas(
                     onDrawBehind {
                         GRID_PERCENTS.forEach { percent ->
                             drawLine(
-                                color = BoardPalette.GridDot,
+                                color = colors.gridDot,
                                 start = Offset(0f, y(percent)),
                                 end = Offset(size.width, y(percent)),
                                 strokeWidth = gridWidth,
                             )
                         }
                         drawLine(
-                            color = BoardPalette.Muted,
+                            color = colors.muted,
                             start = Offset(nowX, 0f),
                             end = Offset(nowX, size.height),
                             strokeWidth = gridWidth,
@@ -125,7 +126,7 @@ internal fun SimulationChartCanvas(
                 Text(
                     text = stringResource(SharedRes.strings.electricity_simulation_forecasting),
                     style = MaterialTheme.typography.labelSmall,
-                    color = BoardPalette.Label,
+                    color = colors.label,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(horizontal = spacing.small),
                 )
