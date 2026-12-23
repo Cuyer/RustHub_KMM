@@ -23,6 +23,9 @@ object TestTags {
     const val ONBOARDING_CONTINUE_EMAIL = "onboarding_continue_email"
     const val ONBOARDING_CONTINUE_GUEST = "onboarding_continue_guest"
 
+    /** Opens the sheet that holds the providers and [ONBOARDING_EMAIL_FIELD]. */
+    const val ONBOARDING_HAVE_ACCOUNT = "onboarding_have_account"
+
     // The first-follow "Get the wipe alert" sheet; the drivers dismiss it
     // when it appears, and a screenshot pass never wants it in a frame.
     const val WIPE_ALERT_PROMPT = "wipe_alert_prompt"

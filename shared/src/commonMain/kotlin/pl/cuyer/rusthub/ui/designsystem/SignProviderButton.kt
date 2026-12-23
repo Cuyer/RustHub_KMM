@@ -21,12 +21,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import pl.cuyer.rusthub.ui.util.painterResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import pl.cuyer.rusthub.ui.theme.RustHubTheme
 import pl.cuyer.rusthub.ui.theme.spacing
+
+private const val DISABLED_ALPHA = 0.5f
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -39,15 +42,20 @@ fun SignProviderButton(
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
     tint: Color? = null,
     border: BorderStroke? = null,
+    enabled: Boolean = true,
     isLoading: Boolean = false,
     onClick: () -> Unit
 ) {
     AppButton(
+        enabled = enabled,
         isLoading = isLoading,
         onClick = onClick,
         border = border,
+        // The colours below are the vendor's in every state, so only this tells a button
+        // that is off from one that is not.
         modifier = modifier
-            .fillMaxWidth(),
+            .fillMaxWidth()
+            .alpha(if (enabled) 1f else DISABLED_ALPHA),
         colors = ButtonDefaults.elevatedButtonColors(
             containerColor = backgroundColor,
             contentColor = contentColor,

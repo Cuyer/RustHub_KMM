@@ -37,4 +37,6 @@ data class FiltersPayload(
     val order: Order? = null,
     val orders: List<Order>? = null,
     val filter: ServerFilter = ServerFilter.ALL,
+    /** Which defaults the row was saved under; 0 (absent) is from before the top 500 opened it. */
+    val defaultsVersion: Int = 0,
 )

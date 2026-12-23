@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,6 +41,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -134,10 +136,21 @@ fun AppTextField(
         if (contentType != null) this.contentType = contentType
     }
 
+    // Compose on iOS lays an empty line out from the system font and adds the style's leading to
+    // it, so an empty field stood 3 dp taller than a filled one. One line needs no line height.
+    val textStyle = LocalTextStyle.current.let { style ->
+        if (lineLimits == TextFieldLineLimits.SingleLine) {
+            style.copy(lineHeight = TextUnit.Unspecified)
+        } else {
+            style
+        }
+    }
+
     OutlinedTextField(
         modifier = (if (requestFocus) modifier.focusRequester(focusRequester!!) else modifier)
             .then(semanticsModifier),
         state = textFieldState,
+        textStyle = textStyle,
         lineLimits = lineLimits,
         keyboardOptions = KeyboardOptions(
             capitalization = capitalization,

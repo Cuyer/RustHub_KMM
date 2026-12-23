@@ -256,6 +256,7 @@ fun ServerQuery.toPayload(): FiltersPayload = FiltersPayload(
     verified = verified,
     orders = orders.takeIf { it.isNotEmpty() },
     filter = filter,
+    defaultsVersion = FILTER_DEFAULTS_VERSION,
 )
 
 fun FiltersPayload.toServerQuery(): ServerQuery = ServerQuery(
@@ -281,23 +282,33 @@ fun FiltersPayload.toServerQuery(): ServerQuery = ServerQuery(
  * turns it back into the [ServerFilter.ALL] default — so the chip's meaning has
  * to be carried over by hand, otherwise everyone on it silently lands on the
  * All tab with the default sort after updating.
+ *
+ * A row saved before the list opened on the top 500 takes that cap over only
+ * when nothing was picked in it. Whoever set a filter keeps seeing what they set.
  */
 fun FiltersEntity.toServerQuery(): ServerQuery {
     val element = PayloadJson.parseToJsonElement(payload)
-    val query = PayloadJson.decodeFromJsonElement<FiltersPayload>(element).toServerQuery()
+    val stored = PayloadJson.decodeFromJsonElement<FiltersPayload>(element)
+    val query = stored.toServerQuery()
 
     val storedFilter = (element as? JsonObject)
         ?.get("filter")
         ?.let { (it as? JsonPrimitive)?.contentOrNull }
 
-    return if (storedFilter == LEGACY_WIPING_SOON_FILTER) {
-        query.copy(orders = listOf(Order.NEXT_WIPE), filter = ServerFilter.ALL)
-    } else {
-        query
+    return when {
+        storedFilter == LEGACY_WIPING_SOON_FILTER ->
+            query.copy(orders = listOf(Order.NEXT_WIPE), filter = ServerFilter.ALL)
+        stored.defaultsVersion < FILTER_DEFAULTS_VERSION &&
+            query.copy(filter = ServerFilter.ALL) == ServerQuery() ->
+            query.copy(ranking = ServerQuery.Default.ranking)
+        else -> query
     }
 }
 
 private const val LEGACY_WIPING_SOON_FILTER = "WIPING_SOON"
+
+/** Raise it with [ServerQuery.Default], so rows saved under the old defaults can be told apart. */
+private const val FILTER_DEFAULTS_VERSION = 1
 
 fun FiltersOptionsEntity?.toDomain(): FiltersOptions {
     return this?.let { Json.decodeFromString<FiltersOptions>(it.options) }

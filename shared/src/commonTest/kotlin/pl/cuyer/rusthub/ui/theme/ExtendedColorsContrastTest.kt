@@ -92,6 +92,20 @@ class ExtendedColorsContrastTest {
     }
 
     @Test
+    fun `a lost gene's letter reads on its card`() {
+        assertContrast(
+            listOf(
+                Triple("light good", GeneBeneficialLineLight, lightScheme),
+                Triple("light bad", GeneHarmfulLineLight, lightScheme),
+                Triple("dark good", GeneBeneficialLineDark, darkScheme),
+                Triple("dark bad", GeneHarmfulLineDark, darkScheme),
+            ).map { (name, line, scheme) ->
+                ContrastCase(name, line, scheme.surfaceContainerHigh, TEXT_FLOOR)
+            },
+        )
+    }
+
+    @Test
     fun `a gene's letter reads on its chip`() {
         assertContrast(
             listOf(

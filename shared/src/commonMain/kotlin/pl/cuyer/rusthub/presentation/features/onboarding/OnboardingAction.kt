@@ -7,10 +7,19 @@ import pl.cuyer.rusthub.domain.model.AuthProvider
 sealed interface OnboardingAction {
     @Immutable
     data object OnContinueAsGuest : OnboardingAction
+    /** Stops whichever sign-in is running. */
+    @Immutable
+    data object OnCancelSignIn : OnboardingAction
+    @Immutable
+    data object OnOpenSignInSheet : OnboardingAction
+    @Immutable
+    data object OnCloseSignInSheet : OnboardingAction
     @Immutable
     data class OnEmailChange(val email: String) : OnboardingAction
     @Immutable
     data object OnContinueWithEmail : OnboardingAction
+    @Immutable
+    data object OnUseAnotherEmail : OnboardingAction
     @Immutable
     data class OnSocialLogin(val provider: AuthProvider) : OnboardingAction
     @Immutable

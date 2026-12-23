@@ -16,30 +16,34 @@ import kotlinx.coroutines.CancellationException
 import pl.cuyer.rusthub.domain.model.VkAuthCode
 
 actual class VkAuthClient {
-    actual suspend fun getAuthCode(): VkAuthCode? {
+    actual suspend fun signIn(): VkSignInResult {
         val codeVerifier = generateCodeVerifier()
         val codeChallenge = generateCodeChallenge(codeVerifier)
-        val authResult = CompletableDeferred<VkAuthCode?>()
+        val authResult = CompletableDeferred<VkSignInResult>()
         val callback = object : VKIDAuthCallback {
             override fun onAuth(accessToken: AccessToken) {
-                authResult.complete(null)
+                authResult.complete(VkSignInResult.Failed)
             }
 
             override fun onAuthCode(data: AuthCodeData, isCompletion: Boolean) {
                 authResult.complete(
-                    VkAuthCode(
-                        code = data.code,
-                        deviceId = data.deviceId,
-                        codeVerifier = codeVerifier,
+                    VkSignInResult.Success(
+                        VkAuthCode(
+                            code = data.code,
+                            deviceId = data.deviceId,
+                            codeVerifier = codeVerifier,
+                        )
                     )
                 )
             }
 
             override fun onFail(fail: VKIDAuthFail) {
-                if (fail !is VKIDAuthFail.Canceled) {
+                if (fail is VKIDAuthFail.Canceled) {
+                    authResult.complete(VkSignInResult.Cancelled)
+                } else {
                     CrashReporter.recordException(IllegalStateException(fail.description))
+                    authResult.complete(VkSignInResult.Failed)
                 }
-                authResult.complete(null)
             }
         }
 
@@ -57,7 +61,7 @@ actual class VkAuthClient {
             throw e
         } catch (e: Exception) {
             CrashReporter.recordException(e)
-            null
+            VkSignInResult.Failed
         }
     }
 

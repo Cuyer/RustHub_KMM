@@ -245,11 +245,10 @@ class Device:
     def setup_fresh(self, out: Path | None = None, skip_rewarded: bool = False) -> None:
         """Fresh-install preamble: onboarding -> guest, the UMP consent form,
         and the rewarded remove-ads flow so no test banner sits in a frame."""
-        # onboarding: continue as guest (cold start renders late; poll)
+        # onboarding: enter as a guest (cold start renders late; poll)
         n = None
         for _ in range(15):
-            n = (self.find("Start browsing") or self.find("Continue as Guest")
-                 or self.find("Skip"))
+            n = self.find_tag("onboarding_continue_guest")
             if n:
                 break
             time.sleep(2)
@@ -623,7 +622,7 @@ class Device:
             # times, then gave up with "no bottom bar found").
             if at_shell and (self.two_pane() or not self.detail_open()):
                 return
-            g = self.find("Start browsing") or self.find("Continue as Guest")
+            g = self.find_tag("onboarding_continue_guest")
             if g:
                 self.tap(g["x"], g["y"]); time.sleep(3); continue
             self.back()

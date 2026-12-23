@@ -46,11 +46,14 @@ import pl.cuyer.rusthub.presentation.snackbar.SnackbarEvent
 import pl.cuyer.rusthub.util.GoogleAuthClient
 import pl.cuyer.rusthub.util.GoogleSignInResult
 import pl.cuyer.rusthub.domain.model.analytics.AnalyticsEvent
+import pl.cuyer.rusthub.domain.model.VkAuthCode
 import pl.cuyer.rusthub.util.AppAnalytics
 import pl.cuyer.rusthub.util.StringProvider
 import pl.cuyer.rusthub.util.AppleAuthClient
 import pl.cuyer.rusthub.util.AppleCredential
+import pl.cuyer.rusthub.util.AppleSignInResult
 import pl.cuyer.rusthub.util.VkAuthClient
+import pl.cuyer.rusthub.util.VkSignInResult
 import pl.cuyer.rusthub.util.catchAndLog
 import pl.cuyer.rusthub.util.socialAuthProviders
 import pl.cuyer.rusthub.util.isSocialAuthProviderEnabled
@@ -242,11 +245,11 @@ class UpgradeViewModel(
 
         updateLoadingAuthProvider(AuthProvider.APPLE)
         try {
-            val credential = appleAuthClient.signIn()
-            if (credential != null) {
-                upgradeWithAppleCredential(credential)
-            } else {
-                showErrorSnackbar(
+            when (val result = appleAuthClient.signIn()) {
+                is AppleSignInResult.Success -> upgradeWithAppleCredential(result.credential)
+                // The user dismissed the sheet; that is not a failure.
+                AppleSignInResult.Cancelled -> Unit
+                AppleSignInResult.Failed -> showErrorSnackbar(
                     stringProvider.get(SharedRes.strings.apple_sign_in_failed)
                 )
             }
@@ -281,28 +284,34 @@ class UpgradeViewModel(
 
         updateLoadingAuthProvider(AuthProvider.VK)
         try {
-            val authCode = vkAuthClient.getAuthCode()
-            if (authCode != null) {
-                upgradeWithVkUseCase(authCode)
-                    .catchAndLog { e ->
-                        showErrorSnackbar(e.toUserMessage(stringProvider))
-                    }
-                    .collectLatest { result ->
-                        when (result) {
-                            is Result.Success -> handleUpgradeSuccess(UPGRADE_METHOD_VK)
-                            is Result.Error -> onUpgradeError(
-                                result.exception,
-                                SocialCredential.Vk(authCode),
-                                fallbackMessage = stringProvider.get(SharedRes.strings.error_vk_sign_in),
-                            )
-                        }
-                    }
-            } else {
-                showErrorSnackbar(stringProvider.get(SharedRes.strings.vk_sign_in_failed))
+            when (val result = vkAuthClient.signIn()) {
+                is VkSignInResult.Success -> upgradeWithVkCode(result.authCode)
+                // The user backed out; that is not a failure.
+                VkSignInResult.Cancelled -> Unit
+                VkSignInResult.Failed -> showErrorSnackbar(
+                    stringProvider.get(SharedRes.strings.vk_sign_in_failed)
+                )
             }
         } finally {
             updateLoadingAuthProvider(null)
         }
+    }
+
+    private suspend fun upgradeWithVkCode(authCode: VkAuthCode) {
+        upgradeWithVkUseCase(authCode)
+            .catchAndLog { e ->
+                showErrorSnackbar(e.toUserMessage(stringProvider))
+            }
+            .collectLatest { result ->
+                when (result) {
+                    is Result.Success -> handleUpgradeSuccess(UPGRADE_METHOD_VK)
+                    is Result.Error -> onUpgradeError(
+                        result.exception,
+                        SocialCredential.Vk(authCode),
+                        fallbackMessage = stringProvider.get(SharedRes.strings.error_vk_sign_in),
+                    )
+                }
+            }
     }
 
     private suspend fun upgradeWithGoogleToken(token: String) {
@@ -414,12 +423,17 @@ class UpgradeViewModel(
                 // sign-in needs a fresh one. Google and Apple tokens can be
                 // presented again.
                 val usable = when (credential) {
-                    is SocialCredential.Vk -> vkAuthClient.getAuthCode()?.let { SocialCredential.Vk(it) }
+                    is SocialCredential.Vk -> when (val fresh = vkAuthClient.signIn()) {
+                        is VkSignInResult.Success -> SocialCredential.Vk(fresh.authCode)
+                        VkSignInResult.Cancelled -> return@launch
+                        VkSignInResult.Failed -> {
+                            showErrorSnackbar(
+                                stringProvider.get(SharedRes.strings.vk_sign_in_failed)
+                            )
+                            return@launch
+                        }
+                    }
                     else -> credential
-                }
-                if (usable == null) {
-                    showErrorSnackbar(stringProvider.get(SharedRes.strings.vk_sign_in_failed))
-                    return@launch
                 }
                 signInToExistingAccountUseCase(usable)
                     .catchAndLog { e ->

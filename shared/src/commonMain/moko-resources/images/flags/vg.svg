@@ -22,17 +22,17 @@
       <path fill="url(#vg-a)" d="M809.6 181.8c.6-3.2 1.9-3.8 3.2-8 .2-4-3.2-3.5-2.2-6q2.6-4.4-2.5-7.7c.7 3.7-4.4 7.2-4.4 10.2s2.6 2.4 2.3 7c.2 2.6-.7 2-1 4.5z"/>
       <path d="M831.5 161.7a2.6 2.6 0 1 1-5.2 0 2.6 2.6 0 0 1 5.2 0z"/>
     </g>
-    <use xlink:href="#vg-b" width="100%" height="100%" x="-.8" y="41.3"/>
-    <use xlink:href="#vg-b" width="100%" height="100%" x="-1.1" y="82"/>
-    <use xlink:href="#vg-b" width="100%" height="100%" x="25.6" y="126.1"/>
-    <use xlink:href="#vg-b" width="100%" height="100%" x="-4.6" y="162.2"/>
-    <use xlink:href="#vg-b" width="100%" height="100%" x="-3.8" y="204.8"/>
-    <use xlink:href="#vg-b" width="100%" height="100%" x="146.3" y=".7"/>
-    <use xlink:href="#vg-b" width="100%" height="100%" x="144.9" y="41.2"/>
-    <use xlink:href="#vg-b" width="100%" height="100%" x="143.1" y="82.7"/>
-    <use xlink:href="#vg-b" width="100%" height="100%" x="145.2" y="123.4"/>
-    <use xlink:href="#vg-b" width="100%" height="100%" x="144.7" y="164.2"/>
-    <use xlink:href="#vg-b" width="100%" height="100%" x="144.9" y="205.2"/>
+    <use xlink:href="#vg-b" transform="translate(-.8 41.3)"/>
+    <use xlink:href="#vg-b" transform="translate(-1.1 82)"/>
+    <use xlink:href="#vg-b" transform="translate(25.6 126.1)"/>
+    <use xlink:href="#vg-b" transform="translate(-4.6 162.2)"/>
+    <use xlink:href="#vg-b" transform="translate(-3.8 204.8)"/>
+    <use xlink:href="#vg-b" transform="translate(146.3 .7)"/>
+    <use xlink:href="#vg-b" transform="translate(144.9 41.2)"/>
+    <use xlink:href="#vg-b" transform="translate(143.1 82.7)"/>
+    <use xlink:href="#vg-b" transform="translate(145.2 123.4)"/>
+    <use xlink:href="#vg-b" transform="translate(144.7 164.2)"/>
+    <use xlink:href="#vg-b" transform="translate(144.9 205.2)"/>
     <g fill="#ffc6b5" stroke="#000" stroke-width=".9">
       <path fill="#ffc72c" d="M915.8 406.3s5.7 13.2 12.2 5c6.5-8 4.2-11.5 4.2-11.5l-14.6-7.9-4.3 9z"/>
       <path d="M928.4 404.6s1 .1 1.7-1.3c.8-1.4-1.7-2-2.9-3.6l-1.2 2.5zm-33-3.6-12.8 7s-6.4 1.3-6.8 0c-.5-1.2.1-2.3 3.5-2.5 3.3-.1 12.3-8.4 12.3-8.4l3.8 4zm.2-227.9.4 4.6c.2 1.6-2.5 5-2.6 4.8s-1.5.2-1.3 1.1 2 1.3 2 1.3-.7 3.3 0 3.5c.8.1-2 4.2 0 5.3 2.1 1.1 5.6 2.6 7.2 2.3s0 6.1 0 6.1l-4.5 9.5 24.4-2.5-5-8s-2.4-1.7-1.8-6.3c.7-4.5-.3-25.3-.3-25.3l-17.4-2.4zm-4.5 36.2s-7.9 3.6-7.6 13.4c-2 9.5-3.1 19-3.1 19s-9.4 10.6-12.2 14.5c-2.9 3.8-7.2 11.5-8.7 13.6-1.6 2-7.8 8.8-7.7 11.4.2 2.5-1.4 13.8 4.8 15 1.6.7 6.7-13 6.7-13s.3-5.8-1.5-7c-1.7-1 3.8-4.8 3.8-4.8l13-9.7c2.4-2 8.9-9.2 8.9-9.2z"/>

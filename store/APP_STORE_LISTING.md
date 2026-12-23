@@ -209,13 +209,14 @@ Privacy Policy: https://rusthub.me/privacy
 - **Everything else is word-for-word Play** — one voice; a reviewer diffing
   the stores should see platform truth as the only difference.
 
-## What's New — 233 / 4,000 characters
+## What's New — 357 / 4,000 characters
 
 ```text
-• The electricity board now follows the light theme.
-• Better contrast across the app: tabs, cards, raids and monument maps.
-• Long messages put their button on a second line.
-• Fixed: the monument map legend opens full screen again.
+• The server list now opens on the top 500 servers, latest wipe first. You can change that in the filters.
+• The number on the filter button counts the top 500 too.
+• New welcome screen with a short tour of the app. You can start without an account.
+• Errors say what went wrong, and signing in can be cancelled.
+• Fixed: many server flags were drawn wrong.
 ```
 
 ---

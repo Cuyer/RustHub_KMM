@@ -3,6 +3,8 @@ package pl.cuyer.rusthub.presentation.model
 import androidx.compose.runtime.Immutable
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
+import pl.cuyer.rusthub.domain.model.Order
 import pl.cuyer.rusthub.presentation.features.server.ServerAction
 
 @Immutable
@@ -52,19 +54,37 @@ data class FilterRangeOption(
 /**
  * The multi-select sort chips. [options] mirrors `Order.selectable`, so a value
  * in [selected] is an index into that list; the sequence the user picked the
- * chips in is kept, because it is the sort priority sent to the API. An empty
- * selection is the backend's default sort (last wipe).
+ * chips in is kept, because it is the sort priority sent to the API. While none
+ * is picked, [selected] is the backend's default sort (last wipe) on its own.
  */
 @Immutable
 data class FilterSortOption(
     val label: String = "",
     val options: ImmutableList<String> = persistentListOf(),
-    val selected: ImmutableList<Int> = persistentListOf(),
+    val selected: ImmutableList<Int> = persistentListOf(DEFAULT_SORT),
+)
+
+/** The chip of the sort the backend uses when none is sent. */
+internal val DEFAULT_SORT: Int = Order.selectable.indexOf(Order.WIPE)
+
+/** This selection with the default sort put in when it is empty and left out when it is not. */
+internal fun List<Int>.orDefaultSort(): ImmutableList<Int> =
+    filterNot { it == DEFAULT_SORT }.ifEmpty { listOf(DEFAULT_SORT) }.toImmutableList()
+
+/** The selection after a tap on the chip at [index]. */
+internal fun FilterSortOption.toggled(index: Int): FilterSortOption = copy(
+    selected = when (index) {
+        DEFAULT_SORT -> emptyList()
+        in selected -> selected - index
+        // Appending keeps the pick order — it is the sort priority.
+        else -> selected + index
+    }.orDefaultSort()
 )
 
 /**
  * One chip in the sheet's "Active filters" row: the label to render and the
- * action that clears the underlying filter. Built in the presentation layer
+ * action that clears the underlying filter, null for the default sort, which
+ * nothing can take away. Built in the presentation layer
  * (see [FilterUi.withDerivedUi]) so hosts only render and dispatch. [key] is
  * unique per filter dimension, so hosts can use it directly as a lazy-list
  * key even when two selections share a display label.
@@ -73,7 +93,7 @@ data class FilterSortOption(
 data class ActiveFilterUi(
     val key: String,
     val label: String,
-    val removeAction: ServerAction,
+    val removeAction: ServerAction?,
 )
 
 /**

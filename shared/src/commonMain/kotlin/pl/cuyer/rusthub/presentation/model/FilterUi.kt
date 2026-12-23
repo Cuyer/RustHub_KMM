@@ -51,6 +51,13 @@ internal const val CHECKBOX_OFFICIAL = 0
 internal const val CHECKBOX_MODDED = 1
 internal const val CHECKBOX_VERIFIED = 2
 
+/** Where [FilterUi.ranges] holds the ranking cap. */
+internal const val RANGE_RANKING = 2
+
+/** The ranking cap narrows browsing every server only; the lists a player follows ignore it. */
+internal val FilterUi.isRankingCapped: Boolean
+    get() = filter == ServerFilter.ALL
+
 /**
  * These checkboxes with [index] set to [isChecked] and the server-type rule
  * applied, or null when that changes nothing (already set, or no such box).
@@ -96,7 +103,8 @@ private fun FilterUi.buildActiveChips(): ImmutableList<ActiveFilterUi> = buildLi
     }
     sort.selected.forEach { optionIndex ->
         val label = sort.options.getOrNull(optionIndex) ?: return@forEach
-        add(ActiveFilterUi("sort-$optionIndex", label, ServerAction.OnSortToggle(optionIndex)))
+        val remove = ServerAction.OnSortToggle(optionIndex).takeIf { optionIndex != DEFAULT_SORT }
+        add(ActiveFilterUi("sort-$optionIndex", label, remove))
     }
     checkboxes.forEachIndexed { index, checkbox ->
         if (checkbox.isChecked) {
@@ -109,26 +117,23 @@ private fun FilterUi.buildActiveChips(): ImmutableList<ActiveFilterUi> = buildLi
             )
         }
     }
-    ranges.forEachIndexed { index, range ->
-        val value = range.value
-        if (value != null && value != 0) {
-            // The chip the player tapped, by its own name — "Solo" rather than
-            // "Group limit: 1", and "Top 500" rather than "Max ranking: 500".
-            // A value with no bucket can still arrive from a filter saved
-            // before the ladders existed, so the raw reading stays as the
-            // fallback rather than the chip vanishing.
-            val label = range.buckets.firstOrNull { it.value == value }?.label
-                ?: "${range.label}: $value"
-            add(
-                ActiveFilterUi(
-                    "range-$index",
-                    label,
-                    ServerAction.OnRangeChange(index, null),
-                )
-            )
-        }
+    rangesInForce().forEach { (index, range) ->
+        // The chip the player tapped, by its own name — "Solo" rather than
+        // "Group limit: 1", and "Top 500" rather than "Max ranking: 500".
+        // A value with no bucket can still arrive from a filter saved
+        // before the ladders existed, so the raw reading stays as the
+        // fallback rather than the chip vanishing.
+        val label = range.buckets.firstOrNull { it.value == range.value }?.label
+            ?: "${range.label}: ${range.value}"
+        add(ActiveFilterUi("range-$index", label, ServerAction.OnRangeChange(index, null)))
     }
 }.toImmutableList()
+
+/** The ranges that narrow the list: set, and not the ranking cap on a list it does not reach. */
+private fun FilterUi.rangesInForce(): List<IndexedValue<FilterRangeOption>> =
+    ranges.withIndex().filter { (index, range) ->
+        (range.value ?: 0) != 0 && (index != RANGE_RANKING || isRankingCapped)
+    }
 
 /**
  * Whether the state the "Wiping soon" chip stands for is in effect: every
@@ -162,7 +167,23 @@ internal fun normalizeServerTypeFilters(
     )
 }
 
-fun FilterUi.toDomain(stringProvider: StringProvider): ServerQuery {
+/**
+ * The query these picks stand for. Until the filter options arrive, or for as long as the phone is
+ * offline, only the tab and the sort can be picked; the rest then stays as it was [saved].
+ */
+fun FilterUi.toDomain(
+    stringProvider: StringProvider,
+    saved: ServerQuery? = null,
+): ServerQuery {
+    // Sort options mirror Order.selectable, so an index maps straight back. The default sort is
+    // sent as no sort at all, which is how the backend knows it.
+    val orders = sort.selected
+        .filterNot { it == DEFAULT_SORT }
+        .mapNotNull { Order.selectable.getOrNull(it) }
+    if (lists.isEmpty()) {
+        return (saved ?: ServerQuery.Default).copy(orders = orders, filter = filter)
+    }
+
     val selectedMap = lists.getOrNull(0)?.let { it.options.getOrNull(it.selectedIndex ?: -1) }
     val selectedFlag = lists.getOrNull(1)?.let { it.options.getOrNull(it.selectedIndex ?: -1) }
     val selectedRegion = lists.getOrNull(2)?.let { it.options.getOrNull(it.selectedIndex ?: -1) }
@@ -178,7 +199,7 @@ fun FilterUi.toDomain(stringProvider: StringProvider): ServerQuery {
     val playerCount = if (playerCountRaw == 0L) null else playerCountRaw
     val groupLimitRaw = ranges.getOrNull(1)?.value?.toLong()
     val groupLimit = if (groupLimitRaw == 0L) null else groupLimitRaw
-    val rankingRaw = ranges.getOrNull(2)?.value?.toLong()
+    val rankingRaw = ranges.getOrNull(RANGE_RANKING)?.value?.toLong()
     val ranking = if (rankingRaw == 0L) null else rankingRaw
 
     return ServerQuery(
@@ -187,8 +208,7 @@ fun FilterUi.toDomain(stringProvider: StringProvider): ServerQuery {
         region = selectedRegion?.let { Region.fromDisplayName(it, stringProvider) },
         difficulty = selectedDifficulty?.let { Difficulty.fromDisplayName(it) },
         wipeSchedule = selectedWipeSchedule?.let { WipeSchedule.fromDisplayName(it, stringProvider) },
-        // Sort options mirror Order.selectable, so an index maps straight back.
-        orders = sort.selected.mapNotNull { Order.selectable.getOrNull(it) },
+        orders = orders,
         official = serverTypeFilters.official,
         modded = serverTypeFilters.modded,
         verified = checkboxes.verifiedSelection(),
@@ -199,9 +219,10 @@ fun FilterUi.toDomain(stringProvider: StringProvider): ServerQuery {
     )
 }
 
+/** How many filters narrow the list, its opening top 500 included. Last wipe is only an order. */
 fun FilterUi.activeFiltersCount(): Int {
     val dropdownCount = lists.count { it.selectedIndex != null  && it.selectedIndex != -1}
     val checkboxCount = checkboxes.count { it.isChecked }
-    val rangeCount = ranges.count { it.value != 0 && it.value != null }
-    return dropdownCount + checkboxCount + rangeCount + sort.selected.size
+    val sortCount = sort.selected.count { it != DEFAULT_SORT }
+    return dropdownCount + checkboxCount + rangesInForce().size + sortCount
 }

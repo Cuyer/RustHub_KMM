@@ -96,10 +96,11 @@ No hace falta registrarse para consultar. Una cuenta gratuita sincroniza favorit
 ## What's New (limit 500)
 
 ```text
-• El tablero eléctrico ya sigue el tema claro.
-• Más contraste en toda la app: pestañas, tarjetas, raids y mapas de monumentos.
-• En los mensajes largos, el botón pasa a una segunda línea.
-• Corregido: la leyenda del mapa de monumentos vuelve a abrirse a pantalla completa.
+• La lista de servidores se abre ahora con el top 500, con el wipe más reciente primero. Puedes cambiarlo en los filtros.
+• El número del botón de filtros también cuenta el top 500.
+• Nueva pantalla de bienvenida con un breve recorrido por la app. Puedes entrar sin cuenta.
+• Los errores explican qué ha fallado y el inicio de sesión se puede cancelar.
+• Corregido: algunas banderas de servidores se veían mal.
 ```
 
 ## Apple name (limit 30)

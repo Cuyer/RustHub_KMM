@@ -52,7 +52,7 @@ class FiltersDataSourceImpl(
             }
             if (exists == null) {
                 safeExecuteAsync {
-                    val payload = PayloadJson.encodeToString(ServerQuery().toPayload())
+                    val payload = PayloadJson.encodeToString(ServerQuery.Default.toPayload())
                     filtersDao.upsert(FiltersEntity(id = DEFAULT_KEY, payload = payload))
                 }
             }

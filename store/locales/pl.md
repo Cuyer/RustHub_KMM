@@ -96,10 +96,11 @@ Do przeglądania nie trzeba się rejestrować. Darmowe konto synchronizuje ulubi
 ## What's New (limit 500)
 
 ```text
-• Plansza elektryki działa teraz także w jasnym motywie.
-• Lepszy kontrast w całej aplikacji: zakładki, karty, raidy i mapy monumentów.
-• W długich komunikatach przycisk przechodzi do drugiej linii.
-• Naprawione: legenda mapy monumentu znów otwiera się na pełnym ekranie.
+• Lista serwerów otwiera się teraz na top 500, zaczynając od ostatniego wipe’a. Zmienisz to w filtrach.
+• Licznik na przycisku filtrów uwzględnia też top 500.
+• Nowy ekran powitalny z krótkim przeglądem aplikacji. Wejdziesz bez konta.
+• Błędy mówią, co poszło nie tak, a logowanie można anulować.
+• Naprawione: kilka flag serwerów rysowało się źle.
 ```
 
 ## Apple name (limit 30)
