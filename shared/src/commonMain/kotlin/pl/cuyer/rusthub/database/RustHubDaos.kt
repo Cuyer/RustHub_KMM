@@ -22,9 +22,9 @@ import database.FiltersEntity
 import database.FiltersOptionsEntity
 import database.ItemEntity
 import database.ItemDetailsEntity
+import database.ItemSearchHitEntity
 import database.ItemSearchQueryEntity
 import database.ItemRemoteKeyEntity
-import database.ItemSyncEntity
 import database.MonumentEntity
 import database.MonumentSearchQueryEntity
 import database.MonumentSyncEntity
@@ -112,6 +112,16 @@ interface ServerQueryCacheDao {
         """,
     )
     suspend fun getServerIdsForGeneration(cacheKey: String, generation: Long): List<Long>
+
+    @Query(
+        """
+        SELECT COALESCE(MAX(position) + 1, 0)
+        FROM serverResultEntity
+        WHERE cache_key = :cacheKey
+          AND generation = :generation
+        """,
+    )
+    suspend fun nextPosition(cacheKey: String, generation: Long): Long
 
     @Query(
         """
@@ -329,22 +339,19 @@ interface AuthDao {
 @Dao
 interface ItemDao {
     @Upsert
-    suspend fun upsert(entity: ItemEntity)
+    suspend fun upsert(entities: List<ItemEntity>)
 
-    @Query("DELETE FROM itemEntity")
-    suspend fun clearItems()
+    @Insert
+    suspend fun insert(entities: List<ItemEntity>)
 
-    @Query("SELECT COUNT(*) FROM itemEntity WHERE language = :language")
-    suspend fun countItems(language: LanguageEntity): Long
+    @Query("DELETE FROM itemEntity WHERE language = :language")
+    suspend fun clearItems(language: LanguageEntity)
 
     @Upsert
-    suspend fun upsertSync(entity: ItemSyncEntity)
+    suspend fun upsertSearchHits(entities: List<ItemSearchHitEntity>)
 
-    @Query("SELECT * FROM itemSyncEntity WHERE language = :language")
-    suspend fun getSync(language: LanguageEntity): ItemSyncEntity?
-
-    @Query("DELETE FROM itemSyncEntity")
-    suspend fun clearSync()
+    @Query("DELETE FROM itemSearchHitEntity WHERE query_key = :queryKey")
+    suspend fun clearSearchHits(queryKey: String)
 
     @Upsert
     suspend fun upsertRemoteKey(entity: ItemRemoteKeyEntity)
@@ -352,37 +359,53 @@ interface ItemDao {
     @Query("SELECT * FROM itemRemoteKeyEntity WHERE query_key = :queryKey")
     suspend fun getRemoteKey(queryKey: String): ItemRemoteKeyEntity?
 
-    @Query("DELETE FROM itemRemoteKeyEntity")
-    suspend fun clearRemoteKeys()
+    /** [before] is an ISO instant, which sorts as text. */
+    @Query("DELETE FROM itemRemoteKeyEntity WHERE updated_at < :before")
+    suspend fun deleteRemoteKeysOlderThan(before: String)
 
+    @Query(
+        """
+        DELETE FROM itemSearchHitEntity
+        WHERE query_key NOT IN (SELECT query_key FROM itemRemoteKeyEntity)
+        """,
+    )
+    suspend fun deleteOrphanedSearchHits()
+
+    /**
+     * Items holding every word of [tokensJson] (a JSON array of `ItemQuery.tokens`), plus those
+     * the server returned for the same search. An empty array matches everything.
+     *
+     * Short-name hits come first in a search: someone typing "ak" or "sar" wants the weapon, not
+     * every display name that happens to contain those letters. Otherwise the order is the
+     * server's, by name, so a page appended from the network lands at the end of the list.
+     *
+     * A scan with a sort, on purpose: about 1,500 rows per language, once per submitted search.
+     */
     @Query(
         """
         SELECT *
         FROM itemEntity
-        WHERE (:category IS NULL OR categories LIKE '%' || :category || '%')
+        WHERE language = :language
+          AND (:category IS NULL OR categories LIKE '%' || :category || '%')
           AND (
-            name LIKE '%' || :name || '%' COLLATE NOCASE
-            OR short_name LIKE '%' || :name || '%' COLLATE NOCASE
+            NOT EXISTS (
+              SELECT 1 FROM json_each(:tokensJson) AS token
+              WHERE instr(search_text, token.value) = 0
+            )
+            OR id IN (SELECT item_id FROM itemSearchHitEntity WHERE query_key = :queryKey)
           )
-          AND language = :language
         ORDER BY
-          -- Short-name hits first: someone typing "ak" or "sar" wants the
-          -- weapon, not every display name that happens to contain those
-          -- letters. itemEntity_language_short_name_index already exists for
-          -- this column and had no query using it.
-          --
-          -- Tradeoff, measured with EXPLAIN QUERY PLAN: sorting on an
-          -- expression costs the index-ordered scan `ORDER BY name` used to
-          -- get, adding USE TEMP B-TREE FOR ORDER BY. Accepted because search
-          -- runs on submit rather than per keystroke, so it is one sort per
-          -- search over a catalog of a few thousand rows. Revisit with an
-          -- expression index if the catalog grows a lot.
-          CASE WHEN short_name LIKE '%' || :name || '%' COLLATE NOCASE THEN 0 ELSE 1 END,
-          name
+          CASE WHEN EXISTS (
+            SELECT 1 FROM json_each(:tokensJson) AS token
+            WHERE instr(lower(COALESCE(short_name, '')), token.value) = 0
+          ) THEN 1 ELSE 0 END,
+          name,
+          id
         """,
     )
     fun findPagedFiltered(
-        name: String,
+        tokensJson: String,
+        queryKey: String,
         category: String?,
         language: LanguageEntity,
     ): PagingSource<Int, ItemEntity>

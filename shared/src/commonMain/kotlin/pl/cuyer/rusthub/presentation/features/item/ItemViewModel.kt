@@ -12,8 +12,10 @@ import kotlinx.coroutines.channels.Channel.Factory.UNLIMITED
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.launchIn
@@ -31,6 +33,7 @@ import pl.cuyer.rusthub.error_saving_search
 import pl.cuyer.rusthub.error_unknown
 import pl.cuyer.rusthub.item_query_cannot_be_empty
 import pl.cuyer.rusthub.common.BaseViewModel
+import pl.cuyer.rusthub.data.sync.item.ItemCatalogRefreshCoordinator
 import pl.cuyer.rusthub.domain.model.ItemCategory
 import pl.cuyer.rusthub.domain.model.ItemSummary
 import pl.cuyer.rusthub.domain.model.Language
@@ -68,6 +71,7 @@ class ItemViewModel(
     private val getSearchQueriesUseCase: GetItemSearchQueriesUseCase,
     private val deleteSearchQueriesUseCase: DeleteItemSearchQueriesUseCase,
     private val connectivityObserver: ConnectivityObserver,
+    private val catalogRefreshCoordinator: ItemCatalogRefreshCoordinator,
 ) : BaseViewModel() {
 
     private val _uiEvent = Channel<UiEvent>(UNLIMITED)
@@ -99,6 +103,7 @@ class ItemViewModel(
     init {
         observeSearchQueries()
         observeConnectivity()
+        observeCatalogRefresh()
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -146,7 +151,10 @@ class ItemViewModel(
                 it.toUserMessage(stringProvider)
                     ?: stringProvider.get(SharedRes.strings.error_unknown)
             )
+            return
         }
+        // The refresh restarted the list's pagination at page 2; the catalog completes it again.
+        coroutineScope.launch { catalogRefreshCoordinator.refreshIfStale(_state.value.language) }
     }
 
     private fun changeLanguage(language: Language) {
@@ -257,6 +265,17 @@ class ItemViewModel(
                 }
             }
             .launchIn(coroutineScope)
+    }
+
+    /** Keeps the whole catalog cached for offline use: on arrival, online again, new language. */
+    private fun observeCatalogRefresh() {
+        coroutineScope.launch {
+            combine(languageFlow, connectivityObserver.isConnected) { language, connected ->
+                language.takeIf { connected }
+            }
+                .filterNotNull()
+                .collectLatest { catalogRefreshCoordinator.refreshIfStale(it) }
+        }
     }
 
     private fun scrollToTop() {

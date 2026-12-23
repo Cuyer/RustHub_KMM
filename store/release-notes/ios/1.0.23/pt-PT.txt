@@ -1,0 +1,3 @@
+• A busca de itens encontra todos os resultados, mesmo com várias palavras e letras não latinas.
+• Os itens funcionam offline: todo o catálogo fica salvo no telefone.
+• Corrigido: um servidor seguido podia substituir outro favorito na lista salva.

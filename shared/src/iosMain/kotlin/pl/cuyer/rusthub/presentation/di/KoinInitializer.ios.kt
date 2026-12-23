@@ -278,6 +278,7 @@ actual fun platformModule(passphrase: String): Module = module {
             getSearchQueriesUseCase = get(),
             deleteSearchQueriesUseCase = get(),
             connectivityObserver = get(),
+            catalogRefreshCoordinator = get(),
             analytics = get(),
         )
     }

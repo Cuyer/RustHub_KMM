@@ -97,11 +97,9 @@ Zum Stöbern brauchst du keine Registrierung. Ein kostenloses Konto synchronisie
 ## What's New (limit 500)
 
 ```text
-• Die Serverliste startet jetzt mit den Top 500, der letzte Wipe steht oben. Ändern kannst du das in den Filtern.
-• Die Zahl am Filter-Button zählt auch die Top 500 mit.
-• Neuer Startbildschirm mit einem kurzen Rundgang durch die App. Du kannst ohne Konto loslegen.
-• Fehlermeldungen nennen die Ursache, und die Anmeldung lässt sich abbrechen.
-• Behoben: Einige Serverflaggen wurden falsch dargestellt.
+• Die Gegenstandssuche findet alle Treffer, auch bei mehreren Wörtern und nicht-lateinischen Buchstaben.
+• Gegenstände funktionieren offline: Der ganze Katalog wird auf dem Handy gespeichert.
+• Behoben: Ein gefolgter Server konnte einen anderen Favoriten in der gespeicherten Liste ersetzen.
 ```
 
 ## Apple name (limit 30)

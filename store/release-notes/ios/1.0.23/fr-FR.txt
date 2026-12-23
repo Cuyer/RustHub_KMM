@@ -1,0 +1,3 @@
+• La recherche d’objets trouve tous les résultats, même avec plusieurs mots ou des lettres non latines.
+• Les objets fonctionnent hors ligne : tout le catalogue est enregistré sur le téléphone.
+• Corrigé : un serveur suivi pouvait remplacer un autre favori dans la liste enregistrée.

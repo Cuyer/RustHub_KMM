@@ -23,7 +23,6 @@ interface ServerQueryCacheDataSource {
         cacheKey: String,
         page: Int,
         servers: List<ServerInfo>,
-        pageSize: Int,
         totalPages: Int,
         totalItems: Int,
         syncedAt: Instant

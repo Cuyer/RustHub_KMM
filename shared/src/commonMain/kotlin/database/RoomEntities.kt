@@ -144,6 +144,8 @@ data class UserTokenMigrationEntity(
 
 @Entity(
     tableName = "itemEntity",
+    // The game gives an item the same id in every language.
+    primaryKeys = ["id", "language"],
     indices = [
         Index(
             value = ["language", "name"],
@@ -156,29 +158,37 @@ data class UserTokenMigrationEntity(
     ],
 )
 data class ItemEntity(
-    @PrimaryKey val id: Long,
+    val id: Long,
     val name: String?,
     val short_name: String?,
     val image: String?,
     val categories: String?,
     val language: LanguageEntity,
     val description: String?,
+    /** Name and short name in lower case: SQLite itself only folds ASCII. */
+    val search_text: String,
+)
+
+/**
+ * An item the server returned for a search. The server also matches what the cache does not hold,
+ * such as the English name of a translated item, so its answers are kept rather than re-derived.
+ */
+@Entity(
+    tableName = "itemSearchHitEntity",
+    primaryKeys = ["query_key", "item_id"],
+)
+data class ItemSearchHitEntity(
+    val query_key: String,
+    val item_id: Long,
 )
 
 @Entity(tableName = "itemRemoteKeyEntity")
 data class ItemRemoteKeyEntity(
-    /** Normalized "language|category|query" this pagination belongs to. */
+    /** The `ItemQuery.cacheKey` this pagination belongs to. */
     @PrimaryKey val query_key: String,
     val next_page: Int?,
     val end_reached: Boolean,
     val updated_at: String,
-)
-
-@Entity(tableName = "itemSyncEntity")
-data class ItemSyncEntity(
-    @PrimaryKey val language: LanguageEntity,
-    val last_success_at: String?,
-    val sync_state: String,
 )
 
 @Entity(

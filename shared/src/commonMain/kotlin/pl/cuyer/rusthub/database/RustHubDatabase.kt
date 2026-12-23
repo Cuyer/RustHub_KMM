@@ -24,9 +24,9 @@ import database.FiltersEntity
 import database.FiltersOptionsEntity
 import database.ItemEntity
 import database.ItemDetailsEntity
+import database.ItemSearchHitEntity
 import database.ItemSearchQueryEntity
 import database.ItemRemoteKeyEntity
-import database.ItemSyncEntity
 import database.MonumentEntity
 import database.MonumentSearchQueryEntity
 import database.MonumentSyncEntity
@@ -62,8 +62,8 @@ import pl.cuyer.rusthub.data.local.model.ServerStatusEntity
         UserTokenMigrationEntity::class,
         ItemEntity::class,
         ItemDetailsEntity::class,
-        ItemSyncEntity::class,
         ItemRemoteKeyEntity::class,
+        ItemSearchHitEntity::class,
         MonumentEntity::class,
         MonumentSyncEntity::class,
         RaidEntity::class,
@@ -81,7 +81,7 @@ import pl.cuyer.rusthub.data.local.model.ServerStatusEntity
         ElectricityContainerEntity::class,
         ElectricityItemEntity::class,
     ],
-    version = 39,
+    version = 40,
     exportSchema = true,
 )
 @ColumnTypeConverters(RustHubTypeConverters::class)
