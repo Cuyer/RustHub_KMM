@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import pl.cuyer.rusthub.common.Result
 import pl.cuyer.rusthub.domain.model.ItemCategory
+import pl.cuyer.rusthub.domain.model.ItemQuery
 import pl.cuyer.rusthub.domain.model.ItemSummary
 import pl.cuyer.rusthub.domain.model.ItemsResponse
 import pl.cuyer.rusthub.domain.model.Language
@@ -25,6 +26,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Clock
 
 @OptIn(ExperimentalPagingApi::class)
 class ItemsRemoteMediatorTest {
@@ -69,23 +71,29 @@ class ItemsRemoteMediatorTest {
         val upserted = mutableListOf<ItemSummary>()
         val keys = mutableMapOf<String, ItemRemoteKeyEntity>()
 
-        override suspend fun upsertItems(items: List<ItemSummary>, language: Language) {
+        override suspend fun getRemoteKey(query: ItemQuery): ItemRemoteKeyEntity? =
+            keys[query.cacheKey]
+
+        override suspend fun savePage(
+            query: ItemQuery,
+            items: List<ItemSummary>,
+            nextPage: Int?,
+            isFirstPage: Boolean,
+        ) {
             upserted += items
+            keys[query.cacheKey] = ItemRemoteKeyEntity(
+                query_key = query.cacheKey,
+                next_page = nextPage,
+                end_reached = nextPage == null,
+                updated_at = Clock.System.now().toString(),
+            )
         }
 
-        override suspend fun getRemoteKey(queryKey: String): ItemRemoteKeyEntity? = keys[queryKey]
+        override suspend fun replaceCatalog(items: List<ItemSummary>, language: Language) =
+            throw UnsupportedOperationException()
 
-        override suspend fun upsertRemoteKey(key: ItemRemoteKeyEntity) {
-            keys[key.query_key] = key
-        }
-
-        override suspend fun clearRemoteKeys() = keys.clear()
-
-        override fun getItemsPagingSource(
-            name: String?,
-            category: ItemCategory?,
-            language: Language,
-        ): PagingSource<Int, ItemEntity> = throw UnsupportedOperationException()
+        override fun getItemsPagingSource(query: ItemQuery): PagingSource<Int, ItemEntity> =
+            throw UnsupportedOperationException()
     }
 
     private fun mediator(
@@ -94,9 +102,7 @@ class ItemsRemoteMediatorTest {
         query: String? = null,
         category: ItemCategory? = null,
     ) = ItemsRemoteMediator(
-        query = query,
-        category = category,
-        language = Language.ENGLISH,
+        query = ItemQuery(Language.ENGLISH, category, query),
         repository = repository,
         dataSource = dataSource,
     )

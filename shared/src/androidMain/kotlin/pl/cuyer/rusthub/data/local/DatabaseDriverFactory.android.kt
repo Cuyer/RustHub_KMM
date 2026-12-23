@@ -23,6 +23,7 @@ import pl.cuyer.rusthub.database.Room35To36Migration
 import pl.cuyer.rusthub.database.Room36To37Migration
 import pl.cuyer.rusthub.database.Room37To38Migration
 import pl.cuyer.rusthub.database.Room38To39Migration
+import pl.cuyer.rusthub.database.Room39To40Migration
 import pl.cuyer.rusthub.database.RustHubDatabase
 import pl.cuyer.rusthub.util.CrashReporter
 import java.io.File
@@ -58,6 +59,7 @@ actual class DatabaseDriverFactory(
                 Room36To37Migration,
                 Room37To38Migration,
                 Room38To39Migration,
+                Room39To40Migration,
             )
             .fallbackToDestructiveMigrationFrom(
                 true,

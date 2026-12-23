@@ -240,6 +240,7 @@ import pl.cuyer.rusthub.util.applyStoredAppLanguage
 import pl.cuyer.rusthub.util.validator.EmailValidator
 import pl.cuyer.rusthub.util.validator.PasswordValidator
 import pl.cuyer.rusthub.util.validator.UsernameValidator
+import pl.cuyer.rusthub.data.sync.item.ItemCatalogRefreshCoordinator
 import pl.cuyer.rusthub.data.sync.monument.MonumentForegroundRefreshCoordinator
 
 val appModule = module {
@@ -272,6 +273,7 @@ val appModule = module {
     single<ItemRepository> {
         CachedItemRepository(get<ItemsClientImpl>(), get(), get<ConnectivityObserver>().isConnected)
     }
+    singleOf(::ItemCatalogRefreshCoordinator)
     singleOf(::MonumentsClientImpl) bind MonumentRepository::class
     single {
         MonumentForegroundRefreshCoordinator(

@@ -125,7 +125,6 @@ class ServerQueryCacheDataSourceImpl(
         cacheKey: String,
         page: Int,
         servers: List<ServerInfo>,
-        pageSize: Int,
         totalPages: Int,
         totalItems: Int,
         syncedAt: Instant
@@ -135,7 +134,6 @@ class ServerQueryCacheDataSourceImpl(
                 val existing = cacheDao.get(cacheKey)
                     ?: return@safeExecuteAsync
                 val endReached = page >= totalPages - 1
-                val positionOffset = page.toLong() * pageSize.toLong()
                 val validServers = uniqueServersById(servers)
 
                 // Read existing IDs OUTSIDE the write transaction so we don't keep the
@@ -173,13 +171,16 @@ class ServerQueryCacheDataSourceImpl(
                 }
 
                 writeTransaction {
+                    // After the end of what is listed, not page x size: a follow adds a row
+                    // past the loaded pages, and a counted offset would land on it.
+                    val firstPosition = cacheDao.nextPosition(cacheKey, existing.active_generation)
                     newServers.forEachIndexed { index, (serverId, info) ->
                         upsertServer(info, syncedAt)
                         cacheDao.upsertResult(
                             ServerResultEntity(
                                 cache_key = cacheKey,
                                 generation = existing.active_generation,
-                                position = positionOffset + index.toLong(),
+                                position = firstPosition + index,
                                 server_id = serverId,
                             )
                         )
@@ -245,13 +246,16 @@ class ServerQueryCacheDataSourceImpl(
                         // If server already present, skip
                         if (!existingIds.add(serverId)) return@forEach
 
-                        // position is the previous count (append at the end)
-                        val position = existingIds.size - 1
                         cacheDao.upsertResult(
                             ServerResultEntity(
                                 cache_key = cache.cache_key,
                                 generation = cache.active_generation,
-                                position = position.toLong(),
+                                // Not the row count: an unfollow leaves a gap, and the
+                                // count would then land on the last row and replace it.
+                                position = cacheDao.nextPosition(
+                                    cacheKey = cache.cache_key,
+                                    generation = cache.active_generation,
+                                ),
                                 server_id = serverId,
                             )
                         )

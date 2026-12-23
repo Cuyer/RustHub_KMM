@@ -354,4 +354,9 @@ room3 {
 
 ksp {
     arg("room.generateKotlin", "true")
+    // Room checks this many statements (about one per column) per generated onValidateSchema
+    // method. The default of 300 put all 33 tables in one, which had reached 65,283 of the JVM's
+    // 65,535 bytes: every table's suspending read saves and restores the locals of all tables
+    // before it, so the size grows with the square of the table count.
+    arg("room.validationSplitSize", "50")
 }

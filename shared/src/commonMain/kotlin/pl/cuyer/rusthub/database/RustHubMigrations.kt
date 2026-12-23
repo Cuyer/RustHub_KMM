@@ -439,3 +439,44 @@ object Room38To39Migration : Migration(38, 39) {
         )
     }
 }
+
+/**
+ * Keys items by id and language, since an item has the same id in every language, and adds the
+ * folded search text and the server's search hits. Cached rows survive for offline use, with only
+ * ASCII folded; every remote key is dropped so the next online visit writes them again in full.
+ * The SQL is the exported 40.json, which Room39To40MigrationTest holds it to.
+ */
+object Room39To40Migration : Migration(39, 40) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("ALTER TABLE `itemEntity` RENAME TO `itemEntity_v39`")
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `itemEntity` (`id` INTEGER NOT NULL, `name` TEXT, " +
+                "`short_name` TEXT, `image` TEXT, `categories` TEXT, `language` TEXT NOT NULL, " +
+                "`description` TEXT, `search_text` TEXT NOT NULL, PRIMARY KEY(`id`, `language`))"
+        )
+        connection.execSQL(
+            "INSERT INTO `itemEntity` (`id`, `name`, `short_name`, `image`, `categories`, " +
+                "`language`, `description`, `search_text`) SELECT `id`, `name`, `short_name`, " +
+                "`image`, `categories`, `language`, `description`, " +
+                "lower(COALESCE(`name`, '') || ' ' || COALESCE(`short_name`, '')) " +
+                "FROM `itemEntity_v39`"
+        )
+        // Takes its indices along, which frees their names.
+        connection.execSQL("DROP TABLE `itemEntity_v39`")
+        connection.execSQL(
+            "CREATE INDEX IF NOT EXISTS `itemEntity_language_name_index` " +
+                "ON `itemEntity` (`language`, `name`)"
+        )
+        connection.execSQL(
+            "CREATE INDEX IF NOT EXISTS `itemEntity_language_short_name_index` " +
+                "ON `itemEntity` (`language`, `short_name`)"
+        )
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `itemSearchHitEntity` (`query_key` TEXT NOT NULL, " +
+                "`item_id` INTEGER NOT NULL, PRIMARY KEY(`query_key`, `item_id`))"
+        )
+        connection.execSQL("DELETE FROM `itemRemoteKeyEntity`")
+        // Unused since the remote keys took over freshness.
+        connection.execSQL("DROP TABLE IF EXISTS `itemSyncEntity`")
+    }
+}

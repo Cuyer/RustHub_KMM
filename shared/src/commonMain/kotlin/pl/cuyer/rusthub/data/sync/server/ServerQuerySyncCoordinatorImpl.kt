@@ -110,7 +110,6 @@ class ServerQuerySyncCoordinatorImpl(
                         cacheKey = cacheKey,
                         page = page,
                         servers = result.data.servers,
-                        pageSize = SERVER_PAGE_SIZE,
                         totalPages = result.data.totalPages,
                         totalItems = result.data.totalItems,
                         syncedAt = now
