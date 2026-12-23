@@ -209,14 +209,12 @@ Privacy Policy: https://rusthub.me/privacy
 - **Everything else is word-for-word Play** — one voice; a reviewer diffing
   the stores should see platform truth as the only difference.
 
-## What's New — 357 / 4,000 characters
+## What's New — 220 / 4,000 characters
 
 ```text
-• The server list now opens on the top 500 servers, latest wipe first. You can change that in the filters.
-• The number on the filter button counts the top 500 too.
-• New welcome screen with a short tour of the app. You can start without an account.
-• Errors say what went wrong, and signing in can be cancelled.
-• Fixed: many server flags were drawn wrong.
+• Item search finds every match, including several words and non-Latin letters.
+• Items work offline: the whole catalog is saved on the phone.
+• Fixed: a followed server could replace another favourite in the saved list.
 ```
 
 ---

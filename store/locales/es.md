@@ -96,11 +96,9 @@ No hace falta registrarse para consultar. Una cuenta gratuita sincroniza favorit
 ## What's New (limit 500)
 
 ```text
-• La lista de servidores se abre ahora con el top 500, con el wipe más reciente primero. Puedes cambiarlo en los filtros.
-• El número del botón de filtros también cuenta el top 500.
-• Nueva pantalla de bienvenida con un breve recorrido por la app. Puedes entrar sin cuenta.
-• Los errores explican qué ha fallado y el inicio de sesión se puede cancelar.
-• Corregido: algunas banderas de servidores se veían mal.
+• La búsqueda de objetos encuentra todos los resultados, también con varias palabras y letras no latinas.
+• Los objetos funcionan sin conexión: todo el catálogo se guarda en el móvil.
+• Corregido: un servidor seguido podía sustituir a otro favorito en la lista guardada.
 ```
 
 ## Apple name (limit 30)

@@ -1,0 +1,3 @@
+• Wyszukiwarka przedmiotów znajduje wszystkie wyniki, także dla kilku słów i liter spoza alfabetu łacińskiego.
+• Przedmioty działają offline: cały katalog zapisuje się w telefonie.
+• Naprawione: obserwowany serwer mógł zastąpić innego ulubionego na zapisanej liście.

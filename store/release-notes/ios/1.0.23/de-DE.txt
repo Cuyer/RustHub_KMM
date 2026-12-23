@@ -1,0 +1,3 @@
+• Die Gegenstandssuche findet alle Treffer, auch bei mehreren Wörtern und nicht-lateinischen Buchstaben.
+• Gegenstände funktionieren offline: Der ganze Katalog wird auf dem Handy gespeichert.
+• Behoben: Ein gefolgter Server konnte einen anderen Favoriten in der gespeicherten Liste ersetzen.

@@ -92,11 +92,9 @@ Aucune inscription n'est nécessaire pour consulter. Un compte gratuit synchroni
 ## What's New (limit 500)
 
 ```text
-• La liste des serveurs s’ouvre désormais sur le top 500, le wipe le plus récent en premier. Modifiable dans les filtres.
-• Le nombre sur le bouton des filtres compte aussi le top 500.
-• Nouvel écran d’accueil avec un court aperçu de l’application. Vous pouvez entrer sans compte.
-• Les erreurs indiquent leur cause et la connexion peut être annulée.
-• Corrigé : quelques drapeaux de serveurs s’affichaient mal.
+• La recherche d’objets trouve tous les résultats, même avec plusieurs mots ou des lettres non latines.
+• Les objets fonctionnent hors ligne : tout le catalogue est enregistré sur le téléphone.
+• Corrigé : un serveur suivi pouvait remplacer un autre favori dans la liste enregistrée.
 ```
 
 ## Apple name (limit 30)
